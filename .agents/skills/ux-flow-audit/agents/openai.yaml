@@ -1,0 +1,4 @@
+interface:
+  display_name: "UX Flow Audit"
+  short_description: "Audit and fix page hierarchy, copy, controls, and user flow"
+  default_prompt: "Use $ux-flow-audit to review this page flow and fix unclear hierarchy, copy, and controls."
