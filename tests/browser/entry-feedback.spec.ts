@@ -128,10 +128,13 @@ test('public home keeps a long full course compact and readable in both themes',
     })
   );
   await page.goto('/');
-  await expect(page.getByText('المعلّم يشرح مباشرة')).toBeVisible();
+  await expect(page.getByText('مثال توضيحي للحصة')).toBeVisible();
+  await expect(page.getByText('حصة مباشرة', { exact: true })).toHaveCount(0);
   await expect(page.getByText('أيّ كلمة تبدأ بحرف «أ»؟')).toBeVisible();
   const card = page.locator('.catalog-card');
   await expect(card.getByText('الدورة مكتملة')).toBeVisible();
+  await expect(card).not.toContainText('$0.00');
+  await expect(card).not.toContainText('Europe/Istanbul');
   await expect(card.getByRole('link', { name: 'انضم لقائمة الانتظار' })).toHaveAttribute(
     'href',
     '/academy?course=preview-full'
@@ -146,6 +149,34 @@ test('public home keeps a long full course compact and readable in both themes',
   await page.getByRole('button', { name: 'تفعيل الوضع الداكن' }).click();
   await expect(page.locator('.nav .brand')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   await expect(card.getByText('الدورة مكتملة')).toBeVisible();
+});
+
+test('public course shows paid sessions and inquiry in natural Arabic', async ({ page }) => {
+  await page.route('**/api/courses/catalog', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        data: [{
+          id: 'paid-course', title: 'القراءة المتقدمة', description: 'قراءة نصوص عربية قصيرة مع المعلّم.',
+          month: '2026-11', ageGroup: '8–10', price: 59.5, currency: 'USD',
+          teacherName: 'سارة', availableSeats: 2, timeZone: 'Africa/Cairo',
+          sessions: [{ scheduledAt: '2026-11-30T16:00:00Z', durationMinutes: 45 }],
+        }],
+      }),
+    })
+  );
+  await page.goto('/');
+  const card = page.locator('.catalog-card');
+  await expect(card).toContainText('٥٩٫٥ دولار أمريكي');
+  await expect(card).toContainText('بتوقيت القاهرة');
+  await expect(card).not.toContainText('Africa/Cairo');
+  await expect(card.getByRole('link', { name: 'سجّل طفلك' })).toHaveAttribute(
+    'href', '/academy?course=paid-course'
+  );
+  const inquiry = await card.getByRole('link', { name: 'استفسار عن الدورة' }).getAttribute('href');
+  expect(inquiry).toContain('https://wa.me/');
+  expect(decodeURIComponent(inquiry ?? '')).not.toContain('Africa/Cairo');
 });
 
 test('validation and login failures use dismissible popups; retry remains available', async ({

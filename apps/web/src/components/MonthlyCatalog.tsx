@@ -18,6 +18,62 @@ type Course = {
   timeZone: string;
   sessions: { scheduledAt: string; durationMinutes: number }[];
 };
+
+const arabicDigits = new Intl.NumberFormat('ar-EG-u-nu-arab', { useGrouping: false });
+const currencyNames: Record<string, string> = {
+  USD: 'دولار أمريكي',
+  SAR: 'ريال سعودي',
+  EGP: 'جنيه مصري',
+  TRY: 'ليرة تركية',
+};
+const cityNames: Record<string, string> = {
+  'Africa/Cairo': 'القاهرة',
+  'Europe/Istanbul': 'إسطنبول',
+  'Asia/Riyadh': 'الرياض',
+  UTC: 'التوقيت العالمي',
+};
+
+function courseMonth(value: string) {
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(value)) return 'دورة شهرية';
+  return new Intl.DateTimeFormat('ar-EG-u-nu-arab', {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(`${value}-01T12:00:00Z`));
+}
+
+function courseTitle(value: string) {
+  return value.split('·').map((part) => part.trim()).find((part) => /[\u0600-\u06ff]/.test(part)) || value;
+}
+
+function courseDescription(value: string) {
+  if (/[\u0600-\u06ff]/.test(value)) return value;
+  if (value.trim() === 'Practice Arabic letters, words and simple sentences with your teacher.')
+    return 'يتدرّب طفلك على الحروف والكلمات والجمل العربية البسيطة مع المعلّم.';
+  return 'اسأل الأكاديمية عن أهداف الدورة ومحتواها قبل التسجيل.';
+}
+
+function coursePrice(price: number, currency: string) {
+  if (price === 0) return 'تؤكّدها الأكاديمية قبل التسجيل';
+  const amount = new Intl.NumberFormat('ar-EG-u-nu-arab', {
+    maximumFractionDigits: 2,
+  }).format(price);
+  const unit = currencyNames[currency] || new Intl.DisplayNames(['ar'], { type: 'currency' }).of(currency);
+  return `${amount} ${unit}`;
+}
+
+function courseTimeZone(timeZone: string) {
+  if (cityNames[timeZone]) return cityNames[timeZone];
+  try {
+    return new Intl.DateTimeFormat('ar-EG', {
+      timeZone,
+      timeZoneName: 'longGeneric',
+    }).formatToParts(new Date()).find((part) => part.type === 'timeZoneName')?.value || 'المنطقة المحلية';
+  } catch {
+    return 'المنطقة المحلية';
+  }
+}
+
 export default function MonthlyCatalog() {
   const [courses, setCourses] = useState<Course[]>([]);
   const [state, setState] = useState('loading');
@@ -70,24 +126,23 @@ export default function MonthlyCatalog() {
             {courses.map((c) => (
               <article key={c.id} className="card pad catalog-card">
                 <span className="tag">
-                  {c.month} · الأعمار {c.ageGroup} سنوات
+                  {courseMonth(c.month)} · الأعمار{' '}
+                  {c.ageGroup.replace(/\d+/g, (age) => arabicDigits.format(Number(age)))} سنوات
                 </span>
-                <h3 dir="auto">{c.title}</h3>
-                <p dir="auto">{c.description}</p>
+                <h3 dir="auto">{courseTitle(c.title)}</h3>
+                <p>{courseDescription(c.description)}</p>
                 <div className="catalog-meta">
-                  <span>{c.teacherName}</span>
-                  <span aria-hidden="true">·</span>
+                  <span>المعلّم: {c.teacherName}</span>
                   <span>
-                    {c.availableSeats > 0 ? `${c.availableSeats} مقاعد متاحة` : 'الدورة مكتملة'}
+                    {c.availableSeats > 0
+                      ? `المقاعد المتاحة: ${arabicDigits.format(c.availableSeats)}`
+                      : 'الدورة مكتملة'}
                   </span>
-                  <strong>
-                    {new Intl.NumberFormat('en', {
-                      style: 'currency',
-                      currency: c.currency,
-                    }).format(c.price)}
-                    <small> / شهر</small>
-                  </strong>
                 </div>
+                <p className="catalog-price">
+                  <span>الرسوم الشهرية</span>
+                  <strong>{coursePrice(c.price, c.currency)}</strong>
+                </p>
                 <div className="course-times">
                   <strong>المواعيد القادمة</strong>
                   {c.sessions.length ? (
@@ -101,7 +156,7 @@ export default function MonthlyCatalog() {
                   ) : (
                     <p>تحدد الأكاديمية المواعيد قريبًا.</p>
                   )}
-                  <small>توقيت {c.timeZone}</small>
+                  {c.sessions.length > 0 && <small>بتوقيت {courseTimeZone(c.timeZone)}</small>}
                 </div>
                 <div className="catalog-actions">
                   <Link
@@ -112,7 +167,12 @@ export default function MonthlyCatalog() {
                   </Link>
                   <a
                     className="catalog-question"
-                    href={courseInquiryUrl(c)}
+                    href={courseInquiryUrl({
+                      ...c,
+                      title: courseTitle(c.title),
+                      monthDisplayName: courseMonth(c.month),
+                      timeZoneDisplayName: courseTimeZone(c.timeZone),
+                    })}
                     target="_blank"
                     rel="noopener noreferrer"
                   >

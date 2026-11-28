@@ -37,11 +37,9 @@ export default function HomePage() {
               </p>
             </div>
 
-            <div className="home-lesson-scene" aria-label="تصوّر مبسّط لحصة مباشرة ونشاط الطفل">
+            <div className="home-lesson-scene" aria-label="مثال توضيحي لشكل الحصة ونشاط الطفل">
               <div className="home-scene-top">
-                <span className="home-live">
-                  <span /> حصة مباشرة
-                </span>
+                <span className="home-preview-label">مثال توضيحي للحصة</span>
                 <span className="home-scene-name">المعلّم والطفل معًا</span>
               </div>
               <div className="home-scene-layout">
@@ -57,7 +55,7 @@ export default function HomePage() {
                   </div>
                   <div className="home-call-caption">
                     <HomeLineIcon name="camera" size={17} />
-                    <span>المعلّم يشرح مباشرة</span>
+                    <span>شرح المعلّم خلال الحصة</span>
                   </div>
                   <div className="home-child-video">
                     <HomeLineIcon name="person" size={22} />
