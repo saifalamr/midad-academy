@@ -69,6 +69,15 @@
 
 .workspace-shell--role .family-course {
   display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+  align-items: start;
+  gap: 12px 24px;
+}
+
+.workspace-shell--role .family-course-overview,
+.workspace-shell--role .family-course-details {
+  min-width: 0;
+  display: grid;
   align-content: start;
   gap: 8px;
 }
@@ -81,7 +90,7 @@
   margin-top: 4px;
 }
 
-.workspace-shell--role .family-course details {
+.workspace-shell--role .family-course-details details {
   margin-top: 5px;
   padding-top: 8px;
 }
