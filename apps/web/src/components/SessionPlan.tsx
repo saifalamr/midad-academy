@@ -122,13 +122,13 @@ export default function SessionPlan({
     <main className="session-plan" dir="rtl">
       <Link
         className="btn btn-outline btn-sm"
-        href={editable ? '/admin' : '/teacher'}
+        href={editable ? `/admin/sessions/${sessionId}/details` : '/teacher'}
         onClick={(e) => {
           if (dirty && !window.confirm('عندك تعديلات لم تُحفظ. تخرج من الصفحة؟'))
             e.preventDefault();
         }}
       >
-        العودة إلى {editable ? 'الإدارة' : 'حصصي'}
+        العودة إلى {editable ? 'تفاصيل الحصة' : 'حصصي'}
       </Link>
       <header>
         <span className="tag">
@@ -201,7 +201,13 @@ export default function SessionPlan({
                       <span className="plan-number">{index + 1}</span>
                       <div className="plan-copy">
                         <b>{item.title}</b>
-                        <small>{item.type === 'PDF' ? 'ملف PDF' : item.type === 'IMAGE' ? 'صورة' : 'فيديو'}</small>
+                        <small>
+                          {item.type === 'PDF'
+                            ? 'ملف PDF'
+                            : item.type === 'IMAGE'
+                              ? 'صورة'
+                              : 'فيديو'}
+                        </small>
                         {item.description && <p>{item.description}</p>}
                         {!editable &&
                           'contentUrl' in item &&
@@ -274,7 +280,9 @@ export default function SessionPlan({
                   إدارة المنهج والمواد
                 </Link>
                 {!library.length && (
-                  <p>أضف ملفات PDF أو صورًا أو فيديو إلى منهج الدورة أولًا، ثم أعد تحميل هذه الصفحة.</p>
+                  <p>
+                    أضف ملفات PDF أو صورًا أو فيديو إلى منهج الدورة أولًا، ثم أعد تحميل هذه الصفحة.
+                  </p>
                 )}
                 <ul className="plan-list">
                   {library.map((item) => (
@@ -282,7 +290,9 @@ export default function SessionPlan({
                       <Icon name={item.type === 'PDF' ? 'file' : 'video'} />
                       <div className="plan-copy">
                         <b>{item.title}</b>
-                        <small>{item.type === 'PDF' ? 'PDF' : item.type === 'IMAGE' ? 'صورة' : 'فيديو'}</small>
+                        <small>
+                          {item.type === 'PDF' ? 'PDF' : item.type === 'IMAGE' ? 'صورة' : 'فيديو'}
+                        </small>
                       </div>
                       <button
                         className="btn btn-outline btn-sm"

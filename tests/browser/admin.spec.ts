@@ -26,13 +26,18 @@ test('parent registration, admin child account, monthly course, enrollment and s
       (cookie) => cookie.name === 'midad_session' && cookie.httpOnly
     )
   ).toBe(true);
+  await page.context().clearCookies();
+  await page.evaluate(() => {
+    localStorage.removeItem('token');
+    sessionStorage.removeItem('token');
+  });
   await page.goto('/login');
   await page.locator('#email').fill('admin@preview.midad.test');
   await page.locator('#password').fill('MidadPreview2026!');
   await page.getByRole('button', { name: 'تسجيل الدخول', exact: true }).click();
   await expect(page).toHaveURL(/admin$/);
   await expect(page.getByRole('heading', { name: 'إدارة الأكاديمية', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'الأسر والطلاب', exact: true }).click();
+  await page.locator('.admin-quick-links button').filter({ hasText: 'الطلاب' }).click();
   await page.getByText('إنشاء حساب طالب', { exact: true }).click();
   const childForm = page
     .locator('form')
@@ -57,7 +62,8 @@ test('parent registration, admin child account, monthly course, enrollment and s
   await childForm.getByRole('button', { name: 'إنشاء حساب الطالب' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'تم حفظ التعديل.' })).toBeVisible();
   await expect(page.getByText('browser.child', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'الدورات والمواعيد', exact: true }).click();
+  await page.getByRole('button', { name: 'العودة للملخص' }).click();
+  await page.locator('.admin-quick-links button').filter({ hasText: 'الدورات والمواعيد' }).click();
   await page.getByText('إنشاء دورة جديدة', { exact: true }).click();
   const courseForm = page
     .locator('form')
@@ -89,6 +95,14 @@ test('parent registration, admin child account, monthly course, enrollment and s
     .getByLabel('تسجيل طالب في الدورة', { exact: true })
     .selectOption({ label: 'Browser child — Browser parent' });
   await enroll.getByRole('button', { name: 'تسجيل الطالب', exact: true }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'تم حفظ التعديل.' })).toBeVisible();
+  const enrollmentPanel = page
+    .locator('.admin-work-panel')
+    .filter({ has: page.locator('summary').filter({ hasText: 'الطلاب المسجلون' }) });
+  await expect(enrollmentPanel.locator('summary')).toContainText('الطلاب المسجلون (1)');
+  if (!(await enrollmentPanel.evaluate((panel: HTMLDetailsElement) => panel.open))) {
+    await enrollmentPanel.locator('summary').click();
+  }
   await expect(page.getByRole('button', { name: 'إلغاء التسجيل', exact: true })).toBeVisible();
   const schedule = page
     .locator('form')

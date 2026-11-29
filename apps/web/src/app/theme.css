@@ -65,10 +65,8 @@
   --admin-muted: #9eafc6;
   --admin-line: rgba(203,220,245,.18);
 }
-:root[data-midad-theme='dark'] .admin-page :is(.card,.admin-metric,.admin-tabs,.admin-course-list button,.input,.btn-outline) { background: rgba(26, 44, 73, .73); border-color: var(--admin-line); color: var(--admin-ink); }
+:root[data-midad-theme='dark'] .admin-page :is(.card,.admin-metric,.admin-quick-links button,.admin-course-list button,.input,.btn-outline) { background: rgba(26, 44, 73, .73); border-color: var(--admin-line); color: var(--admin-ink); }
 :root[data-midad-theme='dark'] .admin-page .admin-next { background: rgba(145,103,38,.18); }
-:root[data-midad-theme='dark'] .admin-page .admin-tabs button.active { background: #bf8c38; color: #fff; }
-:root[data-midad-theme='dark'] .admin-page .admin-tabs button:not(.active) { background: rgba(26,44,73,.75); border-color: var(--admin-line); color: var(--admin-ink); }
 :root[data-midad-theme='dark'] .workspace-shell--admin .admin-nav-toggle,
 :root[data-midad-theme='dark'] .workspace-shell--admin .admin-nav-close,
 :root[data-midad-theme='dark'] .workspace-shell--admin .workspace-profile { background: rgba(41,63,99,.75); color: #f0f4fb; border-color: var(--line); }

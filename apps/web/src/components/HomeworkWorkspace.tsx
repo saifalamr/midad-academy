@@ -43,7 +43,7 @@ export default function HomeworkWorkspace({ sessionId }: { sessionId: string }) 
       <Link
         href={
           user?.role === 'ADMIN'
-            ? '/admin'
+            ? `/admin/sessions/${sessionId}/details`
             : user?.role === 'TEACHER'
               ? '/teacher/homework'
               : '/student/homework'

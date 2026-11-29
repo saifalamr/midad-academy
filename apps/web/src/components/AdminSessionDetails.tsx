@@ -135,8 +135,11 @@ export default function AdminSessionDetails({ sessionId }: { sessionId: string }
   }
   return (
     <main className="admin-session-page" dir="rtl">
-      <Link className="btn btn-outline" href="/admin">
-        العودة لإدارة الأكاديمية
+      <Link
+        className="btn btn-outline"
+        href={data ? `/admin?section=courses&course=${data.courseId}` : '/admin?section=courses'}
+      >
+        العودة إلى مواعيد الدورة
       </Link>
       <header>
         <span className="tag">متابعة الحصص</span>
@@ -201,17 +204,6 @@ export default function AdminSessionDetails({ sessionId }: { sessionId: string }
               غائبون.
             </PopupNotice>
           )}
-          <section className="session-detail-card" aria-label="حضور المعلم">
-            <h2>المعلم · {data.teacher.name}</h2>
-            <b className={`session-presence ${data.teacher.present === true ? 'present' : ''}`}>
-              {attendanceLabel(data.teacher, data.status === 'LIVE')}
-            </b>
-            {data.startedAt && !data.teacher.hasJoined && (
-              <p>بدأ المعلم الحصة، لكن لم يُسجّل دخوله إلى المكالمة بعد.</p>
-            )}
-            <p>أول دخول: {date(data.teacher.firstJoinedAt)}</p>
-            {history(data.teacher)}
-          </section>
           <section className="session-attendance-counts" aria-label="ملخص حضور الطلاب">
             <article>
               <b>{data.summary.registered}</b>
@@ -229,6 +221,17 @@ export default function AdminSessionDetails({ sessionId }: { sessionId: string }
               <b>{data.summary.notJoined}</b>
               <span>لم يُسجّل دخولهم</span>
             </article>
+          </section>
+          <section className="session-detail-card" aria-label="حضور المعلم">
+            <h2>المعلم · {data.teacher.name}</h2>
+            <b className={`session-presence ${data.teacher.present === true ? 'present' : ''}`}>
+              {attendanceLabel(data.teacher, data.status === 'LIVE')}
+            </b>
+            {data.startedAt && !data.teacher.hasJoined && (
+              <p>بدأ المعلم الحصة، لكن لم يُسجّل دخوله إلى المكالمة بعد.</p>
+            )}
+            <p>أول دخول: {date(data.teacher.firstJoinedAt)}</p>
+            {history(data.teacher)}
           </section>
           <section aria-label="حضور الطلاب">
             <h2>طلاب الحصة</h2>

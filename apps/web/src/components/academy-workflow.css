@@ -18,12 +18,40 @@
   margin: 10px 0;
   line-height: 1.8;
 }
-.flow-conversation{display:flex;flex-direction:column;gap:10px;margin:16px 0;padding:12px;background:#f7f5ef;border:1px solid var(--line);border-radius:14px}
-.flow-message{max-width:min(88%,560px);padding:10px 14px;border-radius:12px;background:#fff;border:1px solid #dce3ed;overflow-wrap:anywhere}
-.flow-message.is-sent{align-self:flex-end;background:#e9f0fa;border-color:#c9d9ef}
-.flow-message.is-received{align-self:flex-start}
-.flow-message small,.flow-awaiting{color:#5b6d84;font-size:12px}
-.flow-message p{margin:4px 0 0}
+.flow-conversation {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 16px 0;
+  padding: 12px;
+  background: #f7f5ef;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.flow-message {
+  max-width: min(88%, 560px);
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #fff;
+  border: 1px solid #dce3ed;
+  overflow-wrap: anywhere;
+}
+.flow-message.is-sent {
+  align-self: flex-end;
+  background: #e9f0fa;
+  border-color: #c9d9ef;
+}
+.flow-message.is-received {
+  align-self: flex-start;
+}
+.flow-message small,
+.flow-awaiting {
+  color: #5b6d84;
+  font-size: 12px;
+}
+.flow-message p {
+  margin: 4px 0 0;
+}
 .flow-head {
   display: flex;
   align-items: center;
@@ -33,7 +61,7 @@
 }
 .flow-tabs {
   display: grid;
-  grid-template-columns: repeat(3,minmax(0,1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
   overflow: visible;
   padding: 14px 0;
@@ -54,29 +82,84 @@
   color: white;
 }
 .academy-flow--admin .flow-tabs {
-  display: grid;
-  grid-template-columns: repeat(3,minmax(0,1fr));
-  gap: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
   overflow: visible;
-  padding: 8px 0 18px;
+  padding: 8px 0 12px;
 }
 .academy-flow--admin .flow-tabs button {
-  min-height: 58px;
-  padding: 10px 14px;
+  min-height: 42px;
+  padding: 8px 12px;
   white-space: normal;
   text-align: start;
-  border-radius: 14px;
-  background: rgba(255,255,255,.56);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.56);
   backdrop-filter: blur(18px);
 }
-.academy-flow--admin .flow-tabs button.active { background: #183762; color: #fff; }
-.flow-home-courses { margin: 20px 0; }
-.flow-home-courses > summary { min-height: 50px; padding: 12px 16px; border: 1px solid var(--line); border-radius: 13px; background: rgba(255,255,255,.6); font-weight: 700; color: var(--ink); cursor: pointer; }
-.flow-home-courses--always > summary { display: none; }
-.flow-home-courses > h2 { margin-top: 18px; }
-@media(max-width:700px){ .academy-flow--admin .flow-tabs { grid-template-columns: repeat(2,minmax(0,1fr)); } }
-@media(max-width:420px){ .academy-flow--admin .flow-tabs { grid-template-columns: repeat(2,minmax(0,1fr)); } }
-@media(max-width:340px){ .academy-flow--admin .flow-tabs { grid-template-columns: 1fr; } }
+.academy-flow--admin .flow-tabs button.active {
+  background: #183762;
+  color: #fff;
+}
+.flow-admin-picker {
+  display: none;
+}
+.flow-admin-context {
+  margin-bottom: 14px;
+}
+.flow-admin-context h2 {
+  margin: 0 0 2px;
+  font-size: 21px;
+}
+.flow-admin-context p {
+  margin: 0;
+  font-size: 13px;
+}
+.flow-application-details {
+  padding: 4px 0 10px;
+  border-bottom: 1px solid var(--line);
+}
+.flow-application-details summary {
+  min-height: 44px;
+  color: var(--navy);
+  font-weight: 700;
+}
+.flow-home-courses {
+  margin: 20px 0;
+}
+.flow-home-courses > summary {
+  min-height: 50px;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.6);
+  font-weight: 700;
+  color: var(--ink);
+  cursor: pointer;
+}
+.flow-home-courses--always > summary {
+  display: none;
+}
+.flow-home-courses > h2 {
+  margin-top: 18px;
+}
+@media (max-width: 700px) {
+  .academy-flow--admin .flow-tabs {
+    display: none;
+  }
+  .flow-admin-picker {
+    display: grid;
+    gap: 6px;
+    margin: 12px 0;
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .flow-admin-picker .input {
+    width: 100%;
+    min-height: 46px;
+  }
+}
 .flow-body {
   border: 0;
   min-width: 0;
@@ -184,10 +267,14 @@
   }
   .flow-tabs {
     margin-inline: -4px;
-    grid-template-columns: repeat(2,minmax(0,1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .flow-head {
     align-items: flex-start;
   }
 }
-@media (max-width: 420px) { .flow-tabs { grid-template-columns: 1fr; } }
+@media (max-width: 420px) {
+  .flow-tabs {
+    grid-template-columns: 1fr;
+  }
+}

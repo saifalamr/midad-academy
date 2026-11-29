@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/components/AuthProvider';
 import { PopupNotice, showPopup } from '@/components/FeedbackProvider';
@@ -65,11 +65,38 @@ export default function AcademyPage() {
   const [enrollmentChild, setEnrollmentChild] = useState('new');
   const intentLoaded = useRef(false);
   const loadedFor = useRef<string | null>(null);
+  const selectTab = useCallback(
+    (next: string) => {
+      setTab(next);
+      if (admin) {
+        const url = next === 'home' ? '/academy' : `/academy?view=${next}`;
+        window.history.pushState(null, '', url);
+        window.dispatchEvent(new Event('midad-admin-location'));
+      }
+    },
+    [admin]
+  );
   useEffect(() => {
-    const openNotices = () => setTab('notices');
+    if (!admin) return;
+    const syncLocation = () => {
+      const view = new URLSearchParams(window.location.search).get('view');
+      setTab(
+        ['applications', 'requests', 'schedule', 'skills', 'policy', 'audit', 'notices'].includes(
+          view || ''
+        )
+          ? view!
+          : 'home'
+      );
+    };
+    syncLocation();
+    window.addEventListener('popstate', syncLocation);
+    return () => window.removeEventListener('popstate', syncLocation);
+  }, [admin]);
+  useEffect(() => {
+    const openNotices = () => selectTab('notices');
     window.addEventListener('midad-open-notices', openNotices);
     return () => window.removeEventListener('midad-open-notices', openNotices);
-  }, []);
+  }, [selectTab]);
   useEffect(() => {
     if (!user) return;
     // Apply the incoming course intent once, before loading; late responses must
@@ -156,7 +183,7 @@ export default function AcademyPage() {
   async function openSkills(id: string) {
     setSelectedCourse(id);
     setSkillData(null);
-    setTab('skills');
+    selectTab('skills');
     setError('');
     try {
       setSkillData(await api<Skills>(`/academy/courses/${id}/skills`));
@@ -199,7 +226,11 @@ export default function AcademyPage() {
                 ? 'رحلة أسرتك مع مداد'
                 : 'حصصك وخطوتك القادمة'}
           </h1>
-          <p>التسجيل، المواعيد، التعلم والمتابعة في مكان واحد.</p>
+          <p>
+            {admin
+              ? 'الطلبات والحصص والتقييم والسياسات.'
+              : 'التسجيل، المواعيد، التعلم والمتابعة في مكان واحد.'}
+          </p>
         </div>
         <button
           className="btn btn-outline"
@@ -209,18 +240,51 @@ export default function AcademyPage() {
           تحديث البيانات
         </button>
       </header>
+      {admin && (
+        <label className="flow-admin-picker">
+          قسم المتابعة
+          <select className="input" value={tab} onChange={(event) => selectTab(event.target.value)}>
+            {tabs.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.title}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <nav className="flow-tabs" aria-label="أقسام المتابعة">
         {tabs.map((t) => (
           <button
             key={t.id}
             className={tab === t.id ? 'active' : ''}
             aria-pressed={tab === t.id}
-            onClick={() => setTab(t.id)}
+            onClick={() => selectTab(t.id)}
           >
             {t.title}
           </button>
         ))}
       </nav>
+      {admin && (
+        <div className="flow-admin-context" aria-live="polite">
+          <h2>{tabs.find((item) => item.id === tab)?.title}</h2>
+          <p>
+            {
+              (
+                {
+                  home: 'أهم الأعمال التي تحتاج متابعة الآن.',
+                  applications: 'راجع طلبات التسجيل والدفع واتخذ القرار من بطاقة كل طلب.',
+                  requests: 'تابع طلبات الغياب والتعويض والمساعدة وردّ على الأسرة.',
+                  schedule: 'راجع المواعيد والحصص المرتبطة بالدورات.',
+                  skills: 'اختر دورة لمراجعة تقييمات مهارات الطلاب.',
+                  policy: 'راجع النص المعتمد وعدّل سياسة الأكاديمية عند الحاجة.',
+                  audit: 'راجع آخر التغييرات المسجلة في الأكاديمية.',
+                  notices: 'راجع التنبيهات الجديدة وتفاصيلها.',
+                } as Record<string, string>
+              )[tab]
+            }
+          </p>
+        </div>
+      )}
       {error && <PopupNotice>{error}</PopupNotice>}
       {loading && <p role="status">جارٍ تحديث بيانات المتابعة…</p>}
       {!loading && (
@@ -244,7 +308,7 @@ export default function AcademyPage() {
                                 ? 'تأكد التسجيل. راجع الحصة القادمة أدناه، وستظهر المواعيد عندما تحددها الأكاديمية.'
                                 : 'هذا الطلب مغلق. تستطيع اختيار دورة أخرى أو مراجعة رد الإدارة.'}
                         </p>
-                        <button className="btn btn-gold" onClick={() => setTab('applications')}>
+                        <button className="btn btn-gold" onClick={() => selectTab('applications')}>
                           تفاصيل الطلب
                         </button>
                       </>
@@ -265,7 +329,7 @@ export default function AcademyPage() {
                     <p>
                       {ops.pending} طلب تسجيل أو انتظار · {ops.requests} طلب خدمة مفتوح.
                     </p>
-                    <button className="btn btn-gold" onClick={() => setTab('applications')}>
+                    <button className="btn btn-gold" onClick={() => selectTab('applications')}>
                       مراجعة الطلبات
                     </button>
                   </article>
@@ -583,6 +647,7 @@ export default function AcademyPage() {
           )}
           {tab === 'requests' && (
             <>
+              {admin && !requests.length && <p>لا توجد طلبات غياب أو تعويض أو مساعدة الآن.</p>}
               {parent && (
                 <article className="card pad">
                   <h2>طلب غياب أو تعويض أو مساعدة</h2>
@@ -750,6 +815,7 @@ export default function AcademyPage() {
                   </Link>
                 </article>
               ))}
+              {!schedule.length && <p>لا توجد حصص مجدولة بعد.</p>}
             </>
           )}
           {tab === 'skills' && (
@@ -875,6 +941,7 @@ export default function AcademyPage() {
                   <pre dir="ltr">{JSON.stringify(a.details, null, 2)}</pre>
                 </details>
               ))}
+              {!audit.length && <p>لا توجد تعديلات مسجلة بعد.</p>}
             </>
           )}
         </fieldset>
@@ -908,20 +975,19 @@ function ApplicationCard({
       <p>
         شهر {a.course.month} · {a.quotedAmount} {a.currency} · {labels[a.paymentStatus]}
       </p>
+      {admin && a.needsAssessment && <p className="flow-muted">يحتاج تقييم مستوى قبل البداية.</p>}
       {a.paidAt && <p>سُجل الدفع: {localTime(a.paidAt)}</p>}
       {a.paymentReference && <p>مرجع العملية: {a.paymentReference}</p>}
       {a.response && <p>رد الإدارة: {a.response}</p>}
       {admin && (
-        <>
+        <details className="flow-application-details">
+          <summary>بيانات الأسرة والطفل</summary>
           <p>
             ولي الأمر: {a.parent.user.name} · {a.parent.user.email}
           </p>
-          <p>
-            الوقت المفضل: {a.preferredTime || 'لم يحدد'} ·{' '}
-            {a.needsAssessment ? 'يحتاج تقييم مستوى' : ''}
-          </p>
-          <p>{a.levelNotes}</p>
-        </>
+          <p>الوقت المفضل: {a.preferredTime || 'لم يحدد'}</p>
+          {a.levelNotes && <p>ملاحظات المستوى: {a.levelNotes}</p>}
+        </details>
       )}
       {['PENDING', 'WAITLIST'].includes(a.status) &&
         (admin ? (
