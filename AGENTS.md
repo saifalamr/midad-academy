@@ -1,23 +1,23 @@
 # Medad engineering instructions
 
-Follow **Inspect → Plan → Implement → Review → Test → Document → Integrate**. Start by checking GitHub heads, the active Vercel deployment, and the active Render deployment. `main` is an older production branch and is not the application baseline. Use `staging` as the canonical integrated development branch; create short-lived `feature/`, `fix/`, `refactor/`, `test/`, `chore/`, or `hotfix/` branches from its verified head. Check the working tree and preserve existing changes before editing. Do not create duplicate implementations or dependencies without a demonstrated need.
+Use the **minimum context, analysis, tools, and verification** needed to complete a task safely. Start with the working tree, relevant GitHub head, and existing project memory; check live Vercel and Render deployments when the task affects release or hosted behavior. `staging` is the canonical development baseline. The older default `main` is not the application baseline. Preserve uncommitted work, use short-lived `feature/`, `fix/`, `refactor/`, `test/`, `chore/`, or `hotfix/` branches only when needed, and avoid redundant branches or PRs.
 
-## Application contract
+## Work by risk
 
-- Preserve the Arabic RTL identity, logo, font, colors, glass surfaces, responsive behavior, and existing user journeys. Read `DESIGN.md` and inspect the deployed screen before UI work.
-- Keep Next.js web, Fastify API, Prisma/PostgreSQL, and LiveKit boundaries intact. Never infer authorization from hidden UI controls: retain API, media, and cross-family checks. Avoid unnecessary schema changes and protect existing records.
-- Keep changes focused and reversible. Add a regression test for a reproduced bug. Distinguish local fixtures, hosted TEST observations, and human acceptance. Do not claim a journey passed when it was not executed.
-- Update the relevant existing documentation and issue when implementation or infrastructure changes. Record frontend and backend SHAs separately, migration state, and test evidence for release candidates.
-- Routine branches, commits, PRs, tests, and TEST preparation do not need extra approval. Obtain separate approval before deleting branches, changing `main`, branch protection, live deployment configuration or TEST deployment, modifying a database, or releasing to client production.
+- Simple change: **Inspect → Implement → Verify**. Medium change: **Inspect → Plan → Implement → Review → Test**. Complex or high-risk change: assess impact and dependencies, plan, then verify comprehensively. Document and integrate meaningful work after the appropriate checks; do not impose a full audit on a routine edit.
+- Read the relevant existing files, components, dependencies, and documentation. Reuse prior findings unless the underlying code or service changed. Avoid repository-wide searches, repeated infrastructure checks, and loading entire documentation directories without a task-specific reason.
+- Reuse existing components, utilities, and services. Preserve working features and fixes; do not change unrelated files, add unnecessary dependencies, duplicate implementations, or refactor beyond scope. Keep changes small, focused, and reversible. Stop when the requested acceptance criteria are met.
+- Run targeted tests first, including affected functionality and dependencies. Use CI evidence for the **same revision** when applicable. Run the full regression suite for integration milestones, significant or high-risk changes, and release preparation. Never weaken, remove, or skip required tests to save time. Report failures and never claim an unexecuted check passed.
 
-## Source of truth
+## Application and release safeguards
 
-- `README.md`: architecture, local setup, branch and release model.
-- `docs/render-preview.md`: current TEST services, checks, backup and rollback procedure.
-- `docs/ui-journey-checklist.md`: critical role journeys and pending human acceptance.
-- `docs/HANDOVER.md`: dated verification and release history; historical entries are not current status.
-- GitHub Issues: active tasks, bugs, acceptance criteria, and evidence. Do not mark an issue complete without verification.
+- Preserve the Arabic RTL identity, logo, font, colors, glass surfaces, responsive layouts, and role journeys. For UI changes, inspect the affected screen and relevant design guidance before editing.
+- Respect Next.js web, Fastify API, Prisma/PostgreSQL, and LiveKit boundaries. Keep API, media, and cross-family authorization checks; hidden controls alone do not enforce permission. Protect database records and avoid unnecessary schema changes. Add a focused regression test for a reproduced bug.
+- Distinguish local fixtures, hosted TEST, and human acceptance. Record frontend and backend SHAs separately, migration state, and test evidence for release candidates. Do not treat a branch name or a passing local test as deployment proof.
+- Execute routine edits, tests, commits, and review PRs autonomously. Obtain separate approval before deleting branches, changing `main` or branch protection, changing live deployment configuration or replacing TEST, modifying a hosted database, or releasing to client production. Never deploy to production without approval.
 
-## Frontend organization skills
+## Project memory and skills
 
-For page hierarchy and navigation, read `.agents/skills/information-architect/SKILL.md`. For workflow simplification, use `ux-flow-audit`. For rendered responsive, accessibility, and RTL review, use `uxui-audit` and `auditing-ux`; `ui-consistency-audit` can scan `apps/web/src`. Read each skill before using it and inspect optional scripts before running them. The pinned sources and license notes are in `.agents/skills/SOURCES.md`. Skills never override the application's design, permissions, or the task scope.
+- Update existing documentation and Issues incrementally for meaningful architecture decisions, implementation, infrastructure changes, unresolved work, and verified completion. Do not regenerate accurate documents. Keep records concise and actionable; track completed work and branch cleanup candidates. Routine reports need only changes, relevant files, verification, and blockers; give detail for complex tasks or when requested.
+- `README.md` covers architecture and Git workflow; `docs/render-preview.md` covers TEST and rollback; `docs/ui-journey-checklist.md` covers role journeys and human acceptance; `docs/HANDOVER.md` is dated history, not live status. GitHub Issues track active work. Do not mark an issue complete without evidence.
+- For page hierarchy and navigation, read `.agents/skills/information-architect/SKILL.md`; for flows, `ux-flow-audit`; for responsive, accessibility, and RTL review, `uxui-audit` and `auditing-ux`. `ui-consistency-audit` can scan `apps/web/src`. Read a skill before using it and inspect optional scripts before running them. Sources and licenses are in `.agents/skills/SOURCES.md`. Skills never override product design, permissions, or task scope.
