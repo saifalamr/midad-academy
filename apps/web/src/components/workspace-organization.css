@@ -1,4 +1,4 @@
-.midad.workspace-shell--admin {
+.midad.workspace-shell--organized {
   --cream: #f7f8fb;
   --paper: #f9f9fa;
   --line: rgba(29, 58, 100, 0.14);
@@ -9,25 +9,25 @@
     radial-gradient(ellipse 570px 520px at 92% 79%, rgba(221, 192, 140, 0.2), transparent 78%),
     linear-gradient(155deg, #f7f9fc, #f8f6f1);
 }
-.workspace-shell--admin .workspace-topbar {
+.workspace-shell--organized .workspace-topbar {
   min-width: 0;
   background: rgba(255, 255, 255, 0.78);
   border-bottom: 1px solid var(--line);
   backdrop-filter: blur(24px) saturate(145%);
   -webkit-backdrop-filter: blur(24px) saturate(145%);
-  box-shadow: 0 9px 30px rgba(24, 51, 87, .04);
+  box-shadow: 0 9px 30px rgba(24, 51, 87, 0.04);
 }
-.workspace-shell--admin .workspace-brand img {
+.workspace-shell--organized .workspace-brand img {
   width: auto;
   height: 48px;
 }
-.workspace-shell--admin .workspace-brand b {
+.workspace-shell--organized .workspace-brand b {
   font-size: 0;
 }
-.workspace-shell--admin .workspace-brand b span {
+.workspace-shell--organized .workspace-brand b span {
   display: none;
 }
-.workspace-shell--admin .workspace-nav {
+.workspace-shell--organized .workspace-nav {
   min-width: 0;
   padding: 24px 14px 16px;
   border-inline-end: 1px solid var(--line);
@@ -36,20 +36,20 @@
   -webkit-backdrop-filter: blur(24px) saturate(145%);
   overflow-y: auto;
 }
-.workspace-shell--admin .admin-nav-group {
+.workspace-shell--organized .admin-nav-group {
   display: grid;
   gap: 4px;
   padding: 0 0 17px;
   margin-bottom: 13px;
   border-bottom: 1px solid var(--line);
 }
-.workspace-shell--admin .admin-nav-label {
+.workspace-shell--organized .admin-nav-label {
   padding: 0 12px 7px;
   color: #7c8da3;
   font-size: 11px;
   font-weight: 700;
 }
-.workspace-shell--admin .workspace-nav a {
+.workspace-shell--organized .workspace-nav a {
   min-height: 46px;
   padding: 10px 12px;
   border: 1px solid transparent;
@@ -58,36 +58,36 @@
   font-size: 14px;
   white-space: normal;
 }
-.workspace-shell--admin .workspace-nav a:hover {
+.workspace-shell--organized .workspace-nav a:hover {
   border-color: var(--line);
   background: rgba(255, 255, 255, 0.58);
   color: #183762;
 }
-.workspace-shell--admin .workspace-nav a[aria-current='page'] {
+.workspace-shell--organized .workspace-nav a[aria-current='page'] {
   border-color: rgba(187, 139, 56, 0.22);
   background: rgba(225, 193, 137, 0.19);
   color: #183762;
   box-shadow: inset -3px 0 #bd8b36;
 }
-.workspace-shell--admin .workspace-nav a svg {
+.workspace-shell--organized .workspace-nav a svg {
   color: #aa792c;
 }
-.workspace-shell--admin .admin-site-link {
+.workspace-shell--organized .admin-site-link {
   margin-top: auto;
 }
-.workspace-shell--admin .workspace-content {
+.workspace-shell--organized .workspace-content {
   min-width: 0;
 }
-.workspace-shell--admin .workspace-logout,
-.workspace-shell--admin .workspace-notices {
+.workspace-shell--organized .workspace-logout,
+.workspace-shell--organized .workspace-notices {
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.55);
   border: 1px solid var(--line);
 }
-.workspace-shell--admin .workspace-profile .avatar {
+.workspace-shell--organized .workspace-profile .avatar {
   border-radius: 50%;
 }
-.workspace-shell--admin .workspace-role {
+.workspace-shell--organized .workspace-role {
   color: #687b93;
 }
 .workspace-shell .home-theme-toggle {
@@ -98,30 +98,41 @@
   place-items: center;
   border: 1px solid var(--line);
   border-radius: 50%;
-  background: rgba(255,255,255,.58);
+  background: rgba(255, 255, 255, 0.58);
   color: #183762;
 }
-.workspace-shell--admin .workspace-brand { margin-inline-end: auto; }
-.workspace-shell--admin .workspace-account { gap: 10px; }
-.workspace-shell--admin .workspace-profile { padding: 5px 10px 5px 5px; border: 1px solid var(--line); border-radius: 999px; background: rgba(255,255,255,.48); }
-.workspace-shell--admin .workspace-brand img { height: 48px; }
-.workspace-shell--admin .admin-nav-toggle,
-.workspace-shell--admin .admin-nav-close,
-.workspace-shell--admin .admin-nav-scrim {
+.workspace-shell--organized .workspace-brand {
+  margin-inline-end: auto;
+}
+.workspace-shell--organized .workspace-account {
+  gap: 10px;
+}
+.workspace-shell--organized .workspace-profile {
+  padding: 5px 10px 5px 5px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.48);
+}
+.workspace-shell--organized .workspace-brand img {
+  height: 48px;
+}
+.workspace-shell--organized .admin-nav-toggle,
+.workspace-shell--organized .admin-nav-close,
+.workspace-shell--organized .admin-nav-scrim {
   display: none;
 }
 
 @media (max-width: 1100px) {
-  .midad.workspace-shell--admin {
+  .midad.workspace-shell--organized {
     grid-template-columns: 208px minmax(0, 1fr);
   }
 }
 @media (max-width: 700px) {
-  .midad.workspace-shell--admin {
+  .midad.workspace-shell--organized {
     display: flex;
     flex-direction: column;
   }
-  .workspace-shell--admin .workspace-topbar {
+  .workspace-shell--organized .workspace-topbar {
     position: sticky;
     top: 0;
     min-height: 62px;
@@ -129,21 +140,23 @@
     flex-wrap: nowrap;
     z-index: 65;
   }
-  .workspace-shell--admin .workspace-brand {
+  .workspace-shell--organized .workspace-brand {
     margin-inline-end: auto;
   }
-  .workspace-shell--admin .workspace-brand img {
+  .workspace-shell--organized .workspace-brand img {
     height: 42px;
   }
-  .workspace-shell--admin .workspace-account {
+  .workspace-shell--organized .workspace-account {
     gap: 6px;
   }
-  .workspace-shell--admin .workspace-profile { padding: 3px; }
-  .workspace-shell--admin .workspace-role,
-  .workspace-shell--admin .workspace-profile > span:last-child {
+  .workspace-shell--organized .workspace-profile {
+    padding: 3px;
+  }
+  .workspace-shell--organized .workspace-role,
+  .workspace-shell--organized .workspace-profile > span:last-child {
     display: none;
   }
-  .workspace-shell--admin .admin-nav-toggle {
+  .workspace-shell--organized .admin-nav-toggle {
     display: grid;
     place-items: center;
     flex: none;
@@ -155,7 +168,7 @@
     background: rgba(255, 255, 255, 0.65);
     color: #183762;
   }
-  .workspace-shell--admin .admin-nav-scrim {
+  .workspace-shell--organized .admin-nav-scrim {
     display: block;
     position: fixed;
     inset: 0;
@@ -163,7 +176,7 @@
     border: 0;
     background: rgba(11, 29, 54, 0.42);
   }
-  .workspace-shell--admin .admin-nav-close {
+  .workspace-shell--organized .admin-nav-close {
     display: grid;
     place-items: center;
     position: absolute;
@@ -177,7 +190,7 @@
     background: rgba(255, 255, 255, 0.7);
     color: #183762;
   }
-  .workspace-shell--admin .workspace-nav {
+  .workspace-shell--organized .workspace-nav {
     display: flex;
     flex-direction: column;
     position: fixed;
@@ -201,23 +214,23 @@
       transform 0.25s ease,
       visibility 0.25s;
   }
-  .workspace-shell--admin .workspace-nav.is-open {
+  .workspace-shell--organized .workspace-nav.is-open {
     transform: translateX(0);
     visibility: visible;
   }
-  .workspace-shell--admin .workspace-nav a {
+  .workspace-shell--organized .workspace-nav a {
     flex: none;
     justify-content: flex-start;
     padding: 11px 12px;
     font-size: 14px;
   }
-  .workspace-shell--admin .workspace-nav a svg {
+  .workspace-shell--organized .workspace-nav a svg {
     width: 20px;
     height: 20px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .workspace-shell--admin .workspace-nav {
+  .workspace-shell--organized .workspace-nav {
     transition: none;
   }
 }

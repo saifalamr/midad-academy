@@ -42,6 +42,7 @@ import Whiteboard, {
   type WhiteboardHandle,
 } from '@/components/Whiteboard';
 import './classroom.css';
+import './classroom-organization.css';
 import ClassroomLobby, { type LessonInfo } from '@/components/ClassroomLobby';
 import { useAuth } from '@/components/AuthProvider';
 import { API_URL } from '@/lib/config';

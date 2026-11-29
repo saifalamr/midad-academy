@@ -1,0 +1,129 @@
+/* Keep the live canvas dominant while using the same quiet surfaces as the workspaces. */
+.midad.room.classroom-v2,
+.lobby-v3.classroom-lobby {
+  background:
+    radial-gradient(ellipse 560px 480px at 12% 12%, rgba(164, 190, 225, 0.18), transparent 75%),
+    linear-gradient(155deg, #f7f9fc, #f8f6f1);
+}
+
+.midad.classroom-v2 :is(.room-top, .wb-toolbar, .board-bar, .wb-colors, .room-controls),
+.lobby-v3 :is(.lobby-header, .lobby-identity, .lobby-device-controls button) {
+  background: rgba(255, 255, 255, 0.74);
+  border-color: rgba(29, 58, 100, 0.14);
+  backdrop-filter: blur(22px) saturate(135%);
+  -webkit-backdrop-filter: blur(22px) saturate(135%);
+}
+
+.midad.classroom-v2 .room-top {
+  color: #1b3a6b;
+  box-shadow: 0 8px 24px rgba(24, 51, 87, 0.04);
+}
+
+.midad.classroom-v2 .room-top .rt-title {
+  color: #1b3a6b;
+}
+
+.midad.classroom-v2 :is(.wb-toolbar, .board-bar, .wb-colors) {
+  border-radius: 13px;
+}
+
+.midad.classroom-v2 .board-paper {
+  border-color: rgba(29, 58, 100, 0.16);
+  box-shadow: 0 12px 30px rgba(43, 70, 110, 0.055);
+}
+
+.midad.classroom-v2 .vtile,
+.midad.classroom-v2 .vteacher {
+  border-color: rgba(29, 58, 100, 0.18);
+  border-radius: 13px;
+}
+
+.midad.classroom-v2 .vteacher {
+  border-color: rgba(189, 139, 54, 0.55);
+}
+
+.midad.classroom-v2 :is(.rc-btn, .call-more summary, .board-focus-toggle, .workspace-tabs button) {
+  border-radius: 11px;
+}
+
+.midad.classroom-v2 .rc-btn:not(.rc-leave),
+.midad.classroom-v2 .call-more summary {
+  background: rgba(255, 255, 255, 0.58);
+  border-color: rgba(29, 58, 100, 0.17);
+}
+
+.midad.classroom-v2 .rc-off {
+  background: rgba(225, 231, 240, 0.67) !important;
+}
+
+.midad.classroom-v2 .board-tool-menu summary.on,
+.midad.classroom-v2 .board-tool-menu[open] summary,
+.midad.classroom-v2 .wb-tool.on {
+  background: rgba(189, 139, 54, 0.17);
+  color: #1b3a6b;
+  box-shadow: inset 0 -2px #bd8b36;
+}
+
+.midad.classroom-v2.board-focused .video-strip.focus-call-pip {
+  background: rgba(250, 251, 253, 0.95);
+  border-color: rgba(189, 139, 54, 0.4);
+  backdrop-filter: blur(20px);
+}
+
+.lobby-v3 .lobby-layout {
+  gap: clamp(20px, 4vw, 52px);
+  padding-block: clamp(24px, 4vw, 52px);
+}
+
+.lobby-v3 .lobby-identity {
+  margin-block: 18px;
+}
+
+:root[data-midad-theme='dark'] .midad.room.classroom-v2,
+:root[data-midad-theme='dark'] .lobby-v3.classroom-lobby {
+  background:
+    radial-gradient(ellipse 560px 480px at 12% 12%, rgba(56, 87, 142, 0.3), transparent 75%),
+    #0d1b32;
+}
+
+:root[data-midad-theme='dark']
+  .midad.classroom-v2
+  :is(.room-top, .wb-toolbar, .board-bar, .wb-colors, .room-controls),
+:root[data-midad-theme='dark']
+  .lobby-v3
+  :is(.lobby-header, .lobby-identity, .lobby-device-controls button) {
+  background: rgba(24, 42, 71, 0.8);
+  border-color: rgba(203, 220, 245, 0.18);
+  color: #edf3fd;
+}
+
+:root[data-midad-theme='dark'] .midad.classroom-v2 .classroom-logo {
+  background: transparent;
+}
+
+:root[data-midad-theme='dark'] .midad.classroom-v2 .room-top .rt-title {
+  color: #edf3fd;
+}
+
+:root[data-midad-theme='dark'] .midad.classroom-v2 .rc-btn:not(.rc-leave),
+:root[data-midad-theme='dark'] .midad.classroom-v2 .call-more summary,
+:root[data-midad-theme='dark'] .midad.classroom-v2.board-focused .video-strip.focus-call-pip {
+  background: rgba(41, 63, 99, 0.8);
+  border-color: rgba(203, 220, 245, 0.18);
+  color: #edf3fd;
+}
+
+:root[data-midad-theme='dark'] .midad.classroom-v2 .rc-off {
+  background: rgba(31, 48, 75, 0.9) !important;
+}
+
+@media (max-width: 700px) {
+  .lobby-v3 .lobby-layout {
+    gap: 20px;
+    padding-block: 20px 32px;
+  }
+
+  .midad.classroom-v2 .room-controls {
+    gap: 6px;
+  }
+}

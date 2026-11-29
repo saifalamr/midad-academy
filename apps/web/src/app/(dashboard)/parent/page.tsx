@@ -102,8 +102,12 @@ export default function ParentDashboard() {
     void refresh(true);
     let active = true;
     void academyApi<Application[]>('/academy/applications')
-      .then((items) => { if (active) setApplications(items); })
-      .catch(() => { /* The family overview remains usable if status is temporarily unavailable. */ });
+      .then((items) => {
+        if (active) setApplications(items);
+      })
+      .catch(() => {
+        /* The family overview remains usable if status is temporarily unavailable. */
+      });
     const timer = setInterval(() => {
       if (!document.hidden) void refresh();
     }, 30000);
@@ -119,10 +123,12 @@ export default function ParentDashboard() {
     };
   }, [reload]);
   const child = children.find((c) => c.id === selected) ?? children[0];
-  const application = child && (
-    applications.find((a) => a.student.id === child.id && ['PENDING', 'WAITLIST'].includes(a.status)) ??
-    applications.find((a) => a.student.id === child.id)
-  );
+  const application =
+    child &&
+    (applications.find(
+      (a) => a.student.id === child.id && ['PENDING', 'WAITLIST'].includes(a.status)
+    ) ??
+      applications.find((a) => a.student.id === child.id));
   const next = child?.courses
     .flatMap((course) => course.upcomingSessions.map((s) => ({ ...s, course })))
     .sort((a, b) =>
@@ -175,7 +181,6 @@ export default function ParentDashboard() {
           تسجيل طفل في دورة
         </Link>
       </header>
-      <div className="flow-actions" style={{marginBottom:20}}><Link href="/academy" className="btn btn-outline">تسجيل الأبناء والدفع والغياب والتعويض</Link></div>
       {loading ? (
         <section className="card pad" role="status">
           جارٍ تحميل بيانات الأسرة…
@@ -192,7 +197,9 @@ export default function ParentDashboard() {
           <Icon name="family" size={42} />
           <h2>لنبدأ رحلة أبنائك</h2>
           <p>اختر الدورة وأضف طفلك في طلب واحد. ستتابع حالة الطلب في «التسجيل والمتابعة».</p>
-          <Link className="btn btn-gold" href="/academy?start=1">ابدأ تسجيل طفلك</Link>
+          <Link className="btn btn-gold" href="/academy?start=1">
+            ابدأ تسجيل طفلك
+          </Link>
         </section>
       ) : (
         <>
@@ -236,23 +243,26 @@ export default function ParentDashboard() {
               </Link>
             )}
           </section>
-          <div className="family-stats">
-            <section className="card pad">
-              <Icon name="book" />
-              <b>{child.courses.length}</b>
-              <span>الدورات المسجل فيها</span>
-            </section>
-            <section className="card pad">
-              <Icon name="check" />
-              <b>{child.lessonsCompleted}</b>
-              <span>حصص حضرها</span>
-            </section>
-            <section className="card pad">
-              <Icon name="calendar" />
-              <b>{child.totalLessons - child.lessonsCompleted}</b>
-              <span>حصص غاب عنها</span>
-            </section>
-          </div>
+          <details className="family-stats-disclosure">
+            <summary>حضور {child.name} بالأرقام</summary>
+            <div className="family-stats">
+              <section className="card pad">
+                <Icon name="book" />
+                <b>{child.courses.length}</b>
+                <span>الدورات المسجل فيها</span>
+              </section>
+              <section className="card pad">
+                <Icon name="check" />
+                <b>{child.lessonsCompleted}</b>
+                <span>حصص حضرها</span>
+              </section>
+              <section className="card pad">
+                <Icon name="calendar" />
+                <b>{child.totalLessons - child.lessonsCompleted}</b>
+                <span>حصص غاب عنها</span>
+              </section>
+            </div>
+          </details>
           <div className="family-section-title">
             <h2>دورات {child.name}</h2>
             <span className="muted">الحضور مستقل عن إنجاز المواد والدرجات</span>
@@ -271,8 +281,13 @@ export default function ParentDashboard() {
                         : 'راجع قرار الإدارة والخطوة التالية في تفاصيل الطلب.'}
                   </p>
                 </>
-              ) : <p>اختر دورة لطفلك وأرسل طلب التسجيل؛ ستظهر حالته هنا.</p>}
-              <Link href={application ? '/academy?view=applications' : '/academy?start=1'} className="link-gold">
+              ) : (
+                <p>اختر دورة لطفلك وأرسل طلب التسجيل؛ ستظهر حالته هنا.</p>
+              )}
+              <Link
+                href={application ? '/academy?view=applications' : '/academy?start=1'}
+                className="link-gold"
+              >
                 {application ? 'تفاصيل الطلب' : 'اختيار دورة وإرسال الطلب'}
               </Link>
             </section>
@@ -285,93 +300,99 @@ export default function ParentDashboard() {
                   total = attendance?.total ?? 0;
                 return (
                   <article key={course.id} className="card pad family-course">
-                    <span className="tag">
-                      {course.month ? `دورة شهر ${course.month}` : 'دورة مسجل فيها'}
-                    </span>
-                    <h3>{course.title}</h3>
-                    <p className="muted">المعلم: {course.teacherName}</p>
-                    <div className="family-course-summary">
-                      <span>
-                        الحضور{' '}
-                        <b>
-                          {attended} من {total}
-                        </b>
+                    <div className="family-course-overview">
+                      <span className="tag">
+                        {course.month ? `دورة شهر ${course.month}` : 'دورة مسجل فيها'}
                       </span>
-                      <span>
-                        الغياب <b>{total - attended}</b>
-                      </span>
-                    </div>
-                    <p className="family-note">
-                      تُحسب الحصص المكتملة منذ تسجيل الطفل؛ الحصص الملغاة والقادمة لا تُحسب غيابًا.
-                    </p>
-                    {materials && materials.total > 0 && (
-                      <div className="family-materials">
-                        <label htmlFor={`progress-${child.id}-${course.id}`}>
-                          إنجاز المواد: {materials.completed} من {materials.total}
-                        </label>
-                        <progress
-                          id={`progress-${child.id}-${course.id}`}
-                          value={materials.completed}
-                          max={materials.total}
-                        />
-                        <small>إنجاز يسجله الطالب؛ لا يمثل تقييم المعلم لمستواه.</small>
+                      <h3>{course.title}</h3>
+                      <p className="muted">المعلم: {course.teacherName}</p>
+                      <div className="family-course-summary">
+                        <span>
+                          الحضور{' '}
+                          <b>
+                            {attended} من {total}
+                          </b>
+                        </span>
+                        <span>
+                          الغياب <b>{total - attended}</b>
+                        </span>
                       </div>
-                    )}
-                    {course.upcomingSessions.some((s) => s.status === 'LIVE') && (
-                      <Link className="btn btn-gold btn-sm" href={`/classroom/${course.id}`}>
-                        مشاهدة الحصة · {course.title}
-                      </Link>
-                    )}
-                    <details>
-                      <summary>المواعيد القادمة ({course.upcomingSessions.length})</summary>
-                      {course.upcomingSessions.length ? (
-                        <ul className="family-list">
-                          {course.upcomingSessions.map((s) => (
-                            <li key={s.id}>
-                              <b>{s.title}</b>
-                              <span>{sessionDate(s.scheduledAt, course.timeZone)}</span>
-                              <small>
-                                {s.durationMinutes} دقيقة ·{' '}
-                                {s.status === 'LIVE' ? 'جارية الآن' : 'مجدولة'} · {course.timeZone}
-                              </small>
-                            </li>
-                          ))}
-                        </ul>
-                      ) : (
-                        <p>لا توجد مواعيد قادمة.</p>
-                      )}
-                    </details>
-                    <details open>
-                      <summary>تمارين الدورة والدرجات ({course.exercises.length})</summary>
                       <p className="family-note">
-                        آخر تسليم لكل تمرين، وتظهر الدرجة النهائية بعد اكتمال التصحيح.
+                        تُحسب الحصص المكتملة منذ تسجيل الطفل؛ الحصص الملغاة والقادمة لا تُحسب
+                        غيابًا.
                       </p>
-                      {course.exercises.length ? (
-                        <ul className="family-list">
-                          {course.exercises.map((e) => (
-                            <li key={e.id}>
-                              <b>{e.title}</b>
-                              <span
-                                className={`family-status ${e.status === 'COMPLETE' ? 'complete' : ''}`}
-                              >
-                                {e.status === 'NOT_SUBMITTED'
-                                  ? 'لم تُسلّم'
-                                  : e.status === 'PENDING_REVIEW'
-                                    ? 'بانتظار تصحيح المعلم'
-                                    : `الدرجة النهائية: ${e.score}%`}
-                              </span>
-                              {e.submittedAt && (
-                                <small>
-                                  آخر تسليم: {sessionDate(e.submittedAt, course.timeZone)}
-                                </small>
-                              )}
-                            </li>
-                          ))}
-                        </ul>
-                      ) : (
-                        <p>لم تضف الإدارة تمارين لهذه الدورة بعد.</p>
+                      {materials && materials.total > 0 && (
+                        <div className="family-materials">
+                          <label htmlFor={`progress-${child.id}-${course.id}`}>
+                            إنجاز المواد: {materials.completed} من {materials.total}
+                          </label>
+                          <progress
+                            id={`progress-${child.id}-${course.id}`}
+                            value={materials.completed}
+                            max={materials.total}
+                          />
+                          <small>إنجاز يسجله الطالب؛ لا يمثل تقييم المعلم لمستواه.</small>
+                        </div>
                       )}
-                    </details>
+                      {course.upcomingSessions.some((s) => s.status === 'LIVE') && (
+                        <Link className="btn btn-gold btn-sm" href={`/classroom/${course.id}`}>
+                          مشاهدة الحصة · {course.title}
+                        </Link>
+                      )}
+                    </div>
+                    <div className="family-course-details">
+                      <details>
+                        <summary>المواعيد القادمة ({course.upcomingSessions.length})</summary>
+                        {course.upcomingSessions.length ? (
+                          <ul className="family-list">
+                            {course.upcomingSessions.map((s) => (
+                              <li key={s.id}>
+                                <b>{s.title}</b>
+                                <span>{sessionDate(s.scheduledAt, course.timeZone)}</span>
+                                <small>
+                                  {s.durationMinutes} دقيقة ·{' '}
+                                  {s.status === 'LIVE' ? 'جارية الآن' : 'مجدولة'} ·{' '}
+                                  {course.timeZone}
+                                </small>
+                              </li>
+                            ))}
+                          </ul>
+                        ) : (
+                          <p>لا توجد مواعيد قادمة.</p>
+                        )}
+                      </details>
+                      <details>
+                        <summary>تمارين الدورة والدرجات ({course.exercises.length})</summary>
+                        <p className="family-note">
+                          آخر تسليم لكل تمرين، وتظهر الدرجة النهائية بعد اكتمال التصحيح.
+                        </p>
+                        {course.exercises.length ? (
+                          <ul className="family-list">
+                            {course.exercises.map((e) => (
+                              <li key={e.id}>
+                                <b>{e.title}</b>
+                                <span
+                                  className={`family-status ${e.status === 'COMPLETE' ? 'complete' : ''}`}
+                                >
+                                  {e.status === 'NOT_SUBMITTED'
+                                    ? 'لم تُسلّم'
+                                    : e.status === 'PENDING_REVIEW'
+                                      ? 'بانتظار تصحيح المعلم'
+                                      : `الدرجة النهائية: ${e.score}%`}
+                                </span>
+                                {e.submittedAt && (
+                                  <small>
+                                    آخر تسليم: {sessionDate(e.submittedAt, course.timeZone)}
+                                  </small>
+                                )}
+                              </li>
+                            ))}
+                          </ul>
+                        ) : (
+                          <p>لم تضف الإدارة تمارين لهذه الدورة بعد.</p>
+                        )}
+                      </details>
+                    </div>
                   </article>
                 );
               })}

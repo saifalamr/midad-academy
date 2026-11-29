@@ -128,7 +128,7 @@ export default function TeacherStudents() {
             </div>
           ) : (
             <div className="card pad" style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', textAlign: 'left', borderCollapse: 'collapse' }}>
+              <table style={{ width: '100%', textAlign: 'start', borderCollapse: 'collapse' }}>
                 <caption className="muted" style={{ textAlign: 'start', marginBottom: 12 }}>
                   الطلاب المسجلون ونسبة إنجاز مواد الدورة
                 </caption>
