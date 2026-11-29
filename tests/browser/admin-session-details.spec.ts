@@ -92,7 +92,7 @@ test('administration opens class details from the course and sees historical tea
       (token) => localStorage.setItem('token', token),
       (await login.json()).data.token
     );
-    await page.goto('/admin');
+    await page.goto('/admin?section=courses');
     await page.getByRole('button', { name: /دورة متابعة الحضور/ }).click();
     const row = page.locator('.admin-session').filter({ hasText: 'حصة متابعة الحضور' });
     await row.getByRole('link', { name: 'تفاصيل الحصة والحضور' }).click();

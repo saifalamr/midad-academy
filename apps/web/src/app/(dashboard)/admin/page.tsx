@@ -197,8 +197,9 @@ function CourseFields({ item, teachers }: { item?: Course; teachers: Teacher[] }
 }
 export default function AdminPage() {
   const [data, setData] = useState<Overview>(empty);
-  const [tab, setTab] = useState('courses');
+  const [tab, setTab] = useState('overview');
   const [selected, setSelected] = useState('');
+  const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -207,6 +208,33 @@ export default function AdminPage() {
   const load = useCallback(async () => {
     setData(await api('/overview'));
   }, []);
+  useEffect(() => {
+    const syncLocation = () => {
+      const params = new URLSearchParams(window.location.search);
+      const section = params.get('section');
+      setTab(
+        ['courses', 'parents', 'students', 'teachers'].includes(section || '')
+          ? section!
+          : 'overview'
+      );
+      setSelected(params.get('course') || '');
+      setSearch('');
+    };
+    syncLocation();
+    window.addEventListener('popstate', syncLocation);
+    return () => window.removeEventListener('popstate', syncLocation);
+  }, []);
+  function openSection(section: string, courseId?: string) {
+    const params = new URLSearchParams();
+    if (section !== 'overview') params.set('section', section);
+    if (courseId) params.set('course', courseId);
+    const next = `/admin${params.size ? `?${params}` : ''}`;
+    window.history.pushState(null, '', next);
+    window.dispatchEvent(new Event('midad-admin-location'));
+    setTab(section);
+    setSelected(courseId || '');
+    setSearch('');
+  }
   useEffect(() => {
     let active = true;
     api('/overview')
@@ -263,14 +291,21 @@ export default function AdminPage() {
       label: 'الدورات والمواعيد',
       count: data.courses.length,
       icon: 'book' as const,
-      description: 'اختر دورة لمراجعة طلابها وحصصها، أو أنشئ دورة جديدة.',
+      description: 'إعداد الدورات، التسجيلات، ومواعيد الحصص.',
     },
     {
-      id: 'families',
-      label: 'الأسر والطلاب',
-      count: data.parents.length + data.students.length,
+      id: 'students',
+      label: 'الطلاب',
+      count: data.students.length,
+      icon: 'graduate' as const,
+      description: 'حسابات الطلاب وربط كل طفل بولي أمره.',
+    },
+    {
+      id: 'parents',
+      label: 'أولياء الأمور',
+      count: data.parents.length,
       icon: 'family' as const,
-      description: 'راجع حسابات الأسر، وأنشئ حساب الطالب واربطه بولي أمره.',
+      description: 'دليل الأسر وحسابات أولياء الأمور.',
     },
     {
       id: 'teachers',
@@ -280,15 +315,17 @@ export default function AdminPage() {
       description: 'أنشئ حسابات المعلمين وراجع من يمكن تعيينه للدورات.',
     },
   ];
-  const activeSection = sections.find((section) => section.id === tab) ?? sections[0];
+  const activeSection = sections.find((section) => section.id === tab);
+  const matches = (value: string) =>
+    value.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase());
 
   return (
     <main className="admin-page" dir="rtl">
       <header className="admin-heading">
         <div>
           <span className="eyebrow">MIDAD ACADEMY</span>
-          <h1>إدارة الأكاديمية</h1>
-          <p>نظّم الدورات الشهرية، والأسر، والمعلمين ومواعيد الحصص.</p>
+          <h1>{activeSection?.label || 'إدارة الأكاديمية'}</h1>
+          <p>{activeSection?.description || 'ملخص العمل اليومي وخطوات المتابعة.'}</p>
         </div>
         <button
           className="btn btn-outline"
@@ -308,7 +345,7 @@ export default function AdminPage() {
           <Icon name="refresh" /> تحديث
         </button>
       </header>
-      {!loading && !error && (
+      {!loading && !error && tab === 'overview' && (
         <section className="admin-overview" aria-label="أرقام الأكاديمية">
           {[
             {
@@ -327,13 +364,13 @@ export default function AdminPage() {
               label: 'أولياء الأمور',
               count: data.parents.length,
               icon: 'family' as const,
-              destination: 'families',
+              destination: 'parents',
             },
             {
               label: 'الطلاب',
               count: data.students.length,
               icon: 'graduate' as const,
-              destination: 'families',
+              destination: 'students',
             },
             {
               label: 'المعلمون',
@@ -346,7 +383,7 @@ export default function AdminPage() {
               type="button"
               className="admin-metric"
               key={metric.label}
-              onClick={() => setTab(metric.destination)}
+              onClick={() => openSection(metric.destination)}
             >
               <Icon name={metric.icon} />
               <strong>{metric.count}</strong>
@@ -355,7 +392,7 @@ export default function AdminPage() {
           ))}
         </section>
       )}
-      {!loading && !error && (
+      {!loading && !error && tab === 'overview' && (
         <section className="card pad admin-next" aria-label="الخطوة التالية للإدارة">
           <div>
             <span className="eyebrow">الخطوة التالية</span>
@@ -375,11 +412,11 @@ export default function AdminPage() {
             </p>
           </div>
           {!data.teachers.length ? (
-            <button className="btn btn-gold" onClick={() => setTab('teachers')}>
+            <button className="btn btn-gold" onClick={() => openSection('teachers')}>
               إضافة معلم
             </button>
           ) : !data.courses.length ? (
-            <button className="btn btn-gold" onClick={() => setTab('courses')}>
+            <button className="btn btn-gold" onClick={() => openSection('courses')}>
               إنشاء دورة
             </button>
           ) : (
@@ -389,27 +426,36 @@ export default function AdminPage() {
           )}
         </section>
       )}
-      <nav className="admin-tabs" aria-label="أقسام الإدارة">
-        {sections.map((section) => (
-          <button
-            key={section.id}
-            className={tab === section.id ? 'active' : ''}
-            onClick={() => setTab(section.id)}
-            aria-pressed={tab === section.id}
-          >
-            <Icon name={section.icon} />
-            <span>{section.label}</span>
-            <small aria-hidden="true">{section.count}</small>
+      {tab === 'overview' && (
+        <nav className="admin-quick-links" aria-label="أقسام الإدارة">
+          {sections.map((section) => (
+            <button key={section.id} type="button" onClick={() => openSection(section.id)}>
+              <Icon name={section.icon} />
+              <span>{section.label}</span>
+              <small>{section.count}</small>
+            </button>
+          ))}
+        </nav>
+      )}
+      {activeSection && (
+        <div className="admin-section-tools">
+          <button type="button" className="admin-back" onClick={() => openSection('overview')}>
+            العودة للملخص
           </button>
-        ))}
-      </nav>
-      <div className="admin-section-intro">
-        <div>
-          <span className="eyebrow">مساحة العمل</span>
-          <h2>{activeSection.label}</h2>
-          <p>{activeSection.description}</p>
+          <label className="field">
+            بحث في {activeSection.label}
+            <input
+              className="input"
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder={
+                tab === 'courses' ? 'اسم الدورة أو المعلم' : 'الاسم أو البريد الإلكتروني'
+              }
+            />
+          </label>
         </div>
-      </div>
+      )}
       {error && (
         <PopupNotice className="auth-error" role="alert">
           {error}
@@ -454,129 +500,172 @@ export default function AdminPage() {
               <section className="card pad">
                 <span className="eyebrow">دليل المعلمين</span>
                 <h2>المعلمون ({data.teachers.length})</h2>
-                {data.teachers.map((t) => (
-                  <div className="admin-row" key={t.id}>
-                    <b>{t.user.name}</b>
-                    <span dir="ltr">{t.user.email}</span>
-                    <small>{data.courses.filter((c) => c.teacher.id === t.id).length} دورات</small>
-                  </div>
-                ))}
-                {!data.teachers.length && <p>أضف أول معلم لتعيينه على دورة.</p>}
+                {data.teachers
+                  .filter((t) => matches(`${t.user.name} ${t.user.email}`))
+                  .map((t) => (
+                    <div className="admin-row" key={t.id}>
+                      <b>{t.user.name}</b>
+                      <span dir="ltr">{t.user.email}</span>
+                      <small>
+                        {data.courses.filter((c) => c.teacher.id === t.id).length} دورات
+                      </small>
+                    </div>
+                  ))}
+                {!data.teachers.length ? (
+                  <p>أضف أول معلم لتعيينه على دورة.</p>
+                ) : (
+                  !data.teachers.some((t) => matches(`${t.user.name} ${t.user.email}`)) && (
+                    <p>لا يوجد معلم يطابق البحث.</p>
+                  )
+                )}
               </section>
             </div>
           )}
-          {tab === 'families' && (
+          {(tab === 'parents' || tab === 'students') && (
             <>
-              <div className="admin-columns">
-                <section className="card pad">
-                  <span className="eyebrow">حساب الطالب</span>
-                  <h2>إضافة ابن لولي الأمر</h2>
-                  <details className="admin-create-panel" open={!data.students.length}>
-                    <summary>
-                      إنشاء حساب طالب <Icon name="plus" />
-                    </summary>
-                    <p>ولي الأمر يسجّل بنفسه؛ هنا ننشئ حساب الطفل ونربطه بأسرته.</p>
-                    <form
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        const form = e.currentTarget;
-                        const v = values(form);
-                        void save('/students', 'POST', { ...v, age: Number(v.age) }, form);
-                      }}
-                    >
-                      <label className="field">
-                        ولي الأمر
-                        <select
-                          aria-label="ولي الأمر"
-                          name="parentId"
-                          className="input"
-                          required
-                          defaultValue=""
-                        >
-                          <option value="" disabled>
-                            اختر ولي الأمر
-                          </option>
-                          {data.parents.map((p) => (
-                            <option value={p.id} key={p.id}>
-                              {p.user.name} — {p.user.email}
+              {tab === 'students' && (
+                <div className="admin-student-layout">
+                  <section className="card pad">
+                    <span className="eyebrow">حساب الطالب</span>
+                    <h2>إضافة ابن لولي الأمر</h2>
+                    <details className="admin-create-panel" open={!data.students.length}>
+                      <summary>
+                        إنشاء حساب طالب <Icon name="plus" />
+                      </summary>
+                      <p>ولي الأمر يسجّل بنفسه؛ هنا ننشئ حساب الطفل ونربطه بأسرته.</p>
+                      <form
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          const form = e.currentTarget;
+                          const v = values(form);
+                          void save('/students', 'POST', { ...v, age: Number(v.age) }, form);
+                        }}
+                      >
+                        <label className="field">
+                          ولي الأمر
+                          <select
+                            aria-label="ولي الأمر"
+                            name="parentId"
+                            className="input"
+                            required
+                            defaultValue=""
+                          >
+                            <option value="" disabled>
+                              اختر ولي الأمر
                             </option>
-                          ))}
-                        </select>
-                      </label>
-                      <Field label="اسم الطالب" name="name" />
-                      <Field label="اسم المستخدم (حروف إنجليزية وأرقام)" name="username" />
-                      <Field
-                        label="كلمة المرور (10 أحرف على الأقل)"
-                        name="password"
-                        type="password"
-                      />
-                      <Field label="العمر" name="age" type="number" min={5} max={15} />
-                      <button className="btn btn-gold" disabled={!data.parents.length}>
-                        إنشاء حساب الطالب
-                      </button>
-                    </form>
-                    {!data.parents.length && (
-                      <p>لا يوجد أولياء أمور بعد. يبدأ ولي الأمر من صفحة التسجيل.</p>
+                            {data.parents.map((p) => (
+                              <option value={p.id} key={p.id}>
+                                {p.user.name} — {p.user.email}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                        <Field label="اسم الطالب" name="name" />
+                        <Field label="اسم المستخدم (حروف إنجليزية وأرقام)" name="username" />
+                        <Field
+                          label="كلمة المرور (10 أحرف على الأقل)"
+                          name="password"
+                          type="password"
+                        />
+                        <Field label="العمر" name="age" type="number" min={5} max={15} />
+                        <button className="btn btn-gold" disabled={!data.parents.length}>
+                          إنشاء حساب الطالب
+                        </button>
+                      </form>
+                      {!data.parents.length && (
+                        <p>لا يوجد أولياء أمور بعد. يبدأ ولي الأمر من صفحة التسجيل.</p>
+                      )}
+                    </details>
+                  </section>
+                  <section className="card pad admin-student-list">
+                    <span className="eyebrow">حسابات الطلاب</span>
+                    <h2>الطلاب وربط الأسرة ({data.students.length})</h2>
+                    {data.students
+                      .filter((s) =>
+                        matches(
+                          `${s.user.name} ${s.user.username || ''} ${s.parent?.user.name || ''}`
+                        )
+                      )
+                      .map((s) => (
+                        <div className="admin-student" key={s.id}>
+                          <div>
+                            <b>{s.user.name}</b>
+                            <span dir="ltr">{s.user.username || s.user.email}</span>
+                            <small>
+                              {s.age} سنوات · {s.parent?.user.name || 'غير مرتبط بولي أمر'}
+                            </small>
+                          </div>
+                          <details className="admin-student-link">
+                            <summary>تعديل ربط ولي الأمر</summary>
+                            <form
+                              onSubmit={(e) => {
+                                e.preventDefault();
+                                void save(
+                                  `/students/${s.id}/parent`,
+                                  'PATCH',
+                                  values(e.currentTarget)
+                                );
+                              }}
+                            >
+                              <label className="field">
+                                ولي أمر {s.user.name}
+                                <select
+                                  aria-label="ولي الأمر"
+                                  className="input"
+                                  name="parentId"
+                                  defaultValue={s.parent?.id ?? ''}
+                                  required
+                                >
+                                  <option value="" disabled>
+                                    اختر ولي الأمر
+                                  </option>
+                                  {data.parents.map((p) => (
+                                    <option key={p.id} value={p.id}>
+                                      {p.user.name} — {p.user.email}
+                                    </option>
+                                  ))}
+                                </select>
+                              </label>
+                              <button className="btn btn-outline btn-sm">حفظ الربط</button>
+                            </form>
+                          </details>
+                        </div>
+                      ))}
+                    {!data.students.length ? (
+                      <p>لم تُضف حسابات الطلاب بعد.</p>
+                    ) : (
+                      !data.students.some((s) =>
+                        matches(
+                          `${s.user.name} ${s.user.username || ''} ${s.parent?.user.name || ''}`
+                        )
+                      ) && <p>لا يوجد طالب يطابق البحث.</p>
                     )}
-                  </details>
-                </section>
+                  </section>
+                </div>
+              )}
+              {tab === 'parents' && (
                 <section className="card pad">
-                  <span className="eyebrow">دليل الأسر</span>
                   <h2>أولياء الأمور ({data.parents.length})</h2>
-                  {data.parents.map((p) => (
-                    <div className="admin-row" key={p.id}>
-                      <b>{p.user.name}</b>
-                      <span dir="ltr">{p.user.email}</span>
-                      <span dir="ltr">{p.user.whatsappPhone || 'رقم واتساب غير مضاف'}</span>
-                      <small>{p._count.children} أبناء</small>
-                    </div>
-                  ))}
+                  <p>
+                    ينشئ ولي الأمر حسابه من صفحة التسجيل. أنشئ حساب الطفل من قسم الطلاب بعد ذلك.
+                  </p>
+                  {data.parents
+                    .filter((p) =>
+                      matches(`${p.user.name} ${p.user.email} ${p.user.whatsappPhone || ''}`)
+                    )
+                    .map((p) => (
+                      <div className="admin-row" key={p.id}>
+                        <b>{p.user.name}</b>
+                        <span dir="ltr">{p.user.email}</span>
+                        <span dir="ltr">{p.user.whatsappPhone || 'رقم واتساب غير مضاف'}</span>
+                        <small>{p._count.children} أبناء</small>
+                      </div>
+                    ))}
+                  {!data.parents.some((p) =>
+                    matches(`${p.user.name} ${p.user.email} ${p.user.whatsappPhone || ''}`)
+                  ) && <p>لا توجد أسرة تطابق البحث.</p>}
                 </section>
-              </div>
-              <section className="card pad">
-                <span className="eyebrow">حسابات الطلاب</span>
-                <h2>الطلاب وربط الأسرة</h2>
-                {data.students.map((s) => (
-                  <div className="admin-student" key={s.id}>
-                    <div>
-                      <b>{s.user.name}</b>
-                      <span dir="ltr">{s.user.username || s.user.email}</span>
-                      <small>
-                        {s.age} سنوات · {s.parent?.user.name || 'غير مرتبط بولي أمر'}
-                      </small>
-                    </div>
-                    <form
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        const v = values(e.currentTarget);
-                        void save(`/students/${s.id}/parent`, 'PATCH', v);
-                      }}
-                    >
-                      <label className="field">
-                        ولي أمر {s.user.name}
-                        <select
-                          aria-label="ولي الأمر"
-                          className="input"
-                          name="parentId"
-                          defaultValue={s.parent?.id ?? ''}
-                          required
-                        >
-                          <option value="" disabled>
-                            اختر ولي الأمر
-                          </option>
-                          {data.parents.map((p) => (
-                            <option key={p.id} value={p.id}>
-                              {p.user.name} — {p.user.email}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      <button className="btn btn-outline btn-sm">حفظ الربط</button>
-                    </form>
-                  </div>
-                ))}
-                {!data.students.length && <p>لم تُضف حسابات الطلاب بعد.</p>}
-              </section>
+              )}
             </>
           )}
           {tab === 'courses' && (
@@ -608,25 +697,33 @@ export default function AdminPage() {
                   <span className="eyebrow">اختر دورة لإدارتها</span>
                   <h2>الدورات ({data.courses.length})</h2>
                   <div className="admin-course-list">
-                    {data.courses.map((c) => (
-                      <button
-                        key={c.id}
-                        aria-pressed={selected === c.id}
-                        className={selected === c.id ? 'selected' : ''}
-                        onClick={() => setSelected(c.id)}
-                      >
-                        <b>{c.title}</b>
-                        <span>
-                          {c.month || 'دورة سابقة'} · {c.teacher.user.name}
-                        </span>
-                        <small>
-                          {c.enrollments.filter((e) => e.status === 'ACTIVE').length} /{' '}
-                          {c.maxStudents} طالب · ${c.price} / شهر
-                        </small>
-                      </button>
-                    ))}
+                    {data.courses
+                      .filter((c) => matches(`${c.title} ${c.teacher.user.name}`))
+                      .map((c) => (
+                        <button
+                          key={c.id}
+                          aria-pressed={selected === c.id}
+                          className={selected === c.id ? 'selected' : ''}
+                          onClick={() => openSection('courses', c.id)}
+                        >
+                          <b>{c.title}</b>
+                          <span>
+                            {c.month || 'دورة سابقة'} · {c.teacher.user.name}
+                          </span>
+                          <small>
+                            {c.enrollments.filter((e) => e.status === 'ACTIVE').length} /{' '}
+                            {c.maxStudents} طالب · ${c.price} / شهر
+                          </small>
+                        </button>
+                      ))}
                   </div>
-                  {!data.courses.length && <p>ابدأ بإنشاء أول دورة شهرية.</p>}
+                  {!data.courses.length ? (
+                    <p>ابدأ بإنشاء أول دورة شهرية.</p>
+                  ) : (
+                    !data.courses.some((c) => matches(`${c.title} ${c.teacher.user.name}`)) && (
+                      <p>لا توجد دورة تطابق البحث.</p>
+                    )
+                  )}
                 </section>
               </div>
               {course && (
@@ -653,8 +750,15 @@ export default function AdminPage() {
                     </form>
                   </details>
                   <div className="admin-columns">
-                    <div>
-                      <h3>الطلاب المسجلون</h3>
+                    <details
+                      className="admin-work-panel"
+                      open={!course.enrollments.some((en) => en.status === 'ACTIVE')}
+                    >
+                      <summary>
+                        الطلاب المسجلون (
+                        {course.enrollments.filter((en) => en.status === 'ACTIVE').length}) · إضافة
+                        طالب
+                      </summary>
                       {course.enrollments
                         .filter((e) => e.status === 'ACTIVE')
                         .map((en) => (
@@ -717,9 +821,9 @@ export default function AdminPage() {
                         </label>
                         <button className="btn btn-gold">تسجيل الطالب</button>
                       </form>
-                    </div>
-                    <div>
-                      <h3>إضافة موعد حصة</h3>
+                    </details>
+                    <details className="admin-work-panel" open={!course.classSessions.length}>
+                      <summary>إضافة موعد حصة</summary>
                       <p>
                         أدخل الموعد بتوقيت جهازك ({Intl.DateTimeFormat().resolvedOptions().timeZone}
                         ). تُراجع حدود الشهر بتوقيت الدورة: {course.timeZone}.
@@ -757,7 +861,7 @@ export default function AdminPage() {
                         />
                         <button className="btn btn-gold">إضافة الموعد</button>
                       </form>
-                    </div>
+                    </details>
                   </div>
                   <h3>مواعيد الدورة</h3>
                   {course.classSessions.map((s) => (

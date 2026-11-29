@@ -1,17 +1,22 @@
 import { test, expect } from '@playwright/test';
 
-test('academy keeps usable sections when one dashboard request fails and recovers on refresh', async ({ page, request }) => {
-  const login = await request.post('http://127.0.0.1:4000/api/auth/login', {
-    data: { email: 'parent@preview.midad.test', password: 'MidadPreview2026!' },
-  });
-  expect(login.ok()).toBeTruthy();
-  const token = (await login.json()).data.token;
-  await page.addInitScript((value) => localStorage.setItem('token', value), token);
+test('academy keeps usable sections when one dashboard request fails and recovers on refresh', async ({
+  page,
+}) => {
+  await page.goto('/login');
+  await page.locator('#email').fill('parent@preview.midad.test');
+  await page.locator('#password').fill('MidadPreview2026!');
+  await page.getByRole('button', { name: 'تسجيل الدخول', exact: true }).click();
+  await expect(page).toHaveURL(/\/parent$/);
   let failed = false;
-  await page.route('**/api/academy/notices', (route) => {
+  await page.route('**/api/academy/policy', (route) => {
     if (!failed) {
       failed = true;
-      return route.fulfill({ status: 503, contentType: 'application/json', body: '{"error":"Unavailable"}' });
+      return route.fulfill({
+        status: 503,
+        contentType: 'application/json',
+        body: '{"error":"Unavailable"}',
+      });
     }
     return route.continue();
   });
@@ -23,7 +28,6 @@ test('academy keeps usable sections when one dashboard request fails and recover
   await expect(page.getByText(/تعذر تحديث بعض البيانات/)).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'سجّل طفلك في رحلته القادمة' })).toBeVisible();
 });
-
 
 test('family chooses a course before login, adds a child and requests in one form, receives approval, and opens the unified class', async ({
   page,
@@ -108,9 +112,14 @@ test('family chooses a course before login, adds a child and requests in one for
   await page.getByRole('button', { name: 'حسنًا', exact: true }).click();
   await expect(page.getByText('قيد مراجعة الإدارة', { exact: true })).toBeVisible();
   await page.goto('/parent');
-  await expect(page.getByText('وصل طلب التسجيل للإدارة. انتظر تأكيد المقعد قبل الدفع.')).toBeVisible();
+  await expect(
+    page.getByText('وصل طلب التسجيل للإدارة. انتظر تأكيد المقعد قبل الدفع.')
+  ).toBeVisible();
   await page.getByRole('link', { name: 'تفاصيل الطلب', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'تسجيلاتي والدفع', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: 'تسجيلاتي والدفع', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true'
+  );
   const adminContext = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   await adminContext.addInitScript((token) => localStorage.setItem('token', token), adminToken);
   const admin = await adminContext.newPage();

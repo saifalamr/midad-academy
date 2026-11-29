@@ -1,0 +1,84 @@
+.admin-content-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+.admin-content-head-actions,
+.admin-curriculum-actions,
+.admin-curriculum-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.admin-content-head-actions {
+  justify-content: flex-end;
+}
+.admin-curriculum-row {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 14px;
+  min-width: 0;
+  padding: 12px 16px;
+}
+.admin-curriculum-order {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.admin-curriculum-order .btn {
+  min-width: 40px;
+  min-height: 32px;
+}
+.admin-curriculum-icon {
+  color: var(--navy);
+}
+.admin-curriculum-copy {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.admin-curriculum-meta {
+  color: var(--ink-3);
+  font-size: 13px;
+}
+.admin-curriculum-actions {
+  grid-column: 3 / -1;
+  justify-content: flex-end;
+}
+.admin-curriculum-actions .btn {
+  min-height: 38px;
+}
+@media (max-width: 700px) {
+  .admin-content-head {
+    flex-direction: column;
+  }
+  .admin-content-head-actions {
+    width: 100%;
+    justify-content: stretch;
+  }
+  .admin-content-head-actions .btn {
+    flex: 1 1 160px;
+  }
+  .admin-curriculum-row {
+    grid-template-columns: auto minmax(0, 1fr);
+    padding: 12px;
+  }
+  .admin-curriculum-order {
+    grid-row: 1 / 3;
+  }
+  .admin-curriculum-icon {
+    display: none;
+  }
+  .admin-curriculum-copy {
+    grid-column: 2;
+  }
+  .admin-curriculum-meta {
+    grid-column: 2;
+  }
+  .admin-curriculum-actions {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+}
