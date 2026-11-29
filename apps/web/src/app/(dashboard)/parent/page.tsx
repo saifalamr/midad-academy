@@ -175,7 +175,6 @@ export default function ParentDashboard() {
           تسجيل طفل في دورة
         </Link>
       </header>
-      <div className="flow-actions" style={{marginBottom:20}}><Link href="/academy" className="btn btn-outline">تسجيل الأبناء والدفع والغياب والتعويض</Link></div>
       {loading ? (
         <section className="card pad" role="status">
           جارٍ تحميل بيانات الأسرة…
@@ -236,23 +235,26 @@ export default function ParentDashboard() {
               </Link>
             )}
           </section>
-          <div className="family-stats">
-            <section className="card pad">
-              <Icon name="book" />
-              <b>{child.courses.length}</b>
-              <span>الدورات المسجل فيها</span>
-            </section>
-            <section className="card pad">
-              <Icon name="check" />
-              <b>{child.lessonsCompleted}</b>
-              <span>حصص حضرها</span>
-            </section>
-            <section className="card pad">
-              <Icon name="calendar" />
-              <b>{child.totalLessons - child.lessonsCompleted}</b>
-              <span>حصص غاب عنها</span>
-            </section>
-          </div>
+          <details className="family-stats-disclosure">
+            <summary>حضور {child.name} بالأرقام</summary>
+            <div className="family-stats">
+              <section className="card pad">
+                <Icon name="book" />
+                <b>{child.courses.length}</b>
+                <span>الدورات المسجل فيها</span>
+              </section>
+              <section className="card pad">
+                <Icon name="check" />
+                <b>{child.lessonsCompleted}</b>
+                <span>حصص حضرها</span>
+              </section>
+              <section className="card pad">
+                <Icon name="calendar" />
+                <b>{child.totalLessons - child.lessonsCompleted}</b>
+                <span>حصص غاب عنها</span>
+              </section>
+            </div>
+          </details>
           <div className="family-section-title">
             <h2>دورات {child.name}</h2>
             <span className="muted">الحضور مستقل عن إنجاز المواد والدرجات</span>
@@ -341,7 +343,7 @@ export default function ParentDashboard() {
                         <p>لا توجد مواعيد قادمة.</p>
                       )}
                     </details>
-                    <details open>
+                    <details>
                       <summary>تمارين الدورة والدرجات ({course.exercises.length})</summary>
                       <p className="family-note">
                         آخر تسليم لكل تمرين، وتظهر الدرجة النهائية بعد اكتمال التصحيح.

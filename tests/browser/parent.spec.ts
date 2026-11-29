@@ -121,6 +121,7 @@ test('parent switches children, retries errors and sees scoped attendance and ex
   expect(writingRequests).toContain('child-a');
   await expect(page.getByRole('link', { name: 'مشاهدة الحصة', exact: true })).toHaveAttribute('href', '/classroom/family-course');
   await expect(page.getByText('الحرف القادم', { exact: true }).first()).toBeVisible();
+  await page.getByText('تمارين الدورة والدرجات (3)').click();
   await expect(page.getByText('لم تُسلّم', { exact: true })).toBeVisible();
   await expect(page.getByText('بانتظار تصحيح المعلم', { exact: true })).toBeVisible();
   await expect(page.getByText('الدرجة النهائية: 85%', { exact: true })).toBeVisible();
@@ -203,10 +204,13 @@ test('course enquiry opens academy WhatsApp with exact course, month and timezon
     route.fulfill({ json: { data: [course] } })
   );
   await publicPage.goto('http://127.0.0.1:3000/');
-  await expect(publicPage.getByRole('link', { name: 'استفسار عبر واتساب' })).toHaveAttribute(
-    'href',
-    href!
-  );
+  const publicInquiry = publicPage.getByRole('link', { name: 'استفسار عن الدورة' });
+  await expect(publicInquiry).toBeVisible();
+  const publicUrl = new URL((await publicInquiry.getAttribute('href'))!);
+  expect(publicUrl.hostname).toBe('wa.me');
+  expect(publicUrl.searchParams.get('text')).toContain('رحلة العربية');
+  expect(publicUrl.searchParams.get('text')).toContain('يناير ٢٠٩٩');
+  expect(publicUrl.searchParams.get('text')).toContain('بتوقيت القاهرة');
   await publicContext.close();
 });
 

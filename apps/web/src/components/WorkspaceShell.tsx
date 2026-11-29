@@ -7,24 +7,25 @@ import Icon, { type IconName } from './Icon';
 import { dashboardPath, useAuth } from './AuthProvider';
 import HomeThemeToggle from './HomeThemeToggle';
 import NotificationPopover from './NotificationPopover';
-import './admin-workspace.css';
+import './workspace-organization.css';
+import './role-workspaces.css';
 export default function WorkspaceShell({ children }: { children: React.ReactNode }) {
   const { user, logout } = useAuth();
   const path = usePathname();
   const router = useRouter();
-  const [adminNavOpen, setAdminNavOpen] = useState(false);
+  const [navOpen, setNavOpen] = useState(false);
   const [adminLocation, setAdminLocation] = useState('');
   useEffect(() => {
-    setAdminNavOpen(false);
+    setNavOpen(false);
   }, [path]);
   useEffect(() => {
-    if (!adminNavOpen) return;
+    if (!navOpen) return;
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setAdminNavOpen(false);
+      if (event.key === 'Escape') setNavOpen(false);
     };
     window.addEventListener('keydown', closeOnEscape);
     return () => window.removeEventListener('keydown', closeOnEscape);
-  }, [adminNavOpen]);
+  }, [navOpen]);
   useEffect(() => {
     const updateLocation = () =>
       setAdminLocation(window.location.pathname + window.location.search);
@@ -38,134 +39,128 @@ export default function WorkspaceShell({ children }: { children: React.ReactNode
   }, [path]);
   if (!user) return <>{children}</>;
   const admin = user.role === 'ADMIN';
-  const dashboard = dashboardPath(user.role);
-  const links: { href: string; label: string; icon: IconName }[] = [
-    { href: '/', label: 'الرئيسية', icon: 'academy' },
-    {
-      href: dashboard,
-      label:
-        user.role === 'ADMIN'
-          ? 'الإدارة'
-          : user.role === 'PARENT'
-            ? 'أبنائي'
-            : user.role === 'TEACHER'
-              ? 'حصصي'
-              : 'تعلمي',
-      icon: 'calendar',
-    },
-    {
-      href: '/academy',
-      label: user.role === 'ADMIN' ? 'الطلبات والمتابعة' : 'التسجيل والمتابعة',
-      icon: 'family',
-    },
-    { href: '/courses', label: 'الدورات', icon: 'book' },
-    ...(user.role !== 'ADMIN'
+  const groups: { title: string; links: { href: string; label: string; icon: IconName }[] }[] =
+    admin
       ? [
           {
-            href: `/${user.role.toLowerCase()}/homework`,
-            label:
-              user.role === 'TEACHER'
-                ? 'تصحيح الواجبات'
-                : user.role === 'PARENT'
-                  ? 'واجبات أبنائي'
-                  : 'واجباتي',
-            icon: 'edit' as IconName,
+            title: 'متابعة العمل',
+            links: [
+              { href: '/admin', label: 'لوحة الإدارة', icon: 'dashboard' },
+              { href: '/academy?view=applications', label: 'طلبات التسجيل', icon: 'family' },
+              { href: '/academy?view=requests', label: 'طلبات الأسر', icon: 'edit' },
+              { href: '/academy?view=schedule', label: 'الحصص والمتابعة', icon: 'calendar' },
+            ],
           },
-        ]
-      : []),
-    ...(user.role === 'TEACHER'
-      ? [
-          { href: '/teacher/reports', label: 'تقارير الحصص', icon: 'edit' as IconName },
-          { href: '/teacher/students', label: 'الطلاب', icon: 'graduate' as IconName },
-          { href: '/teacher/review-answers', label: 'مراجعة الإجابات', icon: 'edit' as IconName },
-        ]
-      : []),
-    ...(user.role === 'ADMIN' || user.role === 'PARENT'
-      ? [
           {
-            href: `/${user.role.toLowerCase()}/notifications`,
-            label: user.role === 'ADMIN' ? 'سجل الرسائل' : 'رسائل واتساب',
-            icon: 'calendar' as IconName,
+            title: 'الأشخاص والدورات',
+            links: [
+              { href: '/admin?section=students', label: 'الطلاب', icon: 'graduate' },
+              { href: '/admin?section=parents', label: 'أولياء الأمور', icon: 'family' },
+              { href: '/admin?section=teachers', label: 'المعلمون', icon: 'edit' },
+              { href: '/admin?section=courses', label: 'الدورات والمواعيد', icon: 'book' },
+              { href: '/courses', label: 'المنهج والمحتوى', icon: 'book' },
+            ],
+          },
+          {
+            title: 'التقارير والإعدادات',
+            links: [
+              { href: '/academy?view=skills', label: 'تقييم المهارات', icon: 'graduate' },
+              { href: '/academy?view=policy', label: 'سياسات الأكاديمية', icon: 'edit' },
+              { href: '/academy?view=audit', label: 'سجل التعديلات', icon: 'calendar' },
+              { href: '/admin/notifications', label: 'إعدادات التنبيهات', icon: 'calendar' },
+              { href: '/account', label: 'حسابي', icon: 'family' },
+            ],
           },
         ]
-      : []),
-    { href: '/account', label: 'حسابي', icon: 'family' },
-  ];
-  const mainPaths = [
-    '/',
-    dashboard,
-    user.role === 'TEACHER'
-      ? '/teacher/homework'
-      : user.role === 'STUDENT'
-        ? '/courses'
-        : '/academy',
-  ];
-  const mainLinks = links.filter((link) => mainPaths.includes(link.href));
-  const otherLinks = links.filter((link) => !mainPaths.includes(link.href));
-  const adminGroups: { title: string; links: { href: string; label: string; icon: IconName }[] }[] =
-    [
-      {
-        title: 'متابعة العمل',
-        links: [
-          { href: '/admin', label: 'لوحة الإدارة', icon: 'dashboard' },
-          { href: '/academy?view=applications', label: 'طلبات التسجيل', icon: 'family' },
-          { href: '/academy?view=requests', label: 'طلبات الأسر', icon: 'edit' },
-          { href: '/academy?view=schedule', label: 'الحصص والمتابعة', icon: 'calendar' },
-        ],
-      },
-      {
-        title: 'الأشخاص والدورات',
-        links: [
-          { href: '/admin?section=students', label: 'الطلاب', icon: 'graduate' },
-          { href: '/admin?section=parents', label: 'أولياء الأمور', icon: 'family' },
-          { href: '/admin?section=teachers', label: 'المعلمون', icon: 'edit' },
-          { href: '/admin?section=courses', label: 'الدورات والمواعيد', icon: 'book' },
-          { href: '/courses', label: 'المنهج والمحتوى', icon: 'book' },
-        ],
-      },
-      {
-        title: 'التقارير والإعدادات',
-        links: [
-          { href: '/academy?view=skills', label: 'تقييم المهارات', icon: 'graduate' },
-          { href: '/academy?view=policy', label: 'سياسات الأكاديمية', icon: 'edit' },
-          { href: '/academy?view=audit', label: 'سجل التعديلات', icon: 'calendar' },
-          { href: '/admin/notifications', label: 'إعدادات التنبيهات', icon: 'calendar' },
-          { href: '/account', label: 'حسابي', icon: 'family' },
-        ],
-      },
-    ];
-  const adminLinkCurrent = (href: string) => {
+      : user.role === 'PARENT'
+        ? [
+            {
+              title: 'رحلة أبنائك',
+              links: [
+                { href: '/parent', label: 'ملخص أبنائي', icon: 'dashboard' },
+                { href: '/academy', label: 'التسجيل وطلبات الأسرة', icon: 'family' },
+                { href: '/parent/homework', label: 'واجبات أبنائي', icon: 'edit' },
+                { href: '/courses', label: 'الدورات', icon: 'book' },
+              ],
+            },
+            {
+              title: 'التواصل والحساب',
+              links: [
+                { href: '/parent/notifications', label: 'رسائل واتساب', icon: 'calendar' },
+                { href: '/account', label: 'حسابي', icon: 'family' },
+              ],
+            },
+          ]
+        : user.role === 'TEACHER'
+          ? [
+              {
+                title: 'حصصك وطلابك',
+                links: [
+                  { href: '/teacher', label: 'حصصي', icon: 'dashboard' },
+                  { href: '/courses', label: 'الدورات والمنهج', icon: 'book' },
+                  { href: '/teacher/students', label: 'طلابي', icon: 'graduate' },
+                ],
+              },
+              {
+                title: 'التصحيح والتقارير',
+                links: [
+                  { href: '/teacher/homework', label: 'تصحيح الواجبات', icon: 'edit' },
+                  { href: '/teacher/review-answers', label: 'مراجعة الإجابات', icon: 'edit' },
+                  { href: '/teacher/reports', label: 'تقارير الحصص', icon: 'calendar' },
+                  { href: '/account', label: 'حسابي', icon: 'family' },
+                ],
+              },
+            ]
+          : [
+              {
+                title: 'تعلّمي',
+                links: [
+                  { href: '/student', label: 'خطوتي التالية', icon: 'dashboard' },
+                  { href: '/courses', label: 'دوراتي', icon: 'book' },
+                  { href: '/student/homework', label: 'واجباتي', icon: 'edit' },
+                ],
+              },
+              { title: 'الحساب', links: [{ href: '/account', label: 'حسابي', icon: 'family' }] },
+            ];
+  const linkCurrent = (href: string) => {
     const current = adminLocation || path;
     const [targetPath, query] = href.split('?');
-    if (current.startsWith('/admin/sessions/')) return href === '/admin?section=courses';
+    if (admin && current.startsWith('/admin/sessions/')) return href === '/admin?section=courses';
     if (current.startsWith('/courses/')) return href === '/courses';
+    if (current.startsWith('/classroom/')) return href === dashboardPath(user.role);
+    if (
+      (current.startsWith('/sessions/') || current.startsWith('/teacher/sessions/')) &&
+      user.role === 'TEACHER'
+    )
+      return href === '/teacher';
+    if (current.startsWith('/writing/') && user.role === 'STUDENT')
+      return href === '/student/homework';
+    if (targetPath.endsWith('/homework') && current.startsWith(`${targetPath}/`)) return true;
     if (current.split('?')[0] !== targetPath) return false;
-    if (!query) return !current.includes('?');
+    if (!query) return !admin || !current.includes('?');
     const expected = new URLSearchParams(query);
     const actual = new URLSearchParams(current.split('?')[1] || '');
     return [...expected.entries()].every(([key, value]) => actual.get(key) === value);
   };
   return (
     <div
-      className={`midad workspace-shell${admin ? ' workspace-shell--admin' : ''}`}
-      dir={admin ? 'rtl' : undefined}
+      className={`midad workspace-shell workspace-shell--organized${admin ? ' workspace-shell--admin' : ' workspace-shell--role'}`}
+      dir="rtl"
     >
       <a className="workspace-skip" href="#workspace-content">
         انتقل إلى المحتوى
       </a>
       <header className="workspace-topbar">
-        {admin && (
-          <button
-            type="button"
-            className="admin-nav-toggle"
-            aria-label="فتح قائمة الإدارة"
-            aria-controls="admin-workspace-navigation"
-            aria-expanded={adminNavOpen}
-            onClick={() => setAdminNavOpen((open) => !open)}
-          >
-            <Icon name={adminNavOpen ? 'close' : 'menu'} />
-          </button>
-        )}
+        <button
+          type="button"
+          className="admin-nav-toggle"
+          aria-label={admin ? 'فتح قائمة الإدارة' : 'فتح قائمة الصفحات'}
+          aria-controls="workspace-navigation"
+          aria-expanded={navOpen}
+          onClick={() => setNavOpen((open) => !open)}
+        >
+          <Icon name={navOpen ? 'close' : 'menu'} />
+        </button>
         <Link href="/" className="workspace-brand">
           <Image src="/midad-logo-transparent.png" width={52} height={42} alt="شعار مداد" />
           <b>
@@ -202,85 +197,61 @@ export default function WorkspaceShell({ children }: { children: React.ReactNode
           </button>
         </div>
       </header>
-      {admin && adminNavOpen && (
+      {navOpen && (
         <button
           type="button"
           className="admin-nav-scrim"
-          aria-label="إغلاق قائمة الإدارة"
-          onClick={() => setAdminNavOpen(false)}
+          aria-label="إغلاق قائمة الصفحات"
+          onClick={() => setNavOpen(false)}
         />
       )}
       <nav
-        id={admin ? 'admin-workspace-navigation' : undefined}
-        className={`workspace-nav${admin && adminNavOpen ? ' is-open' : ''}`}
+        id="workspace-navigation"
+        className={`workspace-nav${navOpen ? ' is-open' : ''}`}
         aria-label={admin ? 'أقسام الإدارة' : 'تنقل مساحة العمل'}
       >
-        {admin ? (
-          <>
-            <button
-              type="button"
-              className="admin-nav-close"
-              aria-label="إغلاق قائمة الإدارة"
-              onClick={() => setAdminNavOpen(false)}
-            >
-              <Icon name="close" />
-            </button>
-            {adminGroups.map((group) => (
-              <div className="admin-nav-group" key={group.title}>
-                <span className="admin-nav-label">{group.title}</span>
-                {group.links.map((link) => (
+        <>
+          <button
+            type="button"
+            className="admin-nav-close"
+            aria-label="إغلاق قائمة الصفحات"
+            onClick={() => setNavOpen(false)}
+          >
+            <Icon name="close" />
+          </button>
+          {groups.map((group) => (
+            <div className="admin-nav-group" key={group.title}>
+              <span className="admin-nav-label">{group.title}</span>
+              {group.links.map((link) =>
+                admin ? (
                   <a
                     key={link.href}
                     href={link.href}
-                    aria-current={adminLinkCurrent(link.href) ? 'page' : undefined}
-                    onClick={() => setAdminNavOpen(false)}
+                    aria-current={linkCurrent(link.href) ? 'page' : undefined}
+                    onClick={() => setNavOpen(false)}
                   >
                     <Icon name={link.icon} />
                     <span>{link.label}</span>
                   </a>
-                ))}
-              </div>
-            ))}
-            <Link href="/" className="admin-site-link" onClick={() => setAdminNavOpen(false)}>
-              <Icon name="academy" />
-              <span>زيارة الموقع</span>
-            </Link>
-          </>
-        ) : (
-          <>
-            {mainLinks.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                aria-current={path === link.href ? 'page' : undefined}
-              >
-                <Icon name={link.icon} />
-                <span>{link.label}</span>
-              </Link>
-            ))}
-            <details className="workspace-more" key={`${user.role}:${path}`}>
-              <summary
-                aria-label="المزيد من الصفحات"
-                aria-current={otherLinks.some((link) => path === link.href) ? 'page' : undefined}
-              >
-                <Icon name="family" />
-                <span>المزيد</span>
-              </summary>
-              <div className="workspace-more-links">
-                {otherLinks.map((link) => (
+                ) : (
                   <Link
                     key={link.href}
                     href={link.href}
-                    aria-current={path === link.href ? 'page' : undefined}
+                    aria-current={linkCurrent(link.href) ? 'page' : undefined}
+                    onClick={() => setNavOpen(false)}
                   >
                     <Icon name={link.icon} />
                     <span>{link.label}</span>
                   </Link>
-                ))}
-              </div>
-            </details>
-          </>
-        )}
+                )
+              )}
+            </div>
+          ))}
+          <Link href="/" className="admin-site-link" onClick={() => setNavOpen(false)}>
+            <Icon name="academy" />
+            <span>زيارة الموقع</span>
+          </Link>
+        </>
       </nav>
       <div className="workspace-content" id="workspace-content">
         {children}

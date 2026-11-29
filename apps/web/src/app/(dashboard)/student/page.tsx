@@ -303,7 +303,12 @@ export default function StudentDashboard() {
               </div>
             )}
           </div>
-          {stats && (
+        </div>
+
+        {/* ── Stats row ── */}
+        {!loading && stats && (
+          <details className="student-metrics">
+            <summary>إنجازاتي بالأرقام</summary>
             <div className="dh-level">
               <div className="lvl-ring" style={{ '--p': `${xpPct}%` } as React.CSSProperties}>
                 <div className="lvl-in">
@@ -324,13 +329,6 @@ export default function StudentDashboard() {
                 </p>
               </div>
             </div>
-          )}
-        </div>
-
-        {/* ── Stats row ── */}
-        {!loading && stats && (
-          <details className="student-metrics">
-            <summary>إنجازاتي بالأرقام</summary>
             <div className="stat-row">
               <div className="stat card">
                 <div className="st-ic st-gold">

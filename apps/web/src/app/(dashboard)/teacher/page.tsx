@@ -75,7 +75,7 @@ export default function TeacherDashboard() {
   }
   const nextSession = sessions.find((session) => session.status === 'LIVE') ?? sessions[0];
   return (
-    <main className="wrap teacher-home" dir="rtl" style={{ padding: '32px 24px' }}>
+    <main className="wrap teacher-home" dir="rtl">
       <header className="dash-head">
         <div>
           <p className="dh-hi">
@@ -189,19 +189,13 @@ export default function TeacherDashboard() {
           <div className="col-head">
             <h2>الدورات الشهرية ({courses.length})</h2>
           </div>
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,300px),1fr))',
-              gap: 20,
-            }}
-          >
+          <div className="teacher-course-grid">
             {courses.map((c) => (
-              <article className="card pad" key={c.id}>
+              <article className="card pad teacher-course" key={c.id}>
                 <span className="tag">
                   {c.month || 'دورة سابقة'} · الأعمار {c.ageGroup}
                 </span>
-                <h3 style={{ fontSize: 23, margin: '16px 0' }}>{c.title}</h3>
+                <h3>{c.title}</h3>
                 <p>{c.description}</p>
                 <p>{c._count.enrollments} طلاب مسجلين</p>
                 <Link className="btn btn-outline" href={`/courses/${c.id}/lessons`}>

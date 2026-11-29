@@ -36,30 +36,40 @@ async function signIn(page: import('@playwright/test').Page, email: string) {
   await page.getByRole('button', { name: 'تسجيل الدخول', exact: true }).click();
 }
 
-test('each role sees a short mobile navigation while secondary pages stay reachable', async ({
-  page,
-}) => {
-  for (const [email, destination, primary, secondary] of [
-    ['student@preview.midad.test', '/student', 'تعلمي', 'واجباتي'],
-    ['teacher@preview.midad.test', '/teacher', 'حصصي', 'تقارير الحصص'],
-    ['admin@preview.midad.test', '/admin', 'الإدارة', 'سجل الرسائل'],
-    ['parent@preview.midad.test', '/parent', 'أبنائي', 'واجبات أبنائي'],
+test('each role can reach grouped destinations from the RTL drawer', async ({ page }) => {
+  for (const [email, destination, primary, secondary, navName] of [
+    ['student@preview.midad.test', '/student', 'خطوتي التالية', 'واجباتي', 'تنقل مساحة العمل'],
+    ['teacher@preview.midad.test', '/teacher', 'حصصي', 'تقارير الحصص', 'تنقل مساحة العمل'],
+    ['admin@preview.midad.test', '/admin', 'لوحة الإدارة', 'إعدادات التنبيهات', 'أقسام الإدارة'],
+    ['parent@preview.midad.test', '/parent', 'ملخص أبنائي', 'واجبات أبنائي', 'تنقل مساحة العمل'],
   ]) {
     await signIn(page, email);
     await expect(page).toHaveURL(new RegExp(`${destination}$`));
-    const nav = page.getByRole('navigation', { name: 'تنقل مساحة العمل' });
-    await expect(nav.getByRole('link', { name: primary, exact: true })).toBeVisible();
+    const nav = page.getByRole('navigation', { name: navName });
+    const toggle = page.getByRole('button', { name: /فتح قائمة (الصفحات|الإدارة)/ });
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
     await expect(nav.getByRole('link', { name: secondary, exact: true })).toBeHidden();
-    await nav.locator('summary').click();
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(nav.getByRole('link', { name: primary, exact: true })).toBeVisible();
     await expect(nav.getByRole('link', { name: secondary, exact: true })).toBeVisible();
-    for (const width of [320, 390, 820, 1440]) {
+    for (const width of [320, 390]) {
       await page.setViewportSize({ width, height: 844 });
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)
       ).toBeTruthy();
     }
     await nav.getByRole('link', { name: secondary, exact: true }).click();
+    await expect(page).toHaveURL(/\//);
     await expect(nav.getByRole('link', { name: secondary, exact: true })).toBeHidden();
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await expect(nav.getByRole('link', { name: secondary, exact: true })).toBeVisible();
+    for (const width of [820, 1440]) {
+      await page.setViewportSize({ width, height: 844 });
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)
+      ).toBeTruthy();
+    }
     await page.getByRole('button', { name: 'Log out · خروج' }).click();
     await page
       .getByRole('alertdialog')
