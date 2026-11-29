@@ -52,4 +52,4 @@ All four roles sign in from `/login`. A parent may create their own account at `
 
 ## Human-test issue kept for a separate stage
 
-- [ ] Matching homework is displayed but its controls did not respond to clicks in human testing. Automated passing tests do **not** close this issue. Reproduce on TEST with the affected device and account, then fix and retest after the homepage is accepted.
+- [ ] [Issue #34](https://github.com/saifalamr/midad-academy/issues/34): matching homework is displayed but its controls did not respond to clicks in human testing. Automated passing tests do **not** close this issue. Reproduce on TEST with the affected device and account, then fix and retest in a separate stage.

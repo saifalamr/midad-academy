@@ -73,7 +73,8 @@ async function ready() {
       const response = await request('/api/ready', { base: api });
       if (response.status === 200) {
         const result = await response.json();
-        if (result.status === 'ready' && (!process.env.EXPECTED_COMMIT || result.revision === process.env.EXPECTED_COMMIT)) {
+        const expectedApiCommit = process.env.EXPECTED_API_COMMIT || process.env.EXPECTED_COMMIT;
+        if (result.status === 'ready' && (!expectedApiCommit || result.revision === expectedApiCommit)) {
           const proxy = await request('/api/ready');
           assert.equal(proxy.status, 200, 'Web-to-API proxy is not ready.');
           assert.equal((await proxy.json()).revision, result.revision, 'Web proxy points at another API revision.');
