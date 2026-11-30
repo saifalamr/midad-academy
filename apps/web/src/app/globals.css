@@ -4,29 +4,41 @@
 
 /* ============================================================
    MIDAD ACADEMY — Design System
-   Navy #1B3A6B · Gold #C9922A · Cream #F5F0E8 · White
-   Type: Inter (latin) · IBM Plex Sans Arabic (arabic)
+   Brand navy #093B54 · Amber #E29526 · Canvas #FAF9F6
+   Type: Outfit (latin) · IBM Plex Sans Arabic (arabic)
    ============================================================ */
 
 :root{
-  --navy:#1B3A6B;
-  --navy-700:#16315a;
-  --navy-900:#0f2342;
-  --navy-soft:#274d87;
-  --gold:#C9922A;
-  --gold-600:#b27f1f;
-  --gold-200:#eccf90;
-  --gold-soft:#f3e3c2;
-  --cream:#F5F0E8;
-  --cream-200:#efe7d8;
+  --navy:#093B54;
+  --navy-700:#0E5070;
+  --navy-900:#06293B;
+  --navy-soft:#E7F1F5;
+  --gold:#E29526;
+  --gold-600:#9c6417;
+  --gold-200:#F3AB3C;
+  --gold-soft:#FDF5E6;
+  --cream:#FDF5E6;
+  --cream-200:#E7F1F5;
   --white:#ffffff;
-  --paper:#fbf9f5;
+  --paper:#FAF9F6;
 
-  --ink:#1c2536;
-  --ink-2:#46505f;
-  --ink-3:#7b8493;
-  --line:#e7e1d6;
-  --line-2:#efeae0;
+  --ink:#093B54;
+  --ink-2:#526773;
+  --ink-3:#526773;
+  --line:#D5E1E6;
+  --line-2:#E7F1F5;
+  --surface:#ffffff;
+  --surface-secondary:#E7F1F5;
+  --accent:var(--gold);
+  --accent-foreground:#3A2300;
+  --focus:#0E5070;
+  --glass-surface:rgba(255,255,255,.78);
+  --glass-border:rgba(9,59,84,.12);
+  --glass-shadow:0 12px 30px -6px rgba(9,59,84,.12);
+  --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;
+  --space-5:20px;--space-6:24px;--space-8:32px;--space-10:40px;--space-12:48px;
+  --page-gutter:clamp(16px,3vw,32px);
+  --control-min:44px;
 
   --ok:#2f8f5b;
   --live:#e0483d;
@@ -42,8 +54,9 @@
   --sh-gold:0 10px 24px -8px rgba(201,146,42,.5);
 
   --maxw:1200px;
-  --font-en:var(--font-inter), system-ui, -apple-system, sans-serif;
-  --font-ar:var(--font-ibm-plex-arabic), 'Inter', sans-serif;
+  --font-en:var(--font-outfit), system-ui, sans-serif;
+  --font-ar:var(--font-ibm-plex-arabic), system-ui, sans-serif;
+  color-scheme:light;
 }
 
 .midad *{box-sizing:border-box}
@@ -59,7 +72,7 @@
 .midad img{display:block;max-width:100%}
 .midad a{color:inherit;text-decoration:none}
 .midad button{font-family:inherit;cursor:pointer}
-.midad h1,.midad h2,.midad h3,.midad h4{line-height:1.12;letter-spacing:-.02em;color:var(--navy);font-weight:800}
+.midad h1,.midad h2,.midad h3,.midad h4{line-height:1.45;letter-spacing:normal;color:var(--navy);font-weight:700}
 .midad .muted{color:var(--ink-3)}
 
 /* ---- subtle geometric backdrop ---- */
@@ -93,7 +106,7 @@
 }
 .midad .btn:active{transform:translateY(1px)}
 .midad .btn svg{width:18px;height:18px}
-.midad .btn-gold{background:linear-gradient(180deg,var(--gold) 0%,var(--gold-600) 100%);color:#fff;box-shadow:var(--sh-gold)}
+.midad .btn-gold{background:linear-gradient(180deg,var(--gold-200) 0%,var(--gold) 100%);color:var(--accent-foreground);box-shadow:var(--sh-gold)}
 .midad .btn-gold:hover{box-shadow:0 14px 30px -8px rgba(201,146,42,.6);transform:translateY(-1px)}
 .midad .btn-navy{background:var(--navy);color:#fff}
 .midad .btn-navy:hover{background:var(--navy-700)}
@@ -140,7 +153,7 @@
 .midad .brand{display:flex;align-items:center;gap:11px;font-weight:800}
 .midad .brand img{height:46px;width:auto}
 .midad .logo-full{height:56px;width:auto;object-fit:contain}
-.midad .logo-white{filter:brightness(0) invert(1)}
+.midad .logo-white{filter:none}
 .midad .ab-inner .logo-full{height:50px}
 .midad .auth-side .logo-full{height:72px}
 .midad .foot-brand .logo-full{height:64px}
@@ -749,7 +762,7 @@
    ============================================================ */
 @layer base {
   html {
-    font-family: var(--font-ibm-plex-arabic), 'Inter', sans-serif;
+    font-family: var(--font-ar);
   }
 
   [lang='ar'],
@@ -764,7 +777,7 @@
 .account-tools a{color:inherit}
 @media(max-width:600px){.page-head{flex-wrap:wrap;gap:16px}.page-head>div{flex-wrap:wrap}.ab-inner{flex-wrap:wrap;gap:10px}.ab-nav{flex-wrap:wrap}.modal{max-height:90vh;overflow:auto}.account-tools{padding:10px 16px}.stat-row{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
-:root{--font-inter:"Inter";--font-ibm-plex-arabic:"IBM Plex Sans Arabic"}
+:root{--font-outfit:"Outfit";--font-ibm-plex-arabic:"IBM Plex Sans Arabic"}
 
 /* Learning workspace: compact actions, private notes and mobile progress. */
 .learning-toolbar,.learning-actions,.learning-summary{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
@@ -815,8 +828,8 @@
 
 .student-progress{min-width:0}.student-progress summary{padding:18px 20px;min-height:48px;cursor:pointer;color:var(--ink);font-weight:700;line-height:1.6}.student-progress summary small{display:block;font-size:12px;font-weight:400;color:var(--ink-3);margin-top:5px}.student-progress summary:focus-visible{outline:3px solid var(--gold);outline-offset:3px}.student-progress-content{display:flex;flex-direction:column;gap:14px;padding:0 12px 12px;min-width:0}
 
-/* The source logo has a stray fold outside the artwork at its lower right. */
-img[src*="midad-logo-transparent.png"]{clip-path:polygon(0 0,100% 0,100% 80%,70% 80%,70% 100%,0 100%)}
+/* The approved raster mark has a baked white field: keep it legible in both themes. */
+img[src*="midad-logo-revised.webp"]{object-fit:contain;background:#fff;border-radius:12px;filter:none}
 .workspace-brand{min-width:0;flex-shrink:0}.workspace-brand b{white-space:nowrap}.workspace-account{flex-shrink:0}
 .workspace-notices{position:relative;display:grid;place-items:center;width:44px;height:44px;flex:0 0 44px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}
 .workspace-notices:hover{background:#f7f3e9}.workspace-notices:focus-visible{outline:3px solid #c9922a;outline-offset:2px}.workspace-notices svg{width:22px;height:22px}

@@ -79,7 +79,7 @@ export default function RegisterPage() {
         <Link className="brand" href="/">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/midad-logo-transparent.png"
+            src="/midad-logo-revised.webp"
             alt="Midad Academy"
             className="logo-full logo-white"
           />

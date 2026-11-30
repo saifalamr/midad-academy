@@ -52,7 +52,7 @@ export default function Navbar({ homeThemeControl }: { homeThemeControl?: ReactN
       <div className="nav-inner">
         <Link className="brand" href="/">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/midad-logo-transparent.png" alt="Midad Academy" className="logo-full" />
+          <img src="/midad-logo-revised.webp" alt="Midad Academy" className="logo-full" />
         </Link>
 
         <nav className="nav-links">

@@ -51,7 +51,7 @@ export default function ClassroomLobby({ name, lesson, onJoin, onBack }: { name:
     } finally { if (revision === revisions.current[kind]) setBusy(null); }
   }
   return <main className="midad classroom-lobby lobby-v3" dir="rtl">
-    <header className="lobby-header"><Image src="/midad-logo-transparent.png" width={64} height={50} alt="مداد" /><span>مداد أكاديمي <small>مساحة التعلم المباشر</small></span><button className="lobby-back" onClick={onBack}><Icon name="right" /> العودة لصفوفي</button></header>
+    <header className="lobby-header"><Image src="/midad-logo-revised.webp" width={64} height={50} alt="مداد" /><span>مداد أكاديمي <small>مساحة التعلم المباشر</small></span><button className="lobby-back" onClick={onBack}><Icon name="right" /> العودة لصفوفي</button></header>
     <section className="lobby-layout" aria-labelledby="lobby-title">
       <div className="lobby-preview-panel">
         <div className="lobby-video">

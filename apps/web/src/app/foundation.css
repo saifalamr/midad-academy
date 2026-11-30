@@ -1,0 +1,52 @@
+/* Phase 1 foundation. Existing page-specific layouts and behavior remain in place. */
+.midad :lang(ar),
+.midad[dir='rtl'] {
+  font-family: var(--font-ar);
+}
+
+.midad :lang(en),
+.midad[dir='ltr'] {
+  font-family: var(--font-en);
+}
+
+/* Display numbers keep their existing locale formatting. */
+.midad :is(.stat b, .family-stats b, .admin-metric strong, .metric-value, .numeric-counter) {
+  font-family: var(--font-en);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+}
+
+.midad .btn { min-height: var(--control-min); }
+.midad :is(.btn, .icon-btn, .input, .card, .pill, .badge-live) { font-family: inherit; }
+.midad :is(.btn, .icon-btn, .input, .pill, .badge-live) { line-height: 1.5; }
+.midad :is(.btn, .icon-btn, .input, .card, .pill, .badge-live, .glass) { border-color: var(--line); }
+.midad :is(button, a, input, select, textarea, summary):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+.midad .btn:disabled { cursor: not-allowed; opacity: .55; }
+.midad .input:focus { border-color: var(--focus); box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 22%, transparent); }
+.midad .icon-outline { width: 1.25em; height: 1.25em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Use glass only on selected floating surfaces. Solid fallback remains readable. */
+.midad .glass {
+  background: var(--surface);
+  background: var(--glass-surface);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
+}
+@supports not (backdrop-filter: blur(1px)) {
+  .midad .glass { background: var(--surface); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .midad .glass { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .midad :is(.btn, .icon-btn) { transition-duration: .01ms; }
+}
+
+@media (max-width: 767px) {
+  :root { --page-gutter: 16px; }
+}

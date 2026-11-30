@@ -4,7 +4,7 @@ export function AuthIdentity() {
   return (
     <Link href="/" className="auth-identity" aria-label="مداد أكاديمي — الرئيسية">
       <svg className="auth-logo" viewBox="0 0 510 420" role="img" aria-label="مداد أكاديمي">
-        <image href="/midad-logo-transparent.png" width="729" height="477" />
+        <image href="/midad-logo-revised.webp" x="0" y="42" width="510" height="336" preserveAspectRatio="xMidYMid meet" />
       </svg>
       <span>رحلة صغيرة، معرفة كبيرة</span>
     </Link>

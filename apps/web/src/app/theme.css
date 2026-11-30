@@ -1,17 +1,24 @@
 :root[data-midad-theme='dark'] {
   color-scheme: dark;
-  --ink: #edf3fd;
-  --ink-2: #c3cfe1;
-  --ink-3: #9eafc6;
-  --line: rgba(203, 220, 245, 0.18);
-  --line-2: rgba(203, 220, 245, 0.12);
-  --cream: #0d1b32;
-  --paper: #13243e;
-  --white: #192d4c;
-  --gold-soft: rgba(207, 158, 73, 0.18);
-  --gold-200: #dfbd78;
+  --ink: #EAF3F7;
+  --ink-2: #9DB8C4;
+  --ink-3: #9DB8C4;
+  --line: rgba(190,220,235,.16);
+  --line-2: rgba(190,220,235,.12);
+  --cream: #061722;
+  --paper: #0A2230;
+  --white: #0A2230;
+  --surface:#0A2230;
+  --surface-secondary:#103448;
+  --accent:#F3AB3C;
+  --focus:#F3AB3C;
+  --glass-surface:rgba(10,34,48,.78);
+  --glass-border:rgba(190,220,235,.16);
+  --glass-shadow:0 12px 30px -6px rgba(0,0,0,.3);
+  --gold-soft: rgba(243,171,60,.18);
+  --gold-200: #F3AB3C;
 }
-:root[data-midad-theme='dark'] body { background: #0d1b32; color: #edf3fd; }
+:root[data-midad-theme='dark'] body { background: #061722; color: #EAF3F7; }
 :root[data-midad-theme='dark'] .midad { color: var(--ink); }
 :root[data-midad-theme='dark'] .midad :is(h1,h2,h3,h4) { color: #f0f4fb; }
 :root[data-midad-theme='dark'] .midad :is(.card,.input,.nav-user-btn,.nav-user-menu,.nav-mobile,.workspace-topbar,.workspace-nav,.modal,.feedback-dialog) {
@@ -47,7 +54,7 @@
 :root[data-midad-theme='dark'] .workspace-notices,
 :root[data-midad-theme='dark'] .workspace-logout,
 :root[data-midad-theme='dark'] .workspace-shell .home-theme-toggle { background: rgba(41, 63, 99, 0.7); color: #f0f4fb; border-color: var(--line); }
-:root[data-midad-theme='dark'] .workspace-brand img { filter: brightness(1.6) drop-shadow(0 0 2px rgba(255,255,255,.65)); }
+:root[data-midad-theme='dark'] .workspace-brand img { filter: none; }
 :root[data-midad-theme='dark'] .midad.workspace-shell--organized {
   --cream: #0d1b32;
   --paper: #13243e;

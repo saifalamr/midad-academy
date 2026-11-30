@@ -103,7 +103,7 @@ circle.writing-ink {
   stroke-width: 2;
 }
 .writing-guide text {
-  font-family: Inter, sans-serif;
+  font-family: var(--font-en);
   fill: #735015;
   font-size: 20px;
 }

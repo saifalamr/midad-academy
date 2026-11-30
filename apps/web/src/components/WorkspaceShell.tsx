@@ -162,7 +162,7 @@ export default function WorkspaceShell({ children }: { children: React.ReactNode
           <Icon name={navOpen ? 'close' : 'menu'} />
         </button>
         <Link href="/" className="workspace-brand">
-          <Image src="/midad-logo-transparent.png" width={52} height={42} alt="شعار مداد" />
+          <Image src="/midad-logo-revised.webp" width={52} height={42} alt="شعار مداد" />
           <b>
             Midad <span>مداد</span>
           </b>

@@ -80,8 +80,7 @@
   padding: 0;
 }
 :is(.public-home[data-home-theme='dark'],[data-midad-theme='dark'] .public-home) .nav .brand img {
-  filter: brightness(1.75) drop-shadow(0 0 2px rgba(255, 255, 255, 0.92))
-    drop-shadow(0 0 6px rgba(158, 190, 236, 0.48));
+  filter: none;
 }
 .public-home .home-theme-toggle {
   display: grid;
