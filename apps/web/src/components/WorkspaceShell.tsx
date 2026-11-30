@@ -10,6 +10,7 @@ import NotificationPopover from './NotificationPopover';
 import './workspace-organization.css';
 import './role-workspaces.css';
 import './student-workspace.css';
+import './admin-workspace-reference.css';
 export default function WorkspaceShell({ children }: { children: React.ReactNode }) {
   const { user, logout } = useAuth();
   const path = usePathname();
@@ -143,6 +144,18 @@ export default function WorkspaceShell({ children }: { children: React.ReactNode
     const actual = new URLSearchParams(current.split('?')[1] || '');
     return [...expected.entries()].every(([key, value]) => actual.get(key) === value);
   };
+  const navToggle = (
+    <button
+      type="button"
+      className="admin-nav-toggle"
+      aria-label={admin ? 'فتح قائمة الإدارة' : 'فتح قائمة الصفحات'}
+      aria-controls="workspace-navigation"
+      aria-expanded={navOpen}
+      onClick={() => setNavOpen((open) => !open)}
+    >
+      <Icon name={navOpen ? 'close' : 'menu'} />
+    </button>
+  );
   return (
     <div
       className={`midad workspace-shell workspace-shell--organized${admin ? ' workspace-shell--admin' : ' workspace-shell--role'}${user.role === 'STUDENT' ? ' workspace-shell--student' : ''}`}
@@ -152,16 +165,7 @@ export default function WorkspaceShell({ children }: { children: React.ReactNode
         انتقل إلى المحتوى
       </a>
       <header className="workspace-topbar">
-        <button
-          type="button"
-          className="admin-nav-toggle"
-          aria-label={admin ? 'فتح قائمة الإدارة' : 'فتح قائمة الصفحات'}
-          aria-controls="workspace-navigation"
-          aria-expanded={navOpen}
-          onClick={() => setNavOpen((open) => !open)}
-        >
-          <Icon name={navOpen ? 'close' : 'menu'} />
-        </button>
+        {!admin && navToggle}
         <Link href="/" className="workspace-brand">
           <Image src="/midad-logo-revised.webp" width={52} height={42} alt="شعار مداد" />
           <b>
@@ -220,11 +224,20 @@ export default function WorkspaceShell({ children }: { children: React.ReactNode
           >
             <Icon name="close" />
           </button>
-          {groups.map((group) => (
-            <div className="admin-nav-group" key={group.title}>
-              <span className="admin-nav-label">{group.title}</span>
-              {group.links.map((link) =>
-                admin ? (
+          {admin && (
+            // Full navigation keeps the admin query-state synchronization intact.
+            // eslint-disable-next-line @next/next/no-html-link-for-pages
+            <a href="/admin" aria-current={linkCurrent('/admin') ? 'page' : undefined} onClick={() => setNavOpen(false)}>
+              <Icon name="dashboard" />
+              <span>لوحة الإدارة</span>
+            </a>
+          )}
+          {groups.map((group, index) =>
+            admin ? (
+              <details className="admin-nav-group" key={group.title}>
+                <summary className="admin-nav-label">{group.title}<Icon name="right" size={14} /></summary>
+                <div className="admin-nav-items">
+                  {group.links.slice(index === 0 ? 1 : 0).map((link) => (
                   <a
                     key={link.href}
                     href={link.href}
@@ -234,7 +247,13 @@ export default function WorkspaceShell({ children }: { children: React.ReactNode
                     <Icon name={link.icon} />
                     <span>{link.label}</span>
                   </a>
-                ) : (
+                  ))}
+                </div>
+              </details>
+            ) : (
+              <div className="admin-nav-group" key={group.title}>
+                <span className="admin-nav-label">{group.title}</span>
+                {group.links.map((link) => (
                   <Link
                     key={link.href}
                     href={link.href}
@@ -245,10 +264,10 @@ export default function WorkspaceShell({ children }: { children: React.ReactNode
                     <Icon name={link.icon} />
                     <span>{link.label}</span>
                   </Link>
-                )
-              )}
-            </div>
-          ))}
+                ))}
+              </div>
+            )
+          )}
           <Link
             href="/"
             className="admin-site-link"
@@ -260,6 +279,21 @@ export default function WorkspaceShell({ children }: { children: React.ReactNode
           </Link>
         </>
       </nav>
+      {admin && (
+        <nav className="admin-mobile-dock" aria-label="الوصول السريع للإدارة">
+          {[
+            { href: '/admin', label: 'لوحة الإدارة', icon: 'dashboard' as const },
+            { href: '/academy?view=applications', label: 'طلبات التسجيل', icon: 'family' as const },
+            { href: '/admin?section=students', label: 'الطلاب', icon: 'graduate' as const },
+            { href: '/admin?section=courses', label: 'الدورات والمواعيد', icon: 'book' as const },
+          ].map((link) => (
+            <a key={link.href} href={link.href} aria-label={link.label} aria-current={linkCurrent(link.href) ? 'page' : undefined}>
+              <Icon name={link.icon} />
+            </a>
+          ))}
+          {navToggle}
+        </nav>
+      )}
       <div className="workspace-content" id="workspace-content">
         {children}
       </div>

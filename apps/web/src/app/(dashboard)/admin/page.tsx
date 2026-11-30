@@ -5,6 +5,7 @@ import Link from 'next/link';
 import Icon from '@/components/Icon';
 import { API_URL } from '@/lib/config';
 import './admin.css';
+import './admin-dashboard-reference.css';
 type Person = {
   id: string;
   name: string;
@@ -320,7 +321,8 @@ export default function AdminPage() {
     value.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase());
 
   return (
-    <main className="admin-page" dir="rtl">
+    <main className={`admin-page${tab === 'overview' ? ' admin-page--overview' : ''}`} dir="rtl">
+      <div className={tab === 'overview' ? 'admin-dashboard-top' : 'admin-section-top'}>
       <header className="admin-heading">
         <div>
           <span className="eyebrow">MIDAD ACADEMY</span>
@@ -345,6 +347,12 @@ export default function AdminPage() {
           <Icon name="refresh" /> تحديث
         </button>
       </header>
+      {!loading && !error && tab === 'overview' && (
+        <div className="admin-overview-label">
+          <h2>إحصائيات الأكاديمية</h2>
+          <span>افتح القسم من بطاقته</span>
+        </div>
+      )}
       {!loading && !error && tab === 'overview' && (
         <section className="admin-overview" aria-label="أرقام الأكاديمية">
           {[
@@ -426,16 +434,23 @@ export default function AdminPage() {
           )}
         </section>
       )}
+      </div>
       {tab === 'overview' && (
-        <nav className="admin-quick-links" aria-label="أقسام الإدارة">
-          {sections.map((section) => (
-            <button key={section.id} type="button" onClick={() => openSection(section.id)}>
-              <Icon name={section.icon} />
-              <span>{section.label}</span>
-              <small>{section.count}</small>
-            </button>
-          ))}
-        </nav>
+        <section className="admin-guide" aria-label="دليل أقسام الإدارة">
+          <div className="admin-guide-heading">
+            <h2>دليل أقسام الإدارة</h2>
+            <p>اختر القسم الذي تريد العمل عليه</p>
+          </div>
+          <nav className="admin-quick-links" aria-label="أقسام الإدارة">
+            {sections.map((section) => (
+              <button key={section.id} type="button" onClick={() => openSection(section.id)}>
+                <Icon name={section.icon} />
+                <span>{section.label}</span>
+                <small>{section.count}</small>
+              </button>
+            ))}
+          </nav>
+        </section>
       )}
       {activeSection && (
         <div className="admin-section-tools">
