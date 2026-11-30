@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>مداد — مقارنة خطوط المرحلة 0</title>
+  <style>
+    @font-face{font-family:"IBM Plex Sans Arabic Sample";src:url("fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2") format("woff2");font-weight:400;font-display:block}
+    @font-face{font-family:"IBM Plex Sans Arabic Sample";src:url("fonts/ibm-plex-sans-arabic-arabic-700-normal.woff2") format("woff2");font-weight:700;font-display:block}
+    @font-face{font-family:"Noto Kufi Arabic Sample";src:url("fonts/noto-kufi-arabic-arabic-wght-normal.woff2") format("woff2");font-weight:100 900;font-display:block;unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFF}
+    @font-face{font-family:"Noto Kufi Arabic Sample";src:url("fonts/noto-kufi-arabic-latin-wght-normal.woff2") format("woff2");font-weight:100 900;font-display:block;unicode-range:U+0000-024F}
+    @font-face{font-family:"Alexandria Sample";src:url("fonts/alexandria-arabic-wght-normal.woff2") format("woff2");font-weight:100 900;font-display:block;unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFF}
+    @font-face{font-family:"Alexandria Sample";src:url("fonts/alexandria-latin-wght-normal.woff2") format("woff2");font-weight:100 900;font-display:block;unicode-range:U+0000-024F}
+    @font-face{font-family:"Readex Pro Sample";src:url("fonts/readex-pro-arabic-wght-normal.woff2") format("woff2");font-weight:160 700;font-display:block;unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFF}
+    @font-face{font-family:"Readex Pro Sample";src:url("fonts/readex-pro-latin-wght-normal.woff2") format("woff2");font-weight:160 700;font-display:block;unicode-range:U+0000-024F}
+    @font-face{font-family:"Inter Sample";src:url("fonts/inter-latin-400-normal.woff2") format("woff2");font-weight:400;font-display:block}
+    @font-face{font-family:"Inter Sample";src:url("fonts/inter-latin-700-normal.woff2") format("woff2");font-weight:700;font-display:block}
+    @font-face{font-family:"Montserrat Sample";src:url("fonts/montserrat-latin-wght-normal.woff2") format("woff2");font-weight:100 900;font-display:block}
+    @font-face{font-family:"Outfit Sample";src:url("fonts/outfit-latin-wght-normal.woff2") format("woff2");font-weight:100 900;font-display:block}
+    :root{color-scheme:light;--navy:#093B54;--deep:#061722;--muted:#526773;--paper:#FAF9F6;--line:#D5E1E6;--amber:#E29526}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--paper);color:var(--navy);font:400 15px/1.6 "IBM Plex Sans Arabic Sample",sans-serif}
+    main{max-width:1220px;margin:auto;padding:28px 20px 60px}
+    header{display:grid;grid-template-columns:220px 1fr;gap:24px;align-items:center;margin-bottom:28px}
+    .logo{background:#fff;border:1px solid var(--line);border-radius:18px;padding:12px;min-height:145px;display:grid;place-items:center}
+    .logo img{width:100%;height:auto;object-fit:contain}
+    .intro h1{font-size:26px;line-height:1.4;margin:0 0 6px}
+    .intro p{margin:0;color:var(--muted);max-width:70ch}
+    .note{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin:12px 0 28px;color:var(--muted);font-size:14px}
+    h2{font-size:21px;margin:30px 0 14px}
+    .stack{display:grid;gap:16px}
+    article{border:1px solid var(--line);border-radius:20px;overflow:hidden;background:#fff}
+    .cardhead{padding:10px 16px;background:#E7F1F5;display:flex;justify-content:space-between;align-items:center;gap:12px}
+    .cardhead h3{margin:0;font:700 15px/1.5 "IBM Plex Sans Arabic Sample",sans-serif}
+    .cardhead span{font-size:12px;color:var(--muted)}
+    .pair{display:grid;grid-template-columns:1fr 1fr}
+    .panel{padding:20px 22px;min-width:0}
+    .panel+.panel{border-inline-start:1px solid var(--line)}
+    .light{background:#fff;color:var(--navy)}
+    .dark{background:var(--deep);color:#EAF3F7}
+    .tag{font:700 11px/1.4 "Inter Sample",sans-serif;letter-spacing:.04em;opacity:.72;margin:0 0 8px}
+    .title{font-size:30px;font-weight:700;line-height:1.5;margin:0 0 5px}
+    .body{font-size:16px;font-weight:400;line-height:1.7;margin:0 0 9px}
+    .diac{font-size:20px;font-weight:400;line-height:2;margin:0 0 4px}
+    .labels{font-size:13px;font-weight:700;line-height:1.7;margin:0 0 5px}
+    .numbers{font-size:16px;font-weight:400;line-height:1.7;margin:0}
+    .en .title{font-size:27px;line-height:1.5}
+    .en .diac{font-size:16px;line-height:1.7}
+    .ibm{font-family:"IBM Plex Sans Arabic Sample",sans-serif}
+    .noto{font-family:"Noto Kufi Arabic Sample",sans-serif}
+    .alex{font-family:"Alexandria Sample",sans-serif}
+    .readex{font-family:"Readex Pro Sample",sans-serif}
+    .inter{font-family:"Inter Sample",sans-serif}
+    .mont{font-family:"Montserrat Sample",sans-serif}
+    .outfit{font-family:"Outfit Sample",sans-serif}
+    .en{direction:ltr;text-align:left}
+    .foot{font-size:13px;color:var(--muted);margin:24px 0 0}
+    @media(max-width:740px){main{padding:18px 12px 40px}header{grid-template-columns:1fr}.logo{max-width:220px}.pair{grid-template-columns:1fr}.panel+.panel{border-inline-start:0;border-top:1px solid var(--line)}.panel{padding:17px}.title{font-size:26px}.cardhead{align-items:flex-start;flex-direction:column;gap:0}}
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="logo"><img src="assets/midad-logo-cropped.webp" width="1111" height="731" alt="شعار أكاديمية مداد المعدّل"></div>
+    <div class="intro"><h1>المرحلة 0 · مقارنة الخطوط</h1><p>مرجع الشعار الجديد وحروف عربية وإنجليزية مرسومة بخطوط حقيقية. جميع العينات تستخدم النص والحجم والوزن والألوان نفسها داخل كل مجموعة، في وضعين فاتح وداكن.</p></div>
+  </header>
+  <p class="note">هذه مقارنة للاختيار فقط. قد تكون حروف الشعار مرسومة أو معدّلة يدويًا؛ لا يمكن إثبات اسم الخط الأصلي من الصورة. لم يُطبّق أي خط على واجهة مداد.</p>
+  <h2>العربية · عنوان، نص، تشكيل، تسميات وأرقام</h2>
+  <div class="stack" id="arabic"></div>
+  <h2>English · heading, body, labels and numbers</h2>
+  <div class="stack" id="english"></div>
+  <p class="foot">الملفات محلية داخل هذا النموذج؛ لا تُرسل طلبات إلى خدمة خطوط خارجية. تراخيص SIL Open Font License 1.1 محفوظة بجانب الملفات.</p>
+</main>
+<script>
+  const arabic=[
+    ['IBM Plex Sans Arabic','الخط الحالي','ibm'],
+    ['Noto Kufi Arabic','مرشح','noto'],
+    ['Alexandria','مرشح','alex'],
+    ['Readex Pro','مرشح','readex']
+  ];
+  const english=[
+    ['Inter','الخط الحالي','inter'],
+    ['Montserrat','مرشح','mont'],
+    ['Outfit','مرشح','outfit']
+  ];
+  function panel(theme,cls,lang){
+    const en=lang==='en';
+    return `<section class="panel ${theme} ${cls} ${en?'en':''}" lang="${lang}" dir="${en?'ltr':'rtl'}">
+      <p class="tag">${theme==='light'?'LIGHT':'DARK'}</p>
+      ${en?`<p class="title">MIDAD ACADEMY — Learn. Play. Grow.</p>
+        <p class="body">A welcoming place where children learn with their teacher, practice after class, and share progress with their family.</p>
+        <p class="diac">Clear lessons. Thoughtful practice. Confident progress.</p>
+        <p class="labels">TODAY’S LESSON · HOMEWORK · REPORTS</p>
+        <p class="numbers">0123456789 · 2026–2027</p>`:
+        `<p class="title">أكاديمية مداد — رحلتك نحو المعرفة</p>
+        <p class="body">في مداد يتعلّم الطفل مع معلمه في حصة تفاعلية، ثم يتدرّب بعد الدرس ويتابع وليّ الأمر تقدّمه بوضوح.</p>
+        <p class="diac">تَعَلَّمْ، الْعَبْ، تَطَوَّرْ</p>
+        <p class="labels">درس اليوم · الواجبات · التقارير</p>
+        <p class="numbers">0123456789 · ٠١٢٣٤٥٦٧٨٩</p>`}
+    </section>`;
+  }
+  function render(items,id,lang){
+    document.getElementById(id).innerHTML=items.map(([name,kind,cls])=>`<article><div class="cardhead"><h3>${name}</h3><span>${kind}</span></div><div class="pair">${panel('light',cls,lang)}${panel('dark',cls,lang)}</div></article>`).join('');
+  }
+  render(arabic,'arabic','ar');render(english,'english','en');
+</script>
+</body>
+</html>
