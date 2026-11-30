@@ -178,7 +178,8 @@ test('student downloads a real scheduled class as a calendar event', async ({ pa
       headers: { Authorization: `Bearer ${adminToken}` },
       data: {
         title: 'حصة التقويم التجريبية',
-        scheduledAt: new Date(Date.now() + 86400000).toISOString(),
+        // The preview course belongs to the current month; a day ahead crosses it on month-end.
+        scheduledAt: new Date(Date.now() + 600000).toISOString(),
         durationMinutes: 45,
       },
     }
@@ -353,6 +354,7 @@ test('mobile quiz delivery retries one saved attempt, teacher feedback and final
   const familyResults = parentPage
     .locator('.family-course')
     .filter({ has: parentPage.getByText('Mobile feedback quiz', { exact: true }) });
+  await familyResults.getByText(/تمارين الدورة والدرجات/).click();
   await expect(familyResults.getByText('Mobile feedback quiz', { exact: true })).toBeVisible();
   await expect(familyResults).toContainText('بانتظار تصحيح المعلم');
   await teacherPage.goto('/teacher/review-answers');
@@ -379,7 +381,8 @@ test('mobile quiz delivery retries one saved attempt, teacher feedback and final
   await expect(ownResult).toContainText('الدرجة: 100%');
   await expect(ownResult).toContainText('أحسنت، جملة واضحة');
   await parentPage.reload();
-  await expect(familyResults).toContainText('الدرجة النهائية: 100%');
+  await familyResults.getByText(/تمارين الدورة والدرجات/).click();
+  await expect(familyResults.getByText('الدرجة النهائية: 100%')).toBeVisible();
   expect(
     await teacherPage.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)
   ).toBeTruthy();
@@ -396,7 +399,7 @@ test('signed-in home stays a workspace across navigation, reloads and connection
   await page.locator('#password').fill('MidadPreview2026!');
   await page.getByRole('button', { name: 'تسجيل الدخول', exact: true }).click();
   await expect(page).toHaveURL(/\/teacher$/);
-  await page.getByRole('link', { name: 'الرئيسية', exact: true }).click();
+  await page.getByRole('link', { name: /شعار مداد/ }).click();
   await expect(page.getByRole('heading', { name: 'أهلاً، Preview Teacher' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'إنشاء حساب ولي أمر', exact: true })).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'فتح صفوفي وحصصي', exact: true })).toBeVisible();
@@ -431,7 +434,7 @@ test('signed-in home stays a workspace across navigation, reloads and connection
   await expect(page).toHaveURL(/\/login$/);
   await page.goto('/');
   await expect(
-    page.getByRole('link', { name: 'إنشاء حساب ولي أمر', exact: true }).first()
+    page.getByRole('link', { name: 'أنشئ حساب ولي أمر', exact: true }).first()
   ).toBeVisible();
 });
 
@@ -444,7 +447,7 @@ test('session-only login survives home reload and expires on a confirmed unautho
   await page.getByLabel('تذكّرني', { exact: true }).uncheck();
   await page.getByRole('button', { name: 'تسجيل الدخول', exact: true }).click();
   await expect(page).toHaveURL(/\/student$/);
-  await page.getByRole('link', { name: 'الرئيسية', exact: true }).click();
+  await page.getByRole('link', { name: /شعار مداد/ }).click();
   await expect(page.getByRole('heading', { name: 'أهلاً، Preview Student' })).toBeVisible();
   await page.reload();
   await expect(page.getByRole('heading', { name: 'أهلاً، Preview Student' })).toBeVisible();

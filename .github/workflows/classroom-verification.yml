@@ -1,8 +1,27 @@
 name: Classroom verification
 on:
   push:
-    branches: [fix/client-ready]
+    branches: [staging, fix/client-ready]
+  pull_request:
+    branches: [staging, main, fix/client-ready]
   workflow_dispatch:
+    inputs:
+      frontend_sha:
+        description: 'Frontend commit verified against the Vercel deployment record'
+        required: true
+        type: string
+      frontend_deployment_id:
+        description: 'Vercel deployment ID for the tested alias'
+        required: true
+        type: string
+      backend_sha:
+        description: 'Expected Render API commit, checked by /api/ready'
+        required: true
+        type: string
+      migration_state:
+        description: 'Reviewed TEST database migration state or UNVERIFIED'
+        required: true
+        type: string
 permissions:
   contents: read
 jobs:
@@ -31,6 +50,9 @@ jobs:
         id: build
         run: npm run build
       - run: npm run lint
+      - run: npm run type-check
+      - run: npm run test:deploy
+      - run: npm run test:calendar
       - run: npm run test:api
       - run: node --import tsx --test tests/writing.test.ts
       - name: Full browser journeys and embedded draft regression
@@ -41,6 +63,7 @@ jobs:
         env:
           LIVEKIT_SERVER_BINARY: /tmp/midad-livekit/livekit-server
   hosted-smoke:
+    if: ${{ github.event_name == 'workflow_dispatch' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
@@ -48,14 +71,26 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '22'
+      - name: Record release candidate versions
+        env:
+          FRONTEND_SHA: ${{ inputs.frontend_sha }}
+          FRONTEND_DEPLOYMENT_ID: ${{ inputs.frontend_deployment_id }}
+          BACKEND_SHA: ${{ inputs.backend_sha }}
+          MIGRATION_STATE: ${{ inputs.migration_state }}
+        run: |
+          echo "Frontend commit (Vercel record, verify independently): $FRONTEND_SHA"
+          echo "Vercel deployment: $FRONTEND_DEPLOYMENT_ID"
+          echo "Backend commit (checked by API): $BACKEND_SHA"
+          echo "Database migration state: $MIGRATION_STATE"
       - name: Check deployed preview and cross-family access
         run: node scripts/hosted-smoke.mjs
         env:
           HOSTED_TEST_MODE: staging
           API_URL: https://midad-test-api.onrender.com
           WEB_URL: https://midad-academy-preview.vercel.app
-          EXPECTED_COMMIT: ${{ github.sha }}
+          EXPECTED_API_COMMIT: ${{ inputs.backend_sha }}
   hosted-writing:
+    if: ${{ github.event_name == 'workflow_dispatch' }}
     needs: hosted-smoke
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -72,6 +107,6 @@ jobs:
           HOSTED_TEST_MODE: staging
           API_URL: https://midad-test-api.onrender.com
           WEB_URL: https://midad-academy-preview.vercel.app
-          EXPECTED_COMMIT: ${{ github.sha }}
+          EXPECTED_API_COMMIT: ${{ inputs.backend_sha }}
           TEST_ADMIN_EMAIL: ${{ secrets.TEST_ADMIN_EMAIL }}
           TEST_ADMIN_PASSWORD: ${{ secrets.TEST_ADMIN_PASSWORD }}

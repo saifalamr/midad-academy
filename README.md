@@ -2,6 +2,12 @@
 
 Arabic learning platform with teacher, student and parent accounts. Next.js web app, Fastify API, Prisma/PostgreSQL, LiveKit classrooms, persistent Yjs whiteboards, Cloudinary materials and Stripe course checkout.
 
+## Current development baseline (verified 2026-11-29)
+
+`staging` is the canonical integrated development branch. It was created at `ff7c9728b9afc22786d8a92a773bc63655c67f32`, the deployed TEST frontend source. The TEST API is on `2b30f66467759565b19d465f0e77f8a34a34b360` from `fix/client-ready`. These distinct SHAs are expected for the frontend-only admin and role workspace work. `main` remains an older production branch; do not use it as the application baseline or change it without approval. The TEST web alias and API service remain unchanged during governance consolidation.
+
+Use short-lived `feature/`, `fix/`, `refactor/`, `test/`, `chore/`, or `hotfix/` branches from a verified `staging` head. Review through PRs and record both deployed SHAs, migration state, and test evidence for each release candidate. Promote only approved, tested releases to `main` and client production. See [agent rules](AGENTS.md), [current TEST operations](docs/render-preview.md), [critical journeys](docs/ui-journey-checklist.md), and GitHub Issues for active work. Historical notes below describe implementation milestones and may refer to earlier deployment states; use the dated TEST runbook for current service status.
+
 ## Local preview (no production services or data)
 
 Requires Node 20.9+ and npm. From the repository root:
@@ -83,9 +89,9 @@ The build-time LiveKit URL above adds the exact loopback test origin to the conn
 
 LiveKit room names are unique per scheduled class (`class-<sessionId>`). Shared material, PDF page and drawing grants are stored in PostgreSQL; late joiners and reconnecting users retrieve the current state. Apply the new `20261007190000_classroom_state` migration before deploying this code. The owner-private phone preview uses a separate single-user drawing demo and does not verify the production LiveKit/WebSocket integration.
 
-### Vercel + Railway staging
+### Vercel + Render TEST
 
-See [the staging runbook](docs/staging-deployment.md) for exact monorepo settings, separate environment templates, readiness checks and release limitations. Run `npm run test:deploy` to verify configuration safeguards. Production remains a separate release.
+See [the TEST runbook](docs/render-preview.md) for the actual services, readiness checks, backup and rollback limits. [Staging deployment notes](docs/staging-deployment.md) describe release configuration without replacing live settings. Run `npm run test:deploy` to verify configuration safeguards. Production remains a separate release.
 
 ### Learning workspace
 
@@ -95,7 +101,7 @@ The student dashboard links to the next unfinished material. Teachers can search
 
 Students can download upcoming classes as `.ics` calendar events; timestamps use UTC and preserve the actual session duration. Adding a calendar event does not send an email or push reminder from the academy.
 
-Apply migration `20261007221500_learning_state` before running the updated API against a hosted database. The local preview/test database applies tracked migrations automatically. Run `npm run test:calendar` alongside API and browser checks. These changes have not been deployed to the phone preview while deployment work is paused.
+The local preview/test database applies tracked migrations automatically. Run `npm run test:calendar` alongside API and browser checks. Before a future hosted API change, inspect migration state and back up the intended database.
 
 ### Capacity and attendance corrections
 
@@ -105,9 +111,9 @@ Paid checkout reserves a seat before contacting Stripe, with a 35-minute Checkou
 
 Replayed paid events cannot reactivate paused/cancelled enrollments. A legacy/late paid checkout without an available seat is recorded as COMPLETED with `requiresReview=true`; it does not create active access. The buyer sees a review message and the owning teacher sees a payment-review notice. Refunds and manual resolution remain outside this batch and are not automatic. Existing over-capacity courses are not automatically unenrolled.
 
-Attendance totals and absence charts include only COMPLETED class sessions after enrollment (plus actual attendance if scheduling changed). SCHEDULED, LIVE and CANCELLED sessions are excluded, preventing premature absences. Material completion remains independent. Apply migration `20261007234500_seat_reservations` before starting the updated hosted API. Deployment remains paused.
+Attendance totals and absence charts include only COMPLETED class sessions after enrollment (plus actual attendance if scheduling changed). SCHEDULED, LIVE and CANCELLED sessions are excluded, preventing premature absences. Material completion remains independent. Review migration state before a future hosted API change.
 
-### Classroom lifecycle hardening (deployment paused)
+### Classroom lifecycle hardening
 
 - Starting, cancelling and ending a class now serialize against the course row. Concurrent starts create only one live room; re-entering an existing live class does not recreate a room that has expired.
 - A signed `room_finished` webhook completes the session identified by its unique LiveKit room name and removes its drawing grants. Repeated or delayed completion events do not close a newer class or remove its grants. The saved course board and shared materials remain available.
@@ -115,14 +121,14 @@ Attendance totals and absence charts include only COMPLETED class sessions after
 - API checks exercise concurrent starts, signed completion, replay isolation, room deletion and revocation on an already-connected board socket. Browser checks exercise join retry and an offline mobile board receiving missed ink when reconnecting. The separate real LiveKit browser acceptance now passes in CI; physical-device and hosted-provider acceptance remains manual.
 - Database lifecycle operations allow up to 20 seconds for provider requests while holding the course lock. Provider room creation/deletion and database commits cannot be atomic; an outage during a commit requires reconciliation of provider rooms and session status before handover.
 
-### Quiz attempt integrity and review (deployment paused)
+### Quiz attempt integrity and review
 
 - New attempts snapshot question text/type/points/correct answer and quiz title/passing score. Editing a quiz affects future attempts; previous results and pending written grading keep their submission-time criteria. Existing records are backfilled from the question/quiz values available when the migration runs; changes predating that migration cannot be reconstructed.
 - Quiz edits and submissions lock the quiz row so an attempt snapshots one coherent version. The web client sends the fetched quiz revision; a changed quiz requires reopening before submission. Deleting a question with submitted answers returns 409 to preserve those answers; unused draft questions remain deletable.
 - All questions must have nonblank answers, selected answers must match the offered choices, unknown question IDs and oversized text are rejected. Written answers accept up to 10,000 characters. Question points are limited to 1–1,000 and duplicate choices are rejected.
 - The student web client keeps a UUID submission key for the open quiz. Retrying after a lost response returns the same attempt and its latest review status. Reusing the key with different answers returns 409. Legacy API requests without a key remain supported; reopening/reloading starts a separate attempt. This is retry protection, not persistent cross-device draft recovery.
 - Written grades serialize per attempt, reject fractional/out-of-range scores and conflicting re-grades, and accept identical retries. Editing feedback alone preserves the default score. Quiz XP is still awarded only once per student/quiz. Pending scores are excluded from the student score chart; linked parents see the latest 20 attempts with explicit pending/final status and no private notes or answer details.
-- Apply migration `20261008001000_quiz_attempt_snapshots` before running the updated hosted API. API/browser checks include concurrent submission, version changes, historical scoring, duplicate grading, a lost submission response, teacher feedback, and the linked parent result. Deployment remains paused.
+- Review migration state before a future hosted API change. API/browser checks include concurrent submission, version changes, historical scoring, duplicate grading, a lost submission response, teacher feedback, and the linked parent result.
 
 The local browser-test launcher clears only Next.js generated runtime route-cache before starting the production preview, preventing older HTML/chunk references from masking the current build. This does not delete application data or deploy the site.
 

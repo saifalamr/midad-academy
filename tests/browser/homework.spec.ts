@@ -133,11 +133,29 @@ test('admin prepares homework, pupil recovers a draft and retries one submission
     await pupil.goto(`/student/homework/${session.id}`);
     const solver = pupil.getByRole('region', { name: 'حل واجب الحصة' });
     await solver.getByRole('radio', { name: 'ألف', exact: true }).check();
+    await expect
+      .poll(() =>
+        pupil.evaluate(() =>
+          Object.keys(localStorage).some(
+            (key) =>
+              key.startsWith('midad.homework:') && localStorage.getItem(key)?.includes('"ألف"')
+          )
+        )
+      )
+      .toBe(true);
     await pupil.reload();
     await expect(solver.getByRole('radio', { name: 'ألف', exact: true })).toBeChecked();
     await solver.getByRole('radio', { name: 'صح', exact: true }).check();
-    await solver.getByRole('button', { name: 'أ', exact: true }).tap();
     await solver.getByRole('button', { name: 'وصل بـ أسد' }).tap();
+    await expect(solver.getByRole('button', { name: 'وصل بـ أسد' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
+    await solver.getByRole('button', { name: 'أ', exact: true }).tap();
+    await expect(solver.getByText('↔ أسد')).toBeVisible();
+    await solver.locator('.matching-column').first().getByRole('button').first().click();
+    await solver.getByRole('button', { name: 'وصل بـ أسد' }).click();
+    await expect(solver.getByText('↔ أسد')).toBeVisible();
     await solver.getByRole('button', { name: 'ب', exact: true }).focus();
     await solver.getByRole('button', { name: 'ب', exact: true }).press('Enter');
     await solver.getByRole('button', { name: 'وصل بـ بطة' }).press('Enter');

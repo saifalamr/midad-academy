@@ -11,7 +11,7 @@ if (api.protocol !== 'https:' || web.protocol !== 'https:' || api.origin === web
 if (api.pathname !== '/' || web.pathname !== '/')
   throw new Error('Provide origin URLs without paths.');
 
-const expected = process.env.EXPECTED_COMMIT;
+const expected = process.env.EXPECTED_API_COMMIT || process.env.EXPECTED_COMMIT;
 const deadline = Date.now() + 8 * 60_000;
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 async function request(base, path, options = {}) {
@@ -44,7 +44,7 @@ while (Date.now() < deadline) {
   }
   await pause(12_000);
 }
-assert.ok(ready, 'Staging API did not become ready at the expected commit.');
+assert.ok(ready, 'Staging API did not become ready at the expected backend commit.');
 console.log('API ready at expected revision.');
 
 const landing = await request(web, '/academy');
