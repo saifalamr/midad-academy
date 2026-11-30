@@ -4,18 +4,27 @@ import Icon from '@/components/Icon';
 import { useState } from 'react';
 import Link from 'next/link';
 import { API_URL } from '@/lib/config';
+import Navbar from '@/components/Navbar';
+import HomeThemeToggle from '@/components/HomeThemeToggle';
+import '../../public-interior.css';
 export default function ForgotPassword() {
   const [email, setEmail] = useState('');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   return (
-    <main className="midad wrap" dir="rtl" style={{ maxWidth: 520, padding: '80px 24px' }}>
-      <Link href="/login">
-        <Icon name="left" /> العودة إلى تسجيل الدخول
-      </Link>
-      <h1 className="sec-h2">استعادة كلمة المرور</h1>
+    <div className="midad public-interior" dir="rtl" lang="ar">
+      <Navbar homeThemeControl={<HomeThemeToggle />} />
+      <main className="public-content public-content--narrow">
+        <Link className="public-back" href="/login">
+          <Icon name="left" /> العودة إلى تسجيل الدخول
+        </Link>
+        <header className="public-intro">
+          <span className="public-kicker">الوصول إلى حسابك</span>
+          <h1>استعادة كلمة المرور</h1>
+          <p>أدخل بريد حسابك وسنرسل رابط الاستعادة إذا كان مسجّلًا لدينا.</p>
+        </header>
       <form
-        className="card pad"
+        className="public-form-card"
         onSubmit={async (e) => {
           e.preventDefault();
           setBusy(true);
@@ -52,6 +61,7 @@ export default function ForgotPassword() {
         </button>
         {message && <PopupNotice title="رسالة الحساب">{message}</PopupNotice>}
       </form>
-    </main>
+      </main>
+    </div>
   );
 }

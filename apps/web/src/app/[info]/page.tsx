@@ -2,6 +2,8 @@ import Icon from '@/components/Icon';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import Navbar from '@/components/Navbar';
+import HomeThemeToggle from '@/components/HomeThemeToggle';
+import '../public-interior.css';
 
 const pages: Record<string, { title: string; description: string; sections: [string, string][] }> =
   {
@@ -130,21 +132,26 @@ export default async function InfoPage({ params }: { params: Promise<{ info: str
   if (!page) notFound();
   const email = process.env.NEXT_PUBLIC_SUPPORT_EMAIL;
   return (
-    <>
-      <Navbar />
-      <main className="midad wrap" style={{ maxWidth: 900, padding: '64px 24px' }}>
-        <Link href="/" className="link-gold">
+    <div className="midad public-interior" lang="ar" dir="rtl">
+      <Navbar homeThemeControl={<HomeThemeToggle />} />
+      <main className="public-content" lang="en" dir="ltr">
+        <Link href="/" className="public-back">
           <Icon name="left" /> Home
         </Link>
-        <h1 className="sec-h2">{page.title}</h1>
-        <p className="sec-sub">{page.description}</p>
-        {page.sections.map(([title, body]) => (
-          <section key={title} className="card pad" style={{ margin: '20px 0' }}>
-            <h2 style={{ fontSize: 22, marginBottom: 12 }}>{title}</h2>
-            <p style={{ lineHeight: 1.8 }}>{body}</p>
-          </section>
-        ))}
-        <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', marginTop: 28 }}>
+        <header className="public-intro">
+          <span className="public-kicker">MIDAD ACADEMY</span>
+          <h1>{page.title}</h1>
+          <p>{page.description}</p>
+        </header>
+        <div className="public-sections">
+          {page.sections.map(([title, body]) => (
+            <section key={title}>
+              <h2>{title}</h2>
+              <p>{body}</p>
+            </section>
+          ))}
+        </div>
+        <div className="public-actions">
           <Link className="btn btn-gold" href="/courses">
             Browse courses
           </Link>
@@ -158,6 +165,6 @@ export default async function InfoPage({ params }: { params: Promise<{ info: str
           )}
         </div>
       </main>
-    </>
+    </div>
   );
 }

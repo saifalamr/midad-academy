@@ -5,6 +5,9 @@ import Icon from '@/components/Icon';
 import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { API_URL } from '@/lib/config';
+import Navbar from '@/components/Navbar';
+import HomeThemeToggle from '@/components/HomeThemeToggle';
+import '../../public-interior.css';
 
 type ConfirmResult = {
   enrollment: { id: string } | null;
@@ -40,7 +43,7 @@ function PaymentSuccessContent() {
   useEffect(() => {
     if (!sessionId) {
       setStatus('error');
-      setError('Missing checkout session — we could not confirm this payment.');
+      setError('تعذر التحقق من عملية الدفع. افتح الرابط الذي وصلك بعد إتمام الدفع.');
       return;
     }
 
@@ -58,7 +61,7 @@ function PaymentSuccessContent() {
         const json = await res.json();
         if (!res.ok) {
           setStatus('error');
-          setError(json.error || 'Could not confirm your payment');
+          setError('تعذر تأكيد الدفع الآن. تحقق من حالة الطلب قبل المحاولة مجددًا.');
           return;
         }
         if (json.data.requiresReview || json.data.enrollment?.status !== 'ACTIVE') {
@@ -74,70 +77,63 @@ function PaymentSuccessContent() {
       })
       .catch(() => {
         setStatus('error');
-        setError('Could not connect to server');
+        setError('تعذر الاتصال الآن. تحقق من اتصالك ثم أعد المحاولة.');
       });
   }, [sessionId, router]);
 
   return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center p-6">
-      <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-8 max-w-md w-full text-center">
+    <div className="midad public-interior" dir="rtl" lang="ar">
+      <Navbar homeThemeControl={<HomeThemeToggle />} />
+      <main className="public-content public-content--narrow">
+        <div className="public-status-card">
         {status === 'confirming' && (
           <>
-            <div className="w-10 h-10 border-2 border-primary-500 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-            <h1 className="text-lg font-bold text-gray-900 mb-1">Confirming your payment…</h1>
-            <p className="text-sm text-gray-500">This will only take a moment.</p>
+            <div className="public-spinner" aria-hidden="true" />
+            <h1>جارٍ تأكيد الدفع…</h1>
+            <p>قد يستغرق ذلك لحظات.</p>
           </>
         )}
 
         {status === 'done' && result && (
           <>
-            <div className="text-5xl mb-3">
-              <Icon name="celebration" />
-            </div>
-            <h1 className="text-lg font-bold text-gray-900 mb-1">Payment successful!</h1>
-            <p className="text-sm text-gray-500 mb-6">
-              You&apos;re enrolled in{' '}
-              <span className="font-medium text-gray-700">{result.course.title}</span>.
+            <Icon name="celebration" size={42} />
+            <h1>تم الدفع بنجاح</h1>
+            <p>
+              تم التسجيل في دورة <strong>{result.course.title}</strong>.
               {result.course.price > 0 && (
                 <>
-                  {' '}
-                  We charged{' '}
-                  <span className="font-medium text-gray-700">
-                    {result.payment.amount.toFixed(2)} {result.payment.currency}
-                  </span>
-                  .
+                  {' '}المبلغ المدفوع: <strong dir="ltr">{result.payment.amount.toFixed(2)} {result.payment.currency}</strong>.
                 </>
               )}
             </p>
             <button
               onClick={() => router.push('/student')}
-              className="w-full py-2.5 rounded-lg bg-primary-500 text-white text-sm font-semibold hover:bg-primary-600 transition-colors"
+              className="btn btn-gold"
             >
-              Go to my dashboard
+              الذهاب إلى لوحتي
             </button>
           </>
         )}
 
         {(status === 'error' || status === 'review') && (
           <>
-            <div className="text-5xl mb-3">
-              <Icon name="warning" />
-            </div>
-            <h1 className="text-lg font-bold text-gray-900 mb-1">
+            <Icon name="warning" size={42} />
+            <h1>
               {status === 'review'
                 ? 'تم تسجيل الدفع · التسجيل يحتاج مراجعة'
-                : 'We could not confirm your payment'}
+                : 'تعذر تأكيد الدفع'}
             </h1>
             <PopupNotice>{error}</PopupNotice>
             <button
               onClick={() => router.push('/courses')}
-              className="w-full py-2.5 rounded-lg border border-gray-300 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+              className="btn btn-outline"
             >
-              Back to courses
+              العودة إلى الدورات
             </button>
           </>
         )}
-      </div>
+        </div>
+      </main>
     </div>
   );
 }
