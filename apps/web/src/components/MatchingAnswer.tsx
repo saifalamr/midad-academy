@@ -19,23 +19,25 @@ export default function MatchingAnswer({
   onChange,
   disabled,
 }: Props) {
-  const [selected, setSelected] = useState<number | null>(null);
+  const [selected, setSelected] = useState<
+    { side: 'left'; index: number } | { side: 'right'; option: string } | null
+  >(null);
   const [message, setMessage] = useState('');
 
-  function connect(right: string) {
-    if (selected === null || disabled) return;
+  function connect(index: number, right: string) {
+    if (disabled) return;
     const next = Array.from({ length: left.length }, (_, index) => value[index] ?? '');
     const previous = next.indexOf(right);
     if (previous !== -1) next[previous] = '';
-    next[selected] = right;
+    next[index] = right;
     onChange(next);
-    setMessage(`وصلت ${left[selected]} بـ ${right}.`);
+    setMessage(`وصلت ${left[index]} بـ ${right}.`);
     setSelected(null);
   }
 
   return (
     <div className="matching-answer">
-      <p>اختر عنصرًا من العمود الأول، ثم اختر ما يقابله. يمكنك تغيير الوصلة قبل التسليم.</p>
+      <p>اختر عنصرًا من أي عمود، ثم اختر ما يقابله. يمكنك تغيير الوصلة قبل التسليم.</p>
       <div className="matching-columns">
         <div aria-label="العناصر" className="matching-column">
           {left.map((label, index) => (
@@ -43,11 +45,14 @@ export default function MatchingAnswer({
               key={index}
               type="button"
               className="matching-item"
-              aria-pressed={selected === index}
+              aria-pressed={selected?.side === 'left' && selected.index === index}
               disabled={disabled}
               onClick={() => {
-                setSelected(index);
-                setMessage(`اختر المقابل لـ ${label}.`);
+                if (selected?.side === 'right') connect(index, selected.option);
+                else {
+                  setSelected({ side: 'left', index });
+                  setMessage(`اختر المقابل لـ ${label}.`);
+                }
               }}
             >
               <span>{label}</span>
@@ -61,8 +66,15 @@ export default function MatchingAnswer({
               key={option}
               type="button"
               className="matching-item"
-              disabled={disabled || selected === null}
-              onClick={() => connect(option)}
+              disabled={disabled}
+              aria-pressed={selected?.side === 'right' && selected.option === option}
+              onClick={() => {
+                if (selected?.side === 'left') connect(selected.index, option);
+                else {
+                  setSelected({ side: 'right', option });
+                  setMessage(`اختر ما يقابل ${option}.`);
+                }
+              }}
               aria-label={`وصل بـ ${option}`}
             >
               {images?.[option] && (

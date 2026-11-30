@@ -52,4 +52,4 @@ All four roles sign in from `/login`. A parent may create their own account at `
 
 ## Human-test issue kept for a separate stage
 
-- [ ] [Issue #34](https://github.com/saifalamr/midad-academy/issues/34): matching homework is displayed but its controls did not respond to clicks in human testing. Automated passing tests do **not** close this issue. Reproduce on TEST with the affected device and account, then fix and retest in a separate stage.
+- [ ] [Issue #34](https://github.com/saifalamr/midad-academy/issues/34): matching homework was displayed but its controls did not respond to clicks in human testing. Source review found that the right-hand image/text choices were disabled until the left side was selected. The stabilization candidate allows selecting either side first and adds local touch, mouse, and keyboard coverage through submission, grading, and parent result. Hosted TEST, the affected device/account, and cross-family isolation still need acceptance evidence. Automated passing tests alone do **not** close this issue.
