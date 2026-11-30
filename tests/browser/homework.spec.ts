@@ -133,6 +133,16 @@ test('admin prepares homework, pupil recovers a draft and retries one submission
     await pupil.goto(`/student/homework/${session.id}`);
     const solver = pupil.getByRole('region', { name: 'حل واجب الحصة' });
     await solver.getByRole('radio', { name: 'ألف', exact: true }).check();
+    await expect
+      .poll(() =>
+        pupil.evaluate(() =>
+          Object.keys(localStorage).some(
+            (key) =>
+              key.startsWith('midad.homework:') && localStorage.getItem(key)?.includes('"ألف"')
+          )
+        )
+      )
+      .toBe(true);
     await pupil.reload();
     await expect(solver.getByRole('radio', { name: 'ألف', exact: true })).toBeChecked();
     await solver.getByRole('radio', { name: 'صح', exact: true }).check();
