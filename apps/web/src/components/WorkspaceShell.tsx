@@ -9,6 +9,7 @@ import HomeThemeToggle from './HomeThemeToggle';
 import NotificationPopover from './NotificationPopover';
 import './workspace-organization.css';
 import './role-workspaces.css';
+import './student-workspace.css';
 export default function WorkspaceShell({ children }: { children: React.ReactNode }) {
   const { user, logout } = useAuth();
   const path = usePathname();
@@ -144,7 +145,7 @@ export default function WorkspaceShell({ children }: { children: React.ReactNode
   };
   return (
     <div
-      className={`midad workspace-shell workspace-shell--organized${admin ? ' workspace-shell--admin' : ' workspace-shell--role'}`}
+      className={`midad workspace-shell workspace-shell--organized${admin ? ' workspace-shell--admin' : ' workspace-shell--role'}${user.role === 'STUDENT' ? ' workspace-shell--student' : ''}`}
       dir="rtl"
     >
       <a className="workspace-skip" href="#workspace-content">
@@ -237,6 +238,7 @@ export default function WorkspaceShell({ children }: { children: React.ReactNode
                   <Link
                     key={link.href}
                     href={link.href}
+                    aria-label={user.role === 'STUDENT' ? link.label : undefined}
                     aria-current={linkCurrent(link.href) ? 'page' : undefined}
                     onClick={() => setNavOpen(false)}
                   >
@@ -247,7 +249,12 @@ export default function WorkspaceShell({ children }: { children: React.ReactNode
               )}
             </div>
           ))}
-          <Link href="/" className="admin-site-link" onClick={() => setNavOpen(false)}>
+          <Link
+            href="/"
+            className="admin-site-link"
+            aria-label={user.role === 'STUDENT' ? 'زيارة الموقع' : undefined}
+            onClick={() => setNavOpen(false)}
+          >
             <Icon name="academy" />
             <span>زيارة الموقع</span>
           </Link>

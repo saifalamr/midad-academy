@@ -1,0 +1,126 @@
+/* Student navigation uses the same destinations as WorkspaceShell. */
+.midad.workspace-shell--organized.workspace-shell--student {
+  --cream: var(--paper);
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 64px auto minmax(0, 1fr);
+  background: var(--paper);
+  color: var(--ink);
+}
+.workspace-shell--student .workspace-topbar { grid-column: 1; grid-row: 1; }
+.workspace-shell--student .workspace-content { grid-column: 1; grid-row: 3; }
+.workspace-shell--student .workspace-brand { margin-inline-end: 0; }
+.workspace-shell--student .workspace-nav {
+  grid-column: 1;
+  grid-row: 2;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  position: sticky;
+  top: 64px;
+  z-index: 44;
+  width: 100%;
+  height: auto;
+  min-height: 66px;
+  padding: 8px max(24px, calc((100vw - 1320px) / 2));
+  overflow: visible;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: var(--glass-surface);
+  box-shadow: 0 6px 20px rgba(9, 59, 84, .05);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
+  transform: none;
+  visibility: visible;
+}
+.workspace-shell--student .admin-nav-group { display: contents; }
+.workspace-shell--student .admin-nav-label,
+.workspace-shell--student .admin-nav-close,
+.workspace-shell--student .admin-nav-toggle { display: none; }
+.workspace-shell--student .workspace-nav a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex: none;
+  min-height: 46px;
+  padding: 8px 14px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  color: var(--ink-2);
+  font-size: 14px;
+  white-space: nowrap;
+  box-shadow: none;
+}
+.workspace-shell--student .workspace-nav a svg { width: 19px; height: 19px; color: var(--gold-600); }
+.workspace-shell--student .workspace-nav a[aria-current='page'] {
+  border-color: var(--line);
+  background: var(--gold-soft);
+  color: var(--navy);
+  box-shadow: none;
+}
+.workspace-shell--student .workspace-nav a:hover { background: var(--surface-secondary); color: var(--navy); }
+.workspace-shell--student .admin-site-link { margin: 0; margin-inline-start: auto; }
+
+@media (max-width: 1023px) {
+  .midad.workspace-shell--organized.workspace-shell--student {
+    grid-template-rows: 64px minmax(0, 1fr);
+  }
+  .workspace-shell--student .workspace-content {
+    grid-row: 2;
+    padding-bottom: calc(92px + env(safe-area-inset-bottom));
+  }
+  .workspace-shell--student .workspace-nav {
+    position: fixed;
+    top: auto;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    left: 50%;
+    right: auto;
+    z-index: 70;
+    width: min(480px, calc(100vw - 24px));
+    height: auto;
+    min-height: 66px;
+    padding: 7px 8px;
+    justify-content: space-around;
+    gap: 2px;
+    border: 1px solid rgba(190, 220, 235, .24);
+    border-radius: 22px;
+    background: rgba(6, 41, 59, .92);
+    box-shadow: 0 16px 38px rgba(6, 23, 34, .28);
+    overflow: visible;
+    transform: translateX(-50%);
+    visibility: visible;
+  }
+  .workspace-shell--student .workspace-nav a {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+    min-height: 50px;
+    padding: 8px;
+    border-radius: 16px;
+    color: #EAF3F7;
+  }
+  .workspace-shell--student .workspace-nav a span { display: none; }
+  .workspace-shell--student .workspace-nav a svg { width: 23px; height: 23px; color: currentColor; }
+  .workspace-shell--student .workspace-nav a[aria-current='page'] {
+    border-color: rgba(243, 171, 60, .28);
+    background: rgba(243, 171, 60, .16);
+    color: #F3AB3C;
+    box-shadow: 0 0 16px rgba(243, 171, 60, .12);
+  }
+  .workspace-shell--student .workspace-nav a:hover { background: rgba(231, 241, 245, .12); color: #fff; }
+  .workspace-shell--student .admin-site-link { margin: 0; }
+  .workspace-shell--student .workspace-topbar { min-height: 64px; }
+}
+@media (max-width: 700px) {
+  .midad.workspace-shell--organized.workspace-shell--student { display: grid; }
+  .workspace-shell--student .workspace-nav { flex-direction: row; }
+}
+:root[data-midad-theme='dark'] .midad.workspace-shell--student { background: #061722; }
+:root[data-midad-theme='dark'] .workspace-shell--student .workspace-nav:not(.is-open) { background: rgba(6, 41, 59, .92); }
+@media (min-width: 1024px) {
+  :root[data-midad-theme='dark'] .workspace-shell--student .workspace-nav { background: var(--glass-surface); }
+  :root[data-midad-theme='dark'] .workspace-shell--student .workspace-nav a { color: var(--ink-2); }
+  :root[data-midad-theme='dark'] .workspace-shell--student .workspace-nav a[aria-current='page'] { color: var(--gold-200); background: var(--gold-soft); }
+}

@@ -20,6 +20,7 @@ import {
 } from 'recharts';
 import { API_URL } from '@/lib/config';
 import { useAuth } from '@/components/AuthProvider';
+import './student-dashboard.css';
 
 type Enrollment = {
   id: string;
@@ -222,13 +223,11 @@ export default function StudentDashboard() {
     }));
 
   return (
-    <div className="midad" dir="rtl" style={{ minHeight: '100vh', background: 'var(--cream)' }}>
-      {/* ── App bar ── */}
-
-      <main className="dash" aria-busy={loading}>
+    <div className="midad student-dashboard" dir="rtl">
+      <main className="dash student-dash" aria-busy={loading}>
         {/* ── Hero banner ── */}
         <div className="dash-hero card">
-          <div>
+          <div className="student-hero-main">
             <p className="dh-hi">
               أهلًا، <b>{userName}</b>
             </p>
@@ -307,67 +306,61 @@ export default function StudentDashboard() {
 
         {/* ── Stats row ── */}
         {!loading && stats && (
-          <details className="student-metrics">
-            <summary>إنجازاتي بالأرقام</summary>
-            <div className="dh-level">
-              <div className="lvl-ring" style={{ '--p': `${xpPct}%` } as React.CSSProperties}>
-                <div className="lvl-in">
-                  <b>{level}</b>
-                  <span>المستوى</span>
-                </div>
-              </div>
-              <div className="lvl-meta">
-                <div className="lvl-row">
-                  <span>{totalPoints} XP</span>
-                  <span>{nextThreshold}</span>
-                </div>
-                <div className="bar">
-                  <i style={{ width: `${xpPct}%` }}></i>
-                </div>
-                <p className="lvl-note">
-                  بقي <b>{xpToNext} نقطة</b> للمستوى التالي
-                </p>
-              </div>
-            </div>
+          <section className="student-overview" aria-label="إنجازاتي بالأرقام">
             <div className="stat-row">
               <div className="stat card">
-                <div className="st-ic st-gold">
-                  <Icon name="star" />
-                </div>
+                <div className="st-ic st-gold"><Icon name="star" /></div>
                 <div>
                   <b>{totalPoints}</b>
                   <span>مجموع النقاط</span>
                 </div>
               </div>
               <div className="stat card">
-                <div className="st-ic st-fire">
-                  <Icon name="flame" />
-                </div>
+                <div className="st-ic st-fire"><Icon name="flame" /></div>
                 <div>
                   <b>{streak} أيام</b>
                   <span>المواظبة</span>
                 </div>
               </div>
               <div className="stat card">
-                <div className="st-ic st-navy">
-                  <Icon name="book" />
-                </div>
+                <div className="st-ic st-navy"><Icon name="book" /></div>
                 <div>
                   <b>{lessonsCompleted}</b>
                   <span>مواد مكتملة</span>
                 </div>
               </div>
               <div className="stat card">
-                <div className="st-ic st-green">
-                  <Icon name="check" />
-                </div>
+                <div className="st-ic st-green"><Icon name="check" /></div>
                 <div>
                   <b>{enrollments.length}</b>
                   <span>دورات مسجلة</span>
                 </div>
               </div>
             </div>
-          </details>
+            <details className="student-metrics">
+              <summary>تفاصيل المستوى والنقاط</summary>
+              <div className="dh-level">
+                <div className="lvl-ring" style={{ '--p': `${xpPct}%` } as React.CSSProperties}>
+                  <div className="lvl-in">
+                    <b>{level}</b>
+                    <span>المستوى</span>
+                  </div>
+                </div>
+                <div className="lvl-meta">
+                  <div className="lvl-row">
+                    <span>{totalPoints} XP</span>
+                    <span>{nextThreshold}</span>
+                  </div>
+                  <div className="bar">
+                    <i style={{ width: `${xpPct}%` }}></i>
+                  </div>
+                  <p className="lvl-note">
+                    بقي <b>{xpToNext} نقطة</b> للمستوى التالي
+                  </p>
+                </div>
+              </div>
+            </details>
+          </section>
         )}
 
         {error && (
@@ -521,6 +514,16 @@ export default function StudentDashboard() {
 
           {/* ── Side column ── */}
           <div className="dash-col">
+            <section className="student-homework card pad" aria-labelledby="student-homework-title">
+              <div className="student-homework-icon"><Icon name="edit" size={25} /></div>
+              <div>
+                <h2 id="student-homework-title">واجباتي</h2>
+                <p>تمارينك ونتائجك في مكان واحد.</p>
+              </div>
+              <Link href="/student/homework" className="btn btn-outline btn-sm">
+                فتح واجباتي <Icon name="right" size={16} />
+              </Link>
+            </section>
             <div id="student-agenda" className="card pad">
               <div className="col-head sm">
                 <h3>الحصص القادمة</h3>
@@ -640,7 +643,7 @@ export default function StudentDashboard() {
                           <Line
                             type="monotone"
                             dataKey="score"
-                            stroke="#C9922A"
+                            stroke="var(--gold)"
                             strokeWidth={2}
                             dot={{ r: 3 }}
                           />
@@ -670,11 +673,11 @@ export default function StudentDashboard() {
                           <Tooltip />
                           <Bar
                             dataKey="total"
-                            fill="#1B3A6B"
+                            fill="var(--navy)"
                             fillOpacity={0.3}
                             radius={[4, 4, 0, 0]}
                           />
-                          <Bar dataKey="completed" fill="#C9922A" radius={[4, 4, 0, 0]} />
+                          <Bar dataKey="completed" fill="var(--gold)" radius={[4, 4, 0, 0]} />
                         </BarChart>
                       </ResponsiveContainer>
                     )}
