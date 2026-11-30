@@ -52,7 +52,7 @@ test('family and administration see a distinguishable request conversation and u
   await adminContext.addInitScript((token) => localStorage.setItem('token', token), adminToken);
   const adminPage = await adminContext.newPage();
   await adminPage.goto('/academy');
-  await adminPage.getByRole('button', { name: 'الغياب والتعويض والمساعدة' }).click();
+  await adminPage.getByRole('combobox', { name: 'قسم المتابعة' }).selectOption('requests');
   const adminConversation = adminPage
     .getByRole('group', { name: 'محادثة طلب مساعدة' })
     .filter({ hasText: reason });

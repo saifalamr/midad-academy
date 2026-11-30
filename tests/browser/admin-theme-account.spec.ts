@@ -5,6 +5,7 @@ test('appearance follows the same choice from homepage through admin pages and n
 }) => {
   await page.goto('/');
   const enableDark = page.getByRole('button', { name: 'تفعيل الوضع الداكن' });
+  await expect(page.getByRole('button', { name: /تفعيل الوضع (الداكن|الفاتح)/ })).toBeVisible();
   if (await enableDark.isVisible()) await enableDark.click();
   await expect(page.locator('html')).toHaveAttribute('data-midad-theme', 'dark');
   await page.goto('/login');
