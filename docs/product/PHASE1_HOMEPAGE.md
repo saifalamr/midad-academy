@@ -1,38 +1,26 @@
 # Phase 1 homepage implementation record
 
-Branch: `feat/phase1-homepage` from `chore/phase0-design-governance` at `07c37b14a811468ea14682b2b0b00eb2e300f3eb`.
+Branch: `feat/phase1-homepage`. Stitch desktop and mobile HTML in `design/stitch/screens/public/` remain the visual reference; `design/stitch/ASSET_MAP.md` identifies the source imagery.
 
-## References and assets
+## Asset provenance
 
-- Original desktop and mobile HTML: `design/stitch/screens/public/HomepageDesktop.html` and `HomepageMobile.html` (byte-for-byte copies of the supplied text).
-- The embedded 951×694 RGBA hero matches `design/stitch/ASSET_MAP.md` entry `hero_mascot_art.png`; extracted to `apps/web/public/stitch/hero_mascot_art.png`.
-- The three game card URLs correspond by subject to `game_world_letters.jpg`, `game_world_stories.jpg`, and `game_world_pet.jpg`. Their external URLs returned 403, and the images displayed in chat did not provide workspace file bytes. These three runtime assets remain absent. The game cards therefore cannot pass visual acceptance yet.
-- `apps/web/public/stitch/midad-logo.png` is a trimmed copy of the existing transparent repository logo. Detached scan artifact and outer whitespace were removed. The original logo image displayed in chat was not available as a file for byte-level comparison.
+- The embedded 951×694 RGBA hero was extracted from the supplied Stitch HTML without changing its pixels.
+- The uploaded `design/stitch/assets/game_world_{letters,stories,pet}.jpeg` files each pass image decoding at 1200×896. Their bytes are PNG despite the `.jpeg` suffix. Byte-identical copies are served from `apps/web/public/stitch/` under `.png` names, and the corresponding cards reference those paths.
+- The uploaded `design/stitch/assets/2-midad-logo-c7a7d1.png` is a valid 1400×1400 RGB PNG. `apps/web/public/stitch/midad-logo.png` preserves its navy and gold artwork, crops unused canvas, and removes its white background. The resulting 1049×667 PNG is RGBA with alpha from 0 to 255 and transparent corners. Light and dark composites are in `artifacts/phase1/` for inspection.
 
-## Action mapping
+## Behavior and remaining dependencies
 
-| Designed or existing action | Current treatment | Status |
-| --- | --- | --- |
-| Sign in and parent registration | Existing `/login` and `/register` routes | Connected |
-| Catalog discovery and enrollment | Existing live `/api/courses/catalog` through `MonthlyCatalog`; enrollment to `/academy?course=…` | Preserved and tested with mocked API responses |
-| Course inquiry | Existing `courseInquiryUrl` in `MonthlyCatalog` | Preserved |
-| Parent/student/teacher/admin workspace on `/` | Existing `HomeExperience` | Preserved and parent path tested |
-| Placement CTA | Links to existing `/contact` information; full optional placement workflow is Phase 3 | Dependency; not accepted as a placement flow |
-| Game previews | Disabled and labeled “معاينة قريباً” | Dependency; game engine and assets unavailable |
-| English language toggle | Not rendered; no localized homepage implementation found | Outstanding approved requirement |
-| Theme switch | Header button; mobile menu entry | Working, visual dark-mode comparison has no matching supplied reference |
-| FAQ | Native expandable details | Working |
-| Privacy and terms | Existing `/privacy` and `/terms` information routes | Connected |
+- Sign in, parent registration, course inquiry, live catalog discovery and enrollment, FAQ, theme switch, and the existing parent/student/teacher/admin homepage routing are preserved.
+- Mock course cards and unverified trust metrics in the Stitch HTML are replaced with live catalog data and factual copy. The empty catalog state is shown when the API supplies no courses. Parent dashboard figures are explicitly labeled as an illustrative example.
+- The placement CTA leads to existing contact information. An operational placement workflow depends on Phase 3.
+- Game preview actions remain visibly unavailable until the game experience is implemented in Phase 9. The original artwork is present.
+- An English homepage toggle is deferred until approved localization copy and behavior exist. No nonfunctional language switch is shown.
 
-Mockup course names, prices, trust metrics, and age claims were removed or replaced with real catalog data or factual wording. Parent dashboard figures remain inside a clearly labeled illustrative example.
+## Verification
 
-## Verification and limits
+- `npm ci` with a writable temporary cache restored the lockfile dependencies, including Next 16.4.6 and the bundled IBM Plex Arabic fonts. `npm run build --workspace @arabic-platform/web` passed, including TypeScript and static page generation.
+- Complete Stitch reference and implementation captures at 1440px and 390px are in `artifacts/phase1/`. The local reference render uses the unchanged HTML with local Tailwind, image, and icon font resources so external CDN availability does not affect the comparison. Both renders load the hero and all three game scenes.
+- The hero, benefit cards, game artwork, parent illustration, FAQ, and call to action match the supplied layout in their respective sections. Page heights differ because the implementation shows live catalog state, omits unverified metrics, and uses a functional footer. The desktop and mobile overlay images in `artifacts/phase1/` show the comparison across the common page height.
+- Browser checks at 320, 390, 768, 1024, and 1440px found no horizontal overflow or broken images. Mobile menu, mobile section navigation, dark theme, and auth entry links passed. Live backend behavior still needs staging verification with real API data and credentials.
 
-- TypeScript: `npx tsc --noEmit -p apps/web/tsconfig.json` passed.
-- Targeted ESLint: no errors; eight `img` optimization warnings in the converted reference component.
-- Playwright: 390px and 1440px screenshots captured for both reference and implementation; reference screenshots have three broken game images and use fallback icons/fonts. The implementation likewise lacks those three images. Pixel mean RGB differences over the common full-page crop were 22.3 (desktop) and 27.4 (mobile); these figures do not establish visual acceptance because content and assets differ.
-- Responsive checks at 320, 768, and 1024px: no horizontal overflow.
-- Functional checks used mocked API responses: live catalog card and enrollment link, auth entry links, mobile menu, theme switch, and signed-in parent workspace path passed. Hosted behavior was not tested.
-- Production build is blocked by the existing workspace dependency state: installed Next is 14.2.35 while the package requests 16.4.6, `--webpack` is rejected, and `@fontsource` packages are absent. `npm` registry lookup failed. Local visual checks used temporary untracked font CSS fallbacks in `node_modules`.
-
-No database, infrastructure, deployment, or other application pages were changed. Phase 1 is **not ready for visual or functional acceptance** until missing assets and deferred designed actions are resolved and verification is repeated with the correct toolchain.
+No database, infrastructure, deployment configuration, or unrelated page was changed. Phase 1 homepage is ready for review; placement, game previews, and English localization remain dependent on their approved later phases.

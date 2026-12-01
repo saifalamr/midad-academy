@@ -140,7 +140,7 @@ function DesktopHomepage() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-gutter-lg items-stretch">
           <article data-component-id="card-game-mint" data-component-type="card" data-component-variant="action" className="bg-pastel-mint text-on-pastel-mint rounded-xl p-gutter-lg flex flex-col justify-between gap-gutter-md h-full">
             <div className="flex flex-col gap-gutter-md">
-              <img src="/stitch/game_world_letters.jpg" alt="جزيرة صيد الحروف" className="w-full h-52 object-cover rounded-md" />
+              <img src="/stitch/game_world_letters.png" alt="جزيرة صيد الحروف" className="w-full h-52 object-cover rounded-md" />
               <div className="flex flex-col gap-gutter-xs">
                 <span className="font-label text-label-sm text-on-pastel-mint/80">
                   عالم الحروف
@@ -159,7 +159,7 @@ function DesktopHomepage() {
           </article>
           <article data-component-id="card-game-peach" data-component-type="card" data-component-variant="action" className="bg-pastel-peach text-on-pastel-peach rounded-xl p-gutter-lg flex flex-col justify-between gap-gutter-md h-full">
             <div className="flex flex-col gap-gutter-md">
-              <img src="/stitch/game_world_stories.jpg" alt="غابة القصص التفاعلية" className="w-full h-52 object-cover rounded-md" />
+              <img src="/stitch/game_world_stories.png" alt="غابة القصص التفاعلية" className="w-full h-52 object-cover rounded-md" />
               <div className="flex flex-col gap-gutter-xs">
                 <span className="font-label text-label-sm text-on-pastel-peach/80">
                   عالم القراءة
@@ -178,7 +178,7 @@ function DesktopHomepage() {
           </article>
           <article data-component-id="card-game-lavender" data-component-type="card" data-component-variant="action" className="bg-pastel-lavender text-on-pastel-lavender rounded-xl p-gutter-lg flex flex-col justify-between gap-gutter-md h-full">
             <div className="flex flex-col gap-gutter-md">
-              <img src="/stitch/game_world_pet.jpg" alt="بيت الثعلب والمكافآت" className="w-full h-52 object-cover rounded-md" />
+              <img src="/stitch/game_world_pet.png" alt="بيت الثعلب والمكافآت" className="w-full h-52 object-cover rounded-md" />
               <div className="flex flex-col gap-gutter-xs">
                 <span className="font-label text-label-sm text-on-pastel-lavender/80">
                   الرفيق الافتراضي
@@ -538,7 +538,7 @@ function MobileHomepage() {
         </div>
         <div className="flex flex-col gap-gutter-md">
           <article data-component-id="card-game-mint" data-component-type="card" data-component-variant="action" className="bg-pastel-mint text-on-pastel-mint rounded-xl p-gutter-lg flex flex-col gap-gutter-md">
-            <img src="/stitch/game_world_letters.jpg" alt="جزيرة مغامرة صيد الحروف" className="w-full h-44 object-cover rounded-md" />
+            <img src="/stitch/game_world_letters.png" alt="جزيرة مغامرة صيد الحروف" className="w-full h-44 object-cover rounded-md" />
             <div className="flex flex-col gap-gutter-xs">
               <span className="font-label text-label-sm text-on-pastel-mint/80">
                 تحدي التمييز الصوتي
@@ -552,7 +552,7 @@ function MobileHomepage() {
             </div>
           </article>
           <article data-component-id="card-game-peach" data-component-type="card" data-component-variant="action" className="bg-pastel-peach text-on-pastel-peach rounded-xl p-gutter-lg flex flex-col gap-gutter-md">
-            <img src="/stitch/game_world_stories.jpg" alt="غابة القصص التفاعلية" className="w-full h-44 object-cover rounded-md" />
+            <img src="/stitch/game_world_stories.png" alt="غابة القصص التفاعلية" className="w-full h-44 object-cover rounded-md" />
             <div className="flex flex-col gap-gutter-xs">
               <span className="font-label text-label-sm text-on-pastel-peach/80">
                 تحدي تكوين الجمل
@@ -566,7 +566,7 @@ function MobileHomepage() {
             </div>
           </article>
           <article data-component-id="card-game-lavender" data-component-type="card" data-component-variant="action" className="bg-pastel-lavender text-on-pastel-lavender rounded-xl p-gutter-lg flex flex-col gap-gutter-md">
-            <img src="/stitch/game_world_pet.jpg" alt="رفيق التعلم والمكافآت" className="w-full h-44 object-cover rounded-md" />
+            <img src="/stitch/game_world_pet.png" alt="رفيق التعلم والمكافآت" className="w-full h-44 object-cover rounded-md" />
             <div className="flex flex-col gap-gutter-xs">
               <span className="font-label text-label-sm text-on-pastel-lavender/80">
                 الحيوان الأليف والمكافآت

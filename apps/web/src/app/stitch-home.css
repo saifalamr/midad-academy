@@ -20,10 +20,16 @@
 .stitch-home #monthly-courses{max-width:1240px;margin:0 auto;padding:48px 32px}
 .stitch-home .catalog-card{border:1px solid #c1c7cd80;background:#fff;border-radius:24px;padding:32px}
 .stitch-home .catalog-card h3{color:#093b54}.stitch-home .catalog-actions .btn{background:#e29526;color:#06293b}
-.stitch-footer{background:#093b54;color:white;display:flex;justify-content:space-between;gap:32px;padding:48px max(32px,calc((100vw - 1240px)/2));}
-.stitch-footer>div{display:flex;flex-direction:column}.stitch-footer nav{display:flex;flex-wrap:wrap;gap:24px}.stitch-footer a{color:white}
+.stitch-footer{background:#093b54;color:white;padding:64px 32px}
+.stitch-footer-inner{max-width:1176px;margin:auto;display:flex;flex-direction:column;gap:48px}
+.stitch-footer-grid{display:grid;grid-template-columns:4fr 2fr 3fr 3fr;gap:48px}
+.stitch-footer-brand,.stitch-footer nav{display:flex;flex-direction:column;align-items:flex-start;gap:12px}
+.stitch-footer strong{font-size:17px}.stitch-footer-brand strong{font-size:22px}.stitch-footer-brand span,.stitch-footer-brand p,.stitch-footer a,.stitch-footer-bottom{color:#c0d5dd}.stitch-footer-brand p{margin:0;line-height:1.6}.stitch-footer a{text-decoration:none}.stitch-footer a:hover{text-decoration:underline;color:white}
+.stitch-footer-bottom{border-top:1px solid #ffffff26;padding-top:24px;display:flex;justify-content:space-between;gap:24px;font-size:13px}.stitch-footer-bottom nav{display:flex;flex-direction:row;gap:24px}
+.stitch-footer .footer-mobile-anchor{display:none}
 @media(max-width:1023px){.stitch-nav{display:none}.stitch-header-inner{padding:0 20px}.stitch-menu-button{display:inline-flex;align-items:center;justify-content:center}.stitch-mobile-nav{display:flex;flex-direction:column;gap:8px;padding:16px 20px;border-top:1px solid #c1c7cd}.stitch-mobile-nav a{color:#093b54;padding:8px;text-decoration:none}.stitch-header-actions .stitch-join{display:none}}
-@media(max-width:767px){.stitch-home .stitch-desktop-shell{display:none}.stitch-home .stitch-mobile-shell{display:block}.stitch-header-inner{height:72px}.stitch-brand img{height:40px;width:50px}.stitch-brand strong{font-size:18px}.stitch-brand small{font-size:12px}.stitch-header-actions{gap:8px}.stitch-header-actions .stitch-login{min-height:40px;padding:0 16px;font-size:13px}.stitch-footer{display:block;padding:32px 20px}.stitch-footer nav{margin-top:24px;gap:16px}.stitch-home #monthly-courses{padding:32px 20px}}
+@media(max-width:767px){.stitch-home .stitch-desktop-shell{display:none}.stitch-home .stitch-mobile-shell{display:block}.stitch-header-inner{height:72px}.stitch-brand img{height:40px;width:50px}.stitch-brand strong{font-size:18px}.stitch-brand small{font-size:12px}.stitch-header-actions{gap:8px}.stitch-header-actions .stitch-login{min-height:40px;padding:0 16px;font-size:13px}.stitch-footer{padding:32px 20px}.stitch-footer-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}.stitch-footer-bottom{flex-direction:column}.stitch-home #monthly-courses{padding:32px 20px}}
+@media(max-width:767px){.stitch-footer .footer-mobile-anchor{display:block}.stitch-footer .footer-desktop-anchor{display:none}}
 .stitch-theme-button{border:1px solid #c1c7cd;background:#fff;color:#093b54;width:40px;height:40px;border-radius:999px;font-size:22px;cursor:pointer}
 .stitch-home #monthly-courses{scroll-margin-top:88px}
 .stitch-home .catalog-intro{max-width:700px;margin-bottom:32px}
