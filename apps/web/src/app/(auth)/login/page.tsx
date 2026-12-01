@@ -1,16 +1,16 @@
 'use client';
 
-import { AuthIdentity, AuthBackdrop } from '@/components/AuthIdentity';
-import { PopupNotice } from '@/components/FeedbackProvider';
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { API_URL } from '@/lib/config';
-import HomeThemeToggle from '@/components/HomeThemeToggle';
-import '../auth-glass.css';
+import { AuthField, AuthFrame, AuthLogo, AuthNotice, useAuthLanguage } from '@/components/Phase2Auth';
 
 export default function LoginPage() {
   const router = useRouter();
+  const { language, toggleLanguage } = useAuthLanguage();
+  const en = language === 'en';
+  const [student, setStudent] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPw, setShowPw] = useState(false);
@@ -22,34 +22,24 @@ export default function LoginPage() {
     e.preventDefault();
     setError('');
     setLoading(true);
-
     try {
       const res = await fetch(`${API_URL}/api/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-Midad-Client': 'browser' },
         body: JSON.stringify({ email, password, remember }),
       });
-
       const json = await res.json();
-
       if (!res.ok) {
-        setError(
-          res.status === 401 || res.status === 403
-            ? 'بيانات الدخول غير صحيحة. تحقق من البريد الإلكتروني أو اسم المستخدم وكلمة المرور.'
-            : res.status === 429
-              ? 'تكررت المحاولات. انتظر قليلًا ثم أعد المحاولة.'
-              : 'تعذر تسجيل الدخول الآن. أعد المحاولة بعد قليل.'
-        );
+        setError(res.status === 401 || res.status === 403
+          ? 'بيانات الدخول غير صحيحة. تحقق من البريد الإلكتروني أو اسم المستخدم وكلمة المرور.'
+          : res.status === 429 ? 'تكررت المحاولات. انتظر قليلًا ثم أعد المحاولة.'
+          : 'تعذر تسجيل الدخول الآن. أعد المحاولة بعد قليل.');
         return;
       }
-
       localStorage.removeItem('token');
       sessionStorage.removeItem('token');
-      // A marker keeps older UI guards working; the actual JWT only exists in
-      // the HttpOnly cookie and is never returned to browser JavaScript.
       (remember ? localStorage : sessionStorage).setItem('token', 'cookie');
       window.dispatchEvent(new Event('midad-auth'));
-
       const role: string = json.data.user?.role?.toLowerCase() ?? '';
       if (role === 'admin') router.push('/admin');
       else if (role === 'teacher') router.push('/teacher');
@@ -65,130 +55,22 @@ export default function LoginPage() {
     }
   }
 
-  return (
-    <div className="midad auth auth-page" lang="ar" dir="rtl" data-home-theme="light">
-      {/* ── Left side ───────────────────────────────────────── */}
-      <aside className="auth-side geo-navy" dir="rtl">
-        <Link className="brand" href="/">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/midad-logo-transparent.png"
-            alt="Midad Academy"
-            className="logo-full logo-white"
-          />
-        </Link>
-
-        <div className="auth-side-body">
-          <h2 className="auth-head">أهلاً بعودتك إلى مداد</h2>
-          <p className="ar auth-head-ar">نلتقي لنكتشف ونتعلّم</p>
-          <p className="auth-side-p">حصصك، واجباتك وتقدّمك، كلها في مكان واحد.</p>
-          <div className="card-glass auth-quote">
-            <p>كل حرف بداية، وكل درس خطوة جديدة.</p>
-          </div>
-        </div>
-
-        <div className="auth-side-foot">مداد أكاديمي · تعلّم العربية بثقة</div>
-      </aside>
-
-      {/* ── Right side ──────────────────────────────────────── */}
-      <div className="auth-main">
-        <AuthBackdrop />
-        <div className="auth-topbar">
-          <Link href="/">العودة للرئيسية</Link>
-          <HomeThemeToggle />
-        </div>
-        <div className="auth-card" dir="rtl">
-          <AuthIdentity />
-          <h1 className="auth-title">تسجيل الدخول</h1>
-          <p className="auth-sub">أدخل بياناتك لنكمل رحلة التعلّم.</p>
-          <p className="auth-role-note">
-            <strong>حساب واحد لكل دور</strong>
-            <span>
-              ولي الأمر، الطالب، المعلّم والإدارة يدخلون من هنا. إنشاء حساب جديد متاح لولي الأمر
-              فقط.
-            </span>
-          </p>
-
-          {error && <PopupNotice className="auth-error">{error}</PopupNotice>}
-
-          <form onSubmit={handleSubmit}>
-            <div className="field">
-              <label htmlFor="email">البريد الإلكتروني أو اسم المستخدم</label>
-              <input
-                id="email"
-                className="input"
-                type="text"
-                autoComplete="username"
-                required
-                placeholder="البريد الإلكتروني أو اسم المستخدم"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-              />
-            </div>
-
-            <div className="field">
-              <label htmlFor="password">كلمة المرور</label>
-              <div className="input-wrap">
-                <input
-                  id="password"
-                  className="input"
-                  type={showPw ? 'text' : 'password'}
-                  required
-                  placeholder="••••••••"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  style={{ paddingRight: 44 }}
-                />
-                <button
-                  type="button"
-                  className="eye"
-                  aria-label={showPw ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
-                  onClick={() => setShowPw((v) => !v)}
-                >
-                  {showPw ? (
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}>
-                      <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
-                      <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
-                      <line x1="1" y1="1" x2="23" y2="23" />
-                    </svg>
-                  ) : (
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}>
-                      <path d="M1 12S5 4 12 4s11 8 11 8-4 8-11 8S1 12 1 12Z" />
-                      <circle cx="12" cy="12" r="3" />
-                    </svg>
-                  )}
-                </button>
-              </div>
-            </div>
-
-            <div className="auth-row">
-              <label className="check">
-                <input
-                  type="checkbox"
-                  checked={remember}
-                  onChange={(e) => setRemember(e.target.checked)}
-                />{' '}
-                تذكّرني
-              </label>
-              <Link className="link-gold" href="/forgot-password">
-                نسيت كلمة المرور؟
-              </Link>
-            </div>
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="btn btn-gold btn-block btn-lg"
-              style={{ opacity: loading ? 0.65 : 1 }}
-            >
-              {loading ? 'جارٍ تسجيل الدخول…' : 'تسجيل الدخول'}
-            </button>
-          </form>
-          <p className="auth-bottom-link">
-            جديد في مداد؟ <Link href="/register">أنشئ حساب ولي أمر</Link>
-          </p>
-        </div>
-      </div>
-    </div>
-  );
+  return <AuthFrame kind="login" language={language} toggleLanguage={toggleLanguage} side={<>
+    <img className="phase2-side-hero" src="/stitch/hero_mascot_art.png" alt={en ? 'Midad child and fox mascots' : 'شخصية مداد ورفيقه الثعلب البرتقالي'} />
+    <div className="phase2-side-copy"><h2>{en ? 'A daily Arabic adventure awaits' : 'مغامرة عربية يومية تنتظر طفلك'}</h2><p>{en ? 'Live classes, thoughtful games, and progress reports for parents.' : 'حصص مباشرة مع معلمين متخصصين، ألعاب ذكية، وتقارير تقدم أسبوعية تطمئن قلبك.'}</p></div>
+  </>}>
+    <main className="phase2-main">
+      <div className="phase2-heading"><span className="phase2-mobile-title"><AuthLogo /></span><h1 className="phase2-desktop-title">{en ? 'Sign in to Midad' : 'تسجيل الدخول إلى مداد'}</h1><h1 className="phase2-mobile-title">{en ? 'Welcome back' : 'مرحباً بعودتك'}</h1><p>{en ? 'One portal for parents, teachers, and students' : 'بوابة واحدة لولي الأمر والمعلم والطالب'}</p></div>
+      <div className="phase2-tablist" role="tablist" aria-label={en ? 'Account type' : 'نوع الحساب'}><button type="button" role="tab" aria-selected={!student} onClick={() => setStudent(false)}>{en ? 'Parent / teacher / admin' : 'ولي الأمر / المعلم / الإدارة'}</button><button type="button" role="tab" aria-selected={student} onClick={() => setStudent(true)}>{en ? 'Student sign in' : 'دخول الطالب'}</button></div>
+      {student && <div className="phase2-child-note"><strong>{en ? 'Student account' : 'حساب الطالب'}</strong>{en ? 'Sign in with the student username and password provided by the academy. A four-digit adventure PIN is not available yet.' : 'ادخل باسم المستخدم وكلمة المرور الخاصة بالطالب. رمز المغامرة المكوّن من أربعة أرقام غير متاح بعد.'}</div>}
+      {error && <AuthNotice>{en ? 'Sign in failed. Check your details or try again later.' : error}</AuthNotice>}
+      <form className="phase2-form" onSubmit={handleSubmit}>
+        <AuthField label={student ? (en ? 'Student username' : 'اسم مستخدم الطالب') : (en ? 'Email or username' : 'البريد الإلكتروني أو اسم المستخدم')}><input id="email" type="text" autoComplete="username" required placeholder={student ? (en ? 'Student username' : 'اسم مستخدم الطالب') : 'name@example.com'} value={email} onChange={(e) => setEmail(e.target.value)} /></AuthField>
+        <AuthField label={en ? 'Password' : 'كلمة المرور'} aside={<Link href="/forgot-password">{en ? 'Forgot password?' : 'نسيت كلمة المرور؟'}</Link>}><div className="phase2-input-wrap"><input id="password" type={showPw ? 'text' : 'password'} autoComplete="current-password" required placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} /><button className="phase2-eye" type="button" aria-label={showPw ? (en ? 'Hide password' : 'إخفاء كلمة المرور') : (en ? 'Show password' : 'إظهار كلمة المرور')} onClick={() => setShowPw(!showPw)}>{showPw ? '◉' : '◎'}</button></div></AuthField>
+        <label className="phase2-check"><input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />{en ? 'Remember me on this device' : 'تذكرني على هذا الجهاز'}</label>
+        <button className="phase2-primary" type="submit" disabled={loading}>{loading ? (en ? 'Signing in…' : 'جارٍ تسجيل الدخول…') : (en ? 'Sign in' : 'تسجيل الدخول')}</button>
+      </form>
+      <div className="phase2-bottom">{en ? 'New to Midad? ' : 'جديد في أكاديمية مداد؟ '}<Link href="/register">{en ? 'Create a parent account' : 'أنشئ حساب ولي أمر'}</Link></div>
+    </main>
+  </AuthFrame>;
 }
