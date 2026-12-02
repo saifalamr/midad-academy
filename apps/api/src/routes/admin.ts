@@ -37,6 +37,10 @@ const courseSchema = z.object({
     .default('Europe/Istanbul'),
   price: z.number().min(0).max(100000),
   maxStudents: z.number().int().min(1).max(100),
+  format: z.enum(['UNSPECIFIED', 'GROUP', 'INDIVIDUAL']).default('UNSPECIFIED'),
+  onlinePaymentEnabled: z.boolean().default(false),
+  bankTransferEnabled: z.boolean().default(false),
+  bankTransferInstructions: z.string().trim().max(3000).default(''),
 });
 const sessionSchema = z.object({
   title: z.string().trim().min(2).max(200),
@@ -186,6 +190,7 @@ export async function adminRoutes(app: FastifyInstance) {
   });
   app.post('/courses', async (request, reply) => {
     const body = courseSchema.parse(request.body);
+    if (body.bankTransferEnabled && !body.bankTransferInstructions) throw httpError(400, 'أضف تعليمات التحويل البنكي قبل تفعيله');
     if (!(await prisma.teacherProfile.findUnique({ where: { id: body.teacherId } })))
       throw httpError(404, 'اختر معلمًا موجودًا');
     const course = await prisma.course.create({
@@ -197,6 +202,7 @@ export async function adminRoutes(app: FastifyInstance) {
     const body = courseSchema.partial().parse(request.body);
     const course = await prisma.$transaction(async (tx) => {
       const current = await lockCourse(tx, request.params.id);
+      if ((body.bankTransferEnabled ?? current.bankTransferEnabled) && !(body.bankTransferInstructions ?? current.bankTransferInstructions)) throw httpError(400, 'أضف تعليمات التحويل البنكي قبل تفعيله');
       if (await tx.classSession.count({ where: { courseId: current.id, status: 'LIVE' } }))
         throw httpError(409, 'أنهِ الحصة المباشرة قبل تعديل الدورة');
       if (

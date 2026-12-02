@@ -1,6 +1,7 @@
 import { API_URL } from './config';
 export const statusLabels: Record<string, string> = {
   PENDING: 'قيد مراجعة الإدارة',
+  PAYMENT_READY: 'بانتظار الدفع',
   WAITLIST: 'قائمة الانتظار',
   APPROVED: 'التسجيل مؤكد',
   REJECTED: 'لم يعتمد الطلب',
@@ -72,6 +73,12 @@ export type Course = {
   ageGroup: string;
   timeZone: string;
   availableSeats?: number;
+  format?: string;
+  onlinePaymentEnabled?: boolean;
+  bankTransferEnabled?: boolean;
+  bankTransferInstructions?: string;
+  teacher?: { user: { name: string } };
+  classSessions?: { scheduledAt: string; durationMinutes: number }[];
   enrollments?: { studentId: string; status: string; student: { user: { name: string } } }[];
 };
 export type ScheduleItem = {
@@ -97,6 +104,8 @@ export type Application = {
   currency: string;
   paymentStatus: string;
   paymentReference: string;
+  bankTransferReference: string;
+  bankTransferSubmittedAt: string | null;
   paidAt: string | null;
   course: Course;
   student: { id: string; age: number; user: { name: string; username: string | null } };

@@ -19,7 +19,7 @@ import { academySessionRoutes } from './academy-sessions';
 const text = z.string().trim().max(3000);
 const applicationInclude = {
   course: {
-    select: { id: true, title: true, month: true, price: true, timeZone: true, ageGroup: true },
+    select: { id: true, title: true, month: true, price: true, timeZone: true, ageGroup: true, format: true, onlinePaymentEnabled: true, bankTransferEnabled: true, bankTransferInstructions: true, teacher: { select: { user: { select: { name: true } } } }, classSessions: { where: { status: 'SCHEDULED', scheduledAt: { gte: new Date() } }, select: { scheduledAt: true, durationMinutes: true }, orderBy: { scheduledAt: 'asc' }, take: 1 } },
   },
   student: {
     select: {
@@ -255,7 +255,7 @@ export async function academyRoutes(app: FastifyInstance) {
     const body = z
       .object({
         version: z.number().int().positive(),
-        action: z.enum(['APPROVE', 'REJECT', 'CANCEL', 'WAITLIST', 'PAYMENT']),
+        action: z.enum(['APPROVE', 'REJECT', 'CANCEL', 'WAITLIST', 'PAYMENT', 'REQUEST_PAYMENT']),
         response: text.default(''),
         paymentStatus: z.enum(['PAID', 'WAIVED', 'REFUNDED']).optional(),
         paymentReference: z.string().trim().max(200).default(''),
@@ -279,7 +279,7 @@ export async function academyRoutes(app: FastifyInstance) {
         throw httpError(409, 'تغير ولي أمر الطالب؛ راجع الإدارة');
       if (current.version !== body.version)
         throw httpError(409, 'تغير الطلب. حدّث الصفحة قبل المتابعة');
-      const open = ['PENDING', 'WAITLIST'].includes(current.status);
+      const open = ['PENDING', 'WAITLIST', 'PAYMENT_READY'].includes(current.status);
       const data: Prisma.CourseApplicationUpdateInput = {
         version: { increment: 1 },
         response: body.response,
@@ -299,8 +299,15 @@ export async function academyRoutes(app: FastifyInstance) {
         data.paidAt = body.paymentStatus === 'PAID' ? new Date() : current.paidAt;
       } else {
         if (!open) throw httpError(409, 'الطلب مغلق؛ استخدم طلب انسحاب أو استرجاع للتسجيل المعتمد');
-        if (body.action === 'APPROVE') {
+        if (body.action === 'REQUEST_PAYMENT') {
+          if (!isAdmin || !['PENDING', 'WAITLIST'].includes(current.status)) throw httpError(403, 'اعتماد الدفع من الإدارة فقط');
           if (courseHasEnded(course)) throw httpError(409, 'انتهت الدورة');
+          if (!(await availableSeat(tx, course.id, course.maxStudents))) throw httpError(409, 'اكتملت المقاعد');
+          if (!course.onlinePaymentEnabled && !course.bankTransferEnabled) throw httpError(409, 'لم تُفعّل وسيلة دفع لهذه الدورة');
+          data.status = 'PAYMENT_READY';
+        } else if (body.action === 'APPROVE') {
+          if (courseHasEnded(course)) throw httpError(409, 'انتهت الدورة');
+          if (await tx.seatReservation.findUnique({ where: { courseId_studentId: { courseId: course.id, studentId: current.studentId } } })) throw httpError(409, 'توجد جلسة دفع بالبطاقة قيد التنفيذ؛ انتظر نتيجتها');
           const existing = await tx.enrollment.findUnique({
             where: { courseId_studentId: { courseId: course.id, studentId: current.studentId } },
           });
@@ -311,7 +318,7 @@ export async function academyRoutes(app: FastifyInstance) {
             throw httpError(409, 'اكتملت المقاعد. يبقى الطلب في الانتظار');
           if (
             current.quotedAmount > 0 &&
-            (!['PAID', 'WAIVED'].includes(body.paymentStatus ?? '') || !body.paymentReference)
+            (!['PAID', 'WAIVED'].includes(current.paymentStatus) && (!['PAID', 'WAIVED'].includes(body.paymentStatus ?? '') || !body.paymentReference))
           )
             throw httpError(400, 'أكد الدفع الفعلي بمرجع أو سجّل سبب إعفاء معتمد');
           const enrollment = await tx.enrollment.upsert({
@@ -324,10 +331,10 @@ export async function academyRoutes(app: FastifyInstance) {
           });
           await queueFamilyNotification(tx, 'ENROLLMENT', enrollment.id, current.studentId);
           data.status = 'APPROVED';
-          data.paymentStatus = current.quotedAmount === 0 ? 'WAIVED' : body.paymentStatus;
-          data.paymentReference = body.paymentReference;
+          data.paymentStatus = current.quotedAmount === 0 ? 'WAIVED' : current.paymentStatus === 'PAID' ? 'PAID' : body.paymentStatus;
+          data.paymentReference = current.paymentStatus === 'PAID' ? current.paymentReference : body.paymentReference;
           data.paidAt =
-            current.quotedAmount > 0 && body.paymentStatus === 'PAID' ? new Date() : null;
+            current.quotedAmount > 0 && (current.paymentStatus === 'PAID' || body.paymentStatus === 'PAID') ? (current.paidAt ?? new Date()) : null;
         } else
           data.status =
             body.action === 'REJECT'
@@ -349,11 +356,27 @@ export async function academyRoutes(app: FastifyInstance) {
         tx,
         current.parent.userId,
         `تحديث تسجيل ${course.title}`,
-        `${result.status === 'APPROVED' ? 'تم تأكيد التسجيل' : result.status === 'WAITLIST' ? 'طلبك في قائمة الانتظار' : result.status === 'REJECTED' ? 'لم يعتمد طلب التسجيل' : 'تحديث على طلبك'}. ${body.response}`
+        `${result.status === 'APPROVED' ? 'تم تأكيد التسجيل' : result.status === 'PAYMENT_READY' ? 'أصبحت وسائل الدفع المعتمدة متاحة في طلبك؛ لم يتأكد التسجيل بعد' : result.status === 'WAITLIST' ? 'طلبك في قائمة الانتظار' : result.status === 'REJECTED' ? 'لم يعتمد طلب التسجيل' : 'تحديث على طلبك'}. ${body.response}`
       );
       return result;
     });
     return { data: updated };
+  });
+  app.post<{ Params: { id: string } }>('/applications/:id/bank-transfer', async (request) => {
+    const parent = await parentFor(request.user);
+    const { reference } = z.object({ reference: z.string().trim().min(3).max(200) }).parse(request.body);
+    return { data: await prisma.$transaction(async tx => {
+      const found = await tx.courseApplication.findUnique({ where: { id: request.params.id }, select: { courseId: true } });
+      if (!found) throw httpError(404, 'الطلب غير موجود');
+      await lockCourse(tx, found.courseId);
+      const current = await tx.courseApplication.findFirst({ where: { id: request.params.id, parentId: parent.id, student: { parentId: parent.id } }, include: { course: true } });
+      if (!current) throw httpError(404, 'الطلب غير موجود');
+      if (current.status !== 'PAYMENT_READY' || !current.course.bankTransferEnabled || current.paymentStatus !== 'UNPAID' || current.bankTransferSubmittedAt) throw httpError(409, 'التحويل غير متاح لهذا الطلب');
+      if (await tx.seatReservation.findUnique({ where: { courseId_studentId: { courseId: current.courseId, studentId: current.studentId } } })) throw httpError(409, 'لديك جلسة دفع بالبطاقة قيد التنفيذ');
+      const result = await tx.courseApplication.update({ where: { id: current.id }, data: { bankTransferReference: reference, bankTransferSubmittedAt: new Date(), version: { increment: 1 } } });
+      await audit(tx, request.user.id, 'BANK_TRANSFER_SUBMITTED', result.id, { reference });
+      return result;
+    }) };
   });
   app.post('/requests', async (request, reply) => {
     const body = z

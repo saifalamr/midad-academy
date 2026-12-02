@@ -29,6 +29,7 @@ import { homeworkAudioRoutes } from './routes/homework-audio';
 import { homeworkRoutes } from './routes/homework';
 import { writingRoutes } from './routes/writing';
 import { academyRoutes } from './routes/academy';
+import { placementRoutes } from './routes/placement';
 import { adminRoutes } from './routes/admin';
 import { bootstrapAdmin } from './lib/bootstrap-admin';
 import { recoverStaging } from './lib/recover-staging';
@@ -159,6 +160,7 @@ export async function buildApp() {
   // ── Routes ───────────────────────────────────────────────────────────────
   await app.register(writingRoutes, { prefix: '/api/writing' });
   await app.register(academyRoutes, { prefix: '/api/academy' });
+  await app.register(placementRoutes, { prefix: '/api/placement' });
   await app.register(healthRoutes, { prefix: '/api' });
   await app.register(authRoutes, { prefix: '/api/auth' });
   await app.register(accountRoutes, { prefix: '/api/account' });

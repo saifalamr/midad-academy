@@ -1,0 +1,9 @@
+# Phase 3 visual evidence
+
+The 20 `*-reference.png` files capture the supplied Stitch HTML. The matching 20 `*-implementation.png` files capture the local production build with controlled PostgreSQL seed data. The 20 `*-comparison.png` files place each reference beside its implementation at the same viewport width. `p4-01` uses 390px and 1440px; `p4-02` through `p4-10` use 390px and 1024px, following the supplied references.
+
+All ten flows rendered without broken images or horizontal overflow at their reference widths. A separate sweep at 320px, 768px, and 1280px found no horizontal overflow. The screenshots are evidence of the current implementation, **not visual approval**.
+
+Material differences remain. The new flow layouts, particularly course details, booking, results, enrollment, payment, and confirmation, do not yet match Stitch precisely. The payment reference depicts inline card entry, while the application uses the existing secure Stripe hosted checkout. Placement results intentionally show teacher review without invented numerical scores or recommendation thresholds. Appointment choices come from admin authored slots rather than the reference's static calendar. English mode switches direction and shared navigation, but much of the Phase 3 flow body is still Arabic. Theme and direction toggles were checked in the local browser; a complete visual review of those modes remains open.
+
+Controlled verification: the Phase 3 browser workflow and authentication storage regression tests passed; the application TypeScript checks, Prisma schema validation, and production build passed. The Stripe path was tested with controlled checkout/webhook behavior. Live provider, bank reconciliation, hosted database migration, and full human acceptance remain outstanding. No hosted database was migrated and no deployment was promoted.

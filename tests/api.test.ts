@@ -1037,6 +1037,27 @@ test('paid checkout holds the last seat, releases on signed expiry and never rea
   assert.equal(await prisma.payment.count({ where: { providerPaymentId: paid.id } }), 1);
 });
 
+test('parent application checkout records payment once and confirms only after Stripe reports paid', async () => {
+  const { startPaidCheckout, fulfillCheckout } = await import('../apps/api/src/routes/payments');
+  const parent = await prisma.parentProfile.findUniqueOrThrow({ where: { userId: actors.parent.id } });
+  const teacher = await prisma.teacherProfile.findUniqueOrThrow({ where: { userId: actors.teacher.id } });
+  const child = await prisma.user.create({ data: { name: 'Phase 3 child', email: `phase3-${randomUUID()}@midad.test`, role: 'STUDENT', passwordHash: 'not-a-login-hash', studentProfile: { create: { age: 8, parentId: parent.id } } }, include: { studentProfile: true } });
+  const course = await prisma.course.create({ data: { title: 'Phase 3 paid course', description: 'Checkout verification', teacherId: teacher.id, level: 'beginner', ageGroup: '8–10', price: 19, maxStudents: 1, month: new Date().toISOString().slice(0,7), onlinePaymentEnabled: true } });
+  const application = await prisma.courseApplication.create({ data: { parentId: parent.id, studentId: child.studentProfile.id, courseId: course.id, status: 'PAYMENT_READY', quotedAmount: 19, currency: 'USD' } });
+  await assert.rejects(startPaidCheckout(course, child.studentProfile.id, actors.otherParent.id, actors.otherParent.email, async () => { throw Error('Provider should not be called'); }, application.id), (e: any) => e.statusCode === 409);
+  let requested: any;
+  await startPaidCheckout(course, child.studentProfile.id, actors.parent.id, actors.parent.email, async params => { requested = params; return { id: 'cs_phase3_parent', url: 'https://checkout.stripe.test/parent' } as any; }, application.id);
+  assert.equal(requested.metadata.applicationId, application.id);
+  assert.equal((await prisma.courseApplication.findUniqueOrThrow({ where: { id: application.id } })).status, 'PAYMENT_READY');
+  const session = { id: 'cs_phase3_parent', payment_status: 'paid', amount_total: 1900, currency: 'usd', client_reference_id: actors.parent.id, metadata: { courseId: course.id, studentId: child.studentProfile.id, userId: actors.parent.id, applicationId: application.id } } as any;
+  const first = await fulfillCheckout(session);
+  assert.equal(first.status, 'APPROVED');
+  await fulfillCheckout(session);
+  assert.equal(await prisma.payment.count({ where: { providerPaymentId: session.id } }), 1);
+  assert.equal((await prisma.courseApplication.findUniqueOrThrow({ where: { id: application.id } })).paymentStatus, 'PAID');
+  assert.equal((await prisma.enrollment.findUniqueOrThrow({ where: { courseId_studentId: { courseId: course.id, studentId: child.studentProfile.id } } })).status, 'ACTIVE');
+});
+
 test('a legacy paid checkout without a seat is recorded for review instead of overselling', async () => {
   const { fulfillCheckout } = await import('../apps/api/src/routes/payments');
   const teacher = await prisma.teacherProfile.findUniqueOrThrow({

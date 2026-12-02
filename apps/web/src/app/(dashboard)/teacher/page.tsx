@@ -85,6 +85,7 @@ export default function TeacherDashboard() {
           <p>الحصة الأقرب أولًا. أدوات التحضير والمتابعة متاحة تحتها.</p>
         </div>
       </header>
+      <Link className="btn btn-outline" href="/placement/manage">مراجعة تقييمات المستوى المسندة إليك</Link>
       {error && (
         <PopupNotice className="auth-error" role="alert">
           {error}

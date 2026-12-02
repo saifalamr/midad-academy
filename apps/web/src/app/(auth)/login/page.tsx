@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { API_URL } from '@/lib/config';
+import { safeParentReturn } from '@/lib/parent-return';
 import { AuthField, AuthFrame, AuthLogo, AuthNotice, useAuthLanguage } from '@/components/Phase2Auth';
 
 export default function LoginPage() {
@@ -46,7 +47,7 @@ export default function LoginPage() {
       else if (role === 'parent') {
         const pending = sessionStorage.getItem('midad-return-to');
         sessionStorage.removeItem('midad-return-to');
-        router.push(pending && /^\/academy(?:\?|$)/.test(pending) ? pending : '/parent');
+        router.push(safeParentReturn(pending) ?? '/parent');
       } else router.push('/student');
     } catch {
       setError('تعذر الاتصال بالخادم. حاول مرة أخرى.');

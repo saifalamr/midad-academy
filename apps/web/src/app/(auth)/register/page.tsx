@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { API_URL } from '@/lib/config';
+import { safeParentReturn } from '@/lib/parent-return';
 import { AuthField, AuthFrame, AuthNotice, useAuthLanguage } from '@/components/Phase2Auth';
 
 export default function RegisterPage() {
@@ -42,7 +43,7 @@ export default function RegisterPage() {
       window.dispatchEvent(new Event('midad-auth'));
       const pending = sessionStorage.getItem('midad-return-to');
       sessionStorage.removeItem('midad-return-to');
-      router.replace(pending && /^\/academy\?course=[a-zA-Z0-9_-]+$/.test(pending) ? pending : '/academy?start=1');
+      router.replace(safeParentReturn(pending) ?? '/academy?start=1');
     } catch {
       setError('تعذر الاتصال بالخادم. حاول مرة أخرى.');
     } finally {

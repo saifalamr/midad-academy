@@ -12,6 +12,8 @@ import { prisma } from '../lib/prisma';
 import { httpError } from '../lib/access';
 import { config } from '../config';
 import { availableSeat, lockCourse } from '../lib/enrollment';
+import { queueFamilyNotification } from '../lib/notifications';
+import { parentFor, audit, courseHasEnded } from '../lib/academy-operations';
 
 const stripe = config.STRIPE_SECRET_KEY ? new Stripe(config.STRIPE_SECRET_KEY) : null;
 
@@ -21,6 +23,7 @@ export async function fulfillCheckout(session: CheckoutSession) {
   const { courseId, userId, studentId } = session.metadata ?? {};
   if (!courseId || !userId || !studentId || session.client_reference_id !== userId)
     throw httpError(400, 'Checkout information is invalid');
+  if (session.metadata?.applicationId) return fulfillApplicationCheckout(session, session.metadata.applicationId, courseId, userId, studentId);
   return prisma.$transaction(async (tx) => {
     const course = await lockCourse(tx, courseId);
     const student = await tx.studentProfile.findUnique({ where: { id: studentId } });
@@ -83,17 +86,49 @@ export async function fulfillCheckout(session: CheckoutSession) {
   });
 }
 
+async function fulfillApplicationCheckout(session: CheckoutSession, applicationId: string, courseId: string, userId: string, studentId: string) {
+  return prisma.$transaction(async tx => {
+    const course = await lockCourse(tx, courseId);
+    const application = await tx.courseApplication.findUnique({ where: { id: applicationId }, include: { parent: { select: { userId: true } }, student: { select: { parentId: true } } } });
+    if (!application || application.courseId !== courseId || application.studentId !== studentId || application.parent.userId !== userId || application.student.parentId !== application.parentId) throw httpError(400, 'Purchase information is invalid');
+    if (session.amount_total !== Math.round(application.quotedAmount * 100) || session.currency?.toUpperCase() !== application.currency.toUpperCase()) throw httpError(400, 'Checkout amount does not match application');
+    const recorded = await tx.payment.findUnique({ where: { providerPaymentId: session.id } });
+    if (recorded) return { applicationId, status: application.status, requiresReview: recorded.requiresReview, payment: { amount: recorded.amount, currency: recorded.currency } };
+    if (application.status !== 'PAYMENT_READY' || application.paymentStatus !== 'UNPAID') throw httpError(409, 'Application is no longer payable');
+    const reservation = await tx.seatReservation.findUnique({ where: { checkoutSessionId: session.id } });
+    if (!reservation || reservation.courseId !== courseId || reservation.studentId !== studentId) throw httpError(400, 'Seat reservation does not match checkout');
+    const existing = await tx.enrollment.findUnique({ where: { courseId_studentId: { courseId, studentId } } });
+    const hasSeat = existing?.status === 'ACTIVE' || await availableSeat(tx, courseId, course.maxStudents, reservation.id);
+    const payment = await tx.payment.create({ data: { userId, courseId, amount: application.quotedAmount, currency: application.currency, status: 'COMPLETED', provider: 'stripe', providerPaymentId: session.id, requiresReview: !hasSeat } });
+    if (hasSeat) {
+      const enrollment = await tx.enrollment.upsert({ where: { courseId_studentId: { courseId, studentId } }, create: { courseId, studentId }, update: { status: 'ACTIVE' } });
+      await tx.courseApplication.update({ where: { id: application.id }, data: { status: 'APPROVED', paymentStatus: 'PAID', paymentReference: session.id, paidAt: new Date(), version: { increment: 1 } } });
+      await queueFamilyNotification(tx, 'ENROLLMENT', enrollment.id, studentId);
+    } else {
+      await tx.courseApplication.update({ where: { id: application.id }, data: { paymentStatus: 'PAID', paymentReference: session.id, paidAt: new Date(), version: { increment: 1 } } });
+    }
+    await tx.seatReservation.delete({ where: { id: reservation.id } });
+    await audit(tx, userId, 'APPLICATION_STRIPE_PAYMENT', application.id, { checkoutId: session.id, requiresReview: !hasSeat });
+    return { applicationId, status: hasSeat ? 'APPROVED' : 'PAYMENT_READY', requiresReview: !hasSeat, payment: { amount: payment.amount, currency: payment.currency } };
+  });
+}
+
 export async function startPaidCheckout(
   course: { id: string; title: string; price: number; currency: string },
   studentId: string,
   userId: string,
   email: string,
-  createSession: (params: CheckoutParams) => Promise<CheckoutSession>
+  createSession: (params: CheckoutParams) => Promise<CheckoutSession>,
+  applicationId?: string
 ) {
   const courseId = course.id;
   const expiresAt = new Date(Date.now() + 35 * 60_000);
   const reservation = await prisma.$transaction(async (tx) => {
     const current = await lockCourse(tx, courseId);
+    if (applicationId) {
+      const application = await tx.courseApplication.findUnique({ where: { id: applicationId }, include: { parent: { select: { userId: true } }, student: { select: { parentId: true } } } });
+      if (!application || application.parent.userId !== userId || application.student.parentId !== application.parentId || application.studentId !== studentId || application.courseId !== courseId || application.status !== 'PAYMENT_READY' || application.paymentStatus !== 'UNPAID' || application.bankTransferSubmittedAt || !current.onlinePaymentEnabled || courseHasEnded(current) || application.quotedAmount !== course.price || application.currency !== course.currency) throw httpError(409, 'Application is no longer payable');
+    }
     const enrollment = await tx.enrollment.findUnique({
       where: { courseId_studentId: { courseId, studentId: studentId } },
     });
@@ -127,9 +162,9 @@ export async function startPaidCheckout(
           },
         },
       ],
-      metadata: { courseId, userId: userId, studentId: studentId },
-      success_url: `${config.FRONTEND_URL}/payment/success?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${config.FRONTEND_URL}/payment/cancel`,
+      metadata: { courseId, userId: userId, studentId: studentId, ...(applicationId ? { applicationId } : {}) },
+      success_url: applicationId ? `${config.FRONTEND_URL}/enrollment/confirmation?application=${encodeURIComponent(applicationId)}&session_id={CHECKOUT_SESSION_ID}` : `${config.FRONTEND_URL}/payment/success?session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: applicationId ? `${config.FRONTEND_URL}/enrollment/payment?application=${encodeURIComponent(applicationId)}` : `${config.FRONTEND_URL}/payment/cancel`,
     });
   } catch (error) {
     await prisma.seatReservation.deleteMany({ where: { id: reservation.id } });
@@ -143,6 +178,25 @@ export async function startPaidCheckout(
 }
 
 export async function paymentRoutes(app: FastifyInstance) {
+  app.post<{ Params: { id: string } }>('/applications/:id/checkout', { preHandler: [app.authenticate] }, async (request) => {
+    if (!stripe) throw httpError(503, 'Payment service is not configured');
+    const parent = await parentFor(request.user);
+    const application = await prisma.courseApplication.findFirst({ where: { id: request.params.id, parentId: parent.id, student: { parentId: parent.id } }, include: { course: true, parent: { select: { user: { select: { email: true } } } } } });
+    if (!application) throw httpError(404, 'Application not found');
+    if (application.status !== 'PAYMENT_READY' || application.paymentStatus !== 'UNPAID' || application.bankTransferSubmittedAt || !application.course.onlinePaymentEnabled || courseHasEnded(application.course)) throw httpError(409, 'Online payment is not available for this application');
+    if (application.quotedAmount <= 0) throw httpError(409, 'No online payment is due');
+    return { data: await startPaidCheckout({ id: application.courseId, title: application.course.title, price: application.quotedAmount, currency: application.currency }, application.studentId, request.user.id, application.parent.user.email, params => stripe.checkout.sessions.create(params), application.id) };
+  });
+  app.post('/applications/confirm', { preHandler: [app.authenticate] }, async (request) => {
+    if (!stripe) throw httpError(503, 'Payment service is not configured');
+    const parent = await parentFor(request.user);
+    const { sessionId } = z.object({ sessionId: z.string().min(1) }).parse(request.body);
+    const session = await stripe.checkout.sessions.retrieve(sessionId);
+    if (session.client_reference_id !== request.user.id || !session.metadata?.applicationId) throw httpError(403, 'Checkout session does not belong to this parent');
+    const application = await prisma.courseApplication.findFirst({ where: { id: session.metadata.applicationId, parentId: parent.id, student: { parentId: parent.id } } });
+    if (!application) throw httpError(404, 'Application not found');
+    return { data: await fulfillCheckout(session) };
+  });
   app.post('/create-checkout', { preHandler: [app.authenticate] }, async (request, reply) => {
     return reply
       .status(403)

@@ -1,0 +1,67 @@
+import { test, expect } from '@playwright/test';
+
+test('placement ownership, teacher review, booking, and verified bank enrollment', async ({ request, page }) => {
+  const base = 'http://127.0.0.1:4000/api';
+  const login = async (email: string) => {
+    const response = await request.post(`${base}/auth/login`, { data: { email, password: 'MidadPreview2026!' } });
+    expect(response.ok()).toBeTruthy();
+    return { Authorization: `Bearer ${(await response.json()).data.token}` };
+  };
+  const admin = await login('admin@preview.midad.test');
+  const parent = await login('parent@preview.midad.test');
+  const teacher = await login('teacher@preview.midad.test');
+  const children = (await (await request.get(`${base}/academy/children`, { headers: parent })).json()).data;
+  const child = children[0];
+  expect(child).toBeTruthy();
+  const teacherProfile = (await (await request.get(`${base}/admin/overview`, { headers: admin })).json()).data.teachers.find((t: { user: { email: string } }) => t.user.email === 'teacher@preview.midad.test');
+  const questionResponse = await request.post(`${base}/placement/questions`, { headers: admin, data: { prompt: 'اختر الكلمة التي تبدأ بحرف أ', choices: ['أسد', 'بيت'], position: 1 } });
+  expect(questionResponse.status()).toBe(201);
+  const question = (await questionResponse.json()).data;
+  const questions = (await (await request.get(`${base}/placement/questions`, { headers: parent })).json()).data;
+  await page.goto('/login');
+  await page.locator('#email').fill('parent@preview.midad.test');
+  await page.locator('#password').fill('MidadPreview2026!');
+  await page.getByRole('button', { name: 'تسجيل الدخول', exact: true }).click();
+  await expect(page).toHaveURL(/\/parent$/);
+  await page.goto(`/placement/test?child=${encodeURIComponent(child.id)}`);
+  await expect(page.getByRole('heading', { name: /استمع للكلمة/ })).toBeVisible();
+  for (let index = 0; index < questions.length; index++) {
+    await page.locator('.placement-test-cards button').first().click();
+    if (index < questions.length - 1) await page.getByRole('button', { name: 'التالي' }).click();
+  }
+  await page.getByRole('button', { name: 'إرسال التقييم للمعلم' }).click();
+  await expect(page).toHaveURL(/\/placement\/results\?attempt=/);
+  await expect(page.getByText('بانتظار مراجعة المعلم')).toBeVisible();
+  const attemptResponse = await request.post(`${base}/placement/attempts`, { headers: parent, data: { studentId: child.id, answers: questions.map((q: { id: string }) => ({ questionId: q.id, choice: 0 })) } });
+  expect(attemptResponse.status()).toBe(201);
+  const attempt = (await attemptResponse.json()).data;
+  const unauthorized = await request.post(`${base}/placement/attempts`, { headers: parent, data: { studentId: 'not-the-parent-child', answers: [{ questionId: question.id, choice: 0 }] } });
+  expect(unauthorized.status()).toBe(404);
+  const unassignedReview = await request.patch(`${base}/placement/attempts/${attempt.id}/review`, { headers: teacher, data: { recommendedLevel: 'المستوى الأول' } });
+  expect(unassignedReview.status()).toBe(403);
+  expect((await request.patch(`${base}/placement/attempts/${attempt.id}/assign`, { headers: admin, data: { teacherId: teacherProfile.id } })).ok()).toBeTruthy();
+  expect((await request.patch(`${base}/placement/attempts/${attempt.id}/review`, { headers: teacher, data: { recommendedLevel: 'المستوى الأول', teacherNote: 'راجعت الإجابات' } })).ok()).toBeTruthy();
+  const slot = (await (await request.post(`${base}/placement/slots`, { headers: admin, data: { teacherId: teacherProfile.id, startsAt: new Date(Date.now() + 86400000).toISOString(), durationMinutes: 30 } })).json()).data;
+  const booking = await request.post(`${base}/placement/slots/${slot.id}/book`, { headers: parent, data: { studentId: child.id, attemptId: attempt.id } });
+  expect(booking.ok()).toBeTruthy();
+  expect((await request.post(`${base}/placement/slots/${slot.id}/book`, { headers: parent, data: { studentId: child.id } })).status()).toBe(409);
+  const courseResponse = await request.post(`${base}/admin/courses`, { headers: admin, data: { title: `دورة المرحلة الثالثة ${Date.now()}`, description: 'دورة تجريبية للتحقق من حالات التسجيل', teacherId: teacherProfile.id, ageGroup: '8–10', month: new Date().toISOString().slice(0,7), timeZone: 'Europe/Istanbul', price: 20, maxStudents: 2, format: 'GROUP', bankTransferEnabled: true, bankTransferInstructions: 'تعليمات اختبار محلي' } });
+  expect(courseResponse.status()).toBe(201);
+  const course = (await courseResponse.json()).data;
+  const applicationResponse = await request.post(`${base}/academy/applications`, { headers: parent, data: { studentId: child.id, courseId: course.id } });
+  expect(applicationResponse.status()).toBe(201);
+  const application = (await applicationResponse.json()).data;
+  await page.goto(`/enrollment/confirmation?application=${application.id}`);
+  await expect(page.getByText('تم تأكيد التسجيل بنجاح')).toHaveCount(0);
+  const ready = await request.patch(`${base}/academy/applications/${application.id}`, { headers: admin, data: { version: application.version, action: 'REQUEST_PAYMENT' } });
+  expect(ready.ok()).toBeTruthy();
+  const readyApp = (await ready.json()).data;
+  expect(readyApp.status).toBe('PAYMENT_READY');
+  const transfer = await request.post(`${base}/academy/applications/${application.id}/bank-transfer`, { headers: parent, data: { reference: 'LOCAL-TRANSFER-123' } });
+  expect(transfer.ok()).toBeTruthy();
+  const submitted = (await transfer.json()).data;
+  expect(submitted.paymentStatus).toBe('UNPAID');
+  const confirmed = await request.patch(`${base}/academy/applications/${application.id}`, { headers: admin, data: { version: submitted.version, action: 'APPROVE', paymentStatus: 'PAID', paymentReference: 'LOCAL-TRANSFER-123' } });
+  expect(confirmed.ok()).toBeTruthy();
+  expect((await confirmed.json()).data.status).toBe('APPROVED');
+});

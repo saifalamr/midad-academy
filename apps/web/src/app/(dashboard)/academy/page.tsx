@@ -106,6 +106,8 @@ export default function AcademyPage() {
       const pending = new URLSearchParams(location.search).get('course');
       if (pending && parent) {
         setSelectedCourse(pending);
+        const requestedChild = new URLSearchParams(location.search).get('child');
+        if (requestedChild) setEnrollmentChild(requestedChild);
         setTab('apply');
       } else if (parent && new URLSearchParams(location.search).get('start') === '1') {
         setTab('apply');
@@ -211,7 +213,7 @@ export default function AcademyPage() {
     ...(admin ? [{ id: 'audit', title: 'سجل التعديلات' }] : []),
   ];
   const nextApplication = parent
-    ? (applications.find((a) => a.status === 'PENDING' || a.status === 'WAITLIST') ??
+    ? (applications.find((a) => a.status === 'PENDING' || a.status === 'WAITLIST' || a.status === 'PAYMENT_READY') ??
       applications[0])
     : undefined;
   return (
@@ -304,6 +306,8 @@ export default function AcademyPage() {
                             ? 'وصل طلبك للإدارة. ستجد القرار هنا بعد مراجعته؛ لا تدفع قبل تأكيد المقعد.'
                             : nextApplication.status === 'WAITLIST'
                               ? 'الطلب في قائمة الانتظار. ستظهر لك أي تحديثات من الإدارة هنا.'
+                              : nextApplication.status === 'PAYMENT_READY'
+                                ? 'راجع وسائل الدفع المتاحة لهذا الطلب. لا يتأكد التسجيل حتى يُتحقق من الدفع.'
                               : nextApplication.status === 'APPROVED'
                                 ? 'تأكد التسجيل. راجع الحصة القادمة أدناه، وستظهر المواعيد عندما تحددها الأكاديمية.'
                                 : 'هذا الطلب مغلق. تستطيع اختيار دورة أخرى أو مراجعة رد الإدارة.'}
@@ -978,6 +982,8 @@ function ApplicationCard({
       {admin && a.needsAssessment && <p className="flow-muted">يحتاج تقييم مستوى قبل البداية.</p>}
       {a.paidAt && <p>سُجل الدفع: {localTime(a.paidAt)}</p>}
       {a.paymentReference && <p>مرجع العملية: {a.paymentReference}</p>}
+      {a.bankTransferReference && <p>مرجع التحويل المقدم: {a.bankTransferReference} · بانتظار تحقق الإدارة</p>}
+      {!admin && a.status === 'PAYMENT_READY' && <a className="btn btn-gold" href={`/enrollment/payment?application=${encodeURIComponent(a.id)}`}>وسائل الدفع ومتابعة الطلب</a>}
       {a.response && <p>رد الإدارة: {a.response}</p>}
       {admin && (
         <details className="flow-application-details">
@@ -989,7 +995,7 @@ function ApplicationCard({
           {a.levelNotes && <p>ملاحظات المستوى: {a.levelNotes}</p>}
         </details>
       )}
-      {['PENDING', 'WAITLIST'].includes(a.status) &&
+      {['PENDING', 'WAITLIST', 'PAYMENT_READY'].includes(a.status) &&
         (admin ? (
           <form
             onSubmit={(e) => {
@@ -1001,7 +1007,7 @@ function ApplicationCard({
                     version: a.version,
                     action: decision,
                     response: d.get('response'),
-                    ...(decision === 'APPROVE' && a.quotedAmount > 0
+                    ...(decision === 'APPROVE' && a.quotedAmount > 0 && a.paymentStatus !== 'PAID'
                       ? {
                           paymentStatus: d.get('paymentStatus'),
                           paymentReference: d.get('paymentReference'),
@@ -1010,6 +1016,8 @@ function ApplicationCard({
                   }),
                 decision === 'APPROVE'
                   ? 'تأكد مقعد الطفل. سيظهر القرار لولي الأمر؛ الخطوة التالية هي تجهيز موعد الحصة.'
+                  : decision === 'REQUEST_PAYMENT'
+                    ? 'أصبحت وسائل الدفع المعتمدة متاحة لولي الأمر. التسجيل لم يتأكد بعد.'
                   : decision === 'WAITLIST'
                     ? 'نُقل الطلب إلى الانتظار. سيظهر التحديث لولي الأمر.'
                     : 'حُفظ قرار عدم الاعتماد وسيظهر ردك لولي الأمر.'
@@ -1028,11 +1036,12 @@ function ApplicationCard({
                   اختر القرار بعد المراجعة
                 </option>
                 <option value="APPROVE">تأكيد التسجيل والمقعد</option>
+                {a.status !== 'PAYMENT_READY' && (a.course.onlinePaymentEnabled || a.course.bankTransferEnabled) && <option value="REQUEST_PAYMENT">إتاحة الدفع بعد مراجعة المقعد</option>}
                 <option value="WAITLIST">قائمة الانتظار</option>
                 <option value="REJECT">عدم اعتماد الطلب</option>
               </select>
             </label>
-            {decision === 'APPROVE' && a.quotedAmount > 0 && (
+            {decision === 'APPROVE' && a.quotedAmount > 0 && a.paymentStatus !== 'PAID' && (
               <>
                 <label className="field">
                   حالة الدفع
@@ -1051,6 +1060,7 @@ function ApplicationCard({
                     className="input"
                     required={a.quotedAmount > 0}
                     maxLength={200}
+                    defaultValue={a.bankTransferReference || ''}
                   />
                 </label>
               </>

@@ -25,10 +25,16 @@ export async function courseRoutes(app: FastifyInstance) {
         month: true,
         timeZone: true,
         ageGroup: true,
+        level: true,
+        billingPeriod: true,
+        coverImageUrl: true,
+        format: true,
+        onlinePaymentEnabled: true,
+        bankTransferEnabled: true,
         price: true,
         currency: true,
         maxStudents: true,
-        teacher: { select: { user: { select: { name: true } } } },
+        teacher: { select: { user: { select: { name: true, avatarUrl: true } } } },
         classSessions: {
           where: { status: 'SCHEDULED', scheduledAt: { gte: new Date() } },
           select: { scheduledAt: true, durationMinutes: true },
@@ -39,7 +45,7 @@ export async function courseRoutes(app: FastifyInstance) {
           select: { enrollments: { where: { status: 'ACTIVE' } }, seatReservations: true },
         },
       },
-      orderBy: { month: 'asc' },
+      orderBy: [{ month: 'asc' }, { createdAt: 'asc' }],
       take: 100,
     });
     return {
@@ -50,9 +56,16 @@ export async function courseRoutes(app: FastifyInstance) {
         month: c.month,
         timeZone: c.timeZone,
         ageGroup: c.ageGroup,
+        level: c.level,
+        billingPeriod: c.billingPeriod,
+        coverImageUrl: c.coverImageUrl,
+        format: c.format,
+        onlinePaymentEnabled: c.onlinePaymentEnabled,
+        bankTransferEnabled: c.bankTransferEnabled,
         price: c.price,
         currency: c.currency,
         teacherName: c.teacher.user.name,
+        teacherAvatarUrl: c.teacher.user.avatarUrl,
         availableSeats: Math.max(
           0,
           c.maxStudents - c._count.enrollments - c._count.seatReservations

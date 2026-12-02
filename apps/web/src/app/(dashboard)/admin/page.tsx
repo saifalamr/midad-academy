@@ -32,6 +32,10 @@ type Course = {
   currency: string;
   ageGroup: string;
   maxStudents: number;
+  format: string;
+  onlinePaymentEnabled: boolean;
+  bankTransferEnabled: boolean;
+  bankTransferInstructions: string;
   teacher: Teacher;
   classSessions: Session[];
   enrollments: { studentId: string; status: string; student: { user: Person } }[];
@@ -95,6 +99,7 @@ function Field({
 }
 function CourseFields({ item, teachers }: { item?: Course; teachers: Teacher[] }) {
   const [ageMin = 5, ageMax = 7] = item?.ageGroup.split(/[–-]/).map(Number) ?? [];
+  const [bankEnabled, setBankEnabled] = useState(item?.bankTransferEnabled ?? false);
   return (
     <>
       <Field label="اسم الدورة" name="title" value={item?.title} />
@@ -168,6 +173,10 @@ function CourseFields({ item, teachers }: { item?: Course; teachers: Teacher[] }
           min={1}
           max={100}
         />
+        <label className="field">صيغة الدورة<select name="format" className="input" defaultValue={item?.format ?? 'UNSPECIFIED'}><option value="UNSPECIFIED">تحددها الإدارة لاحقاً</option><option value="GROUP">مجموعة صغيرة</option><option value="INDIVIDUAL">حصة فردية</option></select></label>
+        <label className="field"><input type="checkbox" name="onlinePaymentEnabled" defaultChecked={item?.onlinePaymentEnabled ?? false} /> تفعيل دفع Stripe لهذه الدورة</label>
+        <label className="field"><input type="checkbox" name="bankTransferEnabled" checked={bankEnabled} onChange={e=>setBankEnabled(e.target.checked)} /> تفعيل التحويل البنكي لهذه الدورة</label>
+        <label className="field">تعليمات التحويل البنكي<textarea name="bankTransferInstructions" className="input" rows={3} maxLength={3000} required={bankEnabled} defaultValue={item?.bankTransferInstructions ?? ''} /></label>
         <label className="field">
           المنطقة الزمنية للدورة
           <select
@@ -277,6 +286,8 @@ export default function AdminPage() {
       ageGroup: `${ageMin}–${ageMax}`,
       price: Number(v.price),
       maxStudents: Number(v.maxStudents),
+      onlinePaymentEnabled: new FormData(form).has('onlinePaymentEnabled'),
+      bankTransferEnabled: new FormData(form).has('bankTransferEnabled'),
     };
   }
   const course = data.courses.find((c) => c.id === selected);
@@ -345,6 +356,7 @@ export default function AdminPage() {
           <Icon name="refresh" /> تحديث
         </button>
       </header>
+      <Link className="btn btn-outline" href="/placement/manage">أسئلة تحديد المستوى ومواعيد التقييم</Link>
       {!loading && !error && tab === 'overview' && (
         <section className="admin-overview" aria-label="أرقام الأكاديمية">
           {[
@@ -745,7 +757,7 @@ export default function AdminPage() {
                         void save(`/courses/${course.id}`, 'PATCH', courseBody(e.currentTarget));
                       }}
                     >
-                      <CourseFields item={course} teachers={data.teachers} />
+                      <CourseFields key={course.id} item={course} teachers={data.teachers} />
                       <button className="btn btn-gold">حفظ بيانات الدورة</button>
                     </form>
                   </details>

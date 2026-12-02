@@ -98,6 +98,7 @@ model User {
   drawingPermissions  DrawingPermission[]
   classroomVisits     ClassroomVisit[]
   speakingPermissions SessionSpeakingPermission[]
+  placementReviews    PlacementAttempt[]
 
   @@index([email])
 }
@@ -112,9 +113,11 @@ model TeacherProfile {
   rating         Float    @default(0)
   totalReviews   Int      @default(0)
 
-  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
-  courses       Course[]
-  classSessions ClassSession[]
+  user               User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courses            Course[]
+  classSessions      ClassSession[]
+  assessmentSlots    TeacherAssessmentSlot[]
+  assignedPlacements PlacementAttempt[]
 }
 
 model StudentProfile {
@@ -143,35 +146,43 @@ model StudentProfile {
   serviceRequests     AcademyServiceRequest[]
   writingAttempts     WritingAttempt[]
   skillProgress       SkillProgress[]
+  placementAttempts   PlacementAttempt[]
+  assessmentSlots     TeacherAssessmentSlot[]
 }
 
 model ParentProfile {
   id     String @id @default(cuid())
   userId String @unique
 
-  user         User                @relation(fields: [userId], references: [id], onDelete: Cascade)
-  applications CourseApplication[]
-  children     StudentProfile[]
+  user              User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  applications      CourseApplication[]
+  children          StudentProfile[]
+  placementAttempts PlacementAttempt[]
+  assessmentSlots   TeacherAssessmentSlot[]
 }
 
 // ─── Courses & Lessons ────────────────────────────────────────────────────────
 
 model Course {
-  id            String   @id @default(cuid())
-  title         String
-  description   String
-  teacherId     String
-  level         String
-  ageGroup      String
-  price         Float
-  currency      String   @default("USD")
-  maxStudents   Int      @default(10)
-  month         String?
-  billingPeriod String   @default("MONTHLY")
-  timeZone      String   @default("Europe/Istanbul")
-  coverImageUrl String?
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  id                       String   @id @default(cuid())
+  title                    String
+  description              String
+  teacherId                String
+  level                    String
+  ageGroup                 String
+  price                    Float
+  currency                 String   @default("USD")
+  maxStudents              Int      @default(10)
+  month                    String?
+  billingPeriod            String   @default("MONTHLY")
+  timeZone                 String   @default("Europe/Istanbul")
+  coverImageUrl            String?
+  format                   String   @default("UNSPECIFIED")
+  onlinePaymentEnabled     Boolean  @default(false)
+  bankTransferEnabled      Boolean  @default(false)
+  bankTransferInstructions String   @default("")
+  createdAt                DateTime @default(now())
+  updatedAt                DateTime @updatedAt
 
   teacher            TeacherProfile          @relation(fields: [teacherId], references: [id])
   lessons            Lesson[]
@@ -186,6 +197,7 @@ model Course {
   applications       CourseApplication[]
   serviceRequests    AcademyServiceRequest[]
   skills             CourseSkill[]
+  placementAttempts  PlacementAttempt[]
 }
 
 model CourseContent {
@@ -613,31 +625,89 @@ model ClassroomVisit {
 
 // Academy operations are additive; existing accounts and learning records remain intact.
 model CourseApplication {
-  id               String         @id @default(cuid())
-  parentId         String
-  studentId        String
-  courseId         String
-  status           String         @default("PENDING")
-  kind             String         @default("NEW")
-  preferredTime    String         @default("")
-  levelNotes       String         @default("")
-  needsAssessment  Boolean        @default(false)
-  response         String         @default("")
-  quotedAmount     Float
-  currency         String
-  paymentStatus    String         @default("UNPAID")
-  paymentReference String         @default("")
-  paidAt           DateTime?
-  version          Int            @default(1)
-  createdAt        DateTime       @default(now())
-  updatedAt        DateTime       @updatedAt
-  parent           ParentProfile  @relation(fields: [parentId], references: [id], onDelete: Restrict)
-  student          StudentProfile @relation(fields: [studentId], references: [id], onDelete: Restrict)
-  course           Course         @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  id                      String         @id @default(cuid())
+  parentId                String
+  studentId               String
+  courseId                String
+  status                  String         @default("PENDING")
+  kind                    String         @default("NEW")
+  preferredTime           String         @default("")
+  levelNotes              String         @default("")
+  needsAssessment         Boolean        @default(false)
+  response                String         @default("")
+  quotedAmount            Float
+  currency                String
+  paymentStatus           String         @default("UNPAID")
+  paymentReference        String         @default("")
+  bankTransferReference   String         @default("")
+  bankTransferSubmittedAt DateTime?
+  paidAt                  DateTime?
+  version                 Int            @default(1)
+  createdAt               DateTime       @default(now())
+  updatedAt               DateTime       @updatedAt
+  parent                  ParentProfile  @relation(fields: [parentId], references: [id], onDelete: Restrict)
+  student                 StudentProfile @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  course                  Course         @relation(fields: [courseId], references: [id], onDelete: Restrict)
 
   @@unique([courseId, studentId])
   @@index([parentId, createdAt])
   @@index([status, createdAt])
+}
+
+model PlacementQuestion {
+  id        String   @id @default(cuid())
+  prompt    String
+  stimulus  String?
+  choices   Json
+  images    Json?
+  position  Int      @default(0)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([active, position])
+}
+
+model PlacementAttempt {
+  id                String                  @id @default(cuid())
+  parentId          String
+  studentId         String
+  courseId          String?
+  answers           Json
+  status            String                  @default("SUBMITTED")
+  recommendedLevel  String?
+  teacherNote       String                  @default("")
+  reviewerId        String?
+  assignedTeacherId String?
+  createdAt         DateTime                @default(now())
+  reviewedAt        DateTime?
+  parent            ParentProfile           @relation(fields: [parentId], references: [id], onDelete: Restrict)
+  student           StudentProfile          @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  course            Course?                 @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  reviewer          User?                   @relation(fields: [reviewerId], references: [id], onDelete: SetNull)
+  assignedTeacher   TeacherProfile?         @relation(fields: [assignedTeacherId], references: [id], onDelete: SetNull)
+  slots             TeacherAssessmentSlot[]
+
+  @@index([parentId, createdAt])
+  @@index([studentId, createdAt])
+}
+
+model TeacherAssessmentSlot {
+  id              String            @id @default(cuid())
+  teacherId       String
+  startsAt        DateTime
+  durationMinutes Int
+  parentId        String?
+  studentId       String?
+  attemptId       String?
+  createdAt       DateTime          @default(now())
+  teacher         TeacherProfile    @relation(fields: [teacherId], references: [id], onDelete: Restrict)
+  parent          ParentProfile?    @relation(fields: [parentId], references: [id], onDelete: SetNull)
+  student         StudentProfile?   @relation(fields: [studentId], references: [id], onDelete: SetNull)
+  attempt         PlacementAttempt? @relation(fields: [attemptId], references: [id], onDelete: SetNull)
+
+  @@unique([teacherId, startsAt])
+  @@index([startsAt, studentId])
 }
 
 model AcademyServiceRequest {
