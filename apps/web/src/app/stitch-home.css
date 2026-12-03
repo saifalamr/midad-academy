@@ -48,7 +48,7 @@
 .stitch-home .course-times ul{padding-inline-start:20px}
 .stitch-home .catalog-actions{display:flex;flex-wrap:wrap;gap:16px;margin-top:auto}
 .stitch-home .catalog-actions a{min-height:44px;display:inline-flex;align-items:center;font-weight:600;text-decoration:none}
-.stitch-home .catalog-actions .btn{border-radius:999px;padding:8px 20px;box-shadow:0 3px 0 #c9810b}
+.stitch-home .catalog-actions .btn{border-radius:999px;padding:8px 20px;box-shadow:0 3px 0 #c9810b;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center;line-height:1.35}
 .stitch-home .catalog-actions .catalog-question{color:#093b54;text-decoration:underline}
 [data-midad-theme='dark'] .stitch-home{background:#121412;color:#e3e2e0}
 [data-midad-theme='dark'] .stitch-header{background:#1a1c1a;border-color:#41474d}

@@ -23,3 +23,70 @@
 .teacher-booking>.course-heading{text-align:center;justify-content:center}.teacher-booking>.course-heading h1{font-weight:700}.teacher-booking>p{text-align:center;color:var(--c-body);margin:-12px auto 32px;max-width:620px}.flow-days{display:flex;gap:8px;overflow-x:auto;padding:8px 0 20px}.flow-days button{min-width:86px;min-height:82px;border:1px solid var(--c-border);border-radius:22px;background:var(--c-paper);color:var(--c-ink);font-weight:700}.flow-days button.selected{border:2px solid #e29526;background:var(--c-cream)}.flow-teacher-row{display:flex;align-items:center;gap:14px}.flow-teacher-row .flow-teacher{float:none;margin:0}.flow-teacher-row>div{display:flex;flex-direction:column}.flow-teacher-row small{color:var(--c-body)}
 .placement-manage h1{font-size:32px;margin:0 0 26px}.placement-manage>.course-details-section{margin-bottom:24px}.placement-management-item{padding:20px 0;border-top:1px solid var(--c-border)}.placement-management-item h3{margin:0 0 10px}.placement-management-item form{max-width:560px}.placement-manage .course-primary,.placement-manage .course-secondary{border:0}
 .flow-next-session{display:flex;flex-direction:column;gap:8px;max-width:420px;margin:22px auto;padding:20px;border-radius:24px;background:var(--c-soft);text-align:start}.flow-next-session strong{font-size:21px}.flow-next-session small{color:var(--c-body)}
+
+/* Phase 3 flow geometry follows the compact Stitch journey headers and cards. */
+.course-discovery:has(.flow-main) .course-discovery-header-inner,
+.course-discovery:has(.course-details) .course-discovery-header-inner,
+.course-discovery:has(.child-selection) .course-discovery-header-inner{flex-direction:row-reverse}
+.course-discovery:has(.flow-main) .course-discovery-header nav,
+.course-discovery:has(.course-details) .course-discovery-header nav,
+.course-discovery:has(.child-selection) .course-discovery-header nav{display:none}
+.course-discovery-header a[aria-label='MIDAD Academy']{display:grid;place-items:center;flex:none;width:48px;height:48px;border-radius:14px;background:#fff}
+.catalog-heading+.course-filters{margin-top:0}
+.course-placement-banner{background:var(--c-soft)}
+.course-placement-banner .course-primary{background:var(--c-ink);color:var(--c-paper);box-shadow:none}
+.enrollment-success{max-width:620px}
+.enrollment-success>.course-heading{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.enrollment-success .flow-hero{padding:32px;gap:12px}
+.enrollment-success .flow-hero img{max-width:300px;max-height:230px;object-fit:cover;border-radius:24px}
+.enrollment-success .flow-welcome{font-size:30px;line-height:1.35;margin:12px 0 4px}
+.enrollment-success .flow-hero h3{font-size:15px;margin:0;color:var(--c-body)}
+.enrollment-success .flow-next-session{max-width:none;margin:18px auto}
+.course-discovery:has(.enrollment-success) .course-discovery-header-inner{position:relative;justify-content:center}
+.course-discovery:has(.enrollment-success) .course-discovery-header-inner>div{position:absolute;inset-inline-start:24px}
+.enrollment-success>.course-back{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.enrollment-success .flow-hero .course-pill{background:#dcfce7;color:#155e23;border:0}
+.enrollment-success .flow-welcome{font-size:27px}
+.course-discovery .course-primary,.course-discovery .course-secondary,
+.course-discovery .course-placement,.course-discovery .course-signin,
+.flow-two button,.flow-test button{align-items:center;justify-content:center;text-align:center;line-height:1.35}
+.child-selection{max-width:900px}.course-discovery:has(.child-selection){background:var(--c-cream)}
+.teacher-booking{max-width:900px}.teacher-booking>.course-heading h1{max-width:600px}
+.teacher-booking .flow-days button{flex:1;min-width:74px}
+.teacher-booking .flow-slots button{min-height:54px;border-radius:14px}
+.enrollment-payment{max-width:840px}.enrollment-payment>.course-heading{text-align:center;justify-content:center}
+.enrollment-payment .flow-two{grid-template-columns:minmax(0,1.1fr) minmax(260px,.9fr)}
+.enrollment-review{max-width:960px}.enrollment-review>.course-heading{text-align:center;justify-content:center}
+.placement-results{max-width:850px}.placement-results .flow-hero{grid-template-columns:1fr minmax(200px,.8fr)}
+@media(max-width:767px){
+  .course-discovery-header-inner{gap:10px}
+  .course-discovery:has(.flow-main) .course-discovery-header-inner,
+  .course-discovery:has(.course-details) .course-discovery-header-inner,
+  .course-discovery:has(.child-selection) .course-discovery-header-inner{min-height:72px;padding:0 24px}
+  .course-discovery:has(.flow-main) .course-discovery-header .course-signin,
+  .course-discovery:has(.course-details) .course-discovery-header .course-signin,
+  .course-discovery:has(.child-selection) .course-discovery-header .course-signin{display:none}
+  .course-details{padding-top:32px}.course-details>.course-back{margin-bottom:28px}
+  .course-details-hero{padding:32px;text-align:center;border-radius:32px}
+  .course-details-hero img{height:176px;border-radius:24px}
+  .course-details-hero h1{font-size:27px;font-weight:700}
+  .course-details-hero .course-pill{background:var(--c-paper);border:0}
+  .course-details-section,.course-details-aside{padding:24px}
+  .child-selection .course-heading{margin:22px 0 32px}.child-selection .course-heading h1{font-size:30px}
+  .child-selection .child-choice{background:var(--c-paper);border-radius:32px}
+  .child-selection .child-choice.selected{background:var(--c-paper)}
+  .teacher-booking .flow-two,.enrollment-payment .flow-two{grid-template-columns:1fr}
+  .teacher-booking .flow-slots{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .enrollment-payment .course-heading h1,.teacher-booking .course-heading h1{font-size:28px}
+  .enrollment-payment .course-details-section,.enrollment-payment .course-details-aside{border-radius:32px}
+  .placement-results .flow-hero{grid-template-columns:1fr}
+}
+[data-midad-theme='dark'] .course-discovery .course-details-hero{background:#402e25;color:#f7e3d3}
+[data-midad-theme='dark'] .course-discovery .course-card-art{background:#20423d}
+[data-midad-theme='dark'] .course-discovery .course-card:nth-child(3n+2) .course-card-art{background:#42312a}
+[data-midad-theme='dark'] .course-discovery .course-card:nth-child(3n+3) .course-card-art{background:#35304a}
+[data-midad-theme='dark'] .course-discovery .course-details-price span{background:#20423d;color:#e3f6f1}
+[data-midad-theme='dark'] .placement-test-screen .placement-test-top>a,
+[data-midad-theme='dark'] .placement-test-screen .placement-test-meter span,
+[data-midad-theme='dark'] .placement-test-screen .placement-test-bottom .course-secondary{background:#26373c;color:#e8f2f5}
+[data-midad-theme='dark'] .placement-test-screen .placement-test-cards button.selected{background:#413621;color:#fff6e5}
