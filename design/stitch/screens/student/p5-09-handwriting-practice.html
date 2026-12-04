@@ -1,0 +1,311 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>تدريب الكتابة والخط — أكاديمية مداد</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary-navy': '#093B54',
+        'deep-navy': '#06293B',
+        'primary-gold': '#E29526',
+        'bright-gold': '#F3AB3C',
+        'warm-cream': '#FDF5E6',
+        'soft-canvas': '#FAF9F6',
+        'soft-blue': '#E7F1F5',
+        'pastel-mint': '#E3F6F1',
+        'on-pastel-mint': '#003731',
+        'pastel-peach': '#FFEFE5',
+        'on-pastel-peach': '#4D2600',
+        'pastel-lavender': '#F0ECFC',
+        'on-pastel-lavender': '#2D1B69',
+        'pastel-butter': '#FFF8E1',
+        'on-pastel-butter': '#472A00',
+        'light-primary': '#093B54',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#E7F1F5',
+        'light-on-primary-container': '#06293B',
+        'light-secondary': '#865300',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#F3AB3C',
+        'light-on-secondary-container': '#2B1700',
+        'light-tertiary': '#006A60',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#E3F6F1',
+        'light-on-tertiary-container': '#003731',
+        'light-background': '#FAF9F6',
+        'light-on-background': '#06293B',
+        'light-surface': '#FAF9F6',
+        'light-surface-dim': '#EFEEEB',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#FDF5E6',
+        'light-surface-container': '#F4F3F1',
+        'light-surface-container-high': '#E7F1F5',
+        'light-surface-container-highest': '#DEE3E9',
+        'light-on-surface': '#06293B',
+        'light-surface-variant': '#E7F1F5',
+        'light-on-surface-variant': '#41474D',
+        'light-outline': '#72787D',
+        'light-outline-variant': '#C1C7CD',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-success': '#1B6D24',
+        'light-on-success': '#FFFFFF',
+        'light-success-container': '#A3F69C',
+        'light-on-success-container': '#002204',
+        'light-warning': '#904D00',
+        'light-on-warning': '#FFFFFF',
+        'light-warning-container': '#FFDCC3',
+        'light-on-warning-container': '#2F1500',
+        'light-info': '#006398',
+        'light-on-info': '#FFFFFF',
+        'light-info-container': '#CCE5FF',
+        'light-on-info-container': '#001D31',
+        'dark-primary': '#A2CCEA',
+        'dark-on-primary': '#00344C',
+        'dark-primary-container': '#093B54',
+        'dark-on-primary-container': '#E7F1F5',
+        'dark-secondary': '#FFB961',
+        'dark-on-secondary': '#472A00',
+        'dark-secondary-container': '#C9810B',
+        'dark-on-secondary-container': '#2C2A27',
+        'dark-tertiary': '#6FD8C8',
+        'dark-on-tertiary': '#003731',
+        'dark-tertiary-container': '#003F38',
+        'dark-on-tertiary-container': '#B4FFF2',
+        'dark-background': '#121412',
+        'dark-on-background': '#E3E2E0',
+        'dark-surface': '#121412',
+        'dark-surface-dim': '#0D0F0D',
+        'dark-surface-bright': '#292A29',
+        'dark-surface-container-lowest': '#0D0F0D',
+        'dark-surface-container-low': '#1A1C1A',
+        'dark-surface-container': '#1F201E',
+        'dark-surface-container-high': '#292A29',
+        'dark-surface-container-highest': '#343533',
+        'dark-on-surface': '#E3E2E0',
+        'dark-surface-variant': '#41474D',
+        'dark-on-surface-variant': '#C1C7CD',
+        'dark-outline': '#8B9197',
+        'dark-outline-variant': '#41474D',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-success': '#88D982',
+        'dark-on-success': '#003909',
+        'dark-success-container': '#005312',
+        'dark-on-success-container': '#A3F69C',
+        'dark-warning': '#FFB77D',
+        'dark-on-warning': '#4D2600',
+        'dark-warning-container': '#6E3900',
+        'dark-on-warning-container': '#FFDCC3',
+        'dark-info': '#93CCFF',
+        'dark-on-info': '#003351',
+        'dark-info-container': '#004B73',
+        'dark-on-info-container': '#CCE5FF',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        '2xl': '32px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section-sm': '48px',
+        'section-lg': '80px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"IBM Plex Sans Arabic"', 'sans-serif'],
+        'headline': ['"IBM Plex Sans Arabic"', 'sans-serif'],
+        'title': ['"IBM Plex Sans Arabic"', 'sans-serif'],
+        'body': ['"IBM Plex Sans Arabic"', 'sans-serif'],
+        'label': ['"IBM Plex Sans Arabic"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['52px', { lineHeight: '64px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '42px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['36px', { lineHeight: '46px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '34px', letterSpacing: '0px', fontWeight: '700' }],
+        'headline-md': ['28px', { lineHeight: '38px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-lg': ['22px', { lineHeight: '30px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'en-display': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'en-label': ['14px', { lineHeight: '20px', letterSpacing: '0.25px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'button-press': '120ms',
+        'surface-enter': '280ms',
+        'surface-exit': '180ms',
+      },
+      transitionDelay: {
+        'button-press': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'button-press': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0.8, 0.2, 1)',
+        'surface-exit': 'cubic-bezier(0.4, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&amp;family=Outfit:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-soft-blue dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Focused Writing Header -->
+    <header class="bg-light-surface-container-lowest dark:bg-dark-surface-container border-b border-light-outline-variant/40">
+      <div class="max-w-[1140px] mx-auto px-gutter-lg h-20 flex items-center justify-between gap-gutter-md">
+        <a href="#course-workspace" class="inline-flex items-center gap-gutter-xs min-h-11 px-gutter-md rounded-full bg-soft-blue text-primary-navy font-label text-label-sm">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+          <span>العودة</span>
+        </a>
+        <h1 data-design-text-token="title-lg" class="font-title text-title-lg text-primary-navy dark:text-dark-on-surface">تدريب كتابة حرف الشين (ش)</h1>
+        <span class="px-gutter-md py-gutter-xs rounded-full bg-pastel-butter text-on-pastel-butter font-label text-label-sm tabular-nums">2 / 4</span>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-[1140px] w-full mx-auto px-page-margin lg:px-gutter-xl py-gutter-lg grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+
+      <!-- Reference Letter & Audio Guide (4 cols) -->
+      <aside class="lg:col-span-4 bg-light-surface-container-lowest dark:bg-dark-surface-container rounded-2xl p-gutter-lg border border-light-outline-variant/50 flex flex-col items-center text-center gap-gutter-md">
+        <span class="px-gutter-md py-gutter-xs rounded-full bg-warm-cream text-primary-navy font-label text-label-sm">الحرف المرجعي</span>
+        <div class="w-36 h-36 rounded-2xl bg-warm-cream border-2 border-primary-gold/40 flex items-center justify-center">
+          <span class="font-display text-display-lg text-primary-navy">ش</span>
+        </div>
+        <p class="font-body text-body-md text-light-on-surface-variant">تتبّع النقاط من اليمين إلى اليسار ثم ضع النقاط الثلاث فوق الحرف.</p>
+        <button type="button" class="w-full inline-flex items-center justify-center gap-gutter-xs min-h-12 px-gutter-lg rounded-full bg-primary-navy text-light-on-primary font-label text-label-lg">
+          <span class="material-symbols-outlined text-[22px] text-bright-gold" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">volume_up</span>
+          <span>استمع لنطق الحرف</span>
+        </button>
+      </aside>
+
+      <!-- Large Interactive Handwriting Canvas (8 cols) -->
+      <section class="lg:col-span-8 bg-light-surface-container-lowest dark:bg-dark-surface-container rounded-2xl p-gutter-lg border border-light-outline-variant/50 shadow-[0_12px_32px_-8px_rgba(9,59,84,0.08)] flex flex-col gap-gutter-md">
+        <!-- Controls Bar -->
+        <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm">
+            <button id="btn-undo" type="button" class="inline-flex items-center gap-gutter-xs min-h-11 px-gutter-md rounded-full bg-soft-blue text-primary-navy font-label text-label-sm">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">undo</span>
+              <span>تراجع</span>
+            </button>
+            <button id="btn-clear" type="button" class="inline-flex items-center gap-gutter-xs min-h-11 px-gutter-md rounded-full bg-pastel-peach text-on-pastel-peach font-label text-label-sm">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">ink_eraser</span>
+              <span>مسح اللوحة</span>
+            </button>
+          </div>
+          <span class="font-label text-label-sm text-light-on-surface-variant">يدعم اللمس والقلم الذكي والفأرة</span>
+        </div>
+
+        <!-- Tracing Canvas Area -->
+        <div class="relative w-full h-80 sm:h-96 rounded-xl bg-warm-cream border-2 border-dashed border-primary-navy/25 overflow-hidden touch-none flex items-center justify-center">
+          <!-- Dotted Tracing Guide -->
+          <span aria-hidden="true" class="font-display text-[200px] leading-none text-primary-navy/45 select-none pointer-events-none">ش</span>
+          <canvas id="writing-pad" class="absolute inset-0 w-full h-full cursor-crosshair"></canvas>
+        </div>
+
+        <!-- Submit Action -->
+        <div class="flex flex-wrap items-center justify-between gap-gutter-md pt-gutter-xs">
+          <button id="btn-retry" type="button" class="min-h-12 px-gutter-lg rounded-full bg-light-surface-container text-primary-navy font-label text-label-lg">إعادة المحاولة</button>
+          <button type="button" class="inline-flex items-center justify-center gap-gutter-xs min-h-[52px] px-gutter-xl rounded-full bg-primary-gold text-deep-navy font-label text-label-lg shadow-[0_4px_0_#C9810B]">
+            <span class="material-symbols-outlined text-[20px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">check_circle</span>
+            <span>إرسال كتابتي</span>
+          </button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const canvas = document.getElementById('writing-pad');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      let drawing = false;
+      const strokes = [];
+      let currentStroke = [];
+
+      function resizeCanvas() {
+        const rect = canvas.getBoundingClientRect();
+        canvas.width = rect.width || 600;
+        canvas.height = rect.height || 360;
+        redraw();
+      }
+
+      function redraw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = 10;
+        ctx.strokeStyle = '#093B54';
+        strokes.forEach(function (pts) {
+          if (pts.length < 2) return;
+          ctx.beginPath();
+          ctx.moveTo(pts[0].x, pts[0].y);
+          for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+          ctx.stroke();
+        });
+      }
+
+      function getPos(e) {
+        const rect = canvas.getBoundingClientRect();
+        return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+      }
+
+      canvas.addEventListener('pointerdown', function (e) {
+        drawing = true;
+        currentStroke = [getPos(e)];
+        strokes.push(currentStroke);
+      });
+      canvas.addEventListener('pointermove', function (e) {
+        if (!drawing) return;
+        currentStroke.push(getPos(e));
+        redraw();
+      });
+      window.addEventListener('pointerup', function () { drawing = false; });
+
+      document.getElementById('btn-undo')?.addEventListener('click', function () {
+        strokes.pop();
+        redraw();
+      });
+      ['btn-clear', 'btn-retry'].forEach(function (id) {
+        document.getElementById(id)?.addEventListener('click', function () {
+          strokes.length = 0;
+          redraw();
+        });
+      });
+
+      window.addEventListener('resize', resizeCanvas);
+      resizeCanvas();
+    })();
+  </script>
+
+
+</body></html>
