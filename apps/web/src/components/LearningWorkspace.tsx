@@ -108,7 +108,8 @@ export default function LearningWorkspace({
       });
       setStates((prev) => ({ ...prev, [id]: state }));
       setMessage(body.note !== undefined ? 'تم حفظ الملاحظة في حسابك.' : 'تم تحديث إنجاز الدرس.');
-      if (body.completed !== undefined) window.location.reload();
+      if (body.completed === true && state.completedAt) window.location.assign(`/student/celebration/${id}`);
+      else if (body.completed !== undefined) window.location.reload();
     } catch (err) {
       setError(
         err instanceof Error ? err.message : 'تعذر الحفظ. ملاحظتك ما زالت هنا، حاول مرة أخرى.'

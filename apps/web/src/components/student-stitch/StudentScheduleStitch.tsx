@@ -122,7 +122,7 @@ export default function StudentScheduleStitch() {
             return (
               <article
                 key={s.id}
-                className={`rounded-xl p-gutter-lg flex flex-col md:flex-row md:items-center justify-between gap-gutter-lg ${join ? 'bg-warm-cream dark:bg-dark-surface-container border-2 border-primary-gold' : completed ? 'bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant/40 opacity-90' : 'bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant/50'}`}
+                className={`rounded-xl p-gutter-lg flex flex-col md:flex-row md:items-center justify-between gap-gutter-lg ${join ? 'bg-warm-cream dark:bg-dark-surface-container border-2 border-primary-gold' : completed ? 'bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant/40 opacity-90' : 'bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant/50 min-h-[212px] md:min-h-0'}`}
               >
                 <div className="flex items-center gap-gutter-md">
                   <img

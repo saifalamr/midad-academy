@@ -109,6 +109,13 @@ export default function HandwritingPracticeStitch({ taskId }: { taskId: string }
     if (!detail || !('speechSynthesis' in window)) { setError('النطق غير متاح في هذا المتصفح.'); return; }
     const utterance = new SpeechSynthesisUtterance(detail.task.word); utterance.lang = 'ar-SA'; utterance.rate = 0.8; window.speechSynthesis.speak(utterance);
   };
+  useEffect(() => {
+    if (!detail?.task.word || localStorage.getItem('midad-student-auto-speak') !== 'true' || !('speechSynthesis' in window)) return;
+    const utterance = new SpeechSynthesisUtterance(detail.task.word);
+    utterance.lang = 'ar-SA'; utterance.rate = 0.8;
+    speechSynthesis.cancel(); speechSynthesis.speak(utterance);
+    return () => speechSynthesis.cancel();
+  }, [detail?.task.word]);
   const task = detail?.task;
   return localizeStudent(<div className="student-stitch bg-soft-blue dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased" dir="rtl">
     <div className="min-h-[1024px] flex flex-col">

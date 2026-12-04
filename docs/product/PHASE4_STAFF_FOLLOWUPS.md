@@ -16,4 +16,4 @@ These are staff interface followups; the existing backend authoring, grading, en
 - Teacher-reviewed skill status, handwriting assessment, and teacher/admin level approval remain the authority for student progress. The reference's XP-to-next-level target is not displayed because no approved threshold exists.
 - The existing quiz award is a one-time 20 XP legacy rule. It stays distinct from spendable coins and course ranking points; product approval is needed before changing that rule.
 - A teacher-authored pronunciation audio asset is not currently stored on writing tasks. Handwriting uses browser Arabic speech synthesis when available.
-- Batch B's p5-05 mobile schedule comparison retains a 26px difference in its last completed-session card. Recheck in the final Phase 4 visual review.
+- The final Phase 4 review corrected the Batch B 26px schedule and Batch C 4px achievements mobile height differences.

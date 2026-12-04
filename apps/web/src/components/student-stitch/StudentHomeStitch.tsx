@@ -40,7 +40,7 @@ export default function StudentHomeStitch({ data }: { data: StudentOverview }){
             <span className="material-symbols-outlined text-[20px]" aria-hidden="true">storefront</span>
             <span data-design-text-token="label-lg">متجر المكافآت</span>
           </a>
-          <a href="/account" className="inline-flex items-center gap-gutter-xs min-h-11 px-gutter-md rounded-full text-primary-navy dark:text-dark-on-surface hover:bg-soft-blue/60 font-label text-label-lg whitespace-nowrap">
+          <a href="/student/profile" className="inline-flex items-center gap-gutter-xs min-h-11 px-gutter-md rounded-full text-primary-navy dark:text-dark-on-surface hover:bg-soft-blue/60 font-label text-label-lg whitespace-nowrap">
             <span className="material-symbols-outlined text-[20px]" aria-hidden="true">face</span>
             <span data-design-text-token="label-lg">ملفي</span>
           </a>
@@ -59,7 +59,7 @@ export default function StudentHomeStitch({ data }: { data: StudentOverview }){
             <span className="material-symbols-outlined text-[22px]" aria-hidden="true">notifications</span>
             {data.unreadCount > 0 && <span className="absolute top-2.5 left-2.5 w-2.5 h-2.5 rounded-full bg-primary-gold ring-2 ring-light-surface"></span>}
           </a>
-          <a href="/account" className="inline-flex items-center gap-gutter-xs p-1 rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant/50">
+          <a href="/student/profile" className="inline-flex items-center gap-gutter-xs p-1 rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant/50">
             {data.student.user.avatarUrl ? <img src={data.student.user.avatarUrl} alt={data.student.user.name} className="w-9 h-9 rounded-full object-cover" /> : <span className="w-9 h-9 rounded-full bg-soft-blue text-primary-navy flex items-center justify-center font-label">{data.student.user.name.slice(0, 1)}</span>}
           </a>
         </div>
@@ -252,7 +252,7 @@ export default function StudentHomeStitch({ data }: { data: StudentOverview }){
           <span className="material-symbols-outlined text-[22px]" aria-hidden="true">storefront</span>
           <span className="font-label text-label-sm">المتجر</span>
         </a>
-        <a href="/account" className="flex flex-col items-center justify-center min-h-12 rounded-md text-light-on-surface-variant dark:text-dark-on-surface-variant py-1">
+        <a href="/student/profile" className="flex flex-col items-center justify-center min-h-12 rounded-md text-light-on-surface-variant dark:text-dark-on-surface-variant py-1">
           <span className="material-symbols-outlined text-[22px]" aria-hidden="true">face</span>
           <span className="font-label text-label-sm">ملفي</span>
         </a>

@@ -25,7 +25,7 @@ export default function CourseWorkspaceStitch({ data, course }: { data: StudentO
             <span className="material-symbols-outlined text-[18px] text-light-secondary" style={{ fontVariationSettings: "'FILL' 1" }} aria-hidden="true">star</span>
             {course.total ? Math.round(course.completed / course.total * 100) : 0}% مكتمل
           </span>
-          <a href="/account" className="inline-flex items-center p-1 rounded-full bg-light-surface-container-lowest border border-light-outline-variant/50">
+          <a href="/student/profile" className="inline-flex items-center p-1 rounded-full bg-light-surface-container-lowest border border-light-outline-variant/50">
             {data.student.user.avatarUrl ? <img src={data.student.user.avatarUrl} alt={data.student.user.name} className="w-9 h-9 rounded-full object-cover" /> : <span className="w-9 h-9 rounded-full bg-soft-blue text-primary-navy flex items-center justify-center font-label">{data.student.user.name.slice(0, 1)}</span>}
           </a>
         </div>
@@ -143,7 +143,7 @@ export default function CourseWorkspaceStitch({ data, course }: { data: StudentO
           <span className="material-symbols-outlined text-[22px]" aria-hidden="true">storefront</span>
           <span className="font-label text-label-sm">المتجر</span>
         </a>
-        <a href="/account" className="flex flex-col items-center justify-center min-h-12 rounded-md text-light-on-surface-variant py-1">
+        <a href="/student/profile" className="flex flex-col items-center justify-center min-h-12 rounded-md text-light-on-surface-variant py-1">
           <span className="material-symbols-outlined text-[22px]" aria-hidden="true">face</span>
           <span className="font-label text-label-sm">ملفي</span>
         </a>

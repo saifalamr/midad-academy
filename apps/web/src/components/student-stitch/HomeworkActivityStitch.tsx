@@ -54,6 +54,13 @@ export default function HomeworkActivityStitch() {
     utterance.lang = 'ar-SA';
     speechSynthesis.speak(utterance);
   };
+  useEffect(() => {
+    if (!q?.text || localStorage.getItem('midad-student-auto-speak') !== 'true' || !('speechSynthesis' in window)) return;
+    const utterance = new SpeechSynthesisUtterance(q.text);
+    utterance.lang = 'ar-SA';
+    speechSynthesis.cancel(); speechSynthesis.speak(utterance);
+    return () => speechSynthesis.cancel();
+  }, [q?.id, q?.text]);
   const setAnswer = (value: HomeworkAnswer) => setAnswers((old) => ({ ...old, [q.id]: value }));
   const advance = () => setIndex((i) => Math.min(questions.length - 1, i + 1));
   async function check() {

@@ -1,5 +1,6 @@
 'use client';
 import React from 'react';
+import { usePathname } from 'next/navigation';
 import type { StudentOverview } from './data';
 import { localizeStudent, useStudentLanguage } from './localization';
 export function StudentChrome({
@@ -12,6 +13,7 @@ export function StudentChrome({
   tone?: string;
 }) {
   const english = useStudentLanguage();
+  const pathname = usePathname();
   return localizeStudent(
     <div
       className={`student-stitch ${tone} dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased`}
@@ -76,7 +78,7 @@ export function StudentChrome({
                 <span>متجر المكافآت</span>
               </a>
               <a
-                href="/account"
+                href="/student/profile"
                 className="inline-flex items-center gap-gutter-xs min-h-11 px-gutter-md rounded-full text-primary-navy dark:text-dark-on-surface hover:bg-soft-blue/60 font-label text-label-lg whitespace-nowrap"
               >
                 <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
@@ -110,7 +112,7 @@ export function StudentChrome({
               <a
                 href="/student/notifications"
                 aria-label="الإشعارات"
-                className="relative inline-flex items-center justify-center w-11 h-11 rounded-full bg-soft-blue text-primary-navy"
+                className={`relative inline-flex items-center justify-center w-11 h-11 rounded-full ${pathname === '/student/notifications' ? 'bg-primary-navy text-light-on-primary' : 'bg-soft-blue text-primary-navy'}`}
               >
                 <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
                   notifications
@@ -120,7 +122,7 @@ export function StudentChrome({
                 )}
               </a>
               <a
-                href="/account"
+                href="/student/profile"
                 className="inline-flex items-center p-1 rounded-full bg-light-surface-container-lowest border border-light-outline-variant/50"
               >
                 <img
@@ -140,7 +142,7 @@ export function StudentChrome({
           <div className="grid grid-cols-5 gap-gutter-xs items-center">
             <a
               href="/student"
-              className="flex flex-col items-center justify-center min-h-12 rounded-md bg-soft-blue text-primary-navy py-1"
+              className={`flex flex-col items-center justify-center min-h-12 rounded-md py-1 ${pathname === '/student/profile' ? 'text-light-on-surface-variant dark:text-dark-on-surface-variant' : 'bg-soft-blue text-primary-navy'}`}
             >
               <span
                 className="material-symbols-outlined text-[22px]"
@@ -179,8 +181,8 @@ export function StudentChrome({
               <span className="font-label text-label-sm">المتجر</span>
             </a>
             <a
-              href="/account"
-              className="flex flex-col items-center justify-center min-h-12 rounded-md text-light-on-surface-variant dark:text-dark-on-surface-variant py-1"
+              href="/student/profile"
+              className={`flex flex-col items-center justify-center min-h-12 rounded-md py-1 ${pathname === '/student/profile' ? 'bg-soft-blue text-primary-navy' : 'text-light-on-surface-variant dark:text-dark-on-surface-variant'}`}
             >
               <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
                 face

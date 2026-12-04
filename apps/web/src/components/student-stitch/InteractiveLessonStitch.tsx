@@ -1,6 +1,6 @@
 'use client';
 import React, { useEffect, useState } from 'react';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { studentFetch } from './data';
 import { localizeStudent, useStudentLanguage } from './localization';
 import './student-stitch.css';
@@ -36,6 +36,7 @@ function quizFetch(path: string, options: RequestInit = {}) {
   });
 }
 export default function InteractiveLessonStitch() {
+  const router = useRouter();
   const { contentId } = useParams<{ contentId: string }>();
   const [lesson, setLesson] = useState<Lesson | null>(null),
     [quiz, setQuiz] = useState<Quiz | null>(null),
@@ -64,6 +65,13 @@ export default function InteractiveLessonStitch() {
     utterance.lang = 'ar-SA';
     speechSynthesis.speak(utterance);
   };
+  useEffect(() => {
+    if (!q?.text || localStorage.getItem('midad-student-auto-speak') !== 'true' || !('speechSynthesis' in window)) return;
+    const utterance = new SpeechSynthesisUtterance(q.text);
+    utterance.lang = 'ar-SA';
+    speechSynthesis.cancel(); speechSynthesis.speak(utterance);
+    return () => speechSynthesis.cancel();
+  }, [q?.id, q?.text]);
   async function submit() {
     if (!quiz || busy || quiz.questions.some((x) => !answers[x.id])) return;
     setBusy(true);
@@ -86,6 +94,7 @@ export default function InteractiveLessonStitch() {
           body: JSON.stringify({ completed: true }),
         });
         if (!completion.ok) setError((await completion.json()).error || 'تعذر حفظ تقدم الدرس');
+        else router.push(`/student/celebration/${contentId}`);
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : 'تعذر تسليم الإجابات');

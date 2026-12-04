@@ -105,10 +105,29 @@ const words: Record<string, string> = {
   'ستظهر أوسمتك هنا بعد تحقيق شروطها المعتمدة.': 'Your badges appear here when you meet their approved conditions.',
   'مفتوح': 'Earned', 'لم يُفتح بعد': 'Not earned yet',
   'لا توجد أوسمة في هذا التصنيف بعد.': 'No badges in this filter yet.',
+  'الإشعارات والتنبيهات': 'Notifications and Alerts', 'تحديد الكل كمقروء': 'Mark all as read',
+  'جديد': 'New', 'مقروء': 'Read', 'عرض': 'View', 'لا توجد إشعارات حالياً.': 'No notifications yet.',
+  'ملفي الشخصي': 'My Profile', 'تخصيص الإطار واللقب': 'Customize frame and title',
+  'الإطار الافتراضي': 'Default frame', 'دون لقب': 'No title', 'الصورة الافتراضية': 'Default avatar',
+  'لا توجد صور معتمدة ومملوكة بعد.': 'No approved owned avatars yet.',
+  'ستظهر العناصر المعتمدة والمملوكة هنا عند توفرها.': 'Approved owned items will appear here when available.',
+  'اللغة وسهولة الاستخدام': 'Language and accessibility', 'لغة الواجهة': 'Interface language',
+  'العربية': 'Arabic', 'نطق التعليمات تلقائياً': 'Speak instructions automatically',
+  'مفعّل': 'On', 'معطّل': 'Off', 'المظهر الليلي المريح': 'Comfortable dark mode',
+  'ليلي': 'Dark', 'نهاري': 'Light', 'الثعلب «نور»': 'Noor the fox',
+  'رفيقي الافتراضي': 'My virtual companion', 'قريباً في مدينة الألعاب': 'Coming soon in Game City',
+  'لم تختَر لقباً': 'No title selected', 'نقاط خبرة': 'Experience points', 'عملة مداد': 'Midad coins',
+  'تم إتمام الدرس بنجاح!': 'Lesson completed!', 'تقدّم الدورة': 'Course progress',
+  'العودة إلى الرئيسية': 'Back to home', 'العودة إلى دوراتي': 'Back to my courses',
+  'جارٍ التحقق من إتمام الدرس…': 'Verifying lesson completion…',
+  'جارٍ تحميل الإشعارات…': 'Loading notifications…', 'جارٍ تحميل الملف…': 'Loading profile…',
+  'إعدادات الحساب': 'Account settings', 'الإطار الذهبي': 'Golden frame', 'إطار النجوم': 'Star frame',
+  'ملاحظة من معلمتك': 'Teacher feedback', 'واجب جديد': 'New homework',
+  'مكافأة جديدة': 'New reward', 'إعلان الأكاديمية': 'Academy announcement', 'انضم الآن': 'Join now',
 };
 export function useStudentLanguage() {
   const [english, setEnglish] = useState(false);
-  useEffect(() => { setEnglish(localStorage.getItem('midad-auth-language') === 'en'); }, []);
+  useEffect(() => { const sync = () => setEnglish(localStorage.getItem('midad-auth-language') === 'en'); sync(); window.addEventListener('midad-student-preferences', sync); return () => window.removeEventListener('midad-student-preferences', sync); }, []);
   return english;
 }
 export function localizeStudent(node: React.ReactNode, english: boolean): React.ReactNode {

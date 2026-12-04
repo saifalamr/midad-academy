@@ -29,7 +29,7 @@ export async function learningRoutes(app: FastifyInstance) {
       const updated = await tx.learningState.upsert({
         where: { studentId_contentId: { studentId: student.id, contentId: request.params.contentId } },
         create: { studentId: student.id, contentId: request.params.contentId, note: body.note ?? '', completedAt: body.completed ? new Date() : null },
-        update: { ...(body.note !== undefined ? { note: body.note } : {}), ...(body.completed !== undefined ? { completedAt: body.completed ? new Date() : null } : {}) },
+        update: { ...(body.note !== undefined ? { note: body.note } : {}), ...(body.completed !== undefined ? { completedAt: body.completed ? previous?.completedAt ?? new Date() : null } : {}) },
         select: { contentId: true, completedAt: true, note: true, updatedAt: true },
       });
       if (body.completed && !previous?.completedAt) {

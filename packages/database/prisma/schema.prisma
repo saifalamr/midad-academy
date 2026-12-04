@@ -128,6 +128,9 @@ model StudentProfile {
   age                 Int
   level               String    @default("beginner")
   totalPoints         Int       @default(0)
+  uiLanguage          String    @default("ar")
+  uiTheme             String    @default("light")
+  autoSpeak           Boolean   @default(false)
   parentId            String?
   parentLinkHash      String?   @unique
   parentLinkExpiresAt DateTime?
@@ -154,6 +157,50 @@ model StudentProfile {
   rewardEvents        StudentRewardEvent[]
   studentNotifications StudentNotification[]
   levelApprovals      StudentLevelApproval[]
+  cosmeticOwnerships  StudentCosmeticOwnership[]
+  cosmeticSelections  StudentCosmeticSelection[]
+}
+
+enum StudentCosmeticKind {
+  FRAME
+  TITLE
+  AVATAR
+}
+
+model StudentCosmeticItem {
+  id        String @id @default(cuid())
+  kind      StudentCosmeticKind
+  name      String
+  imageUrl  String?
+  approved  Boolean @default(false)
+  createdAt DateTime @default(now())
+  ownerships StudentCosmeticOwnership[]
+  selections StudentCosmeticSelection[]
+
+  @@index([kind, approved])
+}
+
+model StudentCosmeticOwnership {
+  studentId String
+  itemId String
+  grantedAt DateTime @default(now())
+  student StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  item StudentCosmeticItem @relation(fields: [itemId], references: [id], onDelete: Restrict)
+
+  @@id([studentId, itemId])
+  @@index([itemId])
+}
+
+model StudentCosmeticSelection {
+  studentId String
+  kind StudentCosmeticKind
+  itemId String
+  selectedAt DateTime @default(now())
+  student StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  item StudentCosmeticItem @relation(fields: [itemId], references: [id], onDelete: Restrict)
+
+  @@id([studentId, kind])
+  @@index([itemId])
 }
 
 model ParentProfile {

@@ -19,7 +19,7 @@ export default function StudentAchievementsStitch() {
   const earned = catalog.filter((badge) => badge.earnedAt);
   const latest = [...earned].sort((a, b) => new Date(b.earnedAt!).getTime() - new Date(a.earnedAt!).getTime())[0];
   const visible = catalog.filter((badge) => filter === 'all' || (filter === 'earned' ? !!badge.earnedAt : !badge.earnedAt));
-  const ui = <StudentChrome data={data}><main className="flex-1 max-w-[1240px] w-full mx-auto px-page-margin lg:px-gutter-xl pt-gutter-lg pb-28 lg:pb-section-sm flex flex-col gap-gutter-xl">
+  const ui = <StudentChrome data={data}><main className="flex-1 max-w-[1240px] w-full mx-auto px-page-margin lg:px-gutter-xl pt-gutter-lg pb-[116px] lg:pb-section-sm flex flex-col gap-gutter-xl">
     {error && <p role="alert">{error}</p>}
     <section className="bg-pastel-lavender text-on-pastel-lavender rounded-2xl p-gutter-lg lg:p-gutter-xl border border-on-pastel-lavender/15 flex flex-col md:flex-row items-center justify-between gap-gutter-lg">
       <div className="flex items-center gap-gutter-lg"><img src="/stitch/badge_trophy_gold.png" alt="كأس الإنجاز الذهبي" className="w-24 h-24 rounded-2xl object-cover shrink-0 border-2 border-light-surface-container-lowest" /><div className="flex flex-col gap-1">

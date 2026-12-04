@@ -7,10 +7,12 @@ const levelSchema = z.object({ level: z.string().trim().min(1).max(80) }).strict
 const rewardSchema = z.object({ xp: z.number().int().min(0), coins: z.number().int().min(0), coursePoints: z.number().int().min(0), enabled: z.boolean() }).strict();
 const courseSettingsSchema = z.object({ sequentialLessons: z.boolean() }).strict();
 const notificationSchema = z.object({ studentId: z.string().cuid(), title: z.string().trim().min(1).max(160), body: z.string().trim().min(1).max(1000), href: z.string().regex(/^\/(?!\/)[^\r\n]*$/).max(500).optional() }).strict();
+const cosmeticKind = z.enum(['FRAME', 'TITLE', 'AVATAR']);
+const cosmeticSchema = z.object({ kind: cosmeticKind, name: z.string().trim().min(1).max(80), imageUrl: z.string().regex(/^(https:\/\/|\/[^/])/).max(2048).nullable().optional() }).strict();
 
 export async function studentExperienceRoutes(app: FastifyInstance) {
   async function studentFor(userId: string) {
-    return prisma.studentProfile.findUnique({ where: { userId }, select: { id: true, level: true, totalPoints: true, user: { select: { name: true, avatarUrl: true } } } });
+    return prisma.studentProfile.findUnique({ where: { userId }, select: { id: true, level: true, totalPoints: true, uiLanguage: true, uiTheme: true, autoSpeak: true, user: { select: { name: true, avatarUrl: true } } } });
   }
 
   app.get('/schedule', { preHandler: [app.authenticate] }, async (request, reply) => {
@@ -61,7 +63,7 @@ export async function studentExperienceRoutes(app: FastifyInstance) {
     if (request.user.role !== 'STUDENT') return reply.code(403).send({ error: 'Student access required' });
     const student = await studentFor(request.user.id);
     if (!student) return reply.code(404).send({ error: 'Student profile not found' });
-    const [enrollments, rewardTotals, notifications, unreadCount, achievements, achievementCount, upcoming] = await Promise.all([
+    const [enrollments, rewardTotals, notifications, unreadCount, achievements, achievementCount, upcoming, selectedAvatar] = await Promise.all([
       prisma.enrollment.findMany({ where: { studentId: student.id, status: 'ACTIVE' }, include: { course: { include: { teacher: { include: { user: { select: { name: true, avatarUrl: true } } } }, content: { orderBy: [{ order: 'asc' }, { id: 'asc' }], include: { learningStates: { where: { studentId: student.id }, select: { completedAt: true } }, unlocks: { where: { studentId: student.id }, select: { approvedAt: true } } } } } } }, orderBy: { enrolledAt: 'desc' } }),
       prisma.studentRewardEvent.aggregate({ where: { studentId: student.id }, _sum: { coins: true, coursePoints: true } }),
       prisma.studentNotification.findMany({ where: { studentId: student.id }, orderBy: { createdAt: 'desc' }, take: 20 }),
@@ -69,6 +71,7 @@ export async function studentExperienceRoutes(app: FastifyInstance) {
       prisma.achievement.findMany({ where: { studentId: student.id }, include: { badge: true }, orderBy: { earnedAt: 'desc' }, take: 4 }),
       prisma.achievement.count({ where: { studentId: student.id } }),
       prisma.classSession.findMany({ where: { course: { enrollments: { some: { studentId: student.id, status: 'ACTIVE' } } }, status: { in: ['SCHEDULED', 'LIVE'] }, scheduledAt: { gte: new Date(Date.now() - 2 * 60 * 60 * 1000) } }, select: { id: true, courseId: true, title: true, scheduledAt: true, status: true, course: { select: { title: true } }, teacher: { select: { user: { select: { name: true } } } } }, orderBy: { scheduledAt: 'asc' }, take: 4 }),
+      prisma.studentCosmeticSelection.findUnique({ where: { studentId_kind: { studentId: student.id, kind: 'AVATAR' } }, select: { item: { select: { imageUrl: true, approved: true, ownerships: { where: { studentId: student.id }, select: { studentId: true } } } } } }),
     ]);
     const courses = enrollments.map(({ course, ...enrollment }) => {
       const contents = course.content.map((item, index, all) => ({
@@ -79,7 +82,55 @@ export async function studentExperienceRoutes(app: FastifyInstance) {
       }));
       return { id: course.id, title: course.title, description: course.description, level: course.level, format: course.format, coverImageUrl: course.coverImageUrl, teacherName: course.teacher.user.name, teacherAvatarUrl: course.teacher.user.avatarUrl, enrollmentId: enrollment.id, contents, completed: contents.filter(item => item.completed).length, total: contents.length, next: contents.find(item => !item.completed && item.unlocked) ?? null };
     });
-    return { data: { student, courses, rewards: { lifetimeXp: student.totalPoints, coins: rewardTotals._sum.coins ?? 0, coursePoints: rewardTotals._sum.coursePoints ?? 0 }, notifications, unreadCount, achievements, achievementCount, upcoming } };
+    const avatarUrl = selectedAvatar?.item.approved && selectedAvatar.item.ownerships.length ? selectedAvatar.item.imageUrl : null;
+    return { data: { student: { ...student, user: { ...student.user, avatarUrl: avatarUrl || student.user.avatarUrl } }, courses, rewards: { lifetimeXp: student.totalPoints, coins: rewardTotals._sum.coins ?? 0, coursePoints: rewardTotals._sum.coursePoints ?? 0 }, notifications, unreadCount, achievements, achievementCount, upcoming } };
+  });
+
+  app.get('/profile', { preHandler: [app.authenticate] }, async (request, reply) => {
+    if (request.user.role !== 'STUDENT') return reply.code(403).send({ error: 'Student access required' });
+    const student = await prisma.studentProfile.findUnique({ where: { userId: request.user.id }, select: {
+      id: true, level: true, totalPoints: true, uiLanguage: true, uiTheme: true, autoSpeak: true,
+      user: { select: { name: true, avatarUrl: true } },
+      cosmeticOwnerships: { where: { item: { approved: true } }, select: { item: { select: { id: true, kind: true, name: true, imageUrl: true } } } },
+      cosmeticSelections: { select: { kind: true, itemId: true, item: { select: { approved: true } } } },
+    } });
+    if (!student) return reply.code(404).send({ error: 'Student profile not found' });
+    const [achievementCount, rewards] = await Promise.all([
+      prisma.achievement.count({ where: { studentId: student.id } }),
+      prisma.studentRewardEvent.aggregate({ where: { studentId: student.id }, _sum: { coins: true, coursePoints: true } }),
+    ]);
+    const owned = student.cosmeticOwnerships.map((entry) => entry.item);
+    const selections = Object.fromEntries(student.cosmeticSelections.filter((entry) => entry.item.approved && owned.some((item) => item.id === entry.itemId)).map((entry) => [entry.kind, entry.itemId]));
+    const avatar = owned.find((item) => item.id === selections.AVATAR);
+    return { data: {
+      student: { id: student.id, level: student.level, name: student.user.name, avatarUrl: avatar?.imageUrl || student.user.avatarUrl },
+      preferences: { language: student.uiLanguage, theme: student.uiTheme, autoSpeak: student.autoSpeak },
+      rewards: { lifetimeXp: student.totalPoints, coins: rewards._sum.coins ?? 0, coursePoints: rewards._sum.coursePoints ?? 0 },
+      achievementCount, cosmetics: owned, selections,
+    } };
+  });
+
+  app.patch('/profile/preferences', { preHandler: [app.authenticate] }, async (request, reply) => {
+    if (request.user.role !== 'STUDENT') return reply.code(403).send({ error: 'Student access required' });
+    const body = z.object({ language: z.enum(['ar', 'en']).optional(), theme: z.enum(['light', 'dark']).optional(), autoSpeak: z.boolean().optional() }).strict().refine((value) => Object.keys(value).length > 0).parse(request.body);
+    const student = await prisma.studentProfile.update({ where: { userId: request.user.id }, data: { ...(body.language ? { uiLanguage: body.language } : {}), ...(body.theme ? { uiTheme: body.theme } : {}), ...(body.autoSpeak !== undefined ? { autoSpeak: body.autoSpeak } : {}) }, select: { uiLanguage: true, uiTheme: true, autoSpeak: true } });
+    return { data: { language: student.uiLanguage, theme: student.uiTheme, autoSpeak: student.autoSpeak } };
+  });
+
+  app.patch<{ Params: { kind: string } }>('/profile/cosmetics/:kind', { preHandler: [app.authenticate] }, async (request, reply) => {
+    if (request.user.role !== 'STUDENT') return reply.code(403).send({ error: 'Student access required' });
+    const kind = cosmeticKind.parse(request.params.kind);
+    const { itemId } = z.object({ itemId: z.string().cuid().nullable() }).strict().parse(request.body);
+    const student = await studentFor(request.user.id);
+    if (!student) return reply.code(404).send({ error: 'Student profile not found' });
+    if (!itemId) {
+      await prisma.studentCosmeticSelection.deleteMany({ where: { studentId: student.id, kind } });
+      return { data: { kind, itemId: null } };
+    }
+    const owned = await prisma.studentCosmeticOwnership.findUnique({ where: { studentId_itemId: { studentId: student.id, itemId } }, select: { item: { select: { kind: true, approved: true } } } });
+    if (!owned?.item.approved || owned.item.kind !== kind) return reply.code(403).send({ error: 'Approved owned cosmetic required' });
+    await prisma.studentCosmeticSelection.upsert({ where: { studentId_kind: { studentId: student.id, kind } }, create: { studentId: student.id, kind, itemId }, update: { itemId, selectedAt: new Date() } });
+    return { data: { kind, itemId } };
   });
 
   app.get('/progress', { preHandler: [app.authenticate] }, async (request, reply) => {
@@ -166,6 +217,24 @@ export async function studentExperienceRoutes(app: FastifyInstance) {
     }
   );
 
+  app.get<{ Params: { contentId: string } }>('/lessons/:contentId/completion', { preHandler: [app.authenticate] }, async (request, reply) => {
+    if (request.user.role !== 'STUDENT') return reply.code(403).send({ error: 'Student access required' });
+    const student = await studentFor(request.user.id);
+    if (!student) return reply.code(404).send({ error: 'Student profile not found' });
+    const content = await prisma.courseContent.findUnique({ where: { id: request.params.contentId }, select: { id: true, title: true, courseId: true, order: true } });
+    if (!content) return reply.code(404).send({ error: 'Lesson not found' });
+    const state = await prisma.learningState.findUnique({ where: { studentId_contentId: { studentId: student.id, contentId: content.id } }, select: { completedAt: true } });
+    if (!state?.completedAt) return reply.code(403).send({ error: 'Verified lesson completion required' });
+    const [reward, enrollment, next, totalLessons, completedLessons] = await Promise.all([
+      prisma.studentRewardEvent.findUnique({ where: { sourceKey: `lesson_completed:${student.id}:${content.id}` }, select: { xp: true, coins: true, coursePoints: true, createdAt: true } }),
+      prisma.enrollment.findUnique({ where: { courseId_studentId: { courseId: content.courseId, studentId: student.id } }, select: { status: true } }),
+      prisma.courseContent.findFirst({ where: { courseId: content.courseId, order: { gt: content.order } }, orderBy: [{ order: 'asc' }, { id: 'asc' }], select: { id: true } }),
+      prisma.courseContent.count({ where: { courseId: content.courseId } }),
+      prisma.learningState.count({ where: { studentId: student.id, completedAt: { not: null }, content: { courseId: content.courseId } } }),
+    ]);
+    return { data: { id: content.id, title: content.title, courseId: content.courseId, completedAt: state.completedAt, reward: reward ?? { xp: 0, coins: 0, coursePoints: 0, createdAt: null }, totalXp: student.totalPoints, courseProgress: { completed: completedLessons, total: totalLessons }, nextLessonId: enrollment?.status === 'ACTIVE' && next && await getLessonAccess(student.id, next.id) ? next.id : null } };
+  });
+
   app.get('/notifications', { preHandler: [app.authenticate] }, async (request, reply) => {
     if (request.user.role !== 'STUDENT') return reply.code(403).send({ error: 'Student access required' });
     const student = await studentFor(request.user.id);
@@ -179,6 +248,38 @@ export async function studentExperienceRoutes(app: FastifyInstance) {
     const changed = await prisma.studentNotification.updateMany({ where: { id: request.params.id, studentId: student.id }, data: { readAt: new Date() } });
     if (!changed.count) return reply.code(404).send({ error: 'Notification not found' });
     return { ok: true };
+  });
+  app.patch('/notifications/read-all', { preHandler: [app.authenticate] }, async (request, reply) => {
+    if (request.user.role !== 'STUDENT') return reply.code(403).send({ error: 'Student access required' });
+    const student = await studentFor(request.user.id);
+    if (!student) return reply.code(404).send({ error: 'Student profile not found' });
+    const result = await prisma.studentNotification.updateMany({ where: { studentId: student.id, readAt: null }, data: { readAt: new Date() } });
+    return { data: { updated: result.count } };
+  });
+
+  app.post('/cosmetics', { preHandler: [app.authenticate] }, async (request, reply) => {
+    if (request.user.role !== 'ADMIN') return reply.code(403).send({ error: 'Administrator access required' });
+    const body = cosmeticSchema.parse(request.body);
+    return reply.code(201).send({ data: await prisma.studentCosmeticItem.create({ data: { kind: body.kind, name: body.name, imageUrl: body.imageUrl ?? null } }) });
+  });
+  app.patch<{ Params: { id: string } }>('/cosmetics/:id/approval', { preHandler: [app.authenticate] }, async (request, reply) => {
+    if (request.user.role !== 'ADMIN') return reply.code(403).send({ error: 'Administrator access required' });
+    const { approved } = z.object({ approved: z.boolean() }).strict().parse(request.body);
+    const changed = await prisma.studentCosmeticItem.updateMany({ where: { id: request.params.id }, data: { approved } });
+    if (!changed.count) return reply.code(404).send({ error: 'Cosmetic not found' });
+    return { data: { id: request.params.id, approved } };
+  });
+  app.post<{ Params: { id: string } }>('/cosmetics/:id/grants', { preHandler: [app.authenticate] }, async (request, reply) => {
+    if (request.user.role !== 'ADMIN') return reply.code(403).send({ error: 'Administrator access required' });
+    const { studentId } = z.object({ studentId: z.string().cuid() }).strict().parse(request.body);
+    const [item, student] = await Promise.all([
+      prisma.studentCosmeticItem.findUnique({ where: { id: request.params.id }, select: { approved: true } }),
+      prisma.studentProfile.findUnique({ where: { id: studentId }, select: { id: true } }),
+    ]);
+    if (!item?.approved) return reply.code(403).send({ error: 'Approved cosmetic required' });
+    if (!student) return reply.code(404).send({ error: 'Student not found' });
+    await prisma.studentCosmeticOwnership.createMany({ data: [{ studentId, itemId: request.params.id }], skipDuplicates: true });
+    return { data: { studentId, itemId: request.params.id } };
   });
 
   async function canManageCourse(userId: string, role: string, courseId: string) {
