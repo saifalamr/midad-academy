@@ -259,6 +259,11 @@ export async function quizRoutes(app: FastifyInstance) {
 
       if (!(await canAccessCourse(request.user, quiz.content.courseId)))
         return reply.status(403).send({ error: 'You cannot submit this quiz' });
+      if (role === 'STUDENT') {
+        const student = await prisma.studentProfile.findUnique({ where: { userId: request.user.id }, select: { id: true } });
+        const { getLessonAccess } = await import('../lib/lessonAccess');
+        if (!student || !await getLessonAccess(student.id, quiz.courseContentId)) return reply.status(403).send({ error: 'This lesson is locked' });
+      }
 
       if (role === 'TEACHER' || role === 'ADMIN') {
         return reply.send({ data: quiz });
@@ -291,6 +296,9 @@ export async function quizRoutes(app: FastifyInstance) {
       if (!studentProfile) {
         return reply.status(404).send({ error: 'Student profile not found' });
       }
+      const quizContent = await prisma.quiz.findUnique({ where: { id: quizId }, select: { courseContentId: true } });
+      const { getLessonAccess } = await import('../lib/lessonAccess');
+      if (!quizContent || !await getLessonAccess(studentProfile.id, quizContent.courseContentId)) return reply.status(403).send({ error: 'This lesson is locked' });
 
       const body = submitQuizSchema.parse(request.body);
       const result = await prisma.$transaction(async (tx) => {

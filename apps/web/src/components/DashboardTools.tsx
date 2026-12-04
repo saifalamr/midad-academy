@@ -32,5 +32,6 @@ export default function DashboardTools({ children }: { children: React.ReactNode
     );
   if (status === 'loading' || !user || wrongRole)
     return <AcademyLoading message="جارٍ فتح مساحة عملك…" />;
-  return <WorkspaceShell>{children}</WorkspaceShell>;
+  const stitchStudentRoute = path === '/student' || path === '/student/journey' || path === '/student/courses' || /^\/student\/courses\/[^/]+$/.test(path) || path === '/student/games' || path === '/student/store' || path === '/student/notifications';
+  return stitchStudentRoute ? <>{children}</> : <WorkspaceShell>{children}</WorkspaceShell>;
 }

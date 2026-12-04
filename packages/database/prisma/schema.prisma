@@ -99,6 +99,8 @@ model User {
   classroomVisits     ClassroomVisit[]
   speakingPermissions SessionSpeakingPermission[]
   placementReviews    PlacementAttempt[]
+  grantedLessonUnlocks LessonUnlock[]       @relation("LessonUnlockApprover")
+  levelApprovals       StudentLevelApproval[] @relation("LevelApprover")
 
   @@index([email])
 }
@@ -148,6 +150,10 @@ model StudentProfile {
   skillProgress       SkillProgress[]
   placementAttempts   PlacementAttempt[]
   assessmentSlots     TeacherAssessmentSlot[]
+  lessonUnlocks       LessonUnlock[]
+  rewardEvents        StudentRewardEvent[]
+  studentNotifications StudentNotification[]
+  levelApprovals      StudentLevelApproval[]
 }
 
 model ParentProfile {
@@ -198,6 +204,8 @@ model Course {
   serviceRequests    AcademyServiceRequest[]
   skills             CourseSkill[]
   placementAttempts  PlacementAttempt[]
+  sequentialLessons Boolean @default(false)
+  rewardEvents      StudentRewardEvent[]
 }
 
 model CourseContent {
@@ -209,11 +217,13 @@ model CourseContent {
   type        ContentType
   contentUrl  String
   duration    Int
+  requiresApproval Boolean @default(false)
 
   course           Course            @relation(fields: [courseId], references: [id], onDelete: Cascade)
   quiz             Quiz?
   learningStates   LearningState[]
   sessionMaterials SessionMaterial[]
+  unlocks          LessonUnlock[]
 
   @@index([courseId, order])
 }
@@ -491,6 +501,73 @@ model LearningState {
 
   @@id([studentId, contentId])
   @@index([contentId])
+}
+
+// Student experience. Existing courses remain open until an administrator enables
+// sequencing or approval on specific content.
+model LessonUnlock {
+  studentId String
+  contentId String
+  approvedById String
+  approvedAt DateTime @default(now())
+  student StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  content CourseContent @relation(fields: [contentId], references: [id], onDelete: Cascade)
+  approvedBy User @relation("LessonUnlockApprover", fields: [approvedById], references: [id])
+
+  @@id([studentId, contentId])
+  @@index([contentId])
+}
+
+model StudentLevelApproval {
+  id String @id @default(cuid())
+  studentId String
+  level String
+  approvedById String
+  approvedAt DateTime @default(now())
+  student StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  approvedBy User @relation("LevelApprover", fields: [approvedById], references: [id])
+
+  @@index([studentId, approvedAt])
+}
+
+// Amounts have no built-in educational defaults. Only configured events award.
+model RewardRule {
+  event String @id
+  xp Int @default(0)
+  coins Int @default(0)
+  coursePoints Int @default(0)
+  enabled Boolean @default(false)
+  updatedAt DateTime @updatedAt
+}
+
+model StudentRewardEvent {
+  id String @id @default(cuid())
+  studentId String
+  courseId String?
+  event String
+  sourceKey String @unique
+  xp Int @default(0)
+  coins Int @default(0)
+  coursePoints Int @default(0)
+  createdAt DateTime @default(now())
+  student StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  course Course? @relation(fields: [courseId], references: [id], onDelete: SetNull)
+
+  @@index([studentId, createdAt])
+  @@index([courseId, coursePoints])
+}
+
+model StudentNotification {
+  id String @id @default(cuid())
+  studentId String
+  title String
+  body String
+  href String?
+  readAt DateTime?
+  createdAt DateTime @default(now())
+  student StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([studentId, readAt, createdAt])
 }
 
 model SessionReport {

@@ -3610,3 +3610,45 @@ test('enrollment confirmations are transactional, deduplicated and recheck activ
     Object.assign(config, previous);
   }
 });
+
+test('Batch A secures ordered lessons, configured rewards, and student notifications', async () => {
+  const created = await createCourse({ title: 'Batch A ordered learning', description: 'Student experience permission test', price: 0 });
+  assert.equal(created.statusCode, 201, created.body);
+  const courseId = created.json().data.id;
+  const student = await prisma.studentProfile.findUniqueOrThrow({ where: { userId: actors.student.id } });
+  await prisma.enrollment.create({ data: { courseId, studentId: student.id } });
+  const outsider = await prisma.studentProfile.findUniqueOrThrow({ where: { userId: actors.outsider.id } });
+  const first = await prisma.courseContent.create({ data: { courseId, title: 'First', description: '', order: 0, type: 'PDF', contentUrl: 'https://example.com/first.pdf', duration: 10 } });
+  const second = await prisma.courseContent.create({ data: { courseId, title: 'Second', description: '', order: 1, type: 'PDF', contentUrl: 'https://example.com/second.pdf', duration: 10 } });
+  assert.equal((await call('PATCH', `/api/student-experience/courses/${courseId}/settings`, 'student', { sequentialLessons: true })).statusCode, 403);
+  assert.equal((await call('PATCH', `/api/student-experience/courses/${courseId}/settings`, 'admin', { sequentialLessons: true })).statusCode, 200);
+  assert.equal((await call('PATCH', `/api/student-experience/lessons/${second.id}/settings`, 'admin', { requiresApproval: true })).statusCode, 200);
+  const before = await call('GET', `/api/courses/${courseId}/lessons`, 'student');
+  assert.equal(before.statusCode, 200);
+  assert.equal(before.json().data[1].unlocked, false);
+  assert.equal(before.json().data[1].contentUrl, '');
+  assert.equal((await call('PATCH', `/api/learning/lessons/${second.id}`, 'student', { completed: true })).statusCode, 403);
+  assert.equal((await call('GET', `/api/student-experience/courses/${courseId}`, 'outsider')).statusCode, 403);
+  assert.equal((await call('POST', `/api/student-experience/lessons/${second.id}/unlock`, 'otherTeacher', { studentId: student.id })).statusCode, 403);
+  assert.equal((await call('POST', `/api/student-experience/lessons/${second.id}/unlock`, 'teacher', { studentId: student.id })).statusCode, 200);
+  assert.equal((await call('GET', `/api/courses/${courseId}/lessons`, 'student')).json().data[1].unlocked, false);
+  assert.equal((await call('PUT', '/api/student-experience/reward-rules/lesson_completed', 'student', { xp: 5, coins: 2, coursePoints: 3, enabled: true })).statusCode, 403);
+  assert.equal((await call('PUT', '/api/student-experience/reward-rules/lesson_completed', 'admin', { xp: 5, coins: 2, coursePoints: 3, enabled: true })).statusCode, 200);
+  const xpBefore = (await prisma.studentProfile.findUniqueOrThrow({ where: { id: student.id } })).totalPoints;
+  assert.equal((await call('PATCH', `/api/learning/lessons/${first.id}`, 'student', { completed: true })).statusCode, 200);
+  assert.equal((await call('PATCH', `/api/learning/lessons/${first.id}`, 'student', { completed: true })).statusCode, 200);
+  assert.equal((await prisma.studentProfile.findUniqueOrThrow({ where: { id: student.id } })).totalPoints, xpBefore + 5);
+  assert.equal((await call('PATCH', `/api/student-experience/lessons/${first.id}/settings`, 'admin', { requiresApproval: true })).statusCode, 200);
+  assert.equal((await call('GET', `/api/courses/${courseId}/lessons`, 'student')).json().data[0].unlocked, true);
+  assert.equal(await prisma.studentRewardEvent.count({ where: { studentId: student.id, event: 'lesson_completed', courseId } }), 1);
+  assert.equal((await call('GET', `/api/courses/${courseId}/lessons`, 'student')).json().data[1].unlocked, true);
+  assert.equal((await call('GET', '/api/student-experience/overview', 'outsider')).json().data.courses.some((item: { id: string }) => item.id === courseId), false);
+  const notification = (await call('GET', '/api/student-experience/notifications', 'student')).json().data.find((item: { body: string }) => item.body === 'Second');
+  assert.ok(notification);
+  assert.equal((await call('PATCH', `/api/student-experience/notifications/${notification.id}/read`, 'outsider')).statusCode, 404);
+  assert.equal((await call('PATCH', `/api/student-experience/notifications/${notification.id}/read`, 'student')).statusCode, 200);
+  assert.equal((await prisma.studentNotification.findUniqueOrThrow({ where: { id: notification.id } })).readAt !== null, true);
+  assert.equal((await call('POST', `/api/student-experience/students/${outsider.id}/level-approval`, 'teacher', { level: 'advanced' })).statusCode, 403);
+  assert.equal((await call('POST', `/api/student-experience/students/${student.id}/level-approval`, 'teacher', { level: 'advanced' })).statusCode, 200);
+  assert.equal((await prisma.studentProfile.findUniqueOrThrow({ where: { id: student.id } })).level, 'advanced');
+});

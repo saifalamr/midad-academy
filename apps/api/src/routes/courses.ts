@@ -183,8 +183,15 @@ export async function courseRoutes(app: FastifyInstance) {
         include: { quiz: { select: { id: true, title: true, passingScore: true } } },
         orderBy: { order: 'asc' },
       });
-
-      return reply.send({ data: content });
+      if (request.user.role !== 'STUDENT') return reply.send({ data: content });
+      const student = await prisma.studentProfile.findUnique({ where: { userId: request.user.id }, select: { id: true } });
+      if (!student) return reply.status(404).send({ error: 'Student profile not found' });
+      const { getLessonAccess } = await import('../lib/lessonAccess');
+      const visible = await Promise.all(content.map(async item => {
+        const unlocked = await getLessonAccess(student.id, item.id);
+        return { ...item, contentUrl: unlocked ? item.contentUrl : '', quiz: unlocked ? item.quiz : null, unlocked };
+      }));
+      return reply.send({ data: visible });
     }
   );
 

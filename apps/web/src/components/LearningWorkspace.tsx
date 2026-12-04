@@ -13,6 +13,7 @@ type Lesson = {
   contentUrl: string;
   duration: number;
   quiz: { id: string } | null;
+  unlocked?: boolean;
 };
 type LearningState = {
   contentId: string;
@@ -107,6 +108,7 @@ export default function LearningWorkspace({
       });
       setStates((prev) => ({ ...prev, [id]: state }));
       setMessage(body.note !== undefined ? 'تم حفظ الملاحظة في حسابك.' : 'تم تحديث إنجاز الدرس.');
+      if (body.completed !== undefined) window.location.reload();
     } catch (err) {
       setError(
         err instanceof Error ? err.message : 'تعذر الحفظ. ملاحظتك ما زالت هنا، حاول مرة أخرى.'
@@ -117,7 +119,7 @@ export default function LearningWorkspace({
   }
 
   const completed = lessons.filter((lesson) => !!states[lesson.id]?.completedAt).length;
-  const next = lessons.find((lesson) => !states[lesson.id]?.completedAt);
+  const next = lessons.find((lesson) => lesson.unlocked !== false && !states[lesson.id]?.completedAt);
   const shown = lessons.filter(
     (lesson) =>
       `${lesson.title} ${lesson.description}`
@@ -228,14 +230,14 @@ export default function LearningWorkspace({
                 <span className="pill">{lesson.duration} دقيقة</span>
               </div>
               <div className="learning-actions">
-                <a
+                {lesson.unlocked === false ? <span className="pill">مقفل حتى إكمال الدرس السابق أو موافقة المعلم</span> : <a
                   className="btn btn-sm btn-outline"
                   href={lesson.contentUrl}
                   target="_blank"
                   rel="noreferrer"
                 >
                   فتح المادة
-                </a>
+                </a>}
                 {lesson.quiz && (
                   <button
                     className="btn btn-sm btn-gold"
@@ -250,7 +252,7 @@ export default function LearningWorkspace({
                     <button
                       className="btn btn-sm btn-outline"
                       aria-pressed={done}
-                      disabled={!ready || busy[lesson.id]}
+                      disabled={!ready || busy[lesson.id] || lesson.unlocked === false}
                       onClick={() => save(lesson.id, { completed: !done })}
                     >
                       {done ? (
@@ -264,6 +266,7 @@ export default function LearningWorkspace({
                     <button
                       className="btn btn-sm btn-outline"
                       aria-expanded={!!openedNotes[lesson.id]}
+                      disabled={lesson.unlocked === false}
                       aria-controls={`notes-${lesson.id}`}
                       onClick={() =>
                         setOpenedNotes((prev) => ({ ...prev, [lesson.id]: !prev[lesson.id] }))
