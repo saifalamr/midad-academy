@@ -3611,7 +3611,18 @@ test('enrollment confirmations are transactional, deduplicated and recheck activ
   }
 });
 
+// Separate student-experience scenarios get distinct valid principals so the
+// suite's production rate limit remains enabled across all integration tests.
+async function freshStudentExperienceActors() {
+  for (const [key, role] of Object.entries({ admin: 'ADMIN', teacher: 'TEACHER', otherTeacher: 'TEACHER', student: 'STUDENT', outsider: 'STUDENT', parent: 'PARENT' }) as [string, 'ADMIN' | 'TEACHER' | 'STUDENT' | 'PARENT'][]) {
+    const email = `${key}-${randomUUID()}@midad.test`;
+    const user = await prisma.user.create({ data: { name: key, email, role, passwordHash: 'integration-fixture', ...(role === 'TEACHER' ? { teacherProfile: { create: { bio: '', qualifications: [], hourlyRate: 0 } } } : role === 'STUDENT' ? { studentProfile: { create: { age: 10 } } } : role === 'PARENT' ? { parentProfile: { create: {} } } : {}) } });
+    actors[key] = { id: user.id, email, token: app.jwt.sign({ id: user.id, email, role, version: user.tokenVersion }) };
+  }
+}
+
 test('Batch A secures ordered lessons, configured rewards, and student notifications', async () => {
+  await freshStudentExperienceActors();
   const created = await createCourse({ title: 'Batch A ordered learning', description: 'Student experience permission test', price: 0 });
   assert.equal(created.statusCode, 201, created.body);
   const courseId = created.json().data.id;
@@ -3651,4 +3662,38 @@ test('Batch A secures ordered lessons, configured rewards, and student notificat
   assert.equal((await call('POST', `/api/student-experience/students/${outsider.id}/level-approval`, 'teacher', { level: 'advanced' })).statusCode, 403);
   assert.equal((await call('POST', `/api/student-experience/students/${student.id}/level-approval`, 'teacher', { level: 'advanced' })).statusCode, 200);
   assert.equal((await prisma.studentProfile.findUniqueOrThrow({ where: { id: student.id } })).level, 'advanced');
+});
+
+test('Batch B schedule is student scoped and ordered homework grades on the server', async () => {
+  await freshStudentExperienceActors();
+  const response = await createCourse({ title: 'Batch B schedule and words', description: 'Scoped schedule fixture', price: 0 });
+  assert.equal(response.statusCode, 201);
+  const courseId = response.json().data.id;
+  const student = await prisma.studentProfile.findUniqueOrThrow({ where: { userId: actors.student.id } });
+  await prisma.enrollment.create({ data: { courseId, studentId: student.id } });
+  const session = await fixtureSession(courseId, 'Word order');
+  const question = { id: randomUUID(), text: 'رتب الكلمات', type: 'ORDERING', points: 5, options: ['الشمس', 'تشرق'], correctOrder: ['تشرق', 'الشمس'] };
+  const foreignImage = { id: randomUUID(), text: 'اختر الصورة', type: 'MCQ', points: 5, options: ['شمس', 'قمر'], correctAnswer: 'شمس', optionImages: { 'شمس': 'https://example.com/unassigned.png' } };
+  assert.equal((await call('PUT', `/api/homework/${session.id}`, 'admin', { title: 'Image choices', version: 0, questions: [foreignImage] })).statusCode, 400);
+  assert.equal((await call('PUT', `/api/homework/${session.id}`, 'admin', { title: 'Word order', dueAt: new Date(Date.now() + 86400000).toISOString(), version: 0, questions: [question] })).statusCode, 200);
+  const ownSchedule = (await call('GET', '/api/student-experience/schedule', 'student')).json().data;
+  assert.ok(ownSchedule.some((item: { id: string }) => item.id === session.id));
+  assert.ok(!(await call('GET', '/api/student-experience/schedule', 'outsider')).json().data.some((item: { id: string }) => item.id === session.id));
+  assert.equal((await call('GET', '/api/student-experience/schedule', 'parent')).statusCode, 403);
+  await prisma.classSession.update({ where: { id: session.id }, data: { status: 'COMPLETED' } });
+  const assignment = await call('GET', `/api/homework/${session.id}`, 'student');
+  assert.equal(assignment.statusCode, 200);
+  assert.ok((await call('GET', '/api/homework', 'student')).json().data.some((item: { id: string; dueAt: string }) => item.id === session.id && item.dueAt));
+  assert.equal(assignment.json().data.homework.questions[0].correctOrder, undefined);
+  assert.equal((await call('GET', `/api/homework/${session.id}`, 'outsider')).statusCode, 403);
+  const wrong = await call('POST', `/api/homework/${session.id}/submit`, 'student', { version: 1, answers: { [question.id]: ['الشمس', 'تشرق'] } });
+  assert.equal(wrong.statusCode, 200);
+  assert.equal(wrong.json().data.grades, undefined);
+  const saved = await prisma.homeworkSubmission.findUniqueOrThrow({ where: { sessionId_studentId: { sessionId: session.id, studentId: (await prisma.studentProfile.findUniqueOrThrow({ where: { userId: actors.student.id } })).id } } });
+  assert.equal((saved.grades as Record<string, number>)[question.id], 0);
+  const content = await prisma.courseContent.create({ data: { courseId, title: 'Quiz gate', description: '', order: 0, type: 'EXERCISE', contentUrl: '', duration: 10 } });
+  await prisma.quiz.create({ data: { courseContentId: content.id, title: 'Quiz gate' } });
+  assert.equal((await call('GET', `/api/student-experience/lessons/${content.id}`, 'student')).statusCode, 200);
+  assert.equal((await call('GET', `/api/student-experience/lessons/${content.id}`, 'outsider')).statusCode, 403);
+  assert.equal((await call('PATCH', `/api/learning/lessons/${content.id}`, 'student', { completed: true })).statusCode, 409);
 });

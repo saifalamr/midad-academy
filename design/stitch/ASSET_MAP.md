@@ -98,3 +98,5 @@ Phase 3 file check: the supplied `game_world_letters.jpeg`, `game_world_stories.
 1. **No External Image URLs:** All 166 HTML screens reference these local assets via relative paths (`../../images/<filename>` or `../../uploads/<filename>`). When exporting from the Stitch canvas, download the 34 `image` nodes listed above at their original resolution.
 2. **Transparency:** `hero_mascot_art.png` is preserved in RGBA with a transparent background for hero and auth overlays. All 3D character portraits, game worlds, and pet cards are square (`1024x1024`) or landscape (`1200x896`, `1376x768`) scenes.
 3. **Reuse First:** Use the 30 repeated assets in Section 1 as shared static imports in Next.js (`public/images/...`) rather than duplicating files per route.
+
+Batch B runtime note: `lesson_sun_3d.jpg` has PNG file bytes in the supplied package. The unchanged original is served as `/stitch/lesson_sun_3d.png` for p5-06 and p5-08.

@@ -13,6 +13,50 @@ export async function studentExperienceRoutes(app: FastifyInstance) {
     return prisma.studentProfile.findUnique({ where: { userId }, select: { id: true, level: true, totalPoints: true, user: { select: { name: true, avatarUrl: true } } } });
   }
 
+  app.get('/schedule', { preHandler: [app.authenticate] }, async (request, reply) => {
+    if (request.user.role !== 'STUDENT')
+      return reply.code(403).send({ error: 'Student access required' });
+    const student = await studentFor(request.user.id);
+    if (!student) return reply.code(404).send({ error: 'Student profile not found' });
+    const sessions = await prisma.classSession.findMany({
+      where: {
+        status: { in: ['SCHEDULED', 'LIVE', 'COMPLETED'] },
+        course: { enrollments: { some: { studentId: student.id, status: 'ACTIVE' } } },
+        scheduledAt: {
+          gte: new Date(Date.now() - 30 * 86400000),
+          lte: new Date(Date.now() + 90 * 86400000),
+        },
+      },
+      select: {
+        id: true,
+        courseId: true,
+        title: true,
+        scheduledAt: true,
+        durationMinutes: true,
+        status: true,
+        course: { select: { title: true, timeZone: true } },
+        teacher: { select: { user: { select: { name: true, avatarUrl: true } } } },
+        materials: { select: { id: true, title: true } },
+      },
+      orderBy: { scheduledAt: 'asc' },
+      take: 150,
+    });
+    const enrollments = await prisma.enrollment.findMany({
+      where: {
+        studentId: student.id,
+        status: 'ACTIVE',
+        courseId: { in: [...new Set(sessions.map((s) => s.courseId))] },
+      },
+      select: { courseId: true, enrolledAt: true },
+    });
+    const enrolledAt = new Map(enrollments.map((e) => [e.courseId, e.enrolledAt]));
+    return {
+      data: sessions.filter(
+        (s) => (enrolledAt.get(s.courseId)?.getTime() ?? Infinity) <= s.scheduledAt.getTime()
+      ),
+    };
+  });
+
   app.get('/overview', { preHandler: [app.authenticate] }, async (request, reply) => {
     if (request.user.role !== 'STUDENT') return reply.code(403).send({ error: 'Student access required' });
     const student = await studentFor(request.user.id);
@@ -46,6 +90,34 @@ export async function studentExperienceRoutes(app: FastifyInstance) {
     const contents = await Promise.all(enrollment.course.content.map(async item => ({ id: item.id, title: item.title, description: item.description, order: item.order, type: item.type, duration: item.duration, quiz: item.quiz, completed: Boolean(item.learningStates[0]?.completedAt), unlocked: await getLessonAccess(student.id, item.id), contentUrl: await getLessonAccess(student.id, item.id) ? item.contentUrl : null })));
     return { data: { id: enrollment.course.id, title: enrollment.course.title, description: enrollment.course.description, teacherName: enrollment.course.teacher.user.name, contents } };
   });
+
+  app.get<{ Params: { contentId: string } }>(
+    '/lessons/:contentId',
+    { preHandler: [app.authenticate] },
+    async (request, reply) => {
+      if (request.user.role !== 'STUDENT')
+        return reply.code(403).send({ error: 'Student access required' });
+      const student = await studentFor(request.user.id);
+      if (!student) return reply.code(404).send({ error: 'Student profile not found' });
+      const content = await prisma.courseContent.findUnique({
+        where: { id: request.params.contentId },
+        select: {
+          id: true,
+          courseId: true,
+          title: true,
+          description: true,
+          type: true,
+          contentUrl: true,
+          quiz: { select: { id: true, title: true } },
+        },
+      });
+      if (!content) return reply.code(404).send({ error: 'Lesson not found' });
+      const enrollment = await prisma.enrollment.findUnique({ where: { courseId_studentId: { courseId: content.courseId, studentId: student.id } }, select: { status: true } });
+      if (enrollment?.status !== 'ACTIVE') return reply.code(403).send({ error: 'Active enrollment required' });
+      if (!(await getLessonAccess(student.id, request.params.contentId))) return reply.code(403).send({ error: 'This lesson is locked' });
+      return { data: content };
+    }
+  );
 
   app.get('/notifications', { preHandler: [app.authenticate] }, async (request, reply) => {
     if (request.user.role !== 'STUDENT') return reply.code(403).send({ error: 'Student access required' });

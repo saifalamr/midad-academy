@@ -146,7 +146,7 @@ export default function StudentHomeStitch({ data }: { data: StudentOverview }){
                 {upcoming?.status === "LIVE" ? "الفصل متاح الآن" : "تابع موعد الحصة"}
               </span>
             </div>
-            <button type="button" onClick={() => router.push(upcoming?.status === "LIVE" ? `/classroom/${upcoming.courseId}` : "/student/overview#student-agenda")} className="inline-flex items-center justify-center gap-gutter-xs min-h-12 px-gutter-lg rounded-full bg-primary-navy text-light-on-primary font-label text-label-lg hover:bg-deep-navy">
+            <button type="button" onClick={() => router.push(upcoming?.status === "LIVE" ? `/classroom/${upcoming.courseId}` : "/student/schedule")} className="inline-flex items-center justify-center gap-gutter-xs min-h-12 px-gutter-lg rounded-full bg-primary-navy text-light-on-primary font-label text-label-lg hover:bg-deep-navy">
               <span className="material-symbols-outlined text-[20px]" aria-hidden="true">videocam</span>
               <span>{upcoming?.status === "LIVE" ? "انضم للفصل الآن" : "عرض الجدول"}</span>
             </button>

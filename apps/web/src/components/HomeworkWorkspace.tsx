@@ -14,7 +14,13 @@ import {
 } from '@/lib/homework';
 import './homework.css';
 import MatchingAnswer from './MatchingAnswer';
-const kind = { MCQ: 'اختيارات', TRUE_FALSE: 'صح أو خطأ', MATCHING: 'توصيل', AUDIO: 'تسجيل صوتي' };
+const kind = {
+  MCQ: 'اختيارات',
+  TRUE_FALSE: 'صح أو خطأ',
+  MATCHING: 'توصيل',
+  ORDERING: 'ترتيب الكلمات',
+  AUDIO: 'تسجيل صوتي',
+};
 export default function HomeworkWorkspace({ sessionId }: { sessionId: string }) {
   const { user } = useAuth();
   const [data, setData] = useState<HomeworkData | null>(null);
@@ -98,6 +104,12 @@ export default function HomeworkWorkspace({ sessionId }: { sessionId: string }) 
 }
 function HomeworkEditor({ data, sessionId }: { data: HomeworkData; sessionId: string }) {
   const [title, setTitle] = useState(data.homework?.title ?? 'واجب ' + data.session.title);
+  const [dueAt, setDueAt] = useState(() => {
+    const raw = data.homework?.dueAt;
+    if (!raw) return '';
+    const date = new Date(raw);
+    return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  });
   const [questions, setQuestions] = useState<HomeworkQuestion[]>(data.homework?.questions ?? []);
   const [matchingText, setMatchingText] = useState<Record<string, string>>({});
   const [version, setVersion] = useState(data.homework?.version ?? 0);
@@ -128,7 +140,12 @@ function HomeworkEditor({ data, sessionId }: { data: HomeworkData; sessionId: st
     try {
       const result = await homeworkApi('/' + sessionId, {
         method: 'PUT',
-        body: JSON.stringify({ title, questions, version }),
+        body: JSON.stringify({
+          title,
+          dueAt: dueAt ? new Date(dueAt).toISOString() : null,
+          questions,
+          version,
+        }),
       });
       setVersion(result.version);
       setQuestions(result.questions);
@@ -169,6 +186,18 @@ function HomeworkEditor({ data, sessionId }: { data: HomeworkData; sessionId: st
               setTitle(e.target.value);
               setDirty(true);
               setMessage('');
+            }}
+          />
+        </label>
+        <label className="field">
+          موعد التسليم (اختياري)
+          <input
+            className="input"
+            type="datetime-local"
+            value={dueAt}
+            onChange={(e) => {
+              setDueAt(e.target.value);
+              setDirty(true);
             }}
           />
         </label>
@@ -226,7 +255,7 @@ function HomeworkEditor({ data, sessionId }: { data: HomeworkData; sessionId: st
                 onChange={(e) => change(q.id, { text: e.target.value })}
               />
             </label>
-            {q.type === 'MCQ' && (
+            {(q.type === 'MCQ' || q.type === 'ORDERING') && (
               <label className="field">
                 الخيارات — كل خيار بسطر
                 <textarea
@@ -237,7 +266,42 @@ function HomeworkEditor({ data, sessionId }: { data: HomeworkData; sessionId: st
                 />
               </label>
             )}
-            {q.type === 'AUDIO' ? (
+            {q.type === 'MCQ' &&
+              q.options?.filter(Boolean).map((option) => (
+                <label key={option} className="field">
+                  صورة «{option}» (اختيارية)
+                  <select
+                    className="input"
+                    value={q.optionImages?.[option] ?? ''}
+                    onChange={(e) =>
+                      change(q.id, {
+                        optionImages: {
+                          ...q.optionImages,
+                          [option]: e.target.value || undefined,
+                        } as Record<string, string>,
+                      })
+                    }
+                  >
+                    <option value="">نص فقط</option>
+                    {data.session.materials?.map((material) => (
+                      <option key={material.contentUrl} value={material.contentUrl}>
+                        {material.title}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ))}
+            {q.type === 'ORDERING' ? (
+              <label className="field">
+                الترتيب الصحيح — كل كلمة بسطر
+                <textarea
+                  className="input"
+                  rows={4}
+                  value={q.correctOrder?.join('\n') ?? ''}
+                  onChange={(e) => change(q.id, { correctOrder: e.target.value.split('\n') })}
+                />
+              </label>
+            ) : q.type === 'AUDIO' ? (
               <label className="field">
                 الحد الأقصى للتسجيل بالثواني
                 <input
@@ -496,6 +560,55 @@ function HomeworkSolver({
                     setAudioBusy((old) => (old[q.id] === value ? old : { ...old, [q.id]: value }))
                   }
                 />
+              ) : q.type === 'ORDERING' ? (
+                <div className="homework-ordering">
+                  <div>
+                    {(Array.isArray(answers[q.id]) ? (answers[q.id] as string[]) : []).map(
+                      (word, i) => (
+                        <button
+                          type="button"
+                          key={word}
+                          disabled={!!submission}
+                          onClick={() =>
+                            setAnswers((old) => ({
+                              ...old,
+                              [q.id]: (old[q.id] as string[]).filter((_, at) => at !== i),
+                            }))
+                          }
+                        >
+                          {word} ×
+                        </button>
+                      )
+                    )}
+                  </div>
+                  <div>
+                    {q
+                      .options!.filter(
+                        (word) =>
+                          !(
+                            Array.isArray(answers[q.id]) ? (answers[q.id] as string[]) : []
+                          ).includes(word)
+                      )
+                      .map((word) => (
+                        <button
+                          type="button"
+                          key={word}
+                          disabled={!!submission}
+                          onClick={() =>
+                            setAnswers((old) => ({
+                              ...old,
+                              [q.id]: [
+                                ...(Array.isArray(old[q.id]) ? (old[q.id] as string[]) : []),
+                                word,
+                              ],
+                            }))
+                          }
+                        >
+                          {word}
+                        </button>
+                      ))}
+                  </div>
+                </div>
               ) : q.type === 'MATCHING' ? (
                 <MatchingAnswer
                   left={q.left!}
@@ -517,7 +630,12 @@ function HomeworkSolver({
                       checked={answers[q.id] === v}
                       onChange={() => setAnswers((old) => ({ ...old, [q.id]: v }))}
                     />
-                    <span>{answerLabel(v)}</span>
+                    <span>
+                      {q.optionImages?.[v] && (
+                        <img src={q.optionImages[v]} alt={v} className="matching-preview" />
+                      )}
+                      {answerLabel(v)}
+                    </span>
                   </label>
                 ))
               )}

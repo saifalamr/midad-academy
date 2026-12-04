@@ -153,6 +153,7 @@ const config: Config = {
         'display-lg-mobile': ['32px', { lineHeight: '42px', fontWeight: '700' }],
         'headline-lg': ['36px', { lineHeight: '46px', fontWeight: '700' }],
         'headline-lg-mobile': ['26px', { lineHeight: '34px', fontWeight: '700' }],
+        'headline-md': ['28px', { lineHeight: '38px', fontWeight: '700' }],
         'title-lg': ['22px', { lineHeight: '30px', fontWeight: '600' }],
         'title-md': ['18px', { lineHeight: '26px', fontWeight: '600' }],
         'body-lg': ['18px', { lineHeight: '28px', fontWeight: '400' }],

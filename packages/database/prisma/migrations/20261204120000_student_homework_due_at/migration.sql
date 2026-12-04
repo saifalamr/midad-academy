@@ -1,0 +1,1 @@
+ALTER TABLE "SessionHomework" ADD COLUMN "dueAt" TIMESTAMP(3);

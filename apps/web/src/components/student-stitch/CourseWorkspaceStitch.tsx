@@ -51,7 +51,7 @@ export default function CourseWorkspaceStitch({ data, course }: { data: StudentO
             <span className="font-label text-label-sm text-primary-navy dark:text-dark-on-surface tabular-nums">{course.completed} من {course.total} درساً</span>
           </div>
         </div>
-        <a href={current ? `/courses/${course.id}/lessons#lesson-${current.id}` : `/courses/${course.id}/lessons`} className="inline-flex items-center justify-center gap-gutter-sm min-h-[52px] px-gutter-xl rounded-full bg-primary-gold text-deep-navy font-label text-label-lg shadow-[0_4px_0_#C9810B] shrink-0">
+        <a href={current ? current.quiz ? `/student/lessons/${current.id}` : `/courses/${course.id}/lessons#lesson-${current.id}` : `/courses/${course.id}/lessons`} className="inline-flex items-center justify-center gap-gutter-sm min-h-[52px] px-gutter-xl rounded-full bg-primary-gold text-deep-navy font-label text-label-lg shadow-[0_4px_0_#C9810B] shrink-0">
           <span className="material-symbols-outlined text-[22px]" style={{ fontVariationSettings: "'FILL' 1" }} aria-hidden="true">play_arrow</span>
           <span>{current ? "متابعة الدرس الحالي" : "مراجعة الدروس"}</span>
         </a>
@@ -88,7 +88,7 @@ export default function CourseWorkspaceStitch({ data, course }: { data: StudentO
                     <p className="font-body text-label-sm text-light-on-surface-variant">{lesson.completed ? "مكتمل" : lesson.unlocked ? "الدرس الحالي" : "مقفل"} • {lesson.duration} دقائق</p>
                   </div>
                 </div>
-                {lesson.unlocked && <a href={`/courses/${course.id}/lessons#lesson-${lesson.id}`} className={`inline-flex items-center justify-center min-h-11 px-gutter-md rounded-full font-label text-label-sm shrink-0 ${lesson.completed ? "bg-soft-blue text-primary-navy" : "bg-primary-gold text-deep-navy shadow-[0_3px_0_#C9810B]"}`}>{lesson.completed ? "مراجعة" : "ابدأ الدرس"}</a>}
+                {lesson.unlocked && <a href={lesson.quiz ? `/student/lessons/${lesson.id}` : `/courses/${course.id}/lessons#lesson-${lesson.id}`} className={`inline-flex items-center justify-center min-h-11 px-gutter-md rounded-full font-label text-label-sm shrink-0 ${lesson.completed ? "bg-soft-blue text-primary-navy" : "bg-primary-gold text-deep-navy shadow-[0_3px_0_#C9810B]"}`}>{lesson.completed ? "مراجعة" : "ابدأ الدرس"}</a>}
               </div>) : <p className="font-body text-body-md">لم تُنشر دروس لهذه الدورة بعد.</p>}
             </div>
           </div>

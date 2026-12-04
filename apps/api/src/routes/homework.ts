@@ -10,11 +10,15 @@ const questionDefinition = z
   .object({
     id: z.string().uuid(),
     text: z.string().trim().min(2).max(2000),
-    type: z.enum(['MCQ', 'TRUE_FALSE', 'MATCHING', 'AUDIO']),
+    type: z.enum(['MCQ', 'TRUE_FALSE', 'MATCHING', 'ORDERING', 'AUDIO']),
     maxSeconds: z.number().int().min(10).max(120).optional(),
     points: z.number().int().min(1).max(100),
     options: z.array(z.string().trim().min(1).max(300)).min(2).max(8).optional(),
+    optionImages: z
+      .record(z.string(), z.string().url().startsWith('https://').max(2048))
+      .optional(),
     correctAnswer: z.string().trim().max(300).optional(),
+    correctOrder: z.array(z.string().trim().min(1).max(300)).min(2).max(8).optional(),
     pairs: z
       .array(
         z.object({
@@ -30,6 +34,13 @@ const questionDefinition = z
   .superRefine((q, ctx) => {
     let valid = false;
     if (q.type === 'AUDIO') valid = true;
+    else if (q.type === 'ORDERING')
+      valid =
+        !!q.options &&
+        !!q.correctOrder &&
+        q.options.length === q.correctOrder.length &&
+        new Set(q.options).size === q.options.length &&
+        q.correctOrder.every((word) => q.options!.includes(word));
     else if (q.type === 'MATCHING')
       valid =
         !!q.pairs &&
@@ -51,13 +62,17 @@ const questionDefinition = z
 const question = z.preprocess((value) => {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return value;
   const input = { ...(value as Record<string, unknown>) };
-  if (input.type !== 'MCQ') delete input.options;
+  if (input.type !== 'MCQ' && input.type !== 'ORDERING') delete input.options;
+  if (input.type !== 'MCQ') delete input.optionImages;
   if (input.type !== 'MATCHING') delete input.pairs;
-  if (input.type === 'MATCHING' || input.type === 'AUDIO') delete input.correctAnswer;
+  if (input.type !== 'ORDERING') delete input.correctOrder;
+  if (input.type === 'MATCHING' || input.type === 'ORDERING' || input.type === 'AUDIO')
+    delete input.correctAnswer;
   return input;
 }, questionDefinition);
 const definition = z.object({
   title: z.string().trim().min(2).max(200),
+  dueAt: z.string().datetime().nullable().optional(),
   version: z.number().int().min(0),
   questions: z
     .array(question)
@@ -82,7 +97,10 @@ function questionsForStudent(questions: Question[]) {
             q.pairs!.filter((p) => p.rightImageUrl).map((p) => [p.right, p.rightImageUrl])
           ),
         }
-      : { options: q.type === 'TRUE_FALSE' ? ['true', 'false'] : q.options }),
+      : {
+          options: q.type === 'TRUE_FALSE' ? ['true', 'false'] : q.options,
+          ...(q.type === 'MCQ' ? { optionImages: q.optionImages } : {}),
+        }),
   }));
 }
 function score(questions: Question[], answers: Answers) {
@@ -98,6 +116,15 @@ function score(questions: Question[], answers: Answers) {
       if (q.type === 'AUDIO') {
         if (typeof value !== 'string' || !z.string().uuid().safeParse(value).success)
           throw httpError(400, 'احفظ التسجيل الصوتي لكل سؤال قبل التسليم');
+      } else if (q.type === 'ORDERING') {
+        if (
+          !Array.isArray(value) ||
+          value.length !== q.options!.length ||
+          new Set(value).size !== value.length ||
+          value.some((word) => !q.options!.includes(word))
+        )
+          throw httpError(400, 'رتب كلمات السؤال المعروضة كلها');
+        correct = q.correctOrder!.every((word, i) => value[i] === word);
       } else if (q.type === 'MATCHING') {
         if (
           !Array.isArray(value) ||
@@ -156,6 +183,7 @@ function publicSubmission(s: HomeworkSubmission | null) {
 const include = {
   homework: true,
   course: { select: { title: true, timeZone: true } },
+  teacher: { select: { user: { select: { name: true, avatarUrl: true } } } },
   materials: { where: { type: 'IMAGE' as const }, select: { title: true, contentUrl: true } },
 } as const;
 export async function homeworkRoutes(app: FastifyInstance) {
@@ -273,6 +301,15 @@ export async function homeworkRoutes(app: FastifyInstance) {
       sessionTitle: string;
       courseTitle: string;
       scheduledAt: Date;
+      courseId: string;
+      teacherName: string;
+      teacherAvatarUrl: string | null;
+      questionCount: number;
+      questionTypes: string[];
+      version: number;
+      dueAt: Date | null;
+      feedback?: string | null;
+      grades?: Prisma.JsonValue;
       submissions: number;
       pending: number;
       status: string;
@@ -281,7 +318,7 @@ export async function homeworkRoutes(app: FastifyInstance) {
       if (student && !(await eligible(prisma, student.id, session))) continue;
       const submissions = await prisma.homeworkSubmission.findMany({
         where: { sessionId: session.id, ...(student ? { studentId: student.id } : {}) },
-        select: { id: true, publishedAt: true },
+        select: { id: true, publishedAt: true, feedback: true, grades: true },
       });
       data.push({
         id: session.id,
@@ -289,6 +326,16 @@ export async function homeworkRoutes(app: FastifyInstance) {
         sessionTitle: session.title,
         courseTitle: session.course.title,
         scheduledAt: session.scheduledAt,
+        courseId: session.courseId,
+        teacherName: session.teacher.user.name,
+        teacherAvatarUrl: session.teacher.user.avatarUrl,
+        questionCount: (session.homework!.questions as Question[]).length,
+        questionTypes: [...new Set((session.homework!.questions as Question[]).map((q) => q.type))],
+        version: session.homework!.version,
+        dueAt: session.homework!.dueAt,
+        ...(student && submissions[0]?.publishedAt
+          ? { feedback: submissions[0].feedback, grades: submissions[0].grades }
+          : {}),
         submissions: submissions.length,
         pending: submissions.filter((s) => !s.publishedAt).length,
         status: !submissions.length
@@ -381,15 +428,29 @@ export async function homeworkRoutes(app: FastifyInstance) {
       if (
         body.questions.some(
           (q) =>
-            q.type === 'MATCHING' &&
-            q.pairs?.some((pair) => pair.rightImageUrl && !imageUrls.has(pair.rightImageUrl))
+            (q.type === 'MATCHING' &&
+              q.pairs?.some((pair) => pair.rightImageUrl && !imageUrls.has(pair.rightImageUrl))) ||
+            (q.type === 'MCQ' &&
+              Object.entries(q.optionImages ?? {}).some(
+                ([option, url]) => !q.options?.includes(option) || !imageUrls.has(url)
+              ))
         )
       )
         throw httpError(400, 'اختر صور التوصيل من المواد المخصصة لهذه الحصة');
       return tx.sessionHomework.upsert({
         where: { sessionId: session.id },
-        create: { sessionId: session.id, title: body.title, questions: body.questions },
-        update: { title: body.title, questions: body.questions, version: { increment: 1 } },
+        create: {
+          sessionId: session.id,
+          title: body.title,
+          dueAt: body.dueAt ? new Date(body.dueAt) : null,
+          questions: body.questions,
+        },
+        update: {
+          title: body.title,
+          ...(body.dueAt !== undefined ? { dueAt: body.dueAt ? new Date(body.dueAt) : null } : {}),
+          questions: body.questions,
+          version: { increment: 1 },
+        },
       });
     });
     return { data: hw };

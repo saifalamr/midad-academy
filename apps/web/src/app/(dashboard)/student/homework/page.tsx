@@ -1,2 +1,2 @@
-import HomeworkList from '@/components/HomeworkList';
-export default function HomeworkPage(){return <HomeworkList/>;}
+import HomeworkCenterStitch from '@/components/student-stitch/HomeworkCenterStitch';
+export default function HomeworkPage(){return <HomeworkCenterStitch/>;}

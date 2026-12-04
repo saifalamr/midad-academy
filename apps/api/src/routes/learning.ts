@@ -19,10 +19,11 @@ export async function learningRoutes(app: FastifyInstance) {
   app.patch<{ Params: { contentId: string } }>('/lessons/:contentId', { preHandler: [app.authenticate] }, async (request, reply) => {
     if (request.user.role !== 'STUDENT') return reply.status(403).send({ error: 'Only students can update their learning state' });
     const body = stateSchema.parse(request.body);
-    const content = await prisma.courseContent.findUnique({ where: { id: request.params.contentId }, select: { courseId: true } });
+    const content = await prisma.courseContent.findUnique({ where: { id: request.params.contentId }, select: { courseId: true, quiz: { select: { id: true } } } });
     if (!content || !await canAccessCourse(request.user, content.courseId)) return reply.status(403).send({ error: 'An active enrollment is required' });
     const student = await prisma.studentProfile.findUniqueOrThrow({ where: { userId: request.user.id } });
     if (!await getLessonAccess(student.id, request.params.contentId)) return reply.status(403).send({ error: 'This lesson is locked' });
+    if (body.completed && content.quiz && !await prisma.studentQuizResult.findFirst({ where: { studentId: student.id, quizId: content.quiz.id, passed: true, status: 'COMPLETE' }, select: { id: true } })) return reply.status(409).send({ error: 'Pass the lesson activity before completing this lesson' });
     const state = await prisma.$transaction(async tx => {
       const previous = await tx.learningState.findUnique({ where: { studentId_contentId: { studentId: student.id, contentId: request.params.contentId } } });
       const updated = await tx.learningState.upsert({

@@ -2,14 +2,15 @@ import { API_URL } from './config';
 export type HomeworkQuestion = {
   id: string;
   text: string;
-  type: 'MCQ' | 'TRUE_FALSE' | 'MATCHING' | 'AUDIO';
+  type: 'MCQ' | 'TRUE_FALSE' | 'MATCHING' | 'ORDERING' | 'AUDIO';
   points: number;
   maxSeconds?: number;
   options?: string[];
+  optionImages?: Record<string, string>;
   correctAnswer?: string;
+  correctOrder?: string[];
   pairs?: { left: string; right: string; rightImageUrl?: string }[];
   left?: string[];
-  optionImages?: Record<string, string>;
 };
 export type HomeworkAnswer = string | string[];
 export type Submission = {
@@ -31,7 +32,7 @@ export type HomeworkData = {
     course: { title: string };
     materials?: { title: string; contentUrl: string }[];
   };
-  homework: { title: string; questions: HomeworkQuestion[]; version: number } | null;
+  homework: { title: string; dueAt?: string | null; questions: HomeworkQuestion[]; version: number } | null;
   submission?: Submission | null;
   submissions?: Submission[];
 };

@@ -610,6 +610,7 @@ model SessionMaterial {
 model SessionHomework {
   sessionId   String               @id
   title       String
+  dueAt       DateTime?
   questions   Json
   version     Int                  @default(1)
   updatedAt   DateTime             @updatedAt

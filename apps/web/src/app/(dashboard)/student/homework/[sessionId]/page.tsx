@@ -1,4 +1,2 @@
-'use client';
-import { useParams } from 'next/navigation';
-import HomeworkWorkspace from '@/components/HomeworkWorkspace';
-export default function HomeworkPage(){const {sessionId}=useParams<{sessionId:string}>();return <HomeworkWorkspace sessionId={sessionId}/>;}
+import HomeworkActivityStitch from '@/components/student-stitch/HomeworkActivityStitch';
+export default function HomeworkActivityPage(){return <HomeworkActivityStitch/>;}
