@@ -25,3 +25,11 @@
   text-transform: none;
   -webkit-font-smoothing: antialiased;
 }
+.student-writing-demo {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: student-writing-reveal 1.2s linear forwards;
+}
+@keyframes student-writing-reveal {
+  to { stroke-dashoffset: 0; }
+}

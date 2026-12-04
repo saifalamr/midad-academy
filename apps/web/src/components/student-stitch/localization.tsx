@@ -88,6 +88,23 @@ const words: Record<string, string> = {
   'ترتيب الكلمات': 'Word order',
   توصيل: 'Matching',
   'تسجيل صوتي': 'Audio recording',
+  'تدريب الكتابة والخط': 'Handwriting practice', 'العودة': 'Back', 'الحرف المرجعي': 'Reference letter',
+  'اتبع المسارات التي راجعها معلمك ثم أرسل محاولتك.': 'Follow the teacher-reviewed paths, then submit your attempt.',
+  'تتبّع الحرف المرجعي بإصبعك أو قلمك ثم أرسل محاولتك لمراجعة المعلم.': 'Trace the reference letter with your finger or pen, then submit it for teacher review.',
+  'استمع لنطق الحرف': 'Hear the letter', 'تراجع': 'Undo', 'مسح اللوحة': 'Clear board',
+  'يدعم اللمس والقلم الذكي والفأرة': 'Supports touch, stylus and mouse',
+  'إعادة المحاولة': 'Try again', 'تحقق من التتبّع': 'Check tracing', 'إرسال كتابتي': 'Submit my writing',
+  'شاهد طريقة الكتابة': 'Watch the writing guide',
+  'تم تسليم كتابتي': 'Writing submitted', 'جارٍ الإرسال…': 'Submitting…',
+  'تقدمي ومهاراتي': 'My Progress and Skills', 'المستوى': 'Level', 'الدروس': 'Lessons',
+  'الكتابة': 'Writing', 'الاختبارات': 'Quizzes', 'المهارات': 'Skills',
+  'مكتملة بنجاح': 'Successfully completed', 'محطاتي المنجزة': 'My milestones',
+  'ستظهر محطاتك عند إكمال الدروس والمهارات.': 'Your milestones appear as you complete lessons and skills.',
+  'أحدث وسام مفتوح': 'Latest badge unlocked', 'أوسمتك بانتظارك': 'Your badges await',
+  'الإنجازات والأوسمة': 'Achievements and Badges',
+  'ستظهر أوسمتك هنا بعد تحقيق شروطها المعتمدة.': 'Your badges appear here when you meet their approved conditions.',
+  'مفتوح': 'Earned', 'لم يُفتح بعد': 'Not earned yet',
+  'لا توجد أوسمة في هذا التصنيف بعد.': 'No badges in this filter yet.',
 };
 export function useStudentLanguage() {
   const [english, setEnglish] = useState(false);

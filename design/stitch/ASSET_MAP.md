@@ -100,3 +100,5 @@ Phase 3 file check: the supplied `game_world_letters.jpeg`, `game_world_stories.
 3. **Reuse First:** Use the 30 repeated assets in Section 1 as shared static imports in Next.js (`public/images/...`) rather than duplicating files per route.
 
 Batch B runtime note: `lesson_sun_3d.jpg` has PNG file bytes in the supplied package. The unchanged original is served as `/stitch/lesson_sun_3d.png` for p5-06 and p5-08.
+
+Batch C: `badge_trophy_gold.jpg` contains PNG bytes; the runtime copy is `apps/web/public/stitch/badge_trophy_gold.png`. The supplied file remains unchanged.

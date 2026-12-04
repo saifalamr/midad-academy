@@ -11,6 +11,7 @@ export type StudentOverview = {
   notifications: { id: string; title: string; body: string; href: string | null; readAt: string | null; createdAt: string }[];
   unreadCount: number;
   achievements: { id: string; badge: { name: string; description: string; iconUrl: string } }[];
+  achievementCount?: number;
   upcoming: { id: string; courseId: string; title: string; scheduledAt: string; status: string; course: { title: string }; teacher: { user: { name: string } } }[];
 };
 export function studentFetch(path: string, options: RequestInit = {}) {

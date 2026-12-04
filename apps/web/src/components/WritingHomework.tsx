@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { academyApi as api } from '@/lib/academy-workflow';
 import { writingVerdicts } from '@/lib/writing';
 import './writing.css';
+import { useAuth } from './AuthProvider';
 type Item = {
   id: string;
   title: string;
@@ -14,6 +15,7 @@ type Item = {
   verdict: keyof typeof writingVerdicts | null;
 };
 export default function WritingHomework() {
+  const { user } = useAuth();
   const [items, setItems] = useState<Item[]>([]),
     [error, setError] = useState(''),
     [revision, setRevision] = useState(0),
@@ -65,7 +67,7 @@ export default function WritingHomework() {
                   ? 'بانتظار محاولة الطالب'
                   : 'مراجعة محاولات الطلاب'}
             </p>
-            <Link className="btn btn-outline" href={'/writing/' + t.id}>
+            <Link className="btn btn-outline" href={(user?.role === 'STUDENT' ? '/student/handwriting/' : '/writing/') + t.id}>
               فتح واجب الكتابة
             </Link>
           </article>

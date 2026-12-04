@@ -3697,3 +3697,37 @@ test('Batch B schedule is student scoped and ordered homework grades on the serv
   assert.equal((await call('GET', `/api/student-experience/lessons/${content.id}`, 'outsider')).statusCode, 403);
   assert.equal((await call('PATCH', `/api/learning/lessons/${content.id}`, 'student', { completed: true })).statusCode, 409);
 });
+
+test('Batch C progress and badges are student scoped, and repeat quiz awards stay unique', async () => {
+  await freshStudentExperienceActors();
+  const response = await createCourse({ title: 'Batch C real progress', description: 'Scoped progress fixture', price: 0 });
+  assert.equal(response.statusCode, 201);
+  const courseId = response.json().data.id;
+  const student = await prisma.studentProfile.findUniqueOrThrow({ where: { userId: actors.student.id } });
+  const outsider = await prisma.studentProfile.findUniqueOrThrow({ where: { userId: actors.outsider.id } });
+  await prisma.enrollment.create({ data: { courseId, studentId: student.id } });
+  const content = await prisma.courseContent.create({ data: { courseId, title: 'Completed reading', description: '', order: 0, type: 'EXERCISE', contentUrl: '', duration: 10 } });
+  await prisma.learningState.create({ data: { studentId: student.id, contentId: content.id, completedAt: new Date() } });
+  const quiz = await prisma.quiz.create({ data: { courseContentId: content.id, title: 'Completed reading quiz' } });
+  const result = await prisma.studentQuizResult.create({ data: { studentId: student.id, quizId: quiz.id, score: 100, passed: true, answers: {}, status: 'COMPLETE' } });
+  const { awardQuiz } = await import('../apps/api/src/lib/rewards');
+  await awardQuiz(result.id);
+  await awardQuiz(result.id);
+  assert.equal(await prisma.pointTransaction.count({ where: { studentId: student.id, eventKey: `quiz:${quiz.id}:${student.id}` } }), 1);
+  const progress = await call('GET', '/api/student-experience/progress', 'student');
+  assert.equal(progress.statusCode, 200, progress.body);
+  assert.deepEqual(progress.json().data.lessons, { completed: 1, total: 1 });
+  assert.deepEqual(progress.json().data.quizzes, { passed: 1, attempted: 1 });
+  assert.equal(progress.json().data.rewards.lifetimeXp, 20);
+  assert.equal(progress.json().data.rewards.coins, 0);
+  assert.equal(progress.json().data.rewards.coursePoints, 0);
+  const badges = await call('GET', '/api/student-experience/achievements', 'student');
+  assert.equal(badges.statusCode, 200);
+  assert.ok(badges.json().data.some((badge: { name: string; earnedAt: string | null }) => badge.name === 'Perfect Score' && badge.earnedAt));
+  assert.equal((await call('GET', '/api/student-experience/progress', 'outsider')).json().data.lessons.completed, 0);
+  assert.equal((await call('GET', '/api/student-experience/achievements', 'outsider')).json().data.some((badge: { earnedAt: string | null }) => badge.earnedAt), false);
+  assert.equal((await call('GET', '/api/student-experience/progress', 'parent')).statusCode, 403);
+  assert.equal((await call('GET', '/api/student-experience/achievements', 'teacher')).statusCode, 403);
+  assert.equal(await prisma.achievement.count({ where: { studentId: student.id, badge: { name: 'Perfect Score' } } }), 1);
+  assert.equal((await prisma.studentProfile.findUniqueOrThrow({ where: { id: student.id } })).totalPoints, 20);
+});

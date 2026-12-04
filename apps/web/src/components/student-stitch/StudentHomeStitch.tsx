@@ -92,7 +92,7 @@ export default function StudentHomeStitch({ data }: { data: StudentOverview }){
 
           <div className="bg-light-surface-container-lowest dark:bg-dark-surface-container-high rounded-xl p-gutter-md border border-light-outline-variant/40 flex flex-col gap-gutter-sm max-w-xl">
             <div className="flex items-center justify-between gap-gutter-sm">
-              <span data-design-text-token="label-lg" className="font-label text-label-lg text-primary-navy dark:text-dark-on-surface">تقدم دروسك</span>
+              <a href="/student/progress" data-design-text-token="label-lg" className="font-label text-label-lg text-primary-navy dark:text-dark-on-surface">تقدم دروسك</a>
               <span data-design-text-token="label-sm" className="font-label text-label-sm text-light-secondary dark:text-dark-secondary tabular-nums">{completed} / {total} درس</span>
             </div>
             <div className="w-full h-3.5 rounded-full bg-soft-blue dark:bg-dark-surface-container overflow-hidden">
@@ -225,8 +225,8 @@ export default function StudentHomeStitch({ data }: { data: StudentOverview }){
             </div>
             <p data-design-text-token="body-md" className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">{data.achievements[0]?.badge.description || "أكمل دروسك لتتعرف على إنجازاتك."}</p>
           </div>
-          <a href="/student/overview" className="inline-flex items-center justify-center gap-gutter-xs min-h-12 px-gutter-lg rounded-full bg-soft-blue text-primary-navy font-label text-label-lg self-start hover:bg-light-surface-container-high">
-            <span>شاهد أوسمتي ({data.achievements.length})</span>
+          <a href="/student/achievements" className="inline-flex items-center justify-center gap-gutter-xs min-h-12 px-gutter-lg rounded-full bg-soft-blue text-primary-navy font-label text-label-lg self-start hover:bg-light-surface-container-high">
+            <span>شاهد أوسمتي ({data.achievementCount ?? data.achievements.length})</span>
             <span className="material-symbols-outlined text-[18px]" aria-hidden="true">workspace_premium</span>
           </a>
         </article>
