@@ -7,7 +7,7 @@ export default function CourseWorkspaceStitch({ data, course }: { data: StudentO
   const current = course.contents.find(item => !item.completed && item.unlocked);
   const materials = course.contents.filter(item => item.unlocked && item.contentUrl && (item.type === "PDF" || item.type === "IMAGE"));
   const english = useStudentLanguage();
-  const ui = <div className="student-stitch bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased" dir="rtl"><div className="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+  const ui = <div className="student-stitch bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased" dir="rtl" data-batch-a><div className="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
 
 
     <header className="sticky top-0 z-30 bg-light-surface dark:bg-dark-surface border-b border-light-outline-variant/40 dark:border-dark-outline-variant/40">
@@ -81,14 +81,14 @@ export default function CourseWorkspaceStitch({ data, course }: { data: StudentO
             </div>
             <div className="flex flex-col gap-gutter-sm">
               {course.contents.length ? course.contents.map((lesson, index) => <div key={lesson.id} className={`p-gutter-md rounded-lg flex items-center justify-between gap-gutter-md ${lesson.completed ? "bg-light-surface-container-low dark:bg-dark-surface-container-high" : lesson.unlocked ? "bg-warm-cream dark:bg-dark-surface-container-high border border-primary-gold" : "bg-light-surface-container dark:bg-dark-surface-container-low"}`}>
-                <div className="flex items-center gap-gutter-md min-w-0">
-                  <span className={`material-symbols-outlined text-[24px] ${lesson.completed ? "text-light-success" : lesson.unlocked ? "text-primary-gold" : "text-light-on-surface-variant"}`} aria-hidden="true">{lesson.completed ? "check_circle" : lesson.unlocked ? "play_arrow" : "lock"}</span>
+                <div className="flex items-center gap-gutter-md">
+                  {lesson.unlocked && !lesson.completed ? <span className="w-10 h-10 rounded-full bg-primary-gold text-deep-navy flex items-center justify-center shrink-0"><span className="material-symbols-outlined text-[22px]" aria-hidden="true">play_arrow</span></span> : <span className={`material-symbols-outlined text-[24px] ${lesson.completed ? 'text-light-success' : 'text-light-on-surface-variant'}`} aria-hidden="true">{lesson.completed ? 'check_circle' : 'lock'}</span>}
                   <div>
-                    <p className="font-title text-title-md text-primary-navy dark:text-dark-on-surface">{index + 1}. {lesson.title}</p>
+                    <p className={`font-title text-title-md ${lesson.unlocked ? 'text-primary-navy dark:text-dark-on-surface' : 'text-light-on-surface-variant dark:text-dark-on-surface-variant'}`}>{index + 1}. {lesson.title}</p>
                     <p className="font-body text-label-sm text-light-on-surface-variant">{lesson.completed ? "مكتمل" : lesson.unlocked ? "الدرس الحالي" : "مقفل"} • {lesson.duration} دقائق</p>
                   </div>
                 </div>
-                {lesson.unlocked && <a href={lesson.quiz ? `/student/lessons/${lesson.id}` : `/courses/${course.id}/lessons#lesson-${lesson.id}`} className={`inline-flex items-center justify-center min-h-11 px-gutter-md rounded-full font-label text-label-sm shrink-0 ${lesson.completed ? "bg-soft-blue text-primary-navy" : "bg-primary-gold text-deep-navy shadow-[0_3px_0_#C9810B]"}`}>{lesson.completed ? "مراجعة" : "ابدأ الدرس"}</a>}
+                {lesson.unlocked && <a href={lesson.quiz ? `/student/lessons/${lesson.id}` : `/courses/${course.id}/lessons#lesson-${lesson.id}`} className={`inline-flex items-center justify-center min-h-11 rounded-full font-label text-label-sm ${lesson.completed ? 'px-gutter-md bg-soft-blue text-primary-navy' : 'px-gutter-lg bg-primary-gold text-deep-navy shadow-[0_3px_0_#C9810B]'}`}>{lesson.completed ? "مراجعة" : "ابدأ الدرس"}</a>}
               </div>) : <p className="font-body text-body-md">لم تُنشر دروس لهذه الدورة بعد.</p>}
             </div>
           </div>

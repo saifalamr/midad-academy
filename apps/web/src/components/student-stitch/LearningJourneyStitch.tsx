@@ -7,14 +7,14 @@ export default function LearningJourneyStitch({ data }: { data: StudentOverview 
   const course = data.courses.find(item => item.next) || data.courses[0];
   const current = course?.next;
   const english = useStudentLanguage();
-  const ui = <div className="student-stitch bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased" dir="rtl"><div className="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+  const ui = <div className="student-stitch bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased" dir="rtl" data-batch-a><div className="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
 
 
     <header className="sticky top-0 z-30 bg-light-surface dark:bg-dark-surface border-b border-light-outline-variant/40 dark:border-dark-outline-variant/40">
       <div className="max-w-[1240px] mx-auto px-gutter-lg lg:px-gutter-xl h-20 flex items-center justify-between gap-gutter-md">
         <div className="flex items-center gap-gutter-sm shrink-0">
           <a href="/student" className="flex items-center gap-gutter-sm">
-            <img src="/stitch/midad-logo.png" alt="أكاديمية مداد" className="h-11 w-11 object-contain rounded-sm bg-light-surface-container-lowest p-2.5" />
+            <img src="/stitch/midad-logo.png" alt="أكاديمية مداد" className="h-11 w-auto object-contain rounded-sm bg-light-surface-container-lowest p-1" />
           </a>
           <span className="hidden sm:inline-flex items-center px-gutter-md py-gutter-xs rounded-full bg-pastel-butter text-on-pastel-butter font-label text-label-sm">واحة الطالب</span>
         </div>
@@ -94,7 +94,7 @@ export default function LearningJourneyStitch({ data }: { data: StudentOverview 
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
 
         <div className="lg:col-span-8 bg-warm-cream dark:bg-dark-surface-container rounded-2xl p-gutter-lg lg:p-gutter-xl border border-primary-gold/25 flex flex-col gap-gutter-lg">
-          <div className="flex items-center justify-between gap-gutter-md">
+          <div className="flex items-center justify-between gap-gutter-md batch-a-journey-section-heading">
             <h2 data-design-text-token="title-lg" className="font-title text-title-lg text-primary-navy dark:text-dark-on-surface">محطات {course?.title || "رحلتك"}</h2>
             <div className="flex items-center gap-gutter-sm text-label-sm">
               <span className="px-gutter-md py-gutter-xs rounded-full bg-light-success-container text-light-on-success-container">مكتمل</span>
@@ -106,16 +106,16 @@ export default function LearningJourneyStitch({ data }: { data: StudentOverview 
 
           <div className="flex flex-col gap-gutter-lg relative">
             {course?.contents.length ? course.contents.map((lesson, index) => (
-              <div key={lesson.id} className={`flex flex-col sm:flex-row sm:items-center gap-gutter-md rounded-xl p-gutter-md bg-light-surface-container-lowest dark:bg-dark-surface-container-high ${lesson.completed ? "border-2 border-light-success/40" : lesson.unlocked ? "border-4 border-primary-gold shadow-[0_12px_32px_-8px_rgba(226,149,38,0.25)]" : "border border-light-outline-variant/50"}`}>
+              <div key={lesson.id} className={`flex ${lesson.unlocked && !lesson.completed ? 'flex-col sm:flex-row sm:items-center p-gutter-lg lg:mr-16' : 'items-center p-gutter-md'} gap-gutter-md rounded-xl ${lesson.completed ? 'bg-light-surface-container-lowest dark:bg-dark-surface-container-high border-2 border-light-success/40' : lesson.unlocked ? 'bg-light-surface-container-lowest dark:bg-dark-surface-container-high border-4 border-primary-gold shadow-[0_12px_32px_-8px_rgba(226,149,38,0.25)]' : 'bg-light-surface-container dark:bg-dark-surface-container-low border border-light-outline-variant/50'} ${index === 1 && lesson.completed ? 'lg:mr-8' : ''}`}>
                 <div className={`w-16 h-16 rounded-full flex items-center justify-center shrink-0 ${lesson.completed ? "bg-light-success-container text-light-on-success-container" : lesson.unlocked ? "bg-primary-gold text-deep-navy shadow-[0_4px_0_#C9810B]" : "bg-light-surface-container-highest text-light-on-surface-variant"}`}>
                   <span className="material-symbols-outlined text-[32px]" aria-hidden="true">{lesson.completed ? "check_circle" : lesson.unlocked ? "play_arrow" : "lock"}</span>
                 </div>
                 <div className="flex-1 min-w-0">
-                  <span className="font-label text-label-sm text-light-on-surface-variant">الدرس {index + 1} • {lesson.completed ? "مكتمل" : lesson.unlocked ? "الحالي" : "مقفل"}</span>
-                  <h3 data-design-text-token="title-md" className="font-title text-title-md text-primary-navy dark:text-dark-on-surface">{lesson.title}</h3>
-                  <p className="font-body text-label-sm text-light-on-surface-variant">{lesson.description || `${lesson.duration} دقائق`}</p>
+                  {lesson.unlocked && !lesson.completed ? <span className="inline-block px-gutter-sm py-0.5 rounded-full bg-pastel-butter text-on-pastel-butter font-label text-label-sm mb-1">محطتك الحالية</span> : <span className={`font-label text-label-sm ${lesson.completed ? 'text-light-success' : 'text-light-on-surface-variant'}`}>الدرس {index + 1} • {lesson.completed ? 'مكتمل' : 'مقفل'}</span>}
+                  <h3 data-design-text-token="title-md" className={`font-title ${lesson.unlocked && !lesson.completed ? 'text-title-lg' : 'text-title-md'} ${lesson.unlocked ? 'text-primary-navy dark:text-dark-on-surface' : 'text-light-on-surface-variant'}`}>{lesson.title}</h3>
+                  <p className={`font-body ${lesson.unlocked && !lesson.completed ? 'text-body-md' : 'text-label-sm'} text-light-on-surface-variant`}>{lesson.description || `${lesson.duration} دقائق`}{lesson.unlocked && !lesson.completed ? ` • ${lesson.duration} دقائق` : ''}</p>
                 </div>
-                {lesson.unlocked && <a href={`/courses/${course.id}/lessons#lesson-${lesson.id}`} className={`inline-flex items-center justify-center min-h-11 px-gutter-md rounded-full font-label text-label-sm shrink-0 ${lesson.completed ? "bg-soft-blue text-primary-navy" : "bg-primary-gold text-deep-navy shadow-[0_4px_0_#C9810B]"}`}>{lesson.completed ? "مراجعة" : "ابدأ الآن"}</a>}
+                {lesson.unlocked && <a href={`/courses/${course.id}/lessons#lesson-${lesson.id}`} className={`inline-flex items-center justify-center rounded-full font-label shrink-0 ${lesson.completed ? 'min-h-11 px-gutter-md text-label-sm bg-soft-blue text-primary-navy' : 'min-h-12 px-gutter-lg text-label-lg bg-primary-gold text-deep-navy shadow-[0_4px_0_#C9810B]'}`}>{lesson.completed ? "مراجعة" : "ابدأ الآن"}</a>}
               </div>
             )) : <p className="font-body text-body-md">لا توجد دروس متاحة بعد.</p>}
           </div>
@@ -134,7 +134,7 @@ export default function LearningJourneyStitch({ data }: { data: StudentOverview 
           <div className="bg-light-surface-container-lowest dark:bg-dark-surface-container rounded-xl p-gutter-lg border border-light-outline-variant/50 flex flex-col gap-gutter-sm">
             <h3 data-design-text-token="title-md" className="font-title text-title-md text-primary-navy dark:text-dark-on-surface">دوراتي التعليمية</h3>
             <div className="flex flex-col gap-gutter-xs">
-              {data.courses.map((item, index) => <a key={item.id} href={`/student/courses/${item.id}`} className="p-gutter-sm rounded-md bg-pastel-mint text-on-pastel-mint flex items-center justify-between">
+              {data.courses.map((item, index) => <a key={item.id} href={`/student/courses/${item.id}`} className={`p-gutter-sm rounded-md flex items-center justify-between ${index === 0 ? "bg-soft-blue text-primary-navy border border-primary-navy/20" : "bg-pastel-mint text-on-pastel-mint"}`}>
                 <span className="font-label text-label-sm">{index + 1}. {item.title}</span>
                 <span className="font-label text-label-sm tabular-nums">{item.total ? Math.round(item.completed / item.total * 100) : 0}%</span>
               </a>)}

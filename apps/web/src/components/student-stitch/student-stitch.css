@@ -33,3 +33,26 @@
 @keyframes student-writing-reveal {
   to { stroke-dashoffset: 0; }
 }
+/* English labels need room while the original Arabic layout remains intact. */
+@media (max-width: 639px) {
+  .student-stitch[data-batch-a][dir="ltr"] .batch-a-journey-section-heading {
+    flex-wrap: wrap;
+  }
+}
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .student-stitch[data-batch-a][dir="ltr"] header nav {
+    display: none;
+  }
+  .student-stitch[data-batch-a][dir="ltr"] > div > nav[aria-label] {
+    display: block;
+  }
+}
+:root[data-midad-theme="dark"] .student-stitch[data-batch-a] .text-light-on-surface-variant:not(.bg-light-surface-container-highest) {
+  color: #c1c7cd;
+}
+:root[data-midad-theme="dark"] .student-stitch[data-batch-a] .text-light-success {
+  color: #a3f69c;
+}
+:root[data-midad-theme="dark"] .student-stitch[data-batch-a] .text-light-secondary {
+  color: #ffb961;
+}

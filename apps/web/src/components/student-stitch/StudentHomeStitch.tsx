@@ -11,14 +11,14 @@ export default function StudentHomeStitch({ data }: { data: StudentOverview }){
   const completed = data.courses.reduce((sum, course) => sum + course.completed, 0);
   const total = data.courses.reduce((sum, course) => sum + course.total, 0);
   const english = useStudentLanguage();
-  const ui = <div className="student-stitch bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased" dir="rtl"><div className="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+  const ui = <div className="student-stitch bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased" dir="rtl" data-batch-a><div className="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
 
 
     <header className="sticky top-0 z-30 bg-light-surface dark:bg-dark-surface border-b border-light-outline-variant/40 dark:border-dark-outline-variant/40">
       <div className="max-w-[1240px] mx-auto px-gutter-lg lg:px-gutter-xl h-20 flex items-center justify-between gap-gutter-md">
         <div className="flex items-center gap-gutter-sm shrink-0">
           <a href="/student" className="flex items-center gap-gutter-sm">
-            <img src="/stitch/midad-logo.png" alt="أكاديمية مداد" className="h-11 w-11 object-contain rounded-sm bg-light-surface-container-lowest p-2.5" />
+            <img src="/stitch/midad-logo.png" alt="أكاديمية مداد" className="h-11 w-auto object-contain rounded-sm bg-light-surface-container-lowest p-1" />
           </a>
           <span data-design-text-token="label-sm" className="hidden sm:inline-flex items-center px-gutter-md py-gutter-xs rounded-full bg-pastel-butter text-on-pastel-butter font-label text-label-sm">واحة الطالب</span>
         </div>
