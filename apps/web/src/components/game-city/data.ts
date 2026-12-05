@@ -7,9 +7,12 @@ export type World = { id: string; slug: string; title: string; description: stri
 export type ConfiguredReward = { xp: number; coins: number; coursePoints: number };
 export type Catalog = { student: { name: string; avatarUrl: string | null; level: string; lifetimeXp: number; coins: number }; worlds: World[]; challenges: { id: string; title: string; description: string; cadence: 'DAILY' | 'WEEKLY'; metric: string; target: number; progress: number; reward: ConfiguredReward | null; activeUntil: string }[]; leaderboard: { consented: boolean; entries: { studentId: string; firstName: string; xp: number }[] }; configuredReward: ConfiguredReward | null; academyTimeZone: string | null };
 export type GameDetail = { id: string; worldId: string; worldTitle: string; type: Game['type']; title: string; description: string; imageUrl: string | null; difficulty: string | null; instructions: string; instructionAudioUrl: string | null; version: number; unlocked: boolean; configuredReward: ConfiguredReward | null };
-export function gameFetch(path: string) {
+export type PresentedChoice = { token: string; label: string; imageUrl: string | null; audioUrl: string | null };
+export type PresentedItem = { id: string; prompt: string; promptAudioUrl?: string | null; options?: PresentedChoice[]; words?: { token: string; label: string; audioUrl?: string | null }[]; images?: { token: string; imageUrl: string | null }[] };
+export type GameAttempt = { attemptId: string; status: 'IN_PROGRESS' | 'COMPLETE' | 'ABANDONED'; gameId: string; gameTitle: string; gameType: Game['type']; score: number; maxScore: number; content: { type: Game['type']; items: PresentedItem[] }; answers: { itemId: string; response: { token?: string; wordToken?: string; imageToken?: string }; correct: boolean; points: number }[] };
+export function gameFetch(path: string, options: RequestInit = {}) {
   const token = localStorage.getItem('token') ?? sessionStorage.getItem('token');
-  return fetch(`${API_URL}/api/game-city${path}`, { credentials: 'include', headers: token ? { Authorization: `Bearer ${token}` } : undefined });
+  return fetch(`${API_URL}/api/game-city${path}`, { ...options, credentials: 'include', headers: { ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...(token ? { Authorization: `Bearer ${token}` } : {}), ...options.headers } });
 }
 export function useGameCatalog() {
   const [data, setData] = useState<Catalog | null>(null);

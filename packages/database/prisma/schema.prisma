@@ -737,6 +737,7 @@ model EducationalGameAttempt {
   studentId   String
   courseId    String
   versionId   String
+  presentation Json
   status      EducationalGameAttemptStatus @default(IN_PROGRESS)
   score       Int @default(0)
   maxScore    Int @default(0)

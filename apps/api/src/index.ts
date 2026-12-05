@@ -17,6 +17,7 @@ import { quizRoutes } from './routes/quiz';
 import { studentRoutes } from './routes/students';
 import { studentExperienceRoutes } from './routes/studentExperience';
 import { gameCityRoutes } from './routes/gameCity';
+import { gamePlayRoutes } from './routes/gamePlay';
 import { teacherRoutes } from './routes/teacher';
 import { uploadRoutes } from './routes/upload';
 import { enrollmentRoutes } from './routes/enrollments';
@@ -178,6 +179,7 @@ export async function buildApp() {
   await app.register(studentRoutes, { prefix: '/api/students' });
   await app.register(studentExperienceRoutes, { prefix: '/api/student-experience' });
   await app.register(gameCityRoutes, { prefix: '/api/game-city' });
+  await app.register(gamePlayRoutes, { prefix: '/api/game-city' });
   await app.register(teacherRoutes, { prefix: '/api/teacher' });
   await app.register(uploadRoutes, { prefix: '/api/upload' });
   await app.register(enrollmentRoutes, { prefix: '/api/enrollments' });

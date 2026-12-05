@@ -2,6 +2,8 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma';
 import { parseGameContent } from '../lib/educational-games';
+import { config } from '../config';
+import { uploadToCloudinary } from './upload';
 
 const id = z.string().cuid();
 const mediaUrl = z.string().max(2048).refine((value) => value.startsWith('https://') || value.startsWith('/stitch/'), 'Approved HTTPS or local media required');
@@ -13,6 +15,16 @@ const challengeInput = z.object({ title: z.string().trim().min(1).max(160), desc
 
 export async function gameCityRoutes(app: FastifyInstance) {
   const admin = (role: string) => role === 'ADMIN';
+  app.get('/manage', { preHandler: [app.authenticate] }, async (request, reply) => {
+    if (!admin(request.user.role)) return reply.code(403).send({ error: 'Administrator access required' });
+    const [worlds, courses, games, audio] = await Promise.all([
+      prisma.educationalGameWorld.findMany({ include: { courses: { select: { courseId: true } } }, orderBy: { sortOrder: 'asc' } }),
+      prisma.course.findMany({ select: { id: true, title: true }, orderBy: { title: 'asc' } }),
+      prisma.educationalGame.findMany({ select: { id: true, title: true, type: true, worldId: true, versions: { select: { version: true, publishedAt: true }, orderBy: { version: 'desc' }, take: 1 } }, orderBy: { createdAt: 'desc' } }),
+      prisma.educationalGameAudioAsset.findMany({ select: { id: true, label: true, url: true, verifiedAt: true }, orderBy: { label: 'asc' } }),
+    ]);
+    return { data: { worlds, courses, games, audio } };
+  });
   async function student(userId: string) { return prisma.studentProfile.findUnique({ where: { userId }, select: { id: true, level: true, totalPoints: true, user: { select: { name: true, avatarUrl: true } } } }); }
   async function studentCourses(studentId: string) { const rows = await prisma.enrollment.findMany({ where: { studentId, status: 'ACTIVE' }, select: { courseId: true } }); return new Set(rows.map((row) => row.courseId)); }
   const versionSelect = { where: { publishedAt: { not: null } }, orderBy: { version: 'desc' as const }, take: 1, select: { id: true, version: true, publishedAt: true, rewardXp: true, rewardCoins: true, rewardCoursePoints: true } };
@@ -123,8 +135,10 @@ export async function gameCityRoutes(app: FastifyInstance) {
     const version = await prisma.educationalGameVersion.findUnique({ where: { gameId_version: { gameId: request.params.id, version: z.coerce.number().int().positive().parse(request.params.version) } }, include: { game: true } });
     if (!version) return reply.code(404).send({ error: 'Version not found' });
     const parsed = parseGameContent(version.content, version.game.type);
+    if (version.game.type === 'LISTENING_SOUND' && parsed.items.some((item) => !('options' in item) || !item.promptAudioUrl)) return reply.code(400).send({ error: 'Every listening question requires verified pronunciation audio' });
     const audioUrls = parsed.items.flatMap((item) => {
       if ('options' in item) return [item.promptAudioUrl, ...item.options.map((option) => option.audioUrl)].filter((url): url is string => Boolean(url));
+      if ('pairs' in item && parsed.type === 'WORD_MATCHING') return item.pairs.map((pair) => pair.audioUrl).filter((url): url is string => Boolean(url));
       return [];
     });
     if (audioUrls.length) { const verified = await prisma.educationalGameAudioAsset.count({ where: { url: { in: audioUrls }, verifiedAt: { not: null } } }); if (verified !== new Set(audioUrls).size) return reply.code(400).send({ error: 'Every pronunciation audio file must be verified' }); }
@@ -145,6 +159,17 @@ export async function gameCityRoutes(app: FastifyInstance) {
     if (!admin(request.user.role)) return reply.code(403).send({ error: 'Administrator access required' });
     const body = z.object({ label: z.string().trim().min(1).max(160), url: mediaUrl }).strict().parse(request.body);
     return reply.code(201).send({ data: await prisma.educationalGameAudioAsset.create({ data: { ...body, uploadedById: request.user.id } }) });
+  });
+  app.post('/audio/upload', { preHandler: [app.authenticate] }, async (request, reply) => {
+    if (!admin(request.user.role)) return reply.code(403).send({ error: 'Administrator access required' });
+    if (!config.CLOUDINARY_CLOUD_NAME || !config.CLOUDINARY_API_KEY || !config.CLOUDINARY_API_SECRET) return reply.code(503).send({ error: 'Audio storage is not configured' });
+    const file = await request.file();
+    if (!file || !['audio/mpeg', 'audio/wav', 'audio/x-wav', 'audio/ogg', 'audio/webm', 'audio/mp4'].includes(file.mimetype)) return reply.code(400).send({ error: 'Upload a supported pronunciation audio file' });
+    let result;
+    try { result = await uploadToCloudinary(await file.toBuffer(), 'arabic-platform/game-pronunciation'); }
+    catch (error) { request.log.error({ err: error }, 'Game audio upload failed'); return reply.code(502).send({ error: 'Audio upload failed' }); }
+    if (result.resource_type !== 'video' || !result.secure_url) return reply.code(502).send({ error: 'Storage did not accept an audio file' });
+    return reply.code(201).send({ data: await prisma.educationalGameAudioAsset.create({ data: { label: file.filename.slice(0, 160), url: result.secure_url, uploadedById: request.user.id } }) });
   });
   app.post<{ Params: { id: string } }>('/audio/:id/verify', { preHandler: [app.authenticate] }, async (request, reply) => {
     if (!admin(request.user.role)) return reply.code(403).send({ error: 'Administrator access required' });

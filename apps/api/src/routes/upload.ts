@@ -21,10 +21,10 @@ const ALLOWED_MIME_TYPES = new Set([
 
 // Streams a buffer to Cloudinary and resolves with the upload response.
 // resource_type: 'auto' lets Cloudinary handle both images and PDFs (raw).
-function uploadToCloudinary(buffer: Buffer): Promise<UploadApiResponse> {
+export function uploadToCloudinary(buffer: Buffer, folder = 'arabic-platform'): Promise<UploadApiResponse> {
   return new Promise((resolve, reject) => {
     const stream = cloudinary.uploader.upload_stream(
-      { resource_type: 'auto', folder: 'arabic-platform' },
+      { resource_type: 'auto', folder },
       (error, result) => {
         if (error || !result) {
           reject(error ?? new Error('Cloudinary upload failed'));
