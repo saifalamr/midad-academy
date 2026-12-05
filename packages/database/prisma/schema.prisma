@@ -101,6 +101,11 @@ model User {
   placementReviews    PlacementAttempt[]
   grantedLessonUnlocks LessonUnlock[]       @relation("LessonUnlockApprover")
   levelApprovals       StudentLevelApproval[] @relation("LevelApprover")
+  authoredGames        EducationalGame[] @relation("GameAuthor")
+  gameAssignments      EducationalGameAssignment[] @relation("GameAssigner")
+  leaderboardConsents  StudentLeaderboardConsent[] @relation("LeaderboardConsentParent")
+  uploadedGameAudio    EducationalGameAudioAsset[] @relation("GameAudioUploader")
+  verifiedGameAudio    EducationalGameAudioAsset[] @relation("GameAudioVerifier")
 
   @@index([email])
 }
@@ -159,6 +164,8 @@ model StudentProfile {
   levelApprovals      StudentLevelApproval[]
   cosmeticOwnerships  StudentCosmeticOwnership[]
   cosmeticSelections  StudentCosmeticSelection[]
+  gameAttempts        EducationalGameAttempt[]
+  leaderboardConsent  StudentLeaderboardConsent?
 }
 
 enum StudentCosmeticKind {
@@ -253,6 +260,9 @@ model Course {
   placementAttempts  PlacementAttempt[]
   sequentialLessons Boolean @default(false)
   rewardEvents      StudentRewardEvent[]
+  gameWorldLinks    EducationalGameWorldCourse[]
+  gameAssignments   EducationalGameAssignment[]
+  gameAttempts      EducationalGameAttempt[]
 }
 
 model CourseContent {
@@ -602,6 +612,180 @@ model StudentRewardEvent {
 
   @@index([studentId, createdAt])
   @@index([courseId, coursePoints])
+}
+
+enum EducationalGameType {
+  LETTER_RECOGNITION
+  LISTENING_SOUND
+  WORD_MATCHING
+  SENTENCE_BUILDING
+  VOWEL_MADD
+  MEMORY_MATCHING
+}
+
+enum EducationalGameAttemptStatus {
+  IN_PROGRESS
+  COMPLETE
+  ABANDONED
+}
+
+enum EducationalGameChallengeCadence {
+  DAILY
+  WEEKLY
+}
+
+enum EducationalGameChallengeMetric {
+  GAMES_COMPLETED
+  EARNED_XP
+}
+
+model GameCitySettings {
+  id       String @id @default("academy")
+  timeZone String?
+}
+
+model EducationalGameWorld {
+  id            String   @id @default(cuid())
+  slug          String   @unique
+  title         String
+  description   String
+  imageUrl      String?
+  sortOrder     Int      @default(0)
+  allowedLevels String[] @default([])
+  publishedAt   DateTime?
+  courses       EducationalGameWorldCourse[]
+  games         EducationalGame[]
+  challenges    EducationalGameChallenge[]
+
+  @@index([publishedAt, sortOrder])
+}
+
+model EducationalGameWorldCourse {
+  worldId  String
+  courseId String
+  world    EducationalGameWorld @relation(fields: [worldId], references: [id], onDelete: Cascade)
+  course   Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@id([worldId, courseId])
+  @@index([courseId])
+}
+
+model EducationalGame {
+  id                  String @id @default(cuid())
+  worldId             String
+  type                EducationalGameType
+  title               String
+  description         String
+  imageUrl            String?
+  difficulty          String?
+  instructions        String
+  instructionAudioUrl String?
+  createdById         String
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+  world               EducationalGameWorld @relation(fields: [worldId], references: [id], onDelete: Cascade)
+  createdBy           User @relation("GameAuthor", fields: [createdById], references: [id])
+  versions            EducationalGameVersion[]
+  assignments         EducationalGameAssignment[]
+
+  @@index([worldId, type])
+}
+
+model EducationalGameAudioAsset {
+  id           String @id @default(cuid())
+  label        String
+  url          String @unique
+  uploadedById String
+  verifiedById String?
+  verifiedAt   DateTime?
+  uploadedBy   User @relation("GameAudioUploader", fields: [uploadedById], references: [id])
+  verifiedBy   User? @relation("GameAudioVerifier", fields: [verifiedById], references: [id])
+}
+
+model EducationalGameVersion {
+  id          String @id @default(cuid())
+  gameId      String
+  version     Int
+  content     Json
+  rewardXp    Int?
+  rewardCoins Int?
+  rewardCoursePoints Int?
+  publishedAt DateTime?
+  createdAt   DateTime @default(now())
+  game        EducationalGame @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  attempts    EducationalGameAttempt[]
+
+  @@unique([gameId, version])
+  @@index([gameId, publishedAt])
+}
+
+model EducationalGameAssignment {
+  gameId       String
+  courseId     String
+  assignedById String
+  assignedAt   DateTime @default(now())
+  game         EducationalGame @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  course       Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  assignedBy   User @relation("GameAssigner", fields: [assignedById], references: [id])
+
+  @@id([gameId, courseId])
+  @@index([courseId])
+}
+
+model EducationalGameAttempt {
+  id          String @id @default(cuid())
+  studentId   String
+  courseId    String
+  versionId   String
+  status      EducationalGameAttemptStatus @default(IN_PROGRESS)
+  score       Int @default(0)
+  maxScore    Int @default(0)
+  startedAt   DateTime @default(now())
+  completedAt DateTime?
+  student     StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  course      Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  version     EducationalGameVersion @relation(fields: [versionId], references: [id])
+  answers     EducationalGameAnswer[]
+
+  @@index([studentId, startedAt])
+  @@index([courseId, completedAt])
+}
+
+model EducationalGameAnswer {
+  attemptId String
+  itemId    String
+  response  Json
+  correct   Boolean
+  points    Int @default(0)
+  attempt   EducationalGameAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+
+  @@id([attemptId, itemId])
+}
+
+model StudentLeaderboardConsent {
+  studentId    String @id
+  parentUserId String
+  consentedAt  DateTime?
+  updatedAt    DateTime @updatedAt
+  student      StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  parent       User @relation("LeaderboardConsentParent", fields: [parentUserId], references: [id])
+}
+
+model EducationalGameChallenge {
+  id              String @id @default(cuid())
+  title           String
+  description     String
+  cadence         EducationalGameChallengeCadence
+  metric          EducationalGameChallengeMetric
+  target          Int
+  rewardRuleEvent String?
+  worldId         String?
+  activeFrom      DateTime
+  activeUntil     DateTime
+  publishedAt     DateTime?
+  world           EducationalGameWorld? @relation(fields: [worldId], references: [id], onDelete: SetNull)
+
+  @@index([publishedAt, activeFrom, activeUntil])
 }
 
 model StudentNotification {

@@ -1,0 +1,48 @@
+import { z } from 'zod';
+
+const mediaUrl = z.string().max(2048).refine((url) => url.startsWith('https://') || url.startsWith('/stitch/'), 'Approved HTTPS or local media required');
+const id = z.string().trim().min(1).max(80);
+const prompt = z.string().trim().min(1).max(1000);
+const choice = z.object({ id, label: prompt, imageUrl: mediaUrl.optional(), audioUrl: mediaUrl.optional() }).strict();
+const common = { id, prompt, points: z.number().int().min(1).max(1000) };
+const choiceItem = z.object({ ...common, options: z.array(choice).min(2).max(8), answerId: id, promptAudioUrl: mediaUrl.optional() }).strict().refine((item) =>
+  new Set(item.options.map((option) => option.id)).size === item.options.length && item.options.some((option) => option.id === item.answerId),
+  'Answers must reference a distinct option');
+const matchingItem = z.object({ ...common, pairs: z.array(z.object({ id, word: prompt, imageUrl: mediaUrl }).strict()).min(2).max(8) }).strict();
+const sentenceItem = z.object({ ...common, tokens: z.array(z.object({ id, text: prompt }).strict()).min(2).max(12), correctOrder: z.array(id).min(2).max(12) }).strict().refine((item) =>
+  item.tokens.length === item.correctOrder.length && new Set(item.tokens.map((token) => token.id)).size === item.tokens.length &&
+  new Set(item.correctOrder).size === item.correctOrder.length && item.correctOrder.every((tokenId) => item.tokens.some((token) => token.id === tokenId)),
+  'The correct order must include each token exactly once');
+const memoryItem = z.object({ ...common, pairs: z.array(z.object({ id, front: prompt, back: prompt }).strict()).min(2).max(12) }).strict();
+const content = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('LETTER_RECOGNITION'), items: z.array(choiceItem).min(1).max(100) }).strict(),
+  z.object({ type: z.literal('LISTENING_SOUND'), items: z.array(choiceItem.refine((item) => Boolean(item.promptAudioUrl), 'Verified prompt audio required')).min(1).max(100) }).strict(),
+  z.object({ type: z.literal('WORD_MATCHING'), items: z.array(matchingItem).min(1).max(100) }).strict(),
+  z.object({ type: z.literal('SENTENCE_BUILDING'), items: z.array(sentenceItem).min(1).max(100) }).strict(),
+  z.object({ type: z.literal('VOWEL_MADD'), items: z.array(choiceItem).min(1).max(100) }).strict(),
+  z.object({ type: z.literal('MEMORY_MATCHING'), items: z.array(memoryItem).min(1).max(100) }).strict(),
+]);
+export type EducationalGameContent = z.infer<typeof content>;
+export function parseGameContent(value: unknown, expectedType: EducationalGameContent['type']) {
+  const parsed = content.parse(value);
+  if (parsed.type !== expectedType) throw new Error('Game type does not match its content');
+  if (new Set(parsed.items.map((item) => item.id)).size !== parsed.items.length) throw new Error('Game item IDs must be unique');
+  return parsed;
+}
+// Answer validation stays on the server; clients never submit scores or correct answers.
+export function scoreGameAnswer(game: EducationalGameContent, itemId: string, response: unknown) {
+  const item = game.items.find((entry) => entry.id === itemId);
+  if (!item) throw new Error('Unknown game item');
+  let correct = false;
+  if (game.type === 'SENTENCE_BUILDING') {
+    const answer = z.array(id).parse(response);
+    correct = JSON.stringify(answer) === JSON.stringify((item as z.infer<typeof sentenceItem>).correctOrder);
+  } else if (game.type === 'WORD_MATCHING' || game.type === 'MEMORY_MATCHING') {
+    const answer = z.record(id, id).parse(response);
+    const pairs = (item as z.infer<typeof matchingItem> | z.infer<typeof memoryItem>).pairs;
+    correct = Object.keys(answer).length === pairs.length && pairs.every((pair) => answer[pair.id] === pair.id);
+  } else {
+    correct = id.parse(response) === (item as z.infer<typeof choiceItem>).answerId;
+  }
+  return { correct, points: correct ? item.points : 0 };
+}

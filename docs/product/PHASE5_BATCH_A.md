@@ -1,0 +1,15 @@
+# Phase 5 Batch A — Game City foundation
+
+Implemented the first four Game City screens from the original Stitch markup: home, educational world map, game library, and game introduction. Original HTML remains unchanged. Runtime PNG copies replace misnamed or missing `.jpg` paths; `SCREEN_MAP.md` and `ASSET_MAP.md` identify the source files.
+
+## Data and access
+
+The additive migration `20261205120000_game_city_foundation` creates GameCitySettings, EducationalGameWorld, EducationalGameWorldCourse, EducationalGame, EducationalGameAudioAsset, EducationalGameVersion, EducationalGameAssignment, EducationalGameAttempt, EducationalGameAnswer, EducationalGameChallenge, and StudentLeaderboardConsent. Existing tables and records are unchanged. Published worlds require a matching student level and active course enrollment. Published games additionally require a staff assignment. Teachers may assign games only to their own courses. Game content versions are typed and validated on the server; student catalog and introduction APIs never return answer keys. Admins configure game-version rewards and challenge targets; no initial values are seeded. Ranking consent defaults to absent, so the student is excluded from shared rankings until a linked parent consents. Academy weekly rankings use earned XP. The attempt, answer, and version records prepare server-authoritative gameplay for Batches B and C; no play attempt or completion reward is issued by these four screens.
+
+## Visual verification
+
+The original and implementation were captured at the same widths (390, 768, 1024, and 1440 where available), with local IBM Plex Sans Arabic and Material Symbols fonts, the same viewport height, Arabic RTL, and controlled student/game/challenge data. Comparison sheets are in `docs/product/phase5-batch-a-visuals`. Temporary reference copies repaired two missing `.jpg` aliases using their original `.jpeg` bitstreams; the source HTML was not edited. The page layout and card geometry follow the Stitch references. Remaining content differences are the sample's six worlds and six games versus the three configured fixture entries, reference-only progress and history values, and unavailable pronunciation audio. The game introduction's start control remains disabled until the playable engine arrives in Batch B; the control states this dependency. No completion or reward is simulated.
+
+## Deployment readiness
+
+No hosted migration or deployment was performed. Before deployment: back up the database; apply the additive migration; deploy the API with the new Prisma client; then deploy the web app; configure academy timezone, worlds, course entitlements, verified audio, games/versions, assignments, and optional reward/challenge rules. Existing API paths remain compatible during this order. Roll back the application versions if needed; leave the additive tables in place rather than dropping stored attempts or consent. Do not publish games as playable until Batch B's validated attempt APIs exist.

@@ -15,6 +15,8 @@ Complete inventory of all **34 approved visual assets** extracted from the MIDAD
 
 Batch A file check: `journey_island_letters.jpg`, `pet_fox_companion.jpg`, `student_avatar_zaid.jpg`, and `teacher_omar_avatar.jpg` are the actual source filenames under `design/stitch/assets/`; each contains valid PNG image data. Runtime copies under `apps/web/public/stitch/` use `.png` extensions. The four student HTML references remain unchanged.
 
+Phase 5 Batch A file check: the HTML's `game_world_letters.jpg` and `game_world_pet.jpg` resolve to the supplied `.jpeg` files. The Game City world and character `.jpg` assets contain PNG data; runtime copies use `.png` extensions under `apps/web/public/stitch/`. Seven previously uncopied Game City images (`game_camel_3d`, `game_cat_3d`, `world_challenge_arena`, `world_listening_island`, `world_reading_castle`, `world_word_forest`, `world_writing_academy`) now have runtime copies. The original HTML files are unchanged. No pronunciation audio asset is supplied.
+
 Phase 3 file check: the supplied `game_world_letters.jpeg`, `game_world_stories.jpeg`, and `game_world_pet.jpeg` are the actual source filenames for the three course images; the `.jpg` names in the HTML are reference paths. Those three files and the supplied `teacher_sara_avatar.jpg`, `celebration_mascot.jpg`, `placement_apple.jpg`, and `placement_book.jpg` contain valid PNG image data despite their JPEG-style names. Runtime copies use `.png` extensions. The official logo uses the existing transparent runtime copy at `apps/web/public/stitch/midad-logo.png`.
 
 | Asset Filename | Category | Original Dimensions | Format / Mode | Reuse Count | Canvas Node ID |

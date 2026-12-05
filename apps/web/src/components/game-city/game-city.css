@@ -1,0 +1,5 @@
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .game-city[dir="ltr"] header nav { display: none; }
+  .game-city[dir="ltr"] > div > nav[aria-label] { display: block; }
+}
+:root[data-midad-theme="dark"] .game-city .text-light-on-surface-variant:not(.bg-light-surface-container-highest) { color: #c1c7cd; }

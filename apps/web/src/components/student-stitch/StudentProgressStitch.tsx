@@ -14,11 +14,18 @@ type Progress = {
   skills: { mastered: number; reviewed: number };
   milestones: { title: string; date: string; kind: string }[];
 };
+const knownLevels: Record<string, { ar: string; en: string }> = {
+  beginner: { ar: 'مبتدئ', en: 'Beginner' },
+  intermediate: { ar: 'متوسط', en: 'Intermediate' },
+  advanced: { ar: 'متقدم', en: 'Advanced' },
+};
 export default function StudentProgressStitch() {
   const { data, error: overviewError } = useStudentOverview();
   const [progress, setProgress] = useState<Progress | null>(null);
   const [error, setError] = useState('');
   const english = useStudentLanguage();
+  const rawLevel = progress?.level || data?.student.level || '';
+  const levelLabel = knownLevels[rawLevel.toLowerCase()]?.[english ? 'en' : 'ar'] || rawLevel;
   useEffect(() => { studentFetch('/progress').then(async (response) => { const json = await response.json(); if (!response.ok) throw new Error(json.error || 'تعذر تحميل التقدم'); setProgress(json.data); }).catch((reason) => setError(reason.message)); }, []);
   if (!data) return <main className="student-stitch p-gutter-lg" role="status">{overviewError || 'جارٍ تحميل تقدمك…'}</main>;
   if (!progress) return <StudentChrome data={data}><main className="flex-1 max-w-[1240px] w-full mx-auto px-page-margin lg:px-gutter-xl pt-gutter-lg" role={error ? 'alert' : 'status'}>{error || (english ? 'Loading your progress…' : 'جارٍ تحميل تقدمك…')}</main></StudentChrome>;
@@ -31,7 +38,7 @@ export default function StudentProgressStitch() {
   const ui = <StudentChrome data={data}><main className="flex-1 max-w-[1240px] w-full mx-auto px-page-margin lg:px-gutter-xl pt-gutter-lg pb-28 lg:pb-section-sm flex flex-col gap-gutter-xl">
     {error && <p role="alert">{error}</p>}
     <section className="bg-warm-cream dark:bg-dark-surface-container rounded-2xl p-gutter-lg lg:p-gutter-xl border border-primary-gold/25 flex flex-col md:flex-row md:items-center justify-between gap-gutter-lg">
-      <div className="flex items-center gap-gutter-md"><div className="w-20 h-20 rounded-2xl bg-primary-gold text-deep-navy flex flex-col items-center justify-center shrink-0 shadow-[0_4px_0_#C9810B]"><span className="font-label text-label-sm">المستوى</span><span className="font-display text-headline-lg tabular-nums">{progress?.level || data.student.level}</span></div>
+      <div className="flex items-center gap-gutter-md"><div className="min-w-20 min-h-20 max-w-40 px-2 rounded-2xl bg-primary-gold text-deep-navy flex flex-col items-center justify-center shrink-0 text-center shadow-[0_4px_0_#C9810B]"><span className="font-label text-label-sm">المستوى</span><span className={`font-display break-words leading-tight ${/^\d+$/.test(levelLabel) ? 'text-headline-lg' : 'text-title-md'}`}>{levelLabel}</span></div>
         <div className="flex flex-col gap-1"><h1 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-primary-navy dark:text-dark-on-surface">تقدمي ومهاراتي</h1>
           <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">{progress?.rewards.lifetimeXp ?? data.rewards.lifetimeXp} XP • {english ? 'Level advancement requires teacher or admin approval' : 'الترقية بموافقة المعلم أو الإدارة'}</p>
           <div className="w-full max-w-md h-3.5 rounded-full bg-light-surface-container-lowest overflow-hidden mt-1"><div className="h-full rounded-full bg-primary-gold" style={{ width: `${progress?.lessons.total ? progress.lessons.completed / progress.lessons.total * 100 : 0}%` }} /></div>
