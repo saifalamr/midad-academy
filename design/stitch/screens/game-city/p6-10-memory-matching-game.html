@@ -1,0 +1,240 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>لعبة الذاكرة والمطابقة — أكاديمية مداد</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary-navy': '#093B54',
+        'deep-navy': '#06293B',
+        'primary-gold': '#E29526',
+        'bright-gold': '#F3AB3C',
+        'warm-cream': '#FDF5E6',
+        'soft-canvas': '#FAF9F6',
+        'soft-blue': '#E7F1F5',
+        'pastel-mint': '#E3F6F1',
+        'on-pastel-mint': '#003731',
+        'pastel-peach': '#FFEFE5',
+        'on-pastel-peach': '#4D2600',
+        'pastel-lavender': '#F0ECFC',
+        'on-pastel-lavender': '#2D1B69',
+        'pastel-butter': '#FFF8E1',
+        'on-pastel-butter': '#472A00',
+        'light-primary': '#093B54',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#E7F1F5',
+        'light-on-primary-container': '#06293B',
+        'light-secondary': '#865300',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#F3AB3C',
+        'light-on-secondary-container': '#2B1700',
+        'light-tertiary': '#006A60',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#E3F6F1',
+        'light-on-tertiary-container': '#003731',
+        'light-background': '#FAF9F6',
+        'light-on-background': '#06293B',
+        'light-surface': '#FAF9F6',
+        'light-surface-dim': '#EFEEEB',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#FDF5E6',
+        'light-surface-container': '#F4F3F1',
+        'light-surface-container-high': '#E7F1F5',
+        'light-surface-container-highest': '#DEE3E9',
+        'light-on-surface': '#06293B',
+        'light-surface-variant': '#E7F1F5',
+        'light-on-surface-variant': '#41474D',
+        'light-outline': '#72787D',
+        'light-outline-variant': '#C1C7CD',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-success': '#1B6D24',
+        'light-on-success': '#FFFFFF',
+        'light-success-container': '#A3F69C',
+        'light-on-success-container': '#002204',
+        'light-warning': '#904D00',
+        'light-on-warning': '#FFFFFF',
+        'light-warning-container': '#FFDCC3',
+        'light-on-warning-container': '#2F1500',
+        'light-info': '#006398',
+        'light-on-info': '#FFFFFF',
+        'light-info-container': '#CCE5FF',
+        'light-on-info-container': '#001D31',
+        'dark-primary': '#A2CCEA',
+        'dark-on-primary': '#00344C',
+        'dark-primary-container': '#093B54',
+        'dark-on-primary-container': '#E7F1F5',
+        'dark-secondary': '#FFB961',
+        'dark-on-secondary': '#472A00',
+        'dark-secondary-container': '#C9810B',
+        'dark-on-secondary-container': '#2C2A27',
+        'dark-tertiary': '#6FD8C8',
+        'dark-on-tertiary': '#003731',
+        'dark-tertiary-container': '#003F38',
+        'dark-on-tertiary-container': '#B4FFF2',
+        'dark-background': '#121412',
+        'dark-on-background': '#E3E2E0',
+        'dark-surface': '#121412',
+        'dark-surface-dim': '#0D0F0D',
+        'dark-surface-bright': '#292A29',
+        'dark-surface-container-lowest': '#0D0F0D',
+        'dark-surface-container-low': '#1A1C1A',
+        'dark-surface-container': '#1F201E',
+        'dark-surface-container-high': '#292A29',
+        'dark-surface-container-highest': '#343533',
+        'dark-on-surface': '#E3E2E0',
+        'dark-surface-variant': '#41474D',
+        'dark-on-surface-variant': '#C1C7CD',
+        'dark-outline': '#8B9197',
+        'dark-outline-variant': '#41474D',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-success': '#88D982',
+        'dark-on-success': '#003909',
+        'dark-success-container': '#005312',
+        'dark-on-success-container': '#A3F69C',
+        'dark-warning': '#FFB77D',
+        'dark-on-warning': '#4D2600',
+        'dark-warning-container': '#6E3900',
+        'dark-on-warning-container': '#FFDCC3',
+        'dark-info': '#93CCFF',
+        'dark-on-info': '#003351',
+        'dark-info-container': '#004B73',
+        'dark-on-info-container': '#CCE5FF',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        '2xl': '32px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section-sm': '48px',
+        'section-lg': '80px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"IBM Plex Sans Arabic"', 'sans-serif'],
+        'headline': ['"IBM Plex Sans Arabic"', 'sans-serif'],
+        'title': ['"IBM Plex Sans Arabic"', 'sans-serif'],
+        'body': ['"IBM Plex Sans Arabic"', 'sans-serif'],
+        'label': ['"IBM Plex Sans Arabic"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['52px', { lineHeight: '64px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '42px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['36px', { lineHeight: '46px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '34px', letterSpacing: '0px', fontWeight: '700' }],
+        'headline-md': ['28px', { lineHeight: '38px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-lg': ['22px', { lineHeight: '30px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'en-display': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'en-label': ['14px', { lineHeight: '20px', letterSpacing: '0.25px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'button-press': '120ms',
+        'surface-enter': '280ms',
+        'surface-exit': '180ms',
+      },
+      transitionDelay: {
+        'button-press': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'button-press': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0.8, 0.2, 1)',
+        'surface-exit': 'cubic-bezier(0.4, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&amp;family=Outfit:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-pastel-lavender dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <header class="bg-light-surface-container-lowest dark:bg-dark-surface-container border-b border-light-outline-variant/40">
+      <div class="max-w-[1140px] mx-auto px-gutter-lg h-20 flex items-center justify-between gap-gutter-md">
+        <button type="button" aria-label="إيقاف اللعبة" class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-soft-blue text-primary-navy">
+          <span class="material-symbols-outlined text-[24px]" aria-hidden="true">pause</span>
+        </button>
+        <div class="flex items-center gap-gutter-md font-label text-label-lg text-primary-navy tabular-nums">
+          <span>الأزواج: 2 / 4</span>
+          <span>•</span>
+          <span>المحاولات: 5</span>
+        </div>
+        <span class="px-gutter-md py-gutter-xs rounded-full bg-pastel-butter text-on-pastel-butter font-label text-label-sm tabular-nums">120 نقطة</span>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-[960px] w-full mx-auto px-page-margin lg:px-gutter-xl py-gutter-lg flex flex-col justify-center gap-gutter-lg">
+      <div class="text-center">
+        <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-pastel-lavender">اقلب البطاقات لتطابق الكلمة مع صورتها!</h1>
+      </div>
+
+      <!-- 4x2 Memory Card Grid -->
+      <section class="grid grid-cols-2 sm:grid-cols-4 gap-gutter-md">
+        <!-- Matched Pair 1 -->
+        <button type="button" class="h-36 rounded-2xl bg-light-success-container/60 border-4 border-light-success p-2 flex flex-col items-center justify-center gap-1">
+          <img src="../../assets/lesson_sun_3d.jpg" alt="شمس" class="w-20 h-20 object-cover rounded-xl">
+          <span class="font-label text-label-sm text-light-on-success-container">متطابق</span>
+        </button>
+        <button type="button" class="h-36 rounded-2xl bg-light-success-container/60 border-4 border-light-success p-2 flex flex-col items-center justify-center gap-1">
+          <span class="font-headline text-headline-md text-light-on-success-container">شَمْس</span>
+          <span class="material-symbols-outlined text-light-success text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">check_circle</span>
+        </button>
+
+        <!-- Face-down Cards -->
+        <button type="button" aria-label="بطاقة مغلقة" class="h-36 rounded-2xl bg-primary-navy text-light-on-primary border-4 border-light-surface-container-lowest flex items-center justify-center shadow-sm">
+          <span class="material-symbols-outlined text-[40px] text-bright-gold" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">star</span>
+        </button>
+        <button type="button" aria-label="بطاقة مغلقة" class="h-36 rounded-2xl bg-primary-navy text-light-on-primary border-4 border-light-surface-container-lowest flex items-center justify-center shadow-sm">
+          <span class="material-symbols-outlined text-[40px] text-bright-gold" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">star</span>
+        </button>
+
+        <!-- Currently Flipped -->
+        <button type="button" class="h-36 rounded-2xl bg-light-surface-container-lowest border-4 border-primary-gold p-2 flex flex-col items-center justify-center gap-1">
+          <img src="../../assets/game_camel_3d.jpg" alt="جمل" class="w-20 h-20 object-cover rounded-xl">
+        </button>
+        <button type="button" aria-label="بطاقة مغلقة" class="h-36 rounded-2xl bg-primary-navy text-light-on-primary border-4 border-light-surface-container-lowest flex items-center justify-center shadow-sm">
+          <span class="material-symbols-outlined text-[40px] text-bright-gold" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">star</span>
+        </button>
+        <button type="button" aria-label="بطاقة مغلقة" class="h-36 rounded-2xl bg-primary-navy text-light-on-primary border-4 border-light-surface-container-lowest flex items-center justify-center shadow-sm">
+          <span class="material-symbols-outlined text-[40px] text-bright-gold" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">star</span>
+        </button>
+        <button type="button" aria-label="بطاقة مغلقة" class="h-36 rounded-2xl bg-primary-navy text-light-on-primary border-4 border-light-surface-container-lowest flex items-center justify-center shadow-sm">
+          <span class="material-symbols-outlined text-[40px] text-bright-gold" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">star</span>
+        </button>
+      </section>
+    </main>
+  </div>
+
+
+</body></html>
