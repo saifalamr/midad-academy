@@ -2,13 +2,13 @@ import type { FastifyInstance } from 'fastify';
 import type { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma';
-import { createPresentation, expectedAnswerCount, maxGameScore, parsePresentation, presentGame, validatePresentedAnswer } from '../lib/game-play';
+import { createPresentation, expectedAnswerCount, maxGameScore, parsePresentation, presentGame, revealMemoryCard, validatePresentedAnswer } from '../lib/game-play';
 import { parseGameContent } from '../lib/educational-games';
 
 const params = z.object({ id: z.string().cuid() });
 const startBody = z.object({ courseId: z.string().cuid().optional() }).strict();
 const answerBody = z.object({ itemId: z.string().min(1).max(80), response: z.unknown() }).strict();
-const playableTypes = new Set(['LETTER_RECOGNITION', 'LISTENING_SOUND', 'WORD_MATCHING']);
+const playableTypes = new Set(['LETTER_RECOGNITION', 'LISTENING_SOUND', 'WORD_MATCHING', 'SENTENCE_BUILDING', 'VOWEL_MADD', 'MEMORY_MATCHING']);
 
 export async function gamePlayRoutes(app: FastifyInstance) {
   async function studentId(userId: string) {
@@ -47,7 +47,22 @@ export async function gamePlayRoutes(app: FastifyInstance) {
     const attempt = await loadAttempt(id, request.user.id);
     if (!attempt) return reply.code(404).send({ error: 'Attempt not found' });
     const content = parseGameContent(attempt.version.content, attempt.version.game.type);
-    return { data: { attemptId: attempt.id, status: attempt.status, gameId: attempt.version.gameId, gameTitle: attempt.version.game.title, gameType: attempt.version.game.type, score: attempt.score, maxScore: attempt.maxScore, content: presentGame(content, parsePresentation(attempt.presentation)), answers: attempt.answers.map((answer) => ({ itemId: answer.itemId, response: answer.response, correct: answer.correct, points: answer.points })) } };
+    const matched = new Set(attempt.answers.filter((answer) => answer.correct).flatMap((answer) => { const response = answer.response as { wordToken?: string; imageToken?: string }; return [response.wordToken, response.imageToken].filter((token): token is string => Boolean(token)); }));
+    return { data: { attemptId: attempt.id, status: attempt.status, gameId: attempt.version.gameId, gameTitle: attempt.version.game.title, gameType: attempt.version.game.type, score: attempt.score, maxScore: attempt.maxScore, content: presentGame(content, parsePresentation(attempt.presentation), matched), answers: attempt.answers.map((answer) => ({ itemId: answer.itemId, response: answer.response, correct: answer.correct, points: answer.points })) } };
+  });
+  app.post<{ Params: { id: string } }>('/attempts/:id/flip', { preHandler: [app.authenticate] }, async (request, reply) => {
+    if (request.user.role !== 'STUDENT') return reply.code(403).send({ error: 'Student access required' });
+    const { id } = params.parse(request.params);
+    const { itemId, token } = z.object({ itemId: z.string().min(1).max(80), token: z.string().uuid() }).strict().parse(request.body);
+    const attempt = await loadAttempt(id, request.user.id);
+    if (!attempt) return reply.code(404).send({ error: 'Attempt not found' });
+    if (attempt.status !== 'IN_PROGRESS') return reply.code(409).send({ error: 'Attempt is complete' });
+    const content = parseGameContent(attempt.version.content, attempt.version.game.type);
+    let result: ReturnType<typeof revealMemoryCard>;
+    try { result = revealMemoryCard(content, parsePresentation(attempt.presentation), itemId, token); }
+    catch { return reply.code(400).send({ error: 'Invalid or unavailable card' }); }
+    await prisma.educationalGameAttempt.update({ where: { id }, data: { presentation: result.presentation as unknown as Prisma.InputJsonValue } });
+    return { data: { card: result.card, openTokens: result.openTokens } };
   });
   app.post<{ Params: { id: string } }>('/attempts/:id/answers', { preHandler: [app.authenticate] }, async (request, reply) => {
     if (request.user.role !== 'STUDENT') return reply.code(403).send({ error: 'Student access required' });
@@ -62,10 +77,12 @@ export async function gamePlayRoutes(app: FastifyInstance) {
     catch { return reply.code(400).send({ error: 'Invalid answer choice' }); }
     const inserted = await prisma.educationalGameAnswer.createMany({ data: { attemptId: id, itemId: evaluation.answerKey, response: evaluation.response, correct: evaluation.correct, points: evaluation.points }, skipDuplicates: true });
     const saved = inserted.count ? evaluation : await prisma.educationalGameAnswer.findUniqueOrThrow({ where: { attemptId_itemId: { attemptId: id, itemId: evaluation.answerKey } } });
-    const aggregate = await prisma.educationalGameAnswer.aggregate({ where: { attemptId: id }, _sum: { points: true }, _count: { itemId: true } });
+    if (content.type === 'MEMORY_MATCHING') { const presentation = parsePresentation(attempt.presentation); const view = presentation.items[body.itemId]; if (view?.kind === 'match') { view.openTokens = []; await prisma.educationalGameAttempt.update({ where: { id }, data: { presentation: presentation as unknown as Prisma.InputJsonValue } }); } }
+    const aggregate = await prisma.educationalGameAnswer.aggregate({ where: { attemptId: id, ...(content.type === 'MEMORY_MATCHING' ? { correct: true } : {}) }, _sum: { points: true }, _count: { itemId: true } });
     const score = aggregate._sum.points ?? 0;
     await prisma.educationalGameAttempt.updateMany({ where: { id, status: 'IN_PROGRESS' }, data: { score } });
-    return { data: { itemId: evaluation.answerKey, correct: saved.correct, points: saved.points, score, answered: aggregate._count.itemId, total: expectedAnswerCount(content) } };
+    const authored = content.items.find((item) => item.id === body.itemId);
+    return { data: { itemId: evaluation.answerKey, correct: saved.correct, points: saved.points, score, answered: aggregate._count.itemId, total: expectedAnswerCount(content), ...(saved.correct && authored && 'options' in authored ? { feedbackMessage: authored.correctFeedback ?? null, replayLabel: authored.replayLabel ?? null } : {}) } };
   });
   app.post<{ Params: { id: string } }>('/attempts/:id/complete', { preHandler: [app.authenticate] }, async (request, reply) => {
     if (request.user.role !== 'STUDENT') return reply.code(403).send({ error: 'Student access required' });
@@ -73,7 +90,7 @@ export async function gamePlayRoutes(app: FastifyInstance) {
     const attempt = await loadAttempt(id, request.user.id);
     if (!attempt) return reply.code(404).send({ error: 'Attempt not found' });
     const content = parseGameContent(attempt.version.content, attempt.version.game.type);
-    const answered = await prisma.educationalGameAnswer.count({ where: { attemptId: id } });
+    const answered = await prisma.educationalGameAnswer.count({ where: { attemptId: id, ...(content.type === 'MEMORY_MATCHING' ? { correct: true } : {}) } });
     if (answered !== expectedAnswerCount(content)) return reply.code(409).send({ error: 'Answer every item before completing' });
     const result = await prisma.$transaction(async (tx) => {
       const score = (await tx.educationalGameAnswer.aggregate({ where: { attemptId: id }, _sum: { points: true } }))._sum.points ?? 0;

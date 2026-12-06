@@ -7,7 +7,7 @@ import './game-city.css';
 export default function GameIntroductionStitch({ game }: { game: GameDetail }) {
   const english = useStudentLanguage();
   const [audioError, setAudioError] = useState('');
-  const playable = ['LETTER_RECOGNITION', 'LISTENING_SOUND', 'WORD_MATCHING'].includes(game.type);
+  const playable = ['LETTER_RECOGNITION', 'LISTENING_SOUND', 'WORD_MATCHING', 'SENTENCE_BUILDING', 'VOWEL_MADD', 'MEMORY_MATCHING'].includes(game.type);
   const playInstructions = () => { if (!game.instructionAudioUrl) return; const audio = new Audio(game.instructionAudioUrl); audio.play().catch(() => setAudioError(english ? 'Audio could not be played.' : 'تعذر تشغيل التعليمات الصوتية.')); };
   return <div className="student-stitch game-city bg-pastel-mint dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased" dir={english ? 'ltr' : 'rtl'} lang={english ? 'en' : 'ar'}><div className="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
     <header className="bg-light-surface-container-lowest/90 dark:bg-dark-surface-container border-b border-light-outline-variant/40"><div className="max-w-[1040px] mx-auto px-gutter-lg h-20 flex items-center justify-between"><a href="/student/games/library" className="inline-flex items-center gap-gutter-xs min-h-11 px-gutter-md rounded-full bg-soft-blue text-primary-navy font-label text-label-sm"><span className="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span><span>{english ? 'Game library' : 'مكتبة الألعاب'}</span></a><span className="px-gutter-md py-gutter-xs rounded-full bg-pastel-butter text-on-pastel-butter font-label text-label-sm">{game.worldTitle}</span></div></header>

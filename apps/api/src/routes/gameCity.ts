@@ -139,6 +139,7 @@ export async function gameCityRoutes(app: FastifyInstance) {
     const audioUrls = parsed.items.flatMap((item) => {
       if ('options' in item) return [item.promptAudioUrl, ...item.options.map((option) => option.audioUrl)].filter((url): url is string => Boolean(url));
       if ('pairs' in item && parsed.type === 'WORD_MATCHING') return item.pairs.map((pair) => pair.audioUrl).filter((url): url is string => Boolean(url));
+      if ('tokens' in item) return [item.audioUrl].filter((url): url is string => Boolean(url));
       return [];
     });
     if (audioUrls.length) { const verified = await prisma.educationalGameAudioAsset.count({ where: { url: { in: audioUrls }, verifiedAt: { not: null } } }); if (verified !== new Set(audioUrls).size) return reply.code(400).send({ error: 'Every pronunciation audio file must be verified' }); }
