@@ -4057,3 +4057,66 @@ test('Phase 5 Batch D persists pause and verified results, claims challenges onc
   assert.equal((await call('GET', '/api/game-city/leaderboards?scope=ACADEMY', 'student')).json().data.entries.some((entry: { isSelf: boolean }) => entry.isSelf), false);
   assert.equal(outsider.id !== student.id, true);
 });
+
+test('Phase 6 Batch A serializes coin purchases, protects ownership, and audits refunds', async () => {
+  const student = await prisma.studentProfile.findUniqueOrThrow({ where: { userId: actors.outsider.id } });
+  const starting = await prisma.studentRewardEvent.aggregate({ where: { studentId: student.id }, _sum: { coins: true } });
+  await prisma.studentRewardEvent.create({ data: { studentId: student.id, event: 'test_approved_activity', sourceKey: `test_coins:${randomUUID()}`, coins: 100 } });
+  const itemIds: string[] = [];
+  for (const name of ['Test pet A', 'Test pet B']) {
+    const created = await call('POST', '/api/reward-store/admin/items', 'admin', { kind: 'PET', name, description: 'Educational companion', imageUrl: '/stitch/pet_dragon_3d.png', priceCoins: 80, published: true });
+    assert.equal(created.statusCode, 201, created.body);
+    itemIds.push(created.json().data.id);
+  }
+  assert.equal((await call('GET', '/api/reward-store/items', 'parent')).statusCode, 403);
+  assert.equal((await call('POST', '/api/reward-store/admin/items', 'outsider', { kind: 'PET', name: 'Denied', description: 'Denied', priceCoins: 1, published: true })).statusCode, 403);
+  const keys = [randomUUID(), randomUUID()];
+  const replies = await Promise.all(itemIds.map((itemId, index) => call('POST', '/api/reward-store/purchases', 'outsider', { itemId, idempotencyKey: keys[index] })));
+  assert.deepEqual(replies.map((response) => response.statusCode).sort(), [201, 409]);
+  const winner = replies.find((response) => response.statusCode === 201)!;
+  const purchase = winner.json().data;
+  const winnerIndex = itemIds.indexOf(purchase.itemId);
+  const retry = await call('POST', '/api/reward-store/purchases', 'outsider', { itemId: purchase.itemId, idempotencyKey: keys[winnerIndex] });
+  assert.equal(retry.statusCode, 201, retry.body);
+  assert.equal(retry.json().data.id, purchase.id);
+  assert.equal((await call('POST', '/api/reward-store/purchases', 'outsider', { itemId: purchase.itemId, idempotencyKey: randomUUID() })).statusCode, 409);
+  assert.equal((await call('GET', `/api/reward-store/purchases/${purchase.id}`, 'student')).statusCode, 404);
+  const balance = await prisma.studentRewardEvent.aggregate({ where: { studentId: student.id }, _sum: { coins: true } });
+  assert.equal(balance._sum.coins, (starting._sum.coins ?? 0) + 20);
+  assert.equal(await prisma.studentStoreOwnership.count({ where: { studentId: student.id } }), 1);
+  assert.equal((await call('POST', `/api/reward-store/admin/purchases/${purchase.id}/refund`, 'outsider')).statusCode, 403);
+  assert.equal((await call('POST', `/api/reward-store/admin/purchases/${purchase.id}/refund`, 'admin')).statusCode, 200);
+  assert.equal((await call('POST', `/api/reward-store/admin/purchases/${purchase.id}/refund`, 'admin')).statusCode, 409);
+  assert.equal(await prisma.studentStoreOwnership.count({ where: { studentId: student.id } }), 0);
+  const restored = await prisma.studentRewardEvent.aggregate({ where: { studentId: student.id }, _sum: { coins: true } });
+  assert.equal(restored._sum.coins, (starting._sum.coins ?? 0) + 100);
+  const history = await call('GET', '/api/reward-store/history', 'outsider');
+  assert.equal(history.statusCode, 200);
+  assert.ok(history.json().data.some((event: any) => event.sourceKey === `store_purchase:${purchase.id}` && event.coins === -80));
+  assert.ok(history.json().data.some((event: any) => event.sourceKey === `store_refund:${purchase.id}` && event.coins === 80));
+});
+
+test('Phase 6 Batch A enforces configured levels and revokes refunded cosmetics', async () => {
+  const student = await prisma.studentProfile.findUniqueOrThrow({ where: { userId: actors.student.id } });
+  const locked = await call('POST', '/api/reward-store/admin/items', 'admin', { kind: 'PET', name: 'Advanced pet', description: 'Configured level', imageUrl: '/stitch/pet_dragon_3d.png', priceCoins: 1, published: true, allowedLevels: ['advanced'] });
+  assert.equal(locked.statusCode, 201);
+  assert.equal((await call('POST', '/api/reward-store/purchases', 'student', { itemId: locked.json().data.id, idempotencyKey: randomUUID() })).statusCode, 403);
+  const cosmetic = await call('POST', '/api/student-experience/cosmetics', 'admin', { kind: 'AVATAR', name: 'Test scientist', imageUrl: '/stitch/avatar_scientist_3d.png' });
+  assert.equal(cosmetic.statusCode, 201, cosmetic.body);
+  const cosmeticId = cosmetic.json().data.id;
+  assert.equal((await call('PATCH', `/api/student-experience/cosmetics/${cosmeticId}/approval`, 'admin', { approved: true })).statusCode, 200);
+  const item = await call('POST', '/api/reward-store/admin/items', 'admin', { kind: 'AVATAR', name: 'Scientist', description: 'Approved cosmetic', imageUrl: '/stitch/avatar_scientist_3d.png', priceCoins: 20, published: true, cosmeticItemId: cosmeticId });
+  assert.equal(item.statusCode, 201, item.body);
+  await prisma.studentRewardEvent.create({ data: { studentId: student.id, event: 'test_approved_activity', sourceKey: `test_coins:${randomUUID()}`, coins: 20 } });
+  const purchase = await call('POST', '/api/reward-store/purchases', 'student', { itemId: item.json().data.id, idempotencyKey: randomUUID() });
+  assert.equal(purchase.statusCode, 201, purchase.body);
+  assert.equal((await call('PATCH', '/api/student-experience/profile/cosmetics/AVATAR', 'student', { itemId: cosmeticId })).statusCode, 200);
+  assert.equal((await call('POST', `/api/reward-store/admin/purchases/${purchase.json().data.id}/refund`, 'admin')).statusCode, 200);
+  assert.equal(await prisma.studentCosmeticOwnership.count({ where: { studentId: student.id, itemId: cosmeticId } }), 0);
+  assert.equal(await prisma.studentCosmeticSelection.count({ where: { studentId: student.id, itemId: cosmeticId } }), 0);
+  assert.equal((await call('POST', `/api/student-experience/cosmetics/${cosmeticId}/grants`, 'admin', { studentId: student.id })).statusCode, 200);
+  const listed = await call('GET', '/api/reward-store/items', 'student');
+  assert.equal(listed.statusCode, 200);
+  assert.equal(listed.json().data.items.find((entry: any) => entry.id === item.json().data.id)?.owned, true);
+  assert.equal((await call('POST', '/api/reward-store/purchases', 'student', { itemId: item.json().data.id, idempotencyKey: randomUUID() })).statusCode, 409);
+});

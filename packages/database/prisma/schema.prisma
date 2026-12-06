@@ -164,6 +164,8 @@ model StudentProfile {
   levelApprovals      StudentLevelApproval[]
   cosmeticOwnerships  StudentCosmeticOwnership[]
   cosmeticSelections  StudentCosmeticSelection[]
+  storePurchases       StudentStorePurchase[]
+  storeOwnerships      StudentStoreOwnership[]
   gameAttempts        EducationalGameAttempt[]
   leaderboardConsent  StudentLeaderboardConsent?
 }
@@ -183,8 +185,69 @@ model StudentCosmeticItem {
   createdAt DateTime @default(now())
   ownerships StudentCosmeticOwnership[]
   selections StudentCosmeticSelection[]
+  storeItems RewardStoreItem[]
 
   @@index([kind, approved])
+}
+
+enum RewardStoreKind {
+  AVATAR
+  FRAME
+  TITLE
+  BACKGROUND
+  CELEBRATION
+  PET
+  PET_ACCESSORY
+  CARD
+}
+
+model RewardStoreItem {
+  id String @id @default(cuid())
+  kind RewardStoreKind
+  name String
+  description String
+  imageUrl String?
+  priceCoins Int?
+  allowedLevels String[] @default([])
+  published Boolean @default(false)
+  cosmeticItemId String?
+  cosmeticItem StudentCosmeticItem? @relation(fields: [cosmeticItemId], references: [id], onDelete: Restrict)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  purchases StudentStorePurchase[]
+  ownerships StudentStoreOwnership[]
+
+  @@index([published, kind])
+}
+
+model StudentStorePurchase {
+  id String @id @default(cuid())
+  studentId String
+  itemId String
+  idempotencyKey String
+  priceCoins Int
+  debitEventId String @unique
+  refundEventId String? @unique
+  refundedAt DateTime?
+  refundedById String?
+  createdAt DateTime @default(now())
+  student StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  item RewardStoreItem @relation(fields: [itemId], references: [id], onDelete: Restrict)
+
+  @@unique([studentId, idempotencyKey])
+  @@index([studentId, createdAt])
+}
+
+model StudentStoreOwnership {
+  studentId String
+  itemId String
+  purchaseId String?
+  acquiredAt DateTime @default(now())
+  student StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  item RewardStoreItem @relation(fields: [itemId], references: [id], onDelete: Restrict)
+
+  @@id([studentId, itemId])
+  @@index([itemId])
 }
 
 model StudentCosmeticOwnership {

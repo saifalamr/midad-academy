@@ -1,0 +1,166 @@
+import type { FastifyInstance } from 'fastify';
+import { randomUUID } from 'node:crypto';
+import { z } from 'zod';
+import { prisma } from '../lib/prisma';
+
+const id = z.string().cuid();
+const purchaseIdSchema = z.string().uuid();
+const kind = z.enum(['AVATAR', 'FRAME', 'TITLE', 'BACKGROUND', 'CELEBRATION', 'PET', 'PET_ACCESSORY', 'CARD']);
+const mediaUrl = z.string().max(2048).refine((url) => url.startsWith('https://') || url.startsWith('/stitch/'));
+const itemInput = z.object({ kind, name: z.string().trim().min(1).max(120), description: z.string().trim().min(1).max(1500), imageUrl: mediaUrl.nullable().optional(), priceCoins: z.number().int().positive().max(1_000_000).nullable(), published: z.boolean(), cosmeticItemId: id.nullable().optional(), allowedLevels: z.array(z.string().trim().min(1).max(80)).max(30).default([]) }).strict();
+const purchaseInput = z.object({ itemId: id, idempotencyKey: z.string().uuid() }).strict();
+class StoreError extends Error { constructor(public status: number, message: string) { super(message); } }
+const isCosmetic = (value: string) => ['AVATAR', 'FRAME', 'TITLE'].includes(value);
+
+export async function rewardStoreRoutes(app: FastifyInstance) {
+  async function studentId(userId: string) { return (await prisma.studentProfile.findUnique({ where: { userId }, select: { id: true } }))?.id; }
+  async function studentAccess(request: { user: { id: string; role: string } }, reply: { code: (status: number) => { send: (value: object) => unknown } }) {
+    if (request.user.role !== 'STUDENT') { reply.code(403).send({ error: 'Student access required' }); return null; }
+    const student = await studentId(request.user.id);
+    if (!student) { reply.code(404).send({ error: 'Student profile not found' }); return null; }
+    return student;
+  }
+  app.get('/hub', { preHandler: [app.authenticate] }, async (request, reply) => {
+    const student = await studentAccess(request, reply); if (!student) return;
+    const [profile, totals, owned, cosmeticOwned, selectedAvatar, history] = await Promise.all([
+      prisma.studentProfile.findUniqueOrThrow({ where: { id: student }, select: { totalPoints: true, level: true, user: { select: { name: true, avatarUrl: true } } } }),
+      prisma.studentRewardEvent.aggregate({ where: { studentId: student }, _sum: { coins: true, coursePoints: true } }),
+      prisma.studentStoreOwnership.findMany({ where: { studentId: student }, include: { item: true }, orderBy: { acquiredAt: 'desc' }, take: 20 }),
+      prisma.studentCosmeticOwnership.findMany({ where: { studentId: student, item: { approved: true } }, include: { item: true }, orderBy: { grantedAt: 'desc' }, take: 20 }),
+      prisma.studentCosmeticSelection.findUnique({ where: { studentId_kind: { studentId: student, kind: 'AVATAR' } }, select: { item: { select: { approved: true, imageUrl: true } } } }),
+      prisma.studentRewardEvent.findMany({ where: { studentId: student }, orderBy: { createdAt: 'desc' }, take: 10 }),
+    ]);
+    const linkedCosmetics = new Set(owned.map((entry) => entry.item.cosmeticItemId).filter(Boolean));
+    const collection = [...owned, ...cosmeticOwned.filter((entry) => !linkedCosmetics.has(entry.itemId)).map((entry) => ({ item: { id: entry.item.id, kind: entry.item.kind, name: entry.item.name, imageUrl: entry.item.imageUrl }, acquiredAt: entry.grantedAt }))].sort((a, b) => b.acquiredAt.getTime() - a.acquiredAt.getTime());
+    return { data: { student: { name: profile.user.name, avatarUrl: selectedAvatar?.item.approved && selectedAvatar.item.imageUrl || profile.user.avatarUrl, level: profile.level }, balances: { lifetimeXp: profile.totalPoints, coins: totals._sum.coins ?? 0, coursePoints: totals._sum.coursePoints ?? 0 }, owned: collection, history } };
+  });
+  app.get('/items', { preHandler: [app.authenticate] }, async (request, reply) => {
+    const student = await studentAccess(request, reply); if (!student) return;
+    const [items, owned, cosmeticOwned, totals] = await Promise.all([
+      prisma.rewardStoreItem.findMany({ where: { published: true, priceCoins: { not: null } }, orderBy: { createdAt: 'asc' } }),
+      prisma.studentStoreOwnership.findMany({ where: { studentId: student }, select: { itemId: true } }),
+      prisma.studentCosmeticOwnership.findMany({ where: { studentId: student, item: { approved: true } }, select: { itemId: true } }),
+      prisma.studentRewardEvent.aggregate({ where: { studentId: student }, _sum: { coins: true } }),
+    ]);
+    const level = (await prisma.studentProfile.findUniqueOrThrow({ where: { id: student }, select: { level: true } })).level;
+    const ownedIds = new Set(owned.map((entry) => entry.itemId));
+    const cosmeticIds = new Set(cosmeticOwned.map((entry) => entry.itemId));
+    return { data: { balance: totals._sum.coins ?? 0, items: items.map((item) => ({ ...item, owned: ownedIds.has(item.id) || Boolean(item.cosmeticItemId && cosmeticIds.has(item.cosmeticItemId)), locked: item.allowedLevels.length > 0 && !item.allowedLevels.includes(level) })), ownedCount: owned.length + cosmeticOwned.filter((entry) => !items.some((item) => ownedIds.has(item.id) && item.cosmeticItemId === entry.itemId)).length } };
+  });
+  app.get<{ Params: { itemId: string } }>('/items/:itemId', { preHandler: [app.authenticate] }, async (request, reply) => {
+    const student = await studentAccess(request, reply); if (!student) return;
+    const itemId = id.parse(request.params.itemId);
+    const [item, owned, totals] = await Promise.all([
+      prisma.rewardStoreItem.findFirst({ where: { id: itemId, published: true, priceCoins: { not: null } } }),
+      prisma.studentStoreOwnership.findUnique({ where: { studentId_itemId: { studentId: student, itemId } } }),
+      prisma.studentRewardEvent.aggregate({ where: { studentId: student }, _sum: { coins: true } }),
+    ]);
+    if (!item) return reply.code(404).send({ error: 'Store item not found' });
+    const level = (await prisma.studentProfile.findUniqueOrThrow({ where: { id: student }, select: { level: true } })).level;
+    const cosmeticOwned = item.cosmeticItemId ? await prisma.studentCosmeticOwnership.findUnique({ where: { studentId_itemId: { studentId: student, itemId: item.cosmeticItemId } } }) : null;
+    return { data: { item: { ...item, owned: Boolean(owned || cosmeticOwned), locked: item.allowedLevels.length > 0 && !item.allowedLevels.includes(level) }, balance: totals._sum.coins ?? 0 } };
+  });
+  app.get<{ Params: { purchaseId: string } }>('/purchases/:purchaseId', { preHandler: [app.authenticate] }, async (request, reply) => {
+    const student = await studentAccess(request, reply); if (!student) return;
+    const purchase = await prisma.studentStorePurchase.findFirst({ where: { id: purchaseIdSchema.parse(request.params.purchaseId), studentId: student }, include: { item: true } });
+    if (!purchase) return reply.code(404).send({ error: 'Purchase not found' });
+    return { data: purchase };
+  });
+  app.get('/history', { preHandler: [app.authenticate] }, async (request, reply) => {
+    const student = await studentAccess(request, reply); if (!student) return;
+    const [rewards, legacyPoints] = await Promise.all([
+      prisma.studentRewardEvent.findMany({ where: { studentId: student } }),
+      prisma.pointTransaction.findMany({ where: { studentId: student } }),
+    ]);
+    return { data: [
+      ...rewards,
+      ...legacyPoints.map((event) => ({ id: event.id, studentId: student, courseId: null, event: event.event, sourceKey: event.eventKey, xp: event.points, coins: 0, coursePoints: 0, createdAt: event.createdAt, legacy: true })),
+    ].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()) };
+  });
+  app.post('/purchases', { preHandler: [app.authenticate] }, async (request, reply) => {
+    const student = await studentAccess(request, reply); if (!student) return;
+    const body = purchaseInput.parse(request.body);
+    try {
+      const result = await prisma.$transaction(async (tx) => {
+        await tx.$queryRaw`SELECT id FROM "StudentProfile" WHERE id = ${student} FOR UPDATE`;
+        const previous = await tx.studentStorePurchase.findUnique({ where: { studentId_idempotencyKey: { studentId: student, idempotencyKey: body.idempotencyKey } }, include: { item: true } });
+        if (previous) { if (previous.itemId !== body.itemId) throw new StoreError(409, 'Idempotency key belongs to another item'); return previous; }
+        await tx.$queryRaw`SELECT id FROM "RewardStoreItem" WHERE id = ${body.itemId} FOR SHARE`;
+        const item = await tx.rewardStoreItem.findFirst({ where: { id: body.itemId, published: true, priceCoins: { gt: 0 } }, include: { cosmeticItem: true } });
+        if (!item || !item.priceCoins) throw new StoreError(404, 'Store item not available');
+        const level = (await tx.studentProfile.findUniqueOrThrow({ where: { id: student }, select: { level: true } })).level;
+        if (item.allowedLevels.length && !item.allowedLevels.includes(level)) throw new StoreError(403, 'Approved level required');
+        if (await tx.studentStoreOwnership.findUnique({ where: { studentId_itemId: { studentId: student, itemId: item.id } } })) throw new StoreError(409, 'Item already owned');
+        if (item.cosmeticItemId && await tx.studentCosmeticOwnership.findUnique({ where: { studentId_itemId: { studentId: student, itemId: item.cosmeticItemId } } })) throw new StoreError(409, 'Cosmetic already owned');
+        if (isCosmetic(item.kind) && (!item.cosmeticItem?.approved || item.cosmeticItem.kind !== item.kind)) throw new StoreError(409, 'Approved cosmetic required');
+        const totals = await tx.studentRewardEvent.aggregate({ where: { studentId: student }, _sum: { coins: true } });
+        if ((totals._sum.coins ?? 0) < item.priceCoins) throw new StoreError(409, 'Insufficient coins');
+        const purchaseId = randomUUID();
+        const debit = await tx.studentRewardEvent.create({ data: { studentId: student, event: 'store_purchase', sourceKey: `store_purchase:${purchaseId}`, coins: -item.priceCoins } });
+        const purchase = await tx.studentStorePurchase.create({ data: { id: purchaseId, studentId: student, itemId: item.id, idempotencyKey: body.idempotencyKey, priceCoins: item.priceCoins, debitEventId: debit.id }, include: { item: true } });
+        await tx.studentStoreOwnership.create({ data: { studentId: student, itemId: item.id, purchaseId } });
+        if (item.cosmeticItemId) await tx.studentCosmeticOwnership.create({ data: { studentId: student, itemId: item.cosmeticItemId } });
+        return purchase;
+      });
+      return reply.code(201).send({ data: result });
+    } catch (error) {
+      if (error instanceof StoreError) return reply.code(error.status).send({ error: error.message });
+      if (typeof error === 'object' && error && 'code' in error && error.code === 'P2002') return reply.code(409).send({ error: 'Item already purchased' });
+      throw error;
+    }
+  });
+  app.get('/admin/items', { preHandler: [app.authenticate] }, async (request, reply) => {
+    if (request.user.role !== 'ADMIN') return reply.code(403).send({ error: 'Administrator access required' });
+    return { data: await prisma.rewardStoreItem.findMany({ orderBy: { createdAt: 'desc' } }) };
+  });
+  app.post('/admin/items', { preHandler: [app.authenticate] }, async (request, reply) => {
+    if (request.user.role !== 'ADMIN') return reply.code(403).send({ error: 'Administrator access required' });
+    const body = itemInput.parse(request.body);
+    if (body.published && !body.priceCoins) return reply.code(400).send({ error: 'Published item needs an approved price' });
+    if (isCosmetic(body.kind)) {
+      const cosmetic = body.cosmeticItemId ? await prisma.studentCosmeticItem.findUnique({ where: { id: body.cosmeticItemId } }) : null;
+      if (!cosmetic?.approved || cosmetic.kind !== body.kind) return reply.code(400).send({ error: 'Matching approved cosmetic required' });
+    } else if (body.cosmeticItemId) return reply.code(400).send({ error: 'Only cosmetic items may link cosmetics' });
+    return reply.code(201).send({ data: await prisma.rewardStoreItem.create({ data: { ...body, imageUrl: body.imageUrl ?? null, cosmeticItemId: body.cosmeticItemId ?? null } }) });
+  });
+  app.patch<{ Params: { itemId: string } }>('/admin/items/:itemId', { preHandler: [app.authenticate] }, async (request, reply) => {
+    if (request.user.role !== 'ADMIN') return reply.code(403).send({ error: 'Administrator access required' });
+    const itemId = id.parse(request.params.itemId); const body = itemInput.parse(request.body);
+    if (body.published && !body.priceCoins) return reply.code(400).send({ error: 'Published item needs an approved price' });
+    if (isCosmetic(body.kind)) {
+      const cosmetic = body.cosmeticItemId ? await prisma.studentCosmeticItem.findUnique({ where: { id: body.cosmeticItemId } }) : null;
+      if (!cosmetic?.approved || cosmetic.kind !== body.kind) return reply.code(400).send({ error: 'Matching approved cosmetic required' });
+    } else if (body.cosmeticItemId) return reply.code(400).send({ error: 'Only cosmetic items may link cosmetics' });
+    const current = await prisma.rewardStoreItem.findUnique({ where: { id: itemId }, select: { kind: true, cosmeticItemId: true, _count: { select: { purchases: true } } } });
+    if (current?._count.purchases && (current.kind !== body.kind || current.cosmeticItemId !== (body.cosmeticItemId ?? null))) return reply.code(409).send({ error: 'Purchased item identity cannot change' });
+    const changed = await prisma.rewardStoreItem.updateMany({ where: { id: itemId }, data: { ...body, imageUrl: body.imageUrl ?? null, cosmeticItemId: body.cosmeticItemId ?? null } });
+    if (!changed.count) return reply.code(404).send({ error: 'Store item not found' });
+    return { data: await prisma.rewardStoreItem.findUniqueOrThrow({ where: { id: itemId } }) };
+  });
+  app.post<{ Params: { purchaseId: string } }>('/admin/purchases/:purchaseId/refund', { preHandler: [app.authenticate] }, async (request, reply) => {
+    if (request.user.role !== 'ADMIN') return reply.code(403).send({ error: 'Administrator access required' });
+    const purchaseId = purchaseIdSchema.parse(request.params.purchaseId);
+    try {
+      const refunded = await prisma.$transaction(async (tx) => {
+        const base = await tx.studentStorePurchase.findUnique({ where: { id: purchaseId } });
+        if (!base) throw new StoreError(404, 'Purchase not found');
+        await tx.$queryRaw`SELECT id FROM "StudentProfile" WHERE id = ${base.studentId} FOR UPDATE`;
+        const purchase = await tx.studentStorePurchase.findUniqueOrThrow({ where: { id: purchaseId }, include: { item: true } });
+        if (purchase.refundedAt) throw new StoreError(409, 'Already refunded');
+        const owned = await tx.studentStoreOwnership.findUnique({ where: { studentId_itemId: { studentId: base.studentId, itemId: base.itemId } } });
+        if (!owned || owned.purchaseId !== purchase.id) throw new StoreError(409, 'Purchased item ownership changed');
+        const refund = await tx.studentRewardEvent.create({ data: { studentId: base.studentId, event: 'store_refund', sourceKey: `store_refund:${purchase.id}`, coins: purchase.priceCoins } });
+        await tx.studentStoreOwnership.delete({ where: { studentId_itemId: { studentId: base.studentId, itemId: base.itemId } } });
+        if (purchase.item.cosmeticItemId) {
+          await tx.studentCosmeticSelection.deleteMany({ where: { studentId: base.studentId, itemId: purchase.item.cosmeticItemId } });
+          await tx.studentCosmeticOwnership.deleteMany({ where: { studentId: base.studentId, itemId: purchase.item.cosmeticItemId } });
+        }
+        return tx.studentStorePurchase.update({ where: { id: purchase.id }, data: { refundedAt: new Date(), refundedById: request.user.id, refundEventId: refund.id } });
+      });
+      return { data: refunded };
+    } catch (error) {
+      if (error instanceof StoreError) return reply.code(error.status).send({ error: error.message });
+      throw error;
+    }
+  });
+}
