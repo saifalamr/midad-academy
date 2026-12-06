@@ -41,7 +41,7 @@ export async function gameCityRoutes(app: FastifyInstance) {
     const owned = worlds.map((world) => {
       const levelAllowed = world.allowedLevels.includes(profile.level);
       const courseAllowed = world.courses.some((link) => courses.has(link.courseId));
-      return { id: world.id, slug: world.slug, title: world.title, description: world.description, imageUrl: world.imageUrl, sortOrder: world.sortOrder, unlocked: levelAllowed && courseAllowed, requiredLevels: world.allowedLevels, eligibleCourses: world.courses.map((link) => ({ id: link.courseId, title: link.course.title })),
+      return { id: world.id, slug: world.slug, title: world.title, description: world.description, imageUrl: world.imageUrl, sortOrder: world.sortOrder, unlocked: levelAllowed && courseAllowed, levelAllowed, courseAllowed, requiredLevels: world.allowedLevels, eligibleCourses: world.courses.map((link) => ({ id: link.courseId, title: link.course.title })),
         lockReason: !levelAllowed ? 'LEVEL' : !courseAllowed ? 'COURSE' : null,
         games: world.games.filter((game) => game.versions.length).map((game) => ({ id: game.id, worldId: world.id, type: game.type, title: game.title, description: game.description, imageUrl: game.imageUrl, difficulty: game.difficulty, version: game.versions[0].version, reward: game.versions[0].rewardXp === null ? null : { xp: game.versions[0].rewardXp, coins: game.versions[0].rewardCoins ?? 0, coursePoints: game.versions[0].rewardCoursePoints ?? 0 }, unlocked: levelAllowed && courseAllowed && game.assignments.some((assignment) => courses.has(assignment.courseId)), assignedCourseId: game.assignments.find((assignment) => courses.has(assignment.courseId))?.courseId ?? null })) };
     });
@@ -53,15 +53,19 @@ export async function gameCityRoutes(app: FastifyInstance) {
     ]);
     const now = new Date();
     const activeChallenges = settings?.timeZone ? await prisma.educationalGameChallenge.findMany({ where: { publishedAt: { not: null }, activeFrom: { lte: now }, activeUntil: { gt: now } }, select: { id: true, title: true, description: true, cadence: true, metric: true, target: true, worldId: true, rewardRuleEvent: true, activeFrom: true, activeUntil: true }, take: 4 }) : [];
-    const challenges = await Promise.all(activeChallenges.map(async (challenge) => {
-      const window = { gte: challenge.activeFrom, lt: challenge.activeUntil };
+    const challenges = (await Promise.all(activeChallenges.map(async (challenge) => {
+      if (challenge.worldId && !owned.some((world) => world.id === challenge.worldId && world.unlocked)) return null;
+      const [{ start, end }] = challenge.cadence === 'DAILY'
+        ? await prisma.$queryRaw<{ start: Date; end: Date }[]>`SELECT date_trunc('day', now() AT TIME ZONE ${settings!.timeZone!}) AT TIME ZONE ${settings!.timeZone!} AS start, (date_trunc('day', now() AT TIME ZONE ${settings!.timeZone!}) + interval '1 day') AT TIME ZONE ${settings!.timeZone!} AS "end"`
+        : await prisma.$queryRaw<{ start: Date; end: Date }[]>`SELECT date_trunc('week', now() AT TIME ZONE ${settings!.timeZone!}) AT TIME ZONE ${settings!.timeZone!} AS start, (date_trunc('week', now() AT TIME ZONE ${settings!.timeZone!}) + interval '1 week') AT TIME ZONE ${settings!.timeZone!} AS "end"`;
+      const window = { gte: new Date(Math.max(start.getTime(), challenge.activeFrom.getTime())), lt: new Date(Math.min(end.getTime(), challenge.activeUntil.getTime())) };
       const progress = challenge.metric === 'GAMES_COMPLETED'
         ? await prisma.educationalGameAttempt.count({ where: { studentId: profile.id, status: 'COMPLETE', completedAt: window, ...(challenge.worldId ? { version: { game: { worldId: challenge.worldId } } } : {}) } })
         : (await prisma.studentRewardEvent.aggregate({ where: { studentId: profile.id, createdAt: window }, _sum: { xp: true } }))._sum.xp ?? 0;
       const legacyXp = challenge.metric === 'EARNED_XP' ? (await prisma.pointTransaction.aggregate({ where: { studentId: profile.id, createdAt: window }, _sum: { points: true } }))._sum.points ?? 0 : 0;
       const reward = challenge.rewardRuleEvent ? await prisma.rewardRule.findUnique({ where: { event: challenge.rewardRuleEvent } }) : null;
       return { ...challenge, progress: Math.min(progress + legacyXp, challenge.target), reward: reward?.enabled ? { xp: reward.xp, coins: reward.coins, coursePoints: reward.coursePoints } : null };
-    }));
+    }))).filter((challenge): challenge is NonNullable<typeof challenge> => Boolean(challenge));
     let entries: { studentId: string; firstName: string; xp: number }[] = [];
     if (settings?.timeZone) {
       const [{ start }] = await prisma.$queryRaw<{ start: Date }[]>`SELECT date_trunc('week', now() AT TIME ZONE ${settings.timeZone}) AT TIME ZONE ${settings.timeZone} AS start`;
@@ -180,6 +184,15 @@ export async function gameCityRoutes(app: FastifyInstance) {
     if (!admin(request.user.role)) return reply.code(403).send({ error: 'Administrator access required' });
     const body = z.object({ timeZone: z.string().min(1).max(100).refine((value) => { try { new Intl.DateTimeFormat('en', { timeZone: value }); return true; } catch { return false; } }, 'Valid IANA time zone required') }).strict().parse(request.body);
     return { data: await prisma.gameCitySettings.upsert({ where: { id: 'academy' }, create: { id: 'academy', ...body }, update: body }) };
+  });
+  app.get('/manage/challenges', { preHandler: [app.authenticate] }, async (request, reply) => {
+    if (!admin(request.user.role)) return reply.code(403).send({ error: 'Administrator access required' });
+    const [settings, challenges, worlds] = await Promise.all([
+      prisma.gameCitySettings.findUnique({ where: { id: 'academy' } }),
+      prisma.educationalGameChallenge.findMany({ orderBy: { activeFrom: 'desc' }, take: 50 }),
+      prisma.educationalGameWorld.findMany({ where: { publishedAt: { not: null } }, select: { id: true, title: true } }),
+    ]);
+    return { data: { timeZone: settings?.timeZone ?? null, challenges, worlds } };
   });
   app.post('/challenges', { preHandler: [app.authenticate] }, async (request, reply) => {
     if (!admin(request.user.role)) return reply.code(403).send({ error: 'Administrator access required' });

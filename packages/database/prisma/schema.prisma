@@ -741,6 +741,10 @@ model EducationalGameAttempt {
   status      EducationalGameAttemptStatus @default(IN_PROGRESS)
   score       Int @default(0)
   maxScore    Int @default(0)
+  earnedXp    Int @default(0)
+  earnedCoins Int @default(0)
+  earnedCoursePoints Int @default(0)
+  pausedAt    DateTime?
   startedAt   DateTime @default(now())
   completedAt DateTime?
   student     StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
