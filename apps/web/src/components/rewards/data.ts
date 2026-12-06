@@ -1,6 +1,6 @@
 'use client';
 import { API_URL } from '@/lib/config';
-export type StoreKind = 'AVATAR' | 'FRAME' | 'TITLE' | 'BACKGROUND' | 'CELEBRATION' | 'PET' | 'PET_ACCESSORY' | 'CARD';
+export type StoreKind = 'AVATAR' | 'FRAME' | 'TITLE' | 'BACKGROUND' | 'NAME_EFFECT' | 'CELEBRATION' | 'PET' | 'PET_ACCESSORY' | 'CARD';
 export type StoreItem = { id: string; kind: StoreKind; name: string; description: string; imageUrl: string | null; priceCoins: number | null; cosmeticItemId: string | null; allowedLevels: string[]; owned: boolean; locked: boolean };
 export type Purchase = { id: string; itemId: string; priceCoins: number; refundedAt: string | null; item: StoreItem };
 export type Hub = { student: { name: string; avatarUrl: string | null; level: string }; balances: { lifetimeXp: number; coins: number; coursePoints: number }; owned: { item: StoreItem }[]; history: { id: string; event: string; coins: number; xp: number; coursePoints: number }[] };

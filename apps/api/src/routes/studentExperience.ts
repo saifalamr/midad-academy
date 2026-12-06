@@ -7,8 +7,8 @@ const levelSchema = z.object({ level: z.string().trim().min(1).max(80) }).strict
 const rewardSchema = z.object({ xp: z.number().int().min(0), coins: z.number().int().min(0), coursePoints: z.number().int().min(0), enabled: z.boolean() }).strict();
 const courseSettingsSchema = z.object({ sequentialLessons: z.boolean() }).strict();
 const notificationSchema = z.object({ studentId: z.string().cuid(), title: z.string().trim().min(1).max(160), body: z.string().trim().min(1).max(1000), href: z.string().regex(/^\/(?!\/)[^\r\n]*$/).max(500).optional() }).strict();
-const cosmeticKind = z.enum(['FRAME', 'TITLE', 'AVATAR']);
-const cosmeticSchema = z.object({ kind: cosmeticKind, name: z.string().trim().min(1).max(80), imageUrl: z.string().regex(/^(https:\/\/|\/[^/])/).max(2048).nullable().optional() }).strict();
+const cosmeticKind = z.enum(['FRAME', 'TITLE', 'AVATAR', 'BACKGROUND', 'NAME_EFFECT']);
+const cosmeticSchema = z.object({ kind: cosmeticKind, name: z.string().trim().min(1).max(80), imageUrl: z.string().regex(/^(https:\/\/|\/[^/])/).max(2048).nullable().optional(), colorHex: z.string().regex(/^#[0-9a-fA-F]{6}$/).nullable().optional() }).strict();
 
 export async function studentExperienceRoutes(app: FastifyInstance) {
   async function studentFor(userId: string) {
@@ -91,7 +91,7 @@ export async function studentExperienceRoutes(app: FastifyInstance) {
     const student = await prisma.studentProfile.findUnique({ where: { userId: request.user.id }, select: {
       id: true, level: true, totalPoints: true, uiLanguage: true, uiTheme: true, autoSpeak: true,
       user: { select: { name: true, avatarUrl: true } },
-      cosmeticOwnerships: { where: { item: { approved: true } }, select: { item: { select: { id: true, kind: true, name: true, imageUrl: true } } } },
+      cosmeticOwnerships: { where: { item: { approved: true } }, select: { item: { select: { id: true, kind: true, name: true, imageUrl: true, colorHex: true } } } },
       cosmeticSelections: { select: { kind: true, itemId: true, item: { select: { approved: true } } } },
     } });
     if (!student) return reply.code(404).send({ error: 'Student profile not found' });
@@ -131,6 +131,27 @@ export async function studentExperienceRoutes(app: FastifyInstance) {
     if (!owned?.item.approved || owned.item.kind !== kind) return reply.code(403).send({ error: 'Approved owned cosmetic required' });
     await prisma.studentCosmeticSelection.upsert({ where: { studentId_kind: { studentId: student.id, kind } }, create: { studentId: student.id, kind, itemId }, update: { itemId, selectedAt: new Date() } });
     return { data: { kind, itemId } };
+  });
+
+  app.patch('/profile/cosmetics', { preHandler: [app.authenticate] }, async (request, reply) => {
+    if (request.user.role !== 'STUDENT') return reply.code(403).send({ error: 'Student access required' });
+    const body = z.object({ selections: z.object({ AVATAR: z.string().cuid().nullable().optional(), FRAME: z.string().cuid().nullable().optional(), TITLE: z.string().cuid().nullable().optional(), BACKGROUND: z.string().cuid().nullable().optional(), NAME_EFFECT: z.string().cuid().nullable().optional() }).strict() }).strict().parse(request.body);
+    const student = await studentFor(request.user.id);
+    if (!student) return reply.code(404).send({ error: 'Student profile not found' });
+    const entries = Object.entries(body.selections) as [z.infer<typeof cosmeticKind>, string | null][];
+    const ids = entries.map(([, itemId]) => itemId).filter((itemId): itemId is string => Boolean(itemId));
+    const saved = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "StudentProfile" WHERE id = ${student.id} FOR UPDATE`;
+      const owned = await tx.studentCosmeticOwnership.findMany({ where: { studentId: student.id, itemId: { in: ids }, item: { approved: true } }, select: { itemId: true, item: { select: { kind: true } } } });
+      if (ids.length !== owned.length || entries.some(([kind, itemId]) => itemId && !owned.some((row) => row.itemId === itemId && row.item.kind === kind))) return false;
+      for (const [kind, itemId] of entries) {
+        if (itemId) await tx.studentCosmeticSelection.upsert({ where: { studentId_kind: { studentId: student.id, kind } }, create: { studentId: student.id, kind, itemId }, update: { itemId, selectedAt: new Date() } });
+        else await tx.studentCosmeticSelection.deleteMany({ where: { studentId: student.id, kind } });
+      }
+      return true;
+    });
+    if (!saved) return reply.code(403).send({ error: 'Approved owned cosmetics required' });
+    return { data: { selections: body.selections } };
   });
 
   app.get('/progress', { preHandler: [app.authenticate] }, async (request, reply) => {

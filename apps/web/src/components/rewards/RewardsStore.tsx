@@ -4,7 +4,7 @@ import { useStudentLanguage } from '../student-stitch/localization';
 import { RewardsShell } from './RewardsShell';
 import { rewardData, type Hub, type StoreItem, type StoreKind } from './data';
 const categories: { kind: StoreKind | 'ALL'; ar: string; en: string }[] = [
-  { kind: 'ALL', ar: 'الكل', en: 'All' }, { kind: 'AVATAR', ar: 'الشخصيات', en: 'Avatars' }, { kind: 'FRAME', ar: 'الإطارات', en: 'Frames' }, { kind: 'BACKGROUND', ar: 'الخلفيات', en: 'Backgrounds' }, { kind: 'TITLE', ar: 'تأثيرات الاسم', en: 'Titles' }, { kind: 'CELEBRATION', ar: 'الاحتفالات', en: 'Celebrations' }, { kind: 'PET', ar: 'الرفقاء', en: 'Pets' }, { kind: 'PET_ACCESSORY', ar: 'إكسسوارات الرفيق', en: 'Pet accessories' }, { kind: 'CARD', ar: 'البطاقات', en: 'Cards' },
+  { kind: 'ALL', ar: 'الكل', en: 'All' }, { kind: 'AVATAR', ar: 'الشخصيات', en: 'Avatars' }, { kind: 'FRAME', ar: 'الإطارات', en: 'Frames' }, { kind: 'BACKGROUND', ar: 'الخلفيات', en: 'Backgrounds' }, { kind: 'NAME_EFFECT', ar: 'تأثيرات الاسم', en: 'Name effects' }, { kind: 'TITLE', ar: 'الألقاب', en: 'Titles' }, { kind: 'CELEBRATION', ar: 'الاحتفالات', en: 'Celebrations' }, { kind: 'PET', ar: 'الرفقاء', en: 'Pets' }, { kind: 'PET_ACCESSORY', ar: 'إكسسوارات الرفيق', en: 'Pet accessories' }, { kind: 'CARD', ar: 'البطاقات', en: 'Cards' },
 ];
 export default function RewardsStore() {
   const english = useStudentLanguage(); const [data, setData] = useState<{ balance: number; items: StoreItem[]; ownedCount: number } | null>(null); const [hub, setHub] = useState<Hub | null>(null); const [selected, setSelected] = useState<StoreKind | 'ALL'>('ALL'); const [error, setError] = useState('');

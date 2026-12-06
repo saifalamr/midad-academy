@@ -1,5 +1,6 @@
 'use client';
 import React, { useEffect, useState } from 'react';
+import { API_URL } from '@/lib/config';
 import { StudentChrome } from './StudentChrome';
 import { studentFetch, useStudentOverview } from './data';
 import { localizeStudent, useStudentLanguage } from './localization';
@@ -22,6 +23,7 @@ export default function StudentProfileStitch() {
   const [busy, setBusy] = useState(false);
   const [showAvatars, setShowAvatars] = useState(false);
   const [showTitles, setShowTitles] = useState(false);
+  const [currentPet, setCurrentPet] = useState<{ name: string | null; definition: { name: string; imageUrl: string } } | null>(null);
   const english = useStudentLanguage();
   const load = async () => {
     const response = await studentFetch('/profile');
@@ -29,7 +31,7 @@ export default function StudentProfileStitch() {
     if (!response.ok) throw new Error(body.error || 'تعذر تحميل الملف');
     setProfile(body.data);
   };
-  useEffect(() => { load().catch((reason) => setError(reason.message)); }, []);
+  useEffect(() => { load().catch((reason) => setError(reason.message)); const token = localStorage.getItem('token') ?? sessionStorage.getItem('token'); fetch(`${API_URL}/api/pets/current`, { credentials: 'include', headers: token && token !== 'cookie' ? { Authorization: `Bearer ${token}` } : {} }).then((response) => response.json()).then((body) => setCurrentPet(body.data ?? null)).catch(() => undefined); }, []);
   async function updatePreference(key: 'language' | 'theme' | 'autoSpeak', value: string | boolean) {
     setBusy(true); setError('');
     try {
@@ -73,10 +75,10 @@ export default function StudentProfileStitch() {
           <div className="flex flex-wrap items-center justify-center sm:justify-start gap-gutter-md pt-1 tabular-nums"><span className="font-label text-label-lg text-primary-navy dark:text-dark-on-surface">{profile.rewards.lifetimeXp.toLocaleString(english ? 'en' : 'ar')} XP</span><span className="font-label text-label-lg text-primary-navy dark:text-dark-on-surface">• {profile.achievementCount} {english ? 'badges' : 'وساماً'}</span><span className="font-label text-label-lg text-primary-navy dark:text-dark-on-surface">• {profile.rewards.coins} {english ? 'Midad coins' : 'عملة مداد'}</span></div>
         </div>
       </div>
-      <div className="lg:col-span-4 bg-light-surface-container-lowest dark:bg-dark-surface-container-high rounded-xl p-gutter-md border border-light-outline-variant/40 flex items-center gap-gutter-md"><img src="/stitch/pet_fox_companion.png" alt="الثعلب نور" className="w-20 h-20 rounded-xl object-cover shrink-0" /><div className="flex flex-col gap-1"><span className="font-label text-label-sm text-light-secondary">رفيقي الافتراضي</span><p className="font-title text-title-md text-primary-navy dark:text-dark-on-surface">الثعلب «نور»</p><p className="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">قريباً في مدينة الألعاب</p></div></div>
+      <a href={currentPet ? "/student/pets/current" : "/student/pets"} className="lg:col-span-4 bg-light-surface-container-lowest dark:bg-dark-surface-container-high rounded-xl p-gutter-md border border-light-outline-variant/40 flex items-center gap-gutter-md"><img src={currentPet?.definition.imageUrl || "/stitch/pet_fox_companion.png"} alt="" className="w-20 h-20 rounded-xl object-cover shrink-0" /><div className="flex flex-col gap-1"><span className="font-label text-label-sm text-light-secondary">رفيقي الافتراضي</span><p className="font-title text-title-md text-primary-navy dark:text-dark-on-surface">{currentPet?.name || currentPet?.definition.name || "اختر رفيقك"}</p><p className="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">{currentPet ? "زيارة رفيقي" : "اختيار رفيق"}</p></div></a>
     </section>
     <section className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
-      <div className="lg:col-span-6 bg-light-surface-container-lowest dark:bg-dark-surface-container rounded-2xl p-gutter-lg border border-light-outline-variant/50 flex flex-col gap-gutter-md"><h2 className="font-title text-title-lg text-primary-navy dark:text-dark-on-surface">تخصيص الإطار واللقب</h2>
+      <div className="lg:col-span-6 bg-light-surface-container-lowest dark:bg-dark-surface-container rounded-2xl p-gutter-lg border border-light-outline-variant/50 flex flex-col gap-gutter-md"><div className="flex items-center justify-between gap-gutter-sm"><h2 className="font-title text-title-lg text-primary-navy dark:text-dark-on-surface">تخصيص الإطار واللقب</h2><div className="flex gap-gutter-xs"><a href="/student/avatar" className="font-label text-label-sm text-primary-navy">الشخصية</a><a href="/student/profile/customize" className="font-label text-label-sm text-primary-navy">الملف</a></div></div>
         <div className="grid grid-cols-3 gap-gutter-md"><button type="button" disabled={busy} onClick={() => select('FRAME', null)} aria-pressed={!frame} className={`p-gutter-md rounded-xl border-2 flex flex-col items-center gap-gutter-xs ${!frame ? 'bg-pastel-butter border-primary-gold' : 'bg-light-surface-container-low border-light-outline-variant/50'}`}><span className="w-12 h-12 rounded-full border-4 border-primary-gold bg-light-surface-container-lowest" /><span className="font-label text-label-sm text-on-pastel-butter">الإطار الذهبي</span></button>
           {items('FRAME').map((item) => <button key={item.id} type="button" disabled={busy} onClick={() => select('FRAME', item.id)} aria-pressed={frame?.id === item.id} className={`p-gutter-md rounded-xl border flex flex-col items-center gap-gutter-xs ${frame?.id === item.id ? 'bg-pastel-butter border-2 border-primary-gold' : 'bg-light-surface-container-low border-light-outline-variant/50'}`}><span className="w-12 h-12 rounded-full border-4 border-primary-navy bg-light-surface-container-lowest overflow-hidden">{item.imageUrl && <img src={item.imageUrl} alt="" className="w-full h-full object-contain" />}</span><span className="font-label text-label-sm text-primary-navy">{item.name}</span></button>)}
           <button type="button" disabled className="p-gutter-md rounded-xl bg-light-surface-container border border-light-outline-variant/40 flex flex-col items-center gap-gutter-xs"><span className="material-symbols-outlined text-[28px] text-light-on-surface-variant" aria-hidden="true">lock</span><span className="font-label text-label-sm text-light-on-surface-variant">إطار النجوم</span></button>

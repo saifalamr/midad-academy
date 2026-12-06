@@ -166,6 +166,9 @@ model StudentProfile {
   cosmeticSelections  StudentCosmeticSelection[]
   storePurchases       StudentStorePurchase[]
   storeOwnerships      StudentStoreOwnership[]
+  pets                 StudentPet[]
+  petStarterClaim      StudentPetStarterClaim?
+  petInteractions      StudentPetInteraction[]
   gameAttempts        EducationalGameAttempt[]
   leaderboardConsent  StudentLeaderboardConsent?
 }
@@ -174,6 +177,8 @@ enum StudentCosmeticKind {
   FRAME
   TITLE
   AVATAR
+  BACKGROUND
+  NAME_EFFECT
 }
 
 model StudentCosmeticItem {
@@ -181,6 +186,7 @@ model StudentCosmeticItem {
   kind      StudentCosmeticKind
   name      String
   imageUrl  String?
+  colorHex String?
   approved  Boolean @default(false)
   createdAt DateTime @default(now())
   ownerships StudentCosmeticOwnership[]
@@ -199,6 +205,7 @@ enum RewardStoreKind {
   PET
   PET_ACCESSORY
   CARD
+  NAME_EFFECT
 }
 
 model RewardStoreItem {
@@ -216,6 +223,7 @@ model RewardStoreItem {
   updatedAt DateTime @updatedAt
   purchases StudentStorePurchase[]
   ownerships StudentStoreOwnership[]
+  petDefinition PetDefinition?
 
   @@index([published, kind])
 }
@@ -248,6 +256,75 @@ model StudentStoreOwnership {
 
   @@id([studentId, itemId])
   @@index([itemId])
+}
+
+model PetDefinition {
+  id String @id @default(cuid())
+  name String
+  description String
+  imageUrl String
+  habitatUrl String?
+  starterEligible Boolean @default(false)
+  published Boolean @default(false)
+  storeItemId String? @unique
+  evolutionRules Json @default("[]")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  storeItem RewardStoreItem? @relation(fields: [storeItemId], references: [id], onDelete: Restrict)
+  studentPets StudentPet[]
+}
+
+enum StudentPetSource {
+  STARTER
+  PURCHASE
+  GRANT
+}
+
+model StudentPet {
+  id String @id @default(cuid())
+  studentId String
+  definitionId String
+  source StudentPetSource
+  purchaseId String?
+  grantedById String?
+  name String
+  selected Boolean @default(false)
+  stage Int @default(1)
+  progressSnapshot Json @default("{}")
+  revokedAt DateTime?
+  acquiredAt DateTime @default(now())
+  student StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  definition PetDefinition @relation(fields: [definitionId], references: [id], onDelete: Restrict)
+  starterClaim StudentPetStarterClaim?
+  interactions StudentPetInteraction[]
+
+  @@unique([studentId, definitionId])
+  @@index([studentId, selected])
+}
+
+model StudentPetStarterClaim {
+  studentId String @id
+  petId String @unique
+  claimedAt DateTime @default(now())
+  student StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  pet StudentPet @relation(fields: [petId], references: [id], onDelete: Restrict)
+}
+
+enum StudentPetInteractionKind {
+  PET
+  PLAY
+}
+
+model StudentPetInteraction {
+  id String @id @default(cuid())
+  studentId String
+  petId String
+  kind StudentPetInteractionKind
+  createdAt DateTime @default(now())
+  student StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  pet StudentPet @relation(fields: [petId], references: [id], onDelete: Cascade)
+
+  @@index([studentId, createdAt])
 }
 
 model StudentCosmeticOwnership {

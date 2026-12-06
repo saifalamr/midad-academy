@@ -5,12 +5,12 @@ import { prisma } from '../lib/prisma';
 
 const id = z.string().cuid();
 const purchaseIdSchema = z.string().uuid();
-const kind = z.enum(['AVATAR', 'FRAME', 'TITLE', 'BACKGROUND', 'CELEBRATION', 'PET', 'PET_ACCESSORY', 'CARD']);
+const kind = z.enum(['AVATAR', 'FRAME', 'TITLE', 'BACKGROUND', 'NAME_EFFECT', 'CELEBRATION', 'PET', 'PET_ACCESSORY', 'CARD']);
 const mediaUrl = z.string().max(2048).refine((url) => url.startsWith('https://') || url.startsWith('/stitch/'));
 const itemInput = z.object({ kind, name: z.string().trim().min(1).max(120), description: z.string().trim().min(1).max(1500), imageUrl: mediaUrl.nullable().optional(), priceCoins: z.number().int().positive().max(1_000_000).nullable(), published: z.boolean(), cosmeticItemId: id.nullable().optional(), allowedLevels: z.array(z.string().trim().min(1).max(80)).max(30).default([]) }).strict();
 const purchaseInput = z.object({ itemId: id, idempotencyKey: z.string().uuid() }).strict();
 class StoreError extends Error { constructor(public status: number, message: string) { super(message); } }
-const isCosmetic = (value: string) => ['AVATAR', 'FRAME', 'TITLE'].includes(value);
+const isCosmetic = (value: string) => ['AVATAR', 'FRAME', 'TITLE', 'BACKGROUND', 'NAME_EFFECT'].includes(value);
 
 export async function rewardStoreRoutes(app: FastifyInstance) {
   async function studentId(userId: string) { return (await prisma.studentProfile.findUnique({ where: { userId }, select: { id: true } }))?.id; }
@@ -100,6 +100,15 @@ export async function rewardStoreRoutes(app: FastifyInstance) {
         const purchase = await tx.studentStorePurchase.create({ data: { id: purchaseId, studentId: student, itemId: item.id, idempotencyKey: body.idempotencyKey, priceCoins: item.priceCoins, debitEventId: debit.id }, include: { item: true } });
         await tx.studentStoreOwnership.create({ data: { studentId: student, itemId: item.id, purchaseId } });
         if (item.cosmeticItemId) await tx.studentCosmeticOwnership.create({ data: { studentId: student, itemId: item.cosmeticItemId } });
+        if (item.kind === 'PET') {
+          const definition = await tx.petDefinition.findUnique({ where: { storeItemId: item.id } });
+          if (definition) {
+            if (!definition.published) throw new StoreError(409, 'Published pet definition required');
+            const existingPet = await tx.studentPet.findUnique({ where: { studentId_definitionId: { studentId: student, definitionId: definition.id } } });
+            if (existingPet && !existingPet.revokedAt) throw new StoreError(409, 'Pet already owned');
+            await tx.studentPet.upsert({ where: { studentId_definitionId: { studentId: student, definitionId: definition.id } }, create: { studentId: student, definitionId: definition.id, source: 'PURCHASE', purchaseId, name: definition.name }, update: { source: 'PURCHASE', purchaseId, revokedAt: null } });
+          }
+        }
         return purchase;
       });
       return reply.code(201).send({ data: result });
@@ -151,6 +160,10 @@ export async function rewardStoreRoutes(app: FastifyInstance) {
         if (!owned || owned.purchaseId !== purchase.id) throw new StoreError(409, 'Purchased item ownership changed');
         const refund = await tx.studentRewardEvent.create({ data: { studentId: base.studentId, event: 'store_refund', sourceKey: `store_refund:${purchase.id}`, coins: purchase.priceCoins } });
         await tx.studentStoreOwnership.delete({ where: { studentId_itemId: { studentId: base.studentId, itemId: base.itemId } } });
+        if (purchase.item.kind === 'PET') {
+          const definition = await tx.petDefinition.findUnique({ where: { storeItemId: purchase.item.id } });
+          if (definition) await tx.studentPet.updateMany({ where: { studentId: base.studentId, definitionId: definition.id, source: 'PURCHASE', purchaseId: purchase.id, revokedAt: null }, data: { selected: false, revokedAt: new Date() } });
+        }
         if (purchase.item.cosmeticItemId) {
           await tx.studentCosmeticSelection.deleteMany({ where: { studentId: base.studentId, itemId: purchase.item.cosmeticItemId } });
           await tx.studentCosmeticOwnership.deleteMany({ where: { studentId: base.studentId, itemId: purchase.item.cosmeticItemId } });
