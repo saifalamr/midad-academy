@@ -169,6 +169,8 @@ model StudentProfile {
   pets                 StudentPet[]
   petStarterClaim      StudentPetStarterClaim?
   petInteractions      StudentPetInteraction[]
+  petEvolutions        StudentPetEvolution[]
+  collectibleCards     StudentCollectibleCard[]
   gameAttempts        EducationalGameAttempt[]
   leaderboardConsent  StudentLeaderboardConsent?
 }
@@ -224,6 +226,7 @@ model RewardStoreItem {
   purchases StudentStorePurchase[]
   ownerships StudentStoreOwnership[]
   petDefinition PetDefinition?
+  collectibleCard CollectibleCard?
 
   @@index([published, kind])
 }
@@ -272,6 +275,29 @@ model PetDefinition {
   updatedAt DateTime @updatedAt
   storeItem RewardStoreItem? @relation(fields: [storeItemId], references: [id], onDelete: Restrict)
   studentPets StudentPet[]
+  stages PetEvolutionStage[]
+}
+
+model PetEvolutionStage {
+  id String @id @default(cuid())
+  definitionId String
+  stage Int
+  title String
+  description String
+  imageUrl String
+  minimumXp Int?
+  minimumLessons Int?
+  minimumGames Int?
+  requiredBadgeIds String[] @default([])
+  rewardCoins Int @default(0)
+  rewardCosmeticItemId String?
+  published Boolean @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  definition PetDefinition @relation(fields: [definitionId], references: [id], onDelete: Restrict)
+  evolutions StudentPetEvolution[]
+
+  @@unique([definitionId, stage])
 }
 
 enum StudentPetSource {
@@ -297,9 +323,75 @@ model StudentPet {
   definition PetDefinition @relation(fields: [definitionId], references: [id], onDelete: Restrict)
   starterClaim StudentPetStarterClaim?
   interactions StudentPetInteraction[]
+  evolutions StudentPetEvolution[]
 
   @@unique([studentId, definitionId])
   @@index([studentId, selected])
+}
+
+model StudentPetEvolution {
+  id String @id @default(cuid())
+  studentId String
+  petId String
+  stageId String
+  fromStage Int
+  toStage Int
+  rewardEventId String? @unique
+  rewardCoins Int @default(0)
+  rewardCosmeticItemId String?
+  progressSnapshot Json
+  evolvedAt DateTime @default(now())
+  student StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  pet StudentPet @relation(fields: [petId], references: [id], onDelete: Restrict)
+  stage PetEvolutionStage @relation(fields: [stageId], references: [id], onDelete: Restrict)
+
+  @@unique([petId, toStage])
+  @@index([studentId, evolvedAt])
+}
+
+model CollectibleCard {
+  id String @id @default(cuid())
+  name String
+  category String
+  rarity String
+  description String
+  imageUrl String
+  audioUrl String?
+  audioVerified Boolean @default(false)
+  minimumXp Int?
+  minimumLessons Int?
+  minimumGames Int?
+  requiredBadgeIds String[] @default([])
+  published Boolean @default(false)
+  storeItemId String? @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  storeItem RewardStoreItem? @relation(fields: [storeItemId], references: [id], onDelete: Restrict)
+  ownerships StudentCollectibleCard[]
+
+  @@index([published, category])
+}
+
+enum StudentCardSource {
+  PURCHASE
+  ACHIEVEMENT
+  GRANT
+}
+
+model StudentCollectibleCard {
+  id String @id @default(cuid())
+  studentId String
+  cardId String
+  source StudentCardSource
+  purchaseId String?
+  grantedById String?
+  acquiredAt DateTime @default(now())
+  revokedAt DateTime?
+  student StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  card CollectibleCard @relation(fields: [cardId], references: [id], onDelete: Restrict)
+
+  @@unique([studentId, cardId])
+  @@index([studentId, acquiredAt])
 }
 
 model StudentPetStarterClaim {

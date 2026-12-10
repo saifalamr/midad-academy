@@ -61,3 +61,8 @@
   .phase6-b-header h1 { font-size: 16px; line-height: 20px; min-width: 0; }
   .phase6-b-header a, .phase6-b-header button { padding-inline: 8px; }
 }
+@media (max-width: 359px) {
+  .phase6-c-header > div { padding-inline: 8px; gap: 4px; }
+  .phase6-c-header h1 { min-width: 0; font-size: 16px; line-height: 20px; }
+  .phase6-c-header a, .phase6-c-header span.rounded-full { padding-inline: 8px; font-size: 11px; }
+}

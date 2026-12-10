@@ -109,6 +109,15 @@ export async function rewardStoreRoutes(app: FastifyInstance) {
             await tx.studentPet.upsert({ where: { studentId_definitionId: { studentId: student, definitionId: definition.id } }, create: { studentId: student, definitionId: definition.id, source: 'PURCHASE', purchaseId, name: definition.name }, update: { source: 'PURCHASE', purchaseId, revokedAt: null } });
           }
         }
+        if (item.kind === 'CARD') {
+          const card = await tx.collectibleCard.findUnique({ where: { storeItemId: item.id } });
+          if (card) {
+            if (!card.published) throw new StoreError(409, 'Published card definition required');
+            const existingCard = await tx.studentCollectibleCard.findUnique({ where: { studentId_cardId: { studentId: student, cardId: card.id } } });
+            if (existingCard && !existingCard.revokedAt) throw new StoreError(409, 'Card already owned');
+            await tx.studentCollectibleCard.upsert({ where: { studentId_cardId: { studentId: student, cardId: card.id } }, create: { studentId: student, cardId: card.id, source: 'PURCHASE', purchaseId }, update: { source: 'PURCHASE', purchaseId, grantedById: null, revokedAt: null } });
+          }
+        }
         return purchase;
       });
       return reply.code(201).send({ data: result });
@@ -163,6 +172,10 @@ export async function rewardStoreRoutes(app: FastifyInstance) {
         if (purchase.item.kind === 'PET') {
           const definition = await tx.petDefinition.findUnique({ where: { storeItemId: purchase.item.id } });
           if (definition) await tx.studentPet.updateMany({ where: { studentId: base.studentId, definitionId: definition.id, source: 'PURCHASE', purchaseId: purchase.id, revokedAt: null }, data: { selected: false, revokedAt: new Date() } });
+        }
+        if (purchase.item.kind === 'CARD') {
+          const card = await tx.collectibleCard.findUnique({ where: { storeItemId: purchase.item.id } });
+          if (card) await tx.studentCollectibleCard.updateMany({ where: { studentId: base.studentId, cardId: card.id, source: 'PURCHASE', purchaseId: purchase.id, revokedAt: null }, data: { revokedAt: new Date() } });
         }
         if (purchase.item.cosmeticItemId) {
           await tx.studentCosmeticSelection.deleteMany({ where: { studentId: base.studentId, itemId: purchase.item.cosmeticItemId } });
