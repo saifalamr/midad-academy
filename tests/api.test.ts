@@ -4181,13 +4181,13 @@ test('Phase 6 Batch C evolves an owned pet once from configured verified progres
   const defId = definition.json().data.id;
   const pet = await call('POST', '/api/pets/admin/grants', 'admin', { studentId: student.id, definitionId: defId });
   assert.equal(pet.statusCode, 201, pet.body);
-  const stage = { title: 'Wise fox', description: 'Learning stage', imageUrl: '/stitch/pet_fox_companion.png', minimumXp: 10, requiredBadgeIds: [], rewardCoins: 7, published: true };
+  const stage = { title: 'Wise fox', description: 'Learning stage', imageUrl: '/stitch/pet_fox_companion.png', minimumXp: student.totalPoints + 10, requiredBadgeIds: [], rewardCoins: 7, published: true };
   assert.equal((await call('PUT', `/api/reward-collection/admin/pets/${defId}/stages/2`, 'parent', stage)).statusCode, 403);
   assert.equal((await call('PUT', `/api/reward-collection/admin/pets/${defId}/stages/2`, 'admin', stage)).statusCode, 200);
   const petId = pet.json().data.id;
   assert.equal((await call('POST', `/api/reward-collection/pets/${petId}/evolve`, 'outsider', { targetStage: 2 })).statusCode, 404);
   assert.equal((await call('POST', `/api/reward-collection/pets/${petId}/evolve`, 'student', { targetStage: 2 })).statusCode, 403);
-  await prisma.studentProfile.update({ where: { id: student.id }, data: { totalPoints: 10 } });
+  await prisma.studentProfile.update({ where: { id: student.id }, data: { totalPoints: student.totalPoints + 10 } });
   const results = await Promise.all([0, 1].map(() => call('POST', `/api/reward-collection/pets/${petId}/evolve`, 'student', { targetStage: 2 })));
   assert.deepEqual(results.map((response) => response.statusCode), [201, 201]);
   assert.equal(results[0].json().data.id, results[1].json().data.id);
@@ -4307,6 +4307,11 @@ test('Phase 6 Batch D claims configured special rewards once under concurrency a
   const grants = await Promise.all([0, 1].map(() => call('POST', '/api/reward-inventory/admin/special/grants', 'admin', { studentId: student.id, definitionId })));
   assert.deepEqual(grants.map((row) => row.statusCode), [201, 201]);
   assert.equal(grants[0].json().data.id, grants[1].json().data.id);
+  assert.equal((await call('PUT', `/api/reward-inventory/admin/special/${definitionId}`, 'admin', { name: 'Renamed gift', description: 'New catalog wording', imageUrl: null, xp: 99, coins: 99, minimumXp: null, minimumLessons: null, minimumGames: null, requiredBadgeIds: [], published: true })).statusCode, 200);
+  const pending = (await call('GET', '/api/reward-inventory/special', 'outsider')).json().data.available.find((row: { id: string }) => row.id === definitionId);
+  assert.equal(pending.name, 'Learning gift');
+  assert.equal(pending.xp, 11);
+  assert.equal(pending.coins, 9);
   const claims = await Promise.all([0, 1].map(() => call('POST', `/api/reward-inventory/special/${definitionId}/claim`, 'outsider')));
   assert.deepEqual(claims.map((row) => row.statusCode), [201, 201]);
   assert.equal(claims[0].json().data.id, claims[1].json().data.id);

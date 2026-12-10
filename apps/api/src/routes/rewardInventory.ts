@@ -87,7 +87,10 @@ export async function rewardInventoryRoutes(app: FastifyInstance) {
       educationalProgress(prisma, studentId),
     ]);
     const granted = new Map(grants.map((row) => [row.definitionId, row]));
-    const available = definitions.filter((row) => !granted.get(row.id)?.claimedAt && (granted.has(row.id) || eligible(row, progress))).map((row) => ({ ...row, source: granted.get(row.id)?.source ?? 'EDUCATIONAL' }));
+    const available = definitions.filter((row) => !granted.get(row.id)?.claimedAt && (granted.has(row.id) || eligible(row, progress))).map((row) => {
+      const grant = granted.get(row.id);
+      return { ...row, name: grant?.name ?? row.name, xp: grant?.xp ?? row.xp, coins: grant?.coins ?? row.coins, source: grant?.source ?? 'EDUCATIONAL' };
+    });
     return { data: { available, claimed: grants.filter((row) => row.claimedAt).map((row) => ({ ...row.definition, name: row.name, source: row.source, claimedAt: row.claimedAt, xp: row.xp, coins: row.coins })) } };
   });
   app.post<{ Params: { definitionId: string } }>('/special/:definitionId/claim', { preHandler: [app.authenticate] }, async (request, reply) => {
@@ -113,7 +116,7 @@ export async function rewardInventoryRoutes(app: FastifyInstance) {
     const studentId = await studentFor(request, reply); if (!studentId) return;
     const [student, rewards, legacy, purchases, special] = await Promise.all([
       prisma.studentProfile.findUniqueOrThrow({ where: { id: studentId }, select: { totalPoints: true } }),
-      prisma.studentRewardEvent.findMany({ where: { studentId }, orderBy: { createdAt: 'desc' } }),
+      prisma.studentRewardEvent.findMany({ where: { studentId }, include: { course: { select: { title: true } } }, orderBy: { createdAt: 'desc' } }),
       prisma.pointTransaction.findMany({ where: { studentId }, orderBy: { createdAt: 'desc' } }),
       prisma.studentStorePurchase.findMany({ where: { studentId }, include: { item: { select: { name: true } } } }),
       prisma.studentSpecialReward.findMany({ where: { studentId, claimedAt: { not: null } } }),
@@ -121,8 +124,8 @@ export async function rewardInventoryRoutes(app: FastifyInstance) {
     const purchaseByEvent = new Map(purchases.flatMap((row) => [[row.debitEventId, row], ...(row.refundEventId ? [[row.refundEventId, row] as const] : [])]));
     const specialByEvent = new Map(special.filter((row) => row.awardEventId).map((row) => [row.awardEventId, row]));
     const rows = [
-      ...rewards.map((row) => ({ id: row.id, event: row.event, title: purchaseByEvent.get(row.id)?.item.name ?? specialByEvent.get(row.id)?.name ?? row.event, xp: row.xp, coins: row.coins, coursePoints: row.coursePoints, courseId: row.courseId, createdAt: row.createdAt })),
-      ...legacy.map((row) => ({ id: row.id, event: row.event, title: row.event, xp: row.points, coins: 0, coursePoints: 0, courseId: null, createdAt: row.createdAt })),
+      ...rewards.map((row) => ({ id: row.id, event: row.event, title: purchaseByEvent.get(row.id)?.item.name ?? specialByEvent.get(row.id)?.name ?? row.event, xp: row.xp, coins: row.coins, coursePoints: row.coursePoints, courseId: row.courseId, courseName: row.course?.title ?? null, createdAt: row.createdAt })),
+      ...legacy.map((row) => ({ id: row.id, event: row.event, title: row.event, xp: row.points, coins: 0, coursePoints: 0, courseId: null, courseName: null, createdAt: row.createdAt })),
     ].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
     const totals = rewards.reduce((sum, row) => ({ coins: sum.coins + row.coins, coursePoints: sum.coursePoints + row.coursePoints }), { coins: 0, coursePoints: 0 });
     return { data: { balances: { lifetimeXp: student.totalPoints, coins: totals.coins, coursePoints: totals.coursePoints }, events: rows } };
