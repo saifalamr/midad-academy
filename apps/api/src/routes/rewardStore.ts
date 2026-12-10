@@ -169,6 +169,7 @@ export async function rewardStoreRoutes(app: FastifyInstance) {
         if (!owned || owned.purchaseId !== purchase.id) throw new StoreError(409, 'Purchased item ownership changed');
         const refund = await tx.studentRewardEvent.create({ data: { studentId: base.studentId, event: 'store_refund', sourceKey: `store_refund:${purchase.id}`, coins: purchase.priceCoins } });
         await tx.studentStoreOwnership.delete({ where: { studentId_itemId: { studentId: base.studentId, itemId: base.itemId } } });
+        await tx.studentStoreSelection.deleteMany({ where: { studentId: base.studentId, itemId: base.itemId } });
         if (purchase.item.kind === 'PET') {
           const definition = await tx.petDefinition.findUnique({ where: { storeItemId: purchase.item.id } });
           if (definition) await tx.studentPet.updateMany({ where: { studentId: base.studentId, definitionId: definition.id, source: 'PURCHASE', purchaseId: purchase.id, revokedAt: null }, data: { selected: false, revokedAt: new Date() } });

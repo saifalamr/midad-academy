@@ -166,11 +166,13 @@ model StudentProfile {
   cosmeticSelections  StudentCosmeticSelection[]
   storePurchases       StudentStorePurchase[]
   storeOwnerships      StudentStoreOwnership[]
+  storeSelections      StudentStoreSelection[]
   pets                 StudentPet[]
   petStarterClaim      StudentPetStarterClaim?
   petInteractions      StudentPetInteraction[]
   petEvolutions        StudentPetEvolution[]
   collectibleCards     StudentCollectibleCard[]
+  specialRewards       StudentSpecialReward[]
   gameAttempts        EducationalGameAttempt[]
   leaderboardConsent  StudentLeaderboardConsent?
 }
@@ -225,6 +227,7 @@ model RewardStoreItem {
   updatedAt DateTime @updatedAt
   purchases StudentStorePurchase[]
   ownerships StudentStoreOwnership[]
+  selections StudentStoreSelection[]
   petDefinition PetDefinition?
   collectibleCard CollectibleCard?
 
@@ -844,6 +847,70 @@ model StudentRewardEvent {
 
   @@index([studentId, createdAt])
   @@index([courseId, coursePoints])
+}
+
+model EducationalRank {
+  id String @id @default(cuid())
+  name String
+  description String
+  minimumXp Int @unique
+  published Boolean @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([published, minimumXp])
+}
+
+model SpecialRewardDefinition {
+  id String @id @default(cuid())
+  name String
+  description String
+  imageUrl String?
+  xp Int @default(0)
+  coins Int @default(0)
+  minimumXp Int?
+  minimumLessons Int?
+  minimumGames Int?
+  requiredBadgeIds String[] @default([])
+  published Boolean @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  grants StudentSpecialReward[]
+}
+
+enum SpecialRewardSource {
+  ADMIN
+  EDUCATIONAL
+}
+
+model StudentSpecialReward {
+  id String @id @default(cuid())
+  studentId String
+  definitionId String
+  source SpecialRewardSource
+  name String
+  grantedById String?
+  xp Int
+  coins Int
+  claimedAt DateTime?
+  awardEventId String? @unique
+  createdAt DateTime @default(now())
+  student StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  definition SpecialRewardDefinition @relation(fields: [definitionId], references: [id], onDelete: Restrict)
+
+  @@unique([studentId, definitionId])
+  @@index([studentId, createdAt])
+}
+
+model StudentStoreSelection {
+  studentId String
+  kind RewardStoreKind
+  itemId String
+  selectedAt DateTime @default(now())
+  student StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  item RewardStoreItem @relation(fields: [itemId], references: [id], onDelete: Restrict)
+
+  @@id([studentId, kind])
 }
 
 enum EducationalGameType {

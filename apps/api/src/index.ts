@@ -22,6 +22,7 @@ import { gameCityCommunityRoutes } from './routes/gameCityCommunity';
 import { rewardStoreRoutes } from './routes/rewardStore';
 import { petRoutes } from './routes/pets';
 import { rewardCollectionRoutes } from './routes/rewardCollection';
+import { rewardInventoryRoutes } from './routes/rewardInventory';
 import { teacherRoutes } from './routes/teacher';
 import { uploadRoutes } from './routes/upload';
 import { enrollmentRoutes } from './routes/enrollments';
@@ -188,6 +189,7 @@ export async function buildApp() {
   await app.register(rewardStoreRoutes, { prefix: '/api/reward-store' });
   await app.register(petRoutes, { prefix: '/api/pets' });
   await app.register(rewardCollectionRoutes, { prefix: '/api/reward-collection' });
+  await app.register(rewardInventoryRoutes, { prefix: '/api/reward-inventory' });
   await app.register(teacherRoutes, { prefix: '/api/teacher' });
   await app.register(uploadRoutes, { prefix: '/api/upload' });
   await app.register(enrollmentRoutes, { prefix: '/api/enrollments' });
