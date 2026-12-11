@@ -1,0 +1,164 @@
+[
+  {
+    "id": "p8-09-family-calendar",
+    "width": 320,
+    "language": "ar",
+    "dark": false,
+    "dir": "rtl",
+    "overflow": 0,
+    "background": "rgb(250, 249, 246)"
+  },
+  {
+    "id": "p8-09-family-calendar",
+    "width": 1440,
+    "language": "ar",
+    "dark": false,
+    "dir": "rtl",
+    "overflow": 0,
+    "background": "rgb(250, 249, 246)"
+  },
+  {
+    "id": "p8-09-family-calendar",
+    "width": 390,
+    "language": "en",
+    "dark": true,
+    "dir": "ltr",
+    "overflow": 0,
+    "background": "rgb(18, 20, 18)"
+  },
+  {
+    "id": "p8-10-lesson-booking",
+    "width": 320,
+    "language": "ar",
+    "dark": false,
+    "dir": "rtl",
+    "overflow": 0,
+    "background": "rgb(250, 249, 246)"
+  },
+  {
+    "id": "p8-10-lesson-booking",
+    "width": 1440,
+    "language": "ar",
+    "dark": false,
+    "dir": "rtl",
+    "overflow": 0,
+    "background": "rgb(250, 249, 246)"
+  },
+  {
+    "id": "p8-10-lesson-booking",
+    "width": 390,
+    "language": "en",
+    "dark": true,
+    "dir": "ltr",
+    "overflow": 0,
+    "background": "rgb(18, 20, 18)"
+  },
+  {
+    "id": "p8-11-rescheduling-makeup",
+    "width": 320,
+    "language": "ar",
+    "dark": false,
+    "dir": "rtl",
+    "overflow": 0,
+    "background": "rgb(250, 249, 246)"
+  },
+  {
+    "id": "p8-11-rescheduling-makeup",
+    "width": 1440,
+    "language": "ar",
+    "dark": false,
+    "dir": "rtl",
+    "overflow": 0,
+    "background": "rgb(250, 249, 246)"
+  },
+  {
+    "id": "p8-11-rescheduling-makeup",
+    "width": 390,
+    "language": "en",
+    "dark": true,
+    "dir": "ltr",
+    "overflow": 0,
+    "background": "rgb(18, 20, 18)"
+  },
+  {
+    "id": "p8-12-my-subscriptions",
+    "width": 320,
+    "language": "ar",
+    "dark": false,
+    "dir": "rtl",
+    "overflow": 0,
+    "background": "rgb(250, 249, 246)"
+  },
+  {
+    "id": "p8-12-my-subscriptions",
+    "width": 1440,
+    "language": "ar",
+    "dark": false,
+    "dir": "rtl",
+    "overflow": 0,
+    "background": "rgb(250, 249, 246)"
+  },
+  {
+    "id": "p8-12-my-subscriptions",
+    "width": 390,
+    "language": "en",
+    "dark": true,
+    "dir": "ltr",
+    "overflow": 0,
+    "background": "rgb(18, 20, 18)"
+  },
+  {
+    "id": "p8-13-subscription-details-renewal",
+    "width": 320,
+    "language": "ar",
+    "dark": false,
+    "dir": "rtl",
+    "overflow": 0,
+    "background": "rgb(250, 249, 246)"
+  },
+  {
+    "id": "p8-13-subscription-details-renewal",
+    "width": 1440,
+    "language": "ar",
+    "dark": false,
+    "dir": "rtl",
+    "overflow": 0,
+    "background": "rgb(250, 249, 246)"
+  },
+  {
+    "id": "p8-13-subscription-details-renewal",
+    "width": 390,
+    "language": "en",
+    "dark": true,
+    "dir": "ltr",
+    "overflow": 0,
+    "background": "rgb(18, 20, 18)"
+  },
+  {
+    "id": "p8-14-payments-invoices",
+    "width": 320,
+    "language": "ar",
+    "dark": false,
+    "dir": "rtl",
+    "overflow": 0,
+    "background": "rgb(250, 249, 246)"
+  },
+  {
+    "id": "p8-14-payments-invoices",
+    "width": 1440,
+    "language": "ar",
+    "dark": false,
+    "dir": "rtl",
+    "overflow": 0,
+    "background": "rgb(250, 249, 246)"
+  },
+  {
+    "id": "p8-14-payments-invoices",
+    "width": 390,
+    "language": "en",
+    "dark": true,
+    "dir": "ltr",
+    "overflow": 0,
+    "background": "rgb(18, 20, 18)"
+  }
+]

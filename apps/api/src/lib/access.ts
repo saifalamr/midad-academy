@@ -51,12 +51,18 @@ export async function canReadClassroom(actor: Actor, courseId: string): Promise<
       where: { courseId, status: 'LIVE' },
       select: { id: true },
     }));
+  if (actor.role === 'STUDENT') {
+    if (!(await canAccessCourse(actor, courseId))) return false;
+    const live = await prisma.classSession.findFirst({ where: { courseId, status: 'LIVE' }, select: { individualStudentId: true } });
+    return !!live && (!live.individualStudentId || !!(await prisma.studentProfile.findFirst({ where: { id: live.individualStudentId, userId: actor.id }, select: { id: true } })));
+  }
   if (actor.role !== 'PARENT') return canAccessCourse(actor, courseId);
   if (!(await canObserveCourse(actor, courseId))) return false;
   const live = await prisma.classSession.findFirst({
     where: { courseId, status: 'LIVE' },
-    select: { liveKitRoomId: true },
+    select: { liveKitRoomId: true, individualStudentId: true },
   });
+  if (live?.individualStudentId && !(await prisma.studentProfile.findFirst({ where: { id: live.individualStudentId, parent: { userId: actor.id } }, select: { id: true } }))) return false;
   if (!live?.liveKitRoomId || !config.LIVEKIT_URL || !config.LIVEKIT_API_KEY || !config.LIVEKIT_API_SECRET)
     return false;
   const service = new RoomServiceClient(

@@ -42,7 +42,7 @@ type DB = Prisma.TransactionClient | typeof prisma;
 async function writingEligible(
   db: DB,
   studentId: string,
-  session: { id: string; courseId: string; scheduledAt: Date }
+  session: { id: string; courseId: string; scheduledAt: Date; individualStudentId: string | null }
 ) {
   return (
     (await eligible(db, studentId, session)) ||
@@ -327,6 +327,7 @@ export async function writingRoutes(app: FastifyInstance) {
             id: true,
             title: true,
             courseId: true,
+            individualStudentId: true,
             scheduledAt: true,
             course: { select: { title: true } },
           },

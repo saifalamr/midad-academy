@@ -138,6 +138,8 @@ export async function sessionRoutes(app: FastifyInstance) {
       where: { courseId: roomName, status: 'LIVE' },
     });
     if (!live?.liveKitRoomId) return reply.status(409).send({ error: 'This class is not live' });
+    if (live.individualStudentId && live.individualStudentId !== studentProfile.id)
+      return reply.status(403).send({ error: 'This individual lesson belongs to another student' });
     const rooms = await roomService.listRooms([live.liveKitRoomId]);
     if (rooms.length === 0) {
       return reply
@@ -174,6 +176,9 @@ export async function sessionRoutes(app: FastifyInstance) {
       where: { courseId: roomName, status: 'LIVE' },
     });
     if (!live?.liveKitRoomId) return reply.status(409).send({ error: 'This class is not live' });
+    if (live.individualStudentId && request.user.role === 'PARENT' &&
+      !(await prisma.studentProfile.findFirst({ where: { id: live.individualStudentId, parent: { userId: request.user.id } }, select: { id: true } })))
+      return reply.status(403).send({ error: 'This individual lesson belongs to another family' });
     if (!config.LIVEKIT_URL || !config.LIVEKIT_API_KEY || !config.LIVEKIT_API_SECRET)
       return reply.status(503).send({ error: 'Live classroom service is not configured' });
     const service = new RoomServiceClient(
@@ -243,6 +248,7 @@ export async function sessionRoutes(app: FastifyInstance) {
         where: {
           status: 'LIVE',
           course: { enrollments: { some: { status: 'ACTIVE', student: { parent: { userId } } } } },
+          OR: [{ individualStudentId: null }, { individualStudent: { parent: { userId } } }],
         },
         select: {
           id: true,
@@ -299,10 +305,11 @@ export async function sessionRoutes(app: FastifyInstance) {
       const sessions = await prisma.classSession.findMany({
         where: {
           courseId: { in: courseIds },
-          OR: [
+          OR: [{ individualStudentId: null }, { individualStudentId: studentProfile.id }],
+          AND: { OR: [
             { status: 'LIVE' },
             { status: 'SCHEDULED', scheduledAt: { gte: new Date(Date.now() - 24 * 60 * 60_000) } },
-          ],
+          ] },
         },
         include: {
           course: { select: { id: true, title: true } },
@@ -399,7 +406,7 @@ export async function sessionRoutes(app: FastifyInstance) {
           // Snapshot the starting roster so later enrollment changes do not erase
           // students who still need an end-of-class report. Empty drafts stay private.
           const roster = await tx.enrollment.findMany({
-            where: { courseId: current.courseId, status: 'ACTIVE' },
+            where: { courseId: current.courseId, status: 'ACTIVE', ...(current.individualStudentId ? { studentId: current.individualStudentId } : {}) },
             select: { studentId: true },
           });
           await tx.sessionReport.createMany({

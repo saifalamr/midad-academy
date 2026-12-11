@@ -1,0 +1,86 @@
+[
+  {
+    "id": "p8-09-family-calendar",
+    "width": 390,
+    "mae": 13.82,
+    "referenceHeight": 1289,
+    "implementationHeight": 1399
+  },
+  {
+    "id": "p8-09-family-calendar",
+    "width": 1024,
+    "mae": 5.71,
+    "referenceHeight": 1024,
+    "implementationHeight": 1024
+  },
+  {
+    "id": "p8-10-lesson-booking",
+    "width": 390,
+    "mae": 9.73,
+    "referenceHeight": 1095,
+    "implementationHeight": 1081
+  },
+  {
+    "id": "p8-10-lesson-booking",
+    "width": 1024,
+    "mae": 3.22,
+    "referenceHeight": 1024,
+    "implementationHeight": 1024
+  },
+  {
+    "id": "p8-11-rescheduling-makeup",
+    "width": 390,
+    "mae": 13.65,
+    "referenceHeight": 1131,
+    "implementationHeight": 1197
+  },
+  {
+    "id": "p8-11-rescheduling-makeup",
+    "width": 1024,
+    "mae": 4.91,
+    "referenceHeight": 1024,
+    "implementationHeight": 1024
+  },
+  {
+    "id": "p8-12-my-subscriptions",
+    "width": 390,
+    "mae": 11.93,
+    "referenceHeight": 1297,
+    "implementationHeight": 1317
+  },
+  {
+    "id": "p8-12-my-subscriptions",
+    "width": 1024,
+    "mae": 6.68,
+    "referenceHeight": 1024,
+    "implementationHeight": 1024
+  },
+  {
+    "id": "p8-13-subscription-details-renewal",
+    "width": 390,
+    "mae": 18.74,
+    "referenceHeight": 1132,
+    "implementationHeight": 1110
+  },
+  {
+    "id": "p8-13-subscription-details-renewal",
+    "width": 1024,
+    "mae": 7.83,
+    "referenceHeight": 1024,
+    "implementationHeight": 1024
+  },
+  {
+    "id": "p8-14-payments-invoices",
+    "width": 390,
+    "mae": 14.45,
+    "referenceHeight": 1024,
+    "implementationHeight": 1024
+  },
+  {
+    "id": "p8-14-payments-invoices",
+    "width": 1024,
+    "mae": 6.43,
+    "referenceHeight": 1024,
+    "implementationHeight": 1024
+  }
+]

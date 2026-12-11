@@ -36,6 +36,11 @@ const courseSchema = z.object({
     }, 'اختر منطقة زمنية صحيحة')
     .default('Europe/Istanbul'),
   price: z.number().min(0).max(100000),
+  billingPeriod: z.string().trim().min(1).max(50).default('MONTHLY'),
+  includedLessons: z.number().int().min(0).max(1000).nullable().optional(),
+  subscriptionEndsAt: z.coerce.date().nullable().optional(),
+  renewalOpenAt: z.coerce.date().nullable().optional(),
+  renewalCourseId: z.string().nullable().optional(),
   maxStudents: z.number().int().min(1).max(100),
   format: z.enum(['UNSPECIFIED', 'GROUP', 'INDIVIDUAL']).default('UNSPECIFIED'),
   onlinePaymentEnabled: z.boolean().default(false),
@@ -194,7 +199,7 @@ export async function adminRoutes(app: FastifyInstance) {
     if (!(await prisma.teacherProfile.findUnique({ where: { id: body.teacherId } })))
       throw httpError(404, 'اختر معلمًا موجودًا');
     const course = await prisma.course.create({
-      data: { ...body, level: 'beginner', billingPeriod: 'MONTHLY' },
+      data: { ...body, level: 'beginner' },
     });
     return reply.status(201).send({ data: course });
   });
@@ -202,6 +207,9 @@ export async function adminRoutes(app: FastifyInstance) {
     const body = courseSchema.partial().parse(request.body);
     const course = await prisma.$transaction(async (tx) => {
       const current = await lockCourse(tx, request.params.id);
+      if (body.renewalCourseId === current.id) throw httpError(400, 'دورة التجديد يجب أن تكون مختلفة');
+      if (body.renewalCourseId && !(await tx.course.findUnique({ where: { id: body.renewalCourseId } }))) throw httpError(404, 'دورة التجديد غير موجودة');
+      if ((body.renewalOpenAt ?? current.renewalOpenAt) && (body.subscriptionEndsAt ?? current.subscriptionEndsAt) && (body.renewalOpenAt ?? current.renewalOpenAt)! > (body.subscriptionEndsAt ?? current.subscriptionEndsAt)!) throw httpError(400, 'بداية التجديد بعد نهاية الاشتراك');
       if ((body.bankTransferEnabled ?? current.bankTransferEnabled) && !(body.bankTransferInstructions ?? current.bankTransferInstructions)) throw httpError(400, 'أضف تعليمات التحويل البنكي قبل تفعيله');
       if (await tx.classSession.count({ where: { courseId: current.id, status: 'LIVE' } }))
         throw httpError(409, 'أنهِ الحصة المباشرة قبل تعديل الدورة');

@@ -53,6 +53,12 @@ export async function academySessionRoutes(app: FastifyInstance) {
                     },
                     {
                       OR: [
+                        { individualStudentId: null },
+                        ...(actor.role === 'PARENT' ? [{ individualStudent: { parent: { userId: actor.id } } }] : [{ individualStudent: { userId: actor.id } }]),
+                      ],
+                    },
+                    {
+                      OR: [
                         { scheduledAt: { lte: now } },
                         {
                           course: {
@@ -103,10 +109,15 @@ export async function academySessionRoutes(app: FastifyInstance) {
     if (!staff) {
       if (!['PARENT', 'STUDENT'].includes(actor.role)) throw httpError(403, 'لا تملك صلاحية الحصة');
       await courseAccess(actor, session.courseId);
+      if (session.individualStudentId) {
+        const allowed = await prisma.studentProfile.findFirst({ where: { id: session.individualStudentId, ...(actor.role === 'PARENT' ? { parent: { userId: actor.id } } : { userId: actor.id }) }, select: { id: true } });
+        if (!allowed) throw httpError(404, 'الحصة غير موجودة في حسابك');
+      }
     }
     const historical = session.scheduledAt <= new Date();
     const students = await prisma.studentProfile.findMany({
       where: {
+        ...(session.individualStudentId ? { id: session.individualStudentId } : {}),
         ...(staff
           ? {}
           : actor.role === 'PARENT'

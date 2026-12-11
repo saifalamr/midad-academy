@@ -147,8 +147,9 @@ function score(questions: Question[], answers: Answers) {
 export async function eligible(
   tx: Prisma.TransactionClient | typeof prisma,
   studentId: string,
-  session: { id: string; courseId: string; scheduledAt: Date }
+  session: { id: string; courseId: string; scheduledAt: Date; individualStudentId: string | null }
 ) {
+  if (session.individualStudentId && session.individualStudentId !== studentId) return false;
   return (
     !!(await tx.sessionReport.findUnique({
       where: { sessionId_studentId: { sessionId: session.id, studentId } },
@@ -201,6 +202,7 @@ export async function homeworkRoutes(app: FastifyInstance) {
         where: {
           status: 'COMPLETED',
           homework: { isNot: null },
+          AND: [{ OR: [{ individualStudentId: null }, { individualStudentId: { in: childIds } }] }],
           OR: [
             { reports: { some: { studentId: { in: childIds } } } },
             { attendance: { some: { studentId: { in: childIds } } } },
@@ -230,6 +232,7 @@ export async function homeworkRoutes(app: FastifyInstance) {
       return {
         data: sessions.flatMap((session) =>
           children.flatMap((child) => {
+            if (session.individualStudentId && session.individualStudentId !== child.id) return [];
             const eligibleChild =
               session.reports.some((r) => r.studentId === child.id) ||
               session.attendance.some((a) => a.studentId === child.id) ||
@@ -273,6 +276,7 @@ export async function homeworkRoutes(app: FastifyInstance) {
       where: {
         status: 'COMPLETED',
         homework: { isNot: null },
+        ...(actor.role === 'STUDENT' ? { AND: [{ OR: [{ individualStudentId: null }, { individualStudent: { userId: actor.id } }] }] } : {}),
         ...(actor.role === 'TEACHER'
           ? { teacher: { userId: actor.id } }
           : {

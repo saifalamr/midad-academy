@@ -106,6 +106,7 @@ model User {
   leaderboardConsents  StudentLeaderboardConsent[] @relation("LeaderboardConsentParent")
   uploadedGameAudio    EducationalGameAudioAsset[] @relation("GameAudioUploader")
   verifiedGameAudio    EducationalGameAudioAsset[] @relation("GameAudioVerifier")
+  issuedParentInvoices ParentPaymentInvoice[]
 
   @@index([email])
 }
@@ -125,6 +126,7 @@ model TeacherProfile {
   classSessions      ClassSession[]
   assessmentSlots    TeacherAssessmentSlot[]
   assignedPlacements PlacementAttempt[]
+  lessonSlots TeacherLessonSlot[]
 }
 
 model StudentProfile {
@@ -178,6 +180,10 @@ model StudentProfile {
   specialRewards       StudentSpecialReward[]
   gameAttempts        EducationalGameAttempt[]
   leaderboardConsent  StudentLeaderboardConsent?
+  lessonBookings ParentLessonBooking[]
+  scheduleRequests ParentScheduleRequest[]
+  renewalConsents ParentRenewalConsent[]
+  individualSessions ClassSession[] @relation("IndividualClassSession")
 }
 
 enum StudentCosmeticKind {
@@ -457,6 +463,9 @@ model ParentProfile {
   children          StudentProfile[]
   placementAttempts PlacementAttempt[]
   assessmentSlots   TeacherAssessmentSlot[]
+  lessonBookings    ParentLessonBooking[]
+  scheduleRequests  ParentScheduleRequest[]
+  renewalConsents   ParentRenewalConsent[]
 }
 
 // ─── Courses & Lessons ────────────────────────────────────────────────────────
@@ -473,6 +482,10 @@ model Course {
   maxStudents              Int      @default(10)
   month                    String?
   billingPeriod            String   @default("MONTHLY")
+  includedLessons          Int?
+  subscriptionEndsAt       DateTime?
+  renewalOpenAt            DateTime?
+  renewalCourseId          String?
   timeZone                 String   @default("Europe/Istanbul")
   coverImageUrl            String?
   format                   String   @default("UNSPECIFIED")
@@ -501,6 +514,12 @@ model Course {
   gameWorldLinks    EducationalGameWorldCourse[]
   gameAssignments   EducationalGameAssignment[]
   gameAttempts      EducationalGameAttempt[]
+  renewalCourse     Course? @relation("CourseRenewal", fields: [renewalCourseId], references: [id], onDelete: SetNull)
+  priorOfferings    Course[] @relation("CourseRenewal")
+  lessonSlots       TeacherLessonSlot[]
+  lessonBookings    ParentLessonBooking[]
+  scheduleRequests  ParentScheduleRequest[]
+  renewalConsents   ParentRenewalConsent[]
 }
 
 model CourseContent {
@@ -628,6 +647,7 @@ model ClassSession {
   microphoneVersion Int                     @default(0)
   endedAt           DateTime?
   makeupForId       String?
+  individualStudentId String?
   changeReason      String?
   makeupFor         ClassSession?           @relation("MakeupSessions", fields: [makeupForId], references: [id], onDelete: SetNull)
   makeups           ClassSession[]          @relation("MakeupSessions")
@@ -647,9 +667,14 @@ model ClassSession {
   homeworkAudio       HomeworkAudio[]
   visits              ClassroomVisit[]
   speakingPermissions SessionSpeakingPermission[]
+  individualStudent StudentProfile? @relation("IndividualClassSession", fields: [individualStudentId], references: [id], onDelete: Restrict)
+  lessonBooking ParentLessonBooking?
+  originalRequests ParentScheduleRequest[] @relation("OriginalSession")
+  replacementRequests ParentScheduleRequest[] @relation("ReplacementSession")
 
   @@index([courseId, scheduledAt])
   @@index([teacherId, scheduledAt])
+  @@index([individualStudentId, scheduledAt])
 }
 
 model Enrollment {
@@ -682,6 +707,7 @@ model Payment {
 
   user   User   @relation(fields: [userId], references: [id])
   course Course @relation(fields: [courseId], references: [id])
+  invoice ParentPaymentInvoice?
 
   @@index([userId, createdAt])
 }
@@ -1395,6 +1421,106 @@ model SkillProgress {
 
   @@id([skillId, studentId])
   @@index([studentId])
+}
+
+// Parent scheduling and financial records are additive. Existing course sessions,
+// enrollments, payments, and child learning data remain unchanged.
+model TeacherLessonSlot {
+  id              String   @id @default(cuid())
+  courseId        String
+  teacherId       String
+  startsAt        DateTime
+  durationMinutes Int
+  proposedById    String
+  approvedAt      DateTime?
+  approvedById    String?
+  canceledAt      DateTime?
+  createdAt       DateTime @default(now())
+  course          Course @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  teacher         TeacherProfile @relation(fields: [teacherId], references: [id], onDelete: Restrict)
+  booking         ParentLessonBooking?
+  scheduleRequests ParentScheduleRequest[]
+
+  @@unique([teacherId, startsAt])
+  @@index([courseId, approvedAt, startsAt])
+}
+
+model ParentLessonBooking {
+  id         String @id @default(cuid())
+  parentId   String
+  studentId  String
+  courseId   String
+  slotId     String @unique
+  sessionId  String @unique
+  requestKey String
+  status     String @default("CONFIRMED")
+  createdAt  DateTime @default(now())
+  parent     ParentProfile @relation(fields: [parentId], references: [id], onDelete: Restrict)
+  student    StudentProfile @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  course     Course @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  slot       TeacherLessonSlot @relation(fields: [slotId], references: [id], onDelete: Restrict)
+  session    ClassSession @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+
+  @@unique([parentId, requestKey])
+  @@index([studentId, createdAt])
+}
+
+model ParentScheduleRequest {
+  id                   String @id @default(cuid())
+  parentId             String
+  studentId            String
+  courseId             String
+  originalSessionId    String
+  requestedSlotId      String?
+  replacementSessionId String? @unique
+  kind                 String
+  status               String @default("PENDING")
+  requestKey           String
+  reason               String
+  response             String @default("")
+  decidedById          String?
+  decidedAt            DateTime?
+  createdAt            DateTime @default(now())
+  parent               ParentProfile @relation(fields: [parentId], references: [id], onDelete: Restrict)
+  student              StudentProfile @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  course               Course @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  originalSession      ClassSession @relation("OriginalSession", fields: [originalSessionId], references: [id], onDelete: Restrict)
+  replacementSession   ClassSession? @relation("ReplacementSession", fields: [replacementSessionId], references: [id], onDelete: Restrict)
+  requestedSlot        TeacherLessonSlot? @relation(fields: [requestedSlotId], references: [id], onDelete: Restrict)
+
+  @@unique([parentId, requestKey])
+  @@index([studentId, createdAt])
+  @@index([status, createdAt])
+}
+
+model ParentRenewalConsent {
+  id          String @id @default(cuid())
+  parentId    String
+  studentId   String
+  courseId    String
+  renewalCourseId String
+  priceSnapshot Float
+  currencySnapshot String
+  termsSnapshot String
+  consentedAt DateTime
+  revokedAt   DateTime?
+  createdAt   DateTime @default(now())
+  parent      ParentProfile @relation(fields: [parentId], references: [id], onDelete: Restrict)
+  student     StudentProfile @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  course      Course @relation(fields: [courseId], references: [id], onDelete: Restrict)
+
+  @@unique([parentId, studentId, courseId])
+}
+
+model ParentPaymentInvoice {
+  id            String @id @default(cuid())
+  paymentId     String @unique
+  invoiceNumber String @unique
+  pdf           Bytes
+  issuedAt      DateTime @default(now())
+  issuedById    String
+  payment       Payment @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  issuedBy      User @relation(fields: [issuedById], references: [id], onDelete: Restrict)
 }
 
 model AcademyPolicy {

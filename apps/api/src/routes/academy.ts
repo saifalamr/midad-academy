@@ -39,7 +39,7 @@ function validateChildAge(age: number, dateOfBirth: Date | null) {
 }
 const applicationInclude = {
   course: {
-    select: { id: true, title: true, month: true, price: true, timeZone: true, ageGroup: true, format: true, onlinePaymentEnabled: true, bankTransferEnabled: true, bankTransferInstructions: true, teacher: { select: { user: { select: { name: true } } } }, classSessions: { where: { status: 'SCHEDULED', scheduledAt: { gte: new Date() } }, select: { scheduledAt: true, durationMinutes: true }, orderBy: { scheduledAt: 'asc' }, take: 1 } },
+    select: { id: true, title: true, month: true, price: true, timeZone: true, ageGroup: true, format: true, onlinePaymentEnabled: true, bankTransferEnabled: true, bankTransferInstructions: true, teacher: { select: { user: { select: { name: true } } } }, classSessions: { where: { status: 'SCHEDULED', individualStudentId: null, scheduledAt: { gte: new Date() } }, select: { scheduledAt: true, durationMinutes: true }, orderBy: { scheduledAt: 'asc' }, take: 1 } },
   },
   student: {
     select: {
@@ -598,7 +598,7 @@ export async function academyRoutes(app: FastifyInstance) {
         sessions: sessions.map((s) => {
           const roster = new Set([
             ...s.course.enrollments
-              .filter((e) => e.enrolledAt <= s.scheduledAt)
+              .filter((e) => e.enrolledAt <= s.scheduledAt && (!s.individualStudentId || s.individualStudentId === e.studentId))
               .map((e) => e.studentId),
             ...s.attendance.map((a) => a.studentId),
             ...s.reports.map((r) => r.studentId),

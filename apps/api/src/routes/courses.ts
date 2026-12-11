@@ -36,7 +36,7 @@ export async function courseRoutes(app: FastifyInstance) {
         maxStudents: true,
         teacher: { select: { user: { select: { name: true, avatarUrl: true } } } },
         classSessions: {
-          where: { status: 'SCHEDULED', scheduledAt: { gte: new Date() } },
+          where: { status: 'SCHEDULED', individualStudentId: null, scheduledAt: { gte: new Date() } },
           select: { scheduledAt: true, durationMinutes: true },
           orderBy: { scheduledAt: 'asc' },
           take: 3,
@@ -91,7 +91,7 @@ export async function courseRoutes(app: FastifyInstance) {
       include: {
         teacher: { include: { user: { select: { name: true } } } },
         classSessions: {
-          where: { status: 'SCHEDULED', scheduledAt: { gte: new Date() } },
+          where: { status: 'SCHEDULED', individualStudentId: null, scheduledAt: { gte: new Date() } },
           select: { scheduledAt: true, durationMinutes: true },
           orderBy: { scheduledAt: 'asc' },
           take: 3,

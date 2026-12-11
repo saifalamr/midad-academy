@@ -40,7 +40,7 @@ export async function sessionReportRoutes(app: FastifyInstance) {
       data: sessions.map((s) => {
         const students = new Set([
           ...s.course.enrollments
-            .filter((e) => e.enrolledAt <= s.scheduledAt)
+            .filter((e) => e.enrolledAt <= s.scheduledAt && (!s.individualStudentId || s.individualStudentId === e.studentId))
             .map((e) => e.studentId),
           ...s.attendance.map((a) => a.studentId),
           ...s.reports.map((r) => r.studentId),
@@ -75,6 +75,7 @@ export async function sessionReportRoutes(app: FastifyInstance) {
         },
         select: {
           id: true,
+          individualStudentId: true,
           title: true,
           scheduledAt: true,
           courseId: true,
@@ -84,6 +85,7 @@ export async function sessionReportRoutes(app: FastifyInstance) {
       if (!session) return reply.status(404).send({ error: 'Completed session not found' });
       const students = await prisma.studentProfile.findMany({
         where: {
+          ...(session.individualStudentId ? { id: session.individualStudentId } : {}),
           OR: [
             {
               enrollments: {

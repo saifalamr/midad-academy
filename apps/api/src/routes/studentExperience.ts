@@ -23,6 +23,7 @@ export async function studentExperienceRoutes(app: FastifyInstance) {
     const sessions = await prisma.classSession.findMany({
       where: {
         status: { in: ['SCHEDULED', 'LIVE', 'COMPLETED'] },
+        OR: [{ individualStudentId: null }, { individualStudentId: student.id }],
         course: { enrollments: { some: { studentId: student.id, status: 'ACTIVE' } } },
         scheduledAt: {
           gte: new Date(Date.now() - 30 * 86400000),
@@ -70,7 +71,7 @@ export async function studentExperienceRoutes(app: FastifyInstance) {
       prisma.studentNotification.count({ where: { studentId: student.id, readAt: null } }),
       prisma.achievement.findMany({ where: { studentId: student.id }, include: { badge: true }, orderBy: { earnedAt: 'desc' }, take: 4 }),
       prisma.achievement.count({ where: { studentId: student.id } }),
-      prisma.classSession.findMany({ where: { course: { enrollments: { some: { studentId: student.id, status: 'ACTIVE' } } }, status: { in: ['SCHEDULED', 'LIVE'] }, scheduledAt: { gte: new Date(Date.now() - 2 * 60 * 60 * 1000) } }, select: { id: true, courseId: true, title: true, scheduledAt: true, status: true, course: { select: { title: true } }, teacher: { select: { user: { select: { name: true } } } } }, orderBy: { scheduledAt: 'asc' }, take: 4 }),
+      prisma.classSession.findMany({ where: { course: { enrollments: { some: { studentId: student.id, status: 'ACTIVE' } } }, OR: [{ individualStudentId: null }, { individualStudentId: student.id }], status: { in: ['SCHEDULED', 'LIVE'] }, scheduledAt: { gte: new Date(Date.now() - 2 * 60 * 60 * 1000) } }, select: { id: true, courseId: true, title: true, scheduledAt: true, status: true, course: { select: { title: true } }, teacher: { select: { user: { select: { name: true } } } } }, orderBy: { scheduledAt: 'asc' }, take: 4 }),
       prisma.studentCosmeticSelection.findUnique({ where: { studentId_kind: { studentId: student.id, kind: 'AVATAR' } }, select: { item: { select: { imageUrl: true, approved: true, ownerships: { where: { studentId: student.id }, select: { studentId: true } } } } } }),
     ]);
     const courses = enrollments.map(({ course, ...enrollment }) => {

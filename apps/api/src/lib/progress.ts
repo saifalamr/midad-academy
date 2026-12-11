@@ -15,7 +15,7 @@ export async function studentProgress(studentId: string) {
             },
           },
           classSessions: {
-            where: { status: 'COMPLETED' },
+            where: { status: 'COMPLETED', OR: [{ individualStudentId: null }, { individualStudentId: studentId }] },
             include: { attendance: { where: { studentId }, select: { id: true } } },
             orderBy: { scheduledAt: 'desc' },
           },
