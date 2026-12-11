@@ -4,6 +4,7 @@ import { prisma } from '../lib/prisma';
 import { parseGameContent } from '../lib/educational-games';
 import { config } from '../config';
 import { uploadToCloudinary } from './upload';
+import bcrypt from 'bcryptjs';
 
 const id = z.string().cuid();
 const mediaUrl = z.string().max(2048).refine((value) => value.startsWith('https://') || value.startsWith('/stitch/'), 'Approved HTTPS or local media required');
@@ -204,11 +205,13 @@ export async function gameCityRoutes(app: FastifyInstance) {
     if (!admin(request.user.role)) return reply.code(403).send({ error: 'Administrator access required' });
     return { data: await prisma.educationalGameChallenge.update({ where: { id: request.params.id }, data: { publishedAt: new Date() } }) };
   });
-  app.put<{ Params: { studentId: string } }>('/leaderboard-consent/:studentId', { preHandler: [app.authenticate] }, async (request, reply) => {
+  app.put<{ Params: { studentId: string } }>('/leaderboard-consent/:studentId', { preHandler: [app.authenticate], config: { rateLimit: { max: 5, timeWindow: '15 minutes' } } }, async (request, reply) => {
     if (request.user.role !== 'PARENT') return reply.code(403).send({ error: 'Parent access required' });
-    const body = z.object({ consent: z.boolean() }).strict().parse(request.body);
+    const body = z.object({ consent: z.boolean(), pin: z.string().regex(/^\d{6}$/).optional() }).strict().parse(request.body);
     const child = await prisma.studentProfile.findFirst({ where: { id: request.params.studentId, parent: { userId: request.user.id } }, select: { id: true } });
     if (!child) return reply.code(404).send({ error: 'Linked child not found' });
+    const security = await prisma.parentSecurity.findFirst({ where: { parent: { userId: request.user.id } } });
+    if (security && (!body.pin || !(await bcrypt.compare(body.pin, security.pinHash)))) return reply.code(403).send({ error: 'Parent PIN required' });
     return { data: await prisma.studentLeaderboardConsent.upsert({ where: { studentId: child.id }, create: { studentId: child.id, parentUserId: request.user.id, consentedAt: body.consent ? new Date() : null }, update: { parentUserId: request.user.id, consentedAt: body.consent ? new Date() : null } }) };
   });
 }

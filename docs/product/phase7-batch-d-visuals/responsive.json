@@ -1,0 +1,170 @@
+[
+  {
+    "id": "p8-15-teacher-communication",
+    "width": 320,
+    "language": "ar",
+    "dark": false,
+    "dir": "rtl",
+    "overflow": 0
+  },
+  {
+    "id": "p8-15-teacher-communication",
+    "width": 1440,
+    "language": "ar",
+    "dark": false,
+    "dir": "rtl",
+    "overflow": 0
+  },
+  {
+    "id": "p8-15-teacher-communication",
+    "width": 390,
+    "language": "en",
+    "dark": true,
+    "dir": "ltr",
+    "overflow": 0
+  },
+  {
+    "id": "p8-16-live-classroom-observation",
+    "width": 320,
+    "language": "ar",
+    "dark": false,
+    "dir": "rtl",
+    "overflow": 0
+  },
+  {
+    "id": "p8-16-live-classroom-observation",
+    "width": 1440,
+    "language": "ar",
+    "dark": false,
+    "dir": "rtl",
+    "overflow": 0
+  },
+  {
+    "id": "p8-16-live-classroom-observation",
+    "width": 390,
+    "language": "en",
+    "dark": true,
+    "dir": "ltr",
+    "overflow": 0
+  },
+  {
+    "id": "p8-17-parental-controls",
+    "width": 320,
+    "language": "ar",
+    "dark": false,
+    "dir": "rtl",
+    "overflow": 0
+  },
+  {
+    "id": "p8-17-parental-controls",
+    "width": 1440,
+    "language": "ar",
+    "dark": false,
+    "dir": "rtl",
+    "overflow": 0
+  },
+  {
+    "id": "p8-17-parental-controls",
+    "width": 390,
+    "language": "en",
+    "dark": true,
+    "dir": "ltr",
+    "overflow": 0
+  },
+  {
+    "id": "p8-18-child-account-switching",
+    "width": 320,
+    "language": "ar",
+    "dark": false,
+    "dir": "rtl",
+    "overflow": 0
+  },
+  {
+    "id": "p8-18-child-account-switching",
+    "width": 1440,
+    "language": "ar",
+    "dark": false,
+    "dir": "rtl",
+    "overflow": 0
+  },
+  {
+    "id": "p8-18-child-account-switching",
+    "width": 390,
+    "language": "en",
+    "dark": true,
+    "dir": "ltr",
+    "overflow": 0
+  },
+  {
+    "id": "p8-19-notifications-center",
+    "width": 320,
+    "language": "ar",
+    "dark": false,
+    "dir": "rtl",
+    "overflow": 0
+  },
+  {
+    "id": "p8-19-notifications-center",
+    "width": 1440,
+    "language": "ar",
+    "dark": false,
+    "dir": "rtl",
+    "overflow": 0
+  },
+  {
+    "id": "p8-19-notifications-center",
+    "width": 390,
+    "language": "en",
+    "dark": true,
+    "dir": "ltr",
+    "overflow": 0
+  },
+  {
+    "id": "p8-20-help-academy-support",
+    "width": 320,
+    "language": "ar",
+    "dark": false,
+    "dir": "rtl",
+    "overflow": 0
+  },
+  {
+    "id": "p8-20-help-academy-support",
+    "width": 1440,
+    "language": "ar",
+    "dark": false,
+    "dir": "rtl",
+    "overflow": 0
+  },
+  {
+    "id": "p8-20-help-academy-support",
+    "width": 390,
+    "language": "en",
+    "dark": true,
+    "dir": "ltr",
+    "overflow": 0
+  },
+  {
+    "id": "p8-21-parent-account-settings",
+    "width": 320,
+    "language": "ar",
+    "dark": false,
+    "dir": "rtl",
+    "overflow": 0
+  },
+  {
+    "id": "p8-21-parent-account-settings",
+    "width": 1440,
+    "language": "ar",
+    "dark": false,
+    "dir": "rtl",
+    "overflow": 0
+  },
+  {
+    "id": "p8-21-parent-account-settings",
+    "width": 390,
+    "language": "en",
+    "dark": true,
+    "dir": "ltr",
+    "overflow": 0
+  }
+]

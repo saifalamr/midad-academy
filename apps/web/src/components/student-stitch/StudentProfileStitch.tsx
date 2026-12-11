@@ -24,6 +24,7 @@ export default function StudentProfileStitch() {
   const [showAvatars, setShowAvatars] = useState(false);
   const [showTitles, setShowTitles] = useState(false);
   const [currentPet, setCurrentPet] = useState<{ name: string | null; definition: { name: string; imageUrl: string } } | null>(null);
+  const [parentDelegation, setParentDelegation] = useState(false);
   const english = useStudentLanguage();
   const load = async () => {
     const response = await studentFetch('/profile');
@@ -32,6 +33,7 @@ export default function StudentProfileStitch() {
     setProfile(body.data);
   };
   useEffect(() => { load().catch((reason) => setError(reason.message)); const token = localStorage.getItem('token') ?? sessionStorage.getItem('token'); fetch(`${API_URL}/api/pets/current`, { credentials: 'include', headers: token && token !== 'cookie' ? { Authorization: `Bearer ${token}` } : {} }).then((response) => response.json()).then((body) => setCurrentPet(body.data ?? null)).catch(() => undefined); }, []);
+  useEffect(() => { fetch('/api/parent/delegation-status', { credentials: 'include' }).then((response)=>response.json()).then((body)=>setParentDelegation(!!body.data?.active)).catch(()=>undefined); }, []);
   async function updatePreference(key: 'language' | 'theme' | 'autoSpeak', value: string | boolean) {
     setBusy(true); setError('');
     try {
@@ -93,6 +95,7 @@ export default function StudentProfileStitch() {
         <div className="p-gutter-md rounded-xl bg-light-surface-container-low flex items-center justify-between gap-gutter-md"><span className="font-label text-label-lg text-primary-navy">المظهر الليلي المريح</span><button type="button" disabled={busy} onClick={() => updatePreference('theme', profile.preferences.theme === 'dark' ? 'light' : 'dark')} aria-pressed={profile.preferences.theme === 'dark'} className="px-gutter-md py-1 rounded-full bg-soft-blue text-primary-navy font-label text-label-sm">{profile.preferences.theme === 'dark' ? 'ليلي' : 'نهاري'}</button></div>
       </div></div>
     </section>
+    {parentDelegation && <a href="/student/parent-return" className="inline-flex items-center justify-center min-h-11 px-gutter-lg rounded-full bg-primary-navy text-light-on-primary font-label text-label-sm self-start">{english?'Return to parent portal':'العودة إلى حساب ولي الأمر'}</a>}
   </main></StudentChrome>;
   return localizeStudent(ui, english) as React.ReactElement;
 }

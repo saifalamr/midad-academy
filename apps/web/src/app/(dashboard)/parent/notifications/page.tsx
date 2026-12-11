@@ -1,4 +1,2 @@
-import NotificationSettings from '@/components/NotificationSettings';
-export default function Page() {
-  return <NotificationSettings />;
-}
+import { ParentCommunityStitch } from '@/components/parent-stitch/ParentCommunityStitch';
+export default function Page() { return <ParentCommunityStitch screen="notifications" />; }

@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { httpError } from '../lib/access';
 import { parentSchedulingRoutes } from './parent-scheduling';
 import { parentFinanceRoutes } from './parent-finance';
+import { parentCommunityRoutes } from './parent-community';
 
 // Counts consecutive days ending today/yesterday that have at least one point event.
 function computeStreak(events: { createdAt: Date }[]): number {
@@ -34,6 +35,7 @@ function computeStreak(events: { createdAt: Date }[]): number {
 export async function parentRoutes(app: FastifyInstance) {
   await app.register(parentSchedulingRoutes);
   await app.register(parentFinanceRoutes);
+  await app.register(parentCommunityRoutes);
   app.get<{ Params: { id: string }; Querystring: { courseId?: string } }>('/children/:id/monitoring', { preHandler: [app.authenticate] }, async (request) => {
     const child = await childFor(request.user, request.params.id);
     const { courseId } = z.object({ courseId: z.string().min(1).optional() }).parse(request.query);

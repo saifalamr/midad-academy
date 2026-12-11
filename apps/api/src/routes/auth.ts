@@ -157,6 +157,7 @@ export async function authRoutes(app: FastifyInstance) {
   app.post('/logout', async (request, reply) => {
     if (!validBrowserOrigin(request)) return reply.status(403).send({ error: 'Invalid request origin' });
     clearSessionCookie(reply);
+    reply.header('Set-Cookie', [String(reply.getHeader('Set-Cookie')), `midad_parent_delegation=; Path=/api/parent; HttpOnly; SameSite=Lax${config.NODE_ENV === 'production' ? '; Secure' : ''}; Max-Age=0`]);
     return reply.send({ data: { ok: true } });
   });
 

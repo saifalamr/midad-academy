@@ -107,6 +107,8 @@ model User {
   uploadedGameAudio    EducationalGameAudioAsset[] @relation("GameAudioUploader")
   verifiedGameAudio    EducationalGameAudioAsset[] @relation("GameAudioVerifier")
   issuedParentInvoices ParentPaymentInvoice[]
+  parentMessages ParentTeacherMessage[]
+  supportTickets ParentSupportTicket[]
 
   @@index([email])
 }
@@ -127,6 +129,7 @@ model TeacherProfile {
   assessmentSlots    TeacherAssessmentSlot[]
   assignedPlacements PlacementAttempt[]
   lessonSlots TeacherLessonSlot[]
+  parentMessages ParentTeacherMessage[]
 }
 
 model StudentProfile {
@@ -184,6 +187,8 @@ model StudentProfile {
   scheduleRequests ParentScheduleRequest[]
   renewalConsents ParentRenewalConsent[]
   individualSessions ClassSession[] @relation("IndividualClassSession")
+  parentalControl ParentChildControl?
+  parentMessages ParentTeacherMessage[]
 }
 
 enum StudentCosmeticKind {
@@ -466,6 +471,9 @@ model ParentProfile {
   lessonBookings    ParentLessonBooking[]
   scheduleRequests  ParentScheduleRequest[]
   renewalConsents   ParentRenewalConsent[]
+  messages ParentTeacherMessage[]
+  supportTickets ParentSupportTicket[]
+  security ParentSecurity?
 }
 
 // ─── Courses & Lessons ────────────────────────────────────────────────────────
@@ -520,6 +528,7 @@ model Course {
   lessonBookings    ParentLessonBooking[]
   scheduleRequests  ParentScheduleRequest[]
   renewalConsents   ParentRenewalConsent[]
+  parentMessages ParentTeacherMessage[]
 }
 
 model CourseContent {
@@ -1079,9 +1088,21 @@ model EducationalGameAttempt {
   course      Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
   version     EducationalGameVersion @relation(fields: [versionId], references: [id])
   answers     EducationalGameAnswer[]
+  timeIntervals StudentGameTimeInterval[]
 
   @@index([studentId, startedAt])
   @@index([courseId, completedAt])
+}
+
+model StudentGameTimeInterval {
+  id String @id @default(cuid())
+  attemptId String
+  startedAt DateTime @default(now())
+  endedAt DateTime?
+  attempt EducationalGameAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+
+  @@index([attemptId, endedAt])
+  @@index([startedAt, endedAt])
 }
 
 model EducationalGameAnswer {
@@ -1579,4 +1600,56 @@ model WritingAttempt {
   reviewedAt  DateTime?
 
   @@unique([taskId, studentId])
+}
+
+model ParentSecurity {
+  parentId String @id
+  pinHash String
+  updatedAt DateTime @updatedAt
+  parent ParentProfile @relation(fields: [parentId], references: [id], onDelete: Cascade)
+}
+
+model ParentChildControl {
+  studentId String @id
+  dailyGameMinutes Int?
+  updatedAt DateTime @updatedAt
+  student StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+}
+
+model ParentTeacherMessage {
+  id String @id @default(cuid())
+  parentId String
+  studentId String
+  courseId String
+  teacherId String
+  senderId String
+  body String @db.VarChar(2000)
+  attachmentUrl String?
+  attachmentName String?
+  createdAt DateTime @default(now())
+  parent ParentProfile @relation(fields: [parentId], references: [id], onDelete: Restrict)
+  student StudentProfile @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  course Course @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  teacher TeacherProfile @relation(fields: [teacherId], references: [id], onDelete: Restrict)
+  sender User @relation(fields: [senderId], references: [id], onDelete: Restrict)
+
+  @@index([parentId, studentId, courseId, createdAt])
+  @@index([teacherId, createdAt])
+}
+
+model ParentSupportTicket {
+  id String @id @default(cuid())
+  parentId String
+  senderId String
+  subject String @db.VarChar(160)
+  body String @db.VarChar(4000)
+  status String @default("OPEN")
+  response String? @db.VarChar(4000)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  parent ParentProfile @relation(fields: [parentId], references: [id], onDelete: Restrict)
+  sender User @relation(fields: [senderId], references: [id], onDelete: Restrict)
+
+  @@index([parentId, createdAt])
+  @@index([status, createdAt])
 }

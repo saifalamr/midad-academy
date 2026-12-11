@@ -72,14 +72,14 @@
   {
     "id": "p8-14-payments-invoices",
     "width": 390,
-    "mae": 14.45,
+    "mae": 11.6,
     "referenceHeight": 1024,
     "implementationHeight": 1024
   },
   {
     "id": "p8-14-payments-invoices",
     "width": 1024,
-    "mae": 6.43,
+    "mae": 5.07,
     "referenceHeight": 1024,
     "implementationHeight": 1024
   }

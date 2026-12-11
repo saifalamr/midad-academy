@@ -1,0 +1,100 @@
+[
+  {
+    "id": "p8-15-teacher-communication",
+    "width": 390,
+    "mae": 7.87,
+    "referenceHeight": 1024,
+    "implementationHeight": 1024
+  },
+  {
+    "id": "p8-15-teacher-communication",
+    "width": 1024,
+    "mae": 2.28,
+    "referenceHeight": 1024,
+    "implementationHeight": 1024
+  },
+  {
+    "id": "p8-16-live-classroom-observation",
+    "width": 390,
+    "mae": 8.07,
+    "referenceHeight": 1024,
+    "implementationHeight": 1024
+  },
+  {
+    "id": "p8-16-live-classroom-observation",
+    "width": 1024,
+    "mae": 8.79,
+    "referenceHeight": 1024,
+    "implementationHeight": 1024
+  },
+  {
+    "id": "p8-17-parental-controls",
+    "width": 390,
+    "mae": 18.07,
+    "referenceHeight": 1181,
+    "implementationHeight": 1153
+  },
+  {
+    "id": "p8-17-parental-controls",
+    "width": 1024,
+    "mae": 10.38,
+    "referenceHeight": 1024,
+    "implementationHeight": 1024
+  },
+  {
+    "id": "p8-18-child-account-switching",
+    "width": 390,
+    "mae": 13.32,
+    "referenceHeight": 1141,
+    "implementationHeight": 1069
+  },
+  {
+    "id": "p8-18-child-account-switching",
+    "width": 1024,
+    "mae": 5.27,
+    "referenceHeight": 1024,
+    "implementationHeight": 1024
+  },
+  {
+    "id": "p8-19-notifications-center",
+    "width": 390,
+    "mae": 10.39,
+    "referenceHeight": 1093,
+    "implementationHeight": 1024
+  },
+  {
+    "id": "p8-19-notifications-center",
+    "width": 1024,
+    "mae": 5.2,
+    "referenceHeight": 1024,
+    "implementationHeight": 1024
+  },
+  {
+    "id": "p8-20-help-academy-support",
+    "width": 390,
+    "mae": 10.3,
+    "referenceHeight": 1241,
+    "implementationHeight": 1137
+  },
+  {
+    "id": "p8-20-help-academy-support",
+    "width": 1024,
+    "mae": 5.8,
+    "referenceHeight": 1024,
+    "implementationHeight": 1024
+  },
+  {
+    "id": "p8-21-parent-account-settings",
+    "width": 390,
+    "mae": 6.76,
+    "referenceHeight": 1183,
+    "implementationHeight": 1243
+  },
+  {
+    "id": "p8-21-parent-account-settings",
+    "width": 1024,
+    "mae": 4.62,
+    "referenceHeight": 1024,
+    "implementationHeight": 1024
+  }
+]
