@@ -24,6 +24,7 @@ const child = (id, name, avatarUrl, age, pct, teacherName) => ({
   achievements: id === 'zaid' ? [{ id: 'badge-1', earnedAt: '2026-11-23T12:00:00Z', badge: { name: 'نجم القراءة الأسبوعي', iconUrl: '/stitch/badge_trophy_gold.png' } }] : [],
 });
 const children = [child('zaid','زيد بن طارق','/stitch/student_avatar_zaid.png',8,78,'أ. سارة المنصور'), child('layla','ليلى بنت طارق','/stitch/avatar_scientist_3d.png',6,64,'أ. عمر الحربي')];
+const dashboardChildren = children.map((item) => ({ ...item, level: item.id === 'zaid' ? 'المستوى 3' : 'المستوى 1', lessonsCompleted: item.id === 'zaid' ? 19 : 10, totalLessons: item.id === 'zaid' ? 20 : 10 }));
 const profile = { id: 'zaid', age: 8, dateOfBirth: '2018-04-12T00:00:00.000Z', homeLanguage: 'ar', learningPreferences: ['individual'], level: 'مستكشف الحروف', user: { name: 'زيد بن طارق', username: 'zaid', avatarUrl: '/stitch/student_avatar_zaid.png' }, availableAvatars: [] };
 const screens = [
   ['p8-01-parent-dashboard','/parent','p8-01-parent-dashboard.html'],
@@ -45,7 +46,15 @@ for (const [id, route, file] of screens) for (const width of [390, 1024]) {
   const page = await context.newPage();
   await page.addInitScript(() => { localStorage.setItem('token','cookie'); localStorage.setItem('midad-auth-language','ar'); const NativeDate = Date; const fixed = new NativeDate('2026-11-27T12:00:00Z'); globalThis.Date = class extends NativeDate { constructor(...args) { super(...(args.length ? args : [fixed.getTime()])); } static now() { return fixed.getTime(); } }; });
   await page.route('**/api/auth/me', route => route.fulfill({ json: { data: { id:'parent', name:'طارق العتيبي', role:'PARENT' } } }));
-  await page.route('**/api/parent/overview', route => route.fulfill({ json: { data: { children } } }));
+  await page.route('**/api/parent/overview', route => route.fulfill({ json: { data: { children: id === 'p8-01-parent-dashboard' ? dashboardChildren : children } } }));
+  await page.route('**/api/parent/subscriptions', route => route.fulfill({ json: { data: [
+    { id: 'sub-zaid', childName: 'زيد بن طارق', title: 'باقة زيد الفردية', status: 'ACTIVE', expiresAt: '2026-12-15T00:00:00Z' },
+    { id: 'sub-layla', childName: 'ليلى بنت طارق', title: 'باقة ليلى الجماعية', status: 'ACTIVE', expiresAt: '2026-12-05T00:00:00Z' },
+  ] } }));
+  await page.route('**/api/parent/notifications', route => route.fulfill({ json: { data: [
+    { id: 'notice-1', title: 'صدر التقرير الأسبوعي لزيد', createdAt: '2026-11-27T10:00:00Z', href: '/parent/reports' },
+    { id: 'notice-2', title: 'تذكير بتجديد اشتراك ليلى', createdAt: '2026-11-26T10:00:00Z', href: '/parent/subscriptions' },
+  ] } }));
   await page.route('**/api/academy/children/zaid', route => route.fulfill({ json: { data: profile } }));
   await page.goto(`http://localhost:3000${route}`, { waitUntil: 'domcontentloaded', timeout: 30000 });
   await page.locator('.parent-stitch').waitFor({ timeout: 15000 });

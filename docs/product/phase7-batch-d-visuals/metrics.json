@@ -30,14 +30,14 @@
   {
     "id": "p8-17-parental-controls",
     "width": 390,
-    "mae": 18.07,
+    "mae": 8.89,
     "referenceHeight": 1181,
-    "implementationHeight": 1153
+    "implementationHeight": 1185
   },
   {
     "id": "p8-17-parental-controls",
     "width": 1024,
-    "mae": 10.38,
+    "mae": 7.86,
     "referenceHeight": 1024,
     "implementationHeight": 1024
   },

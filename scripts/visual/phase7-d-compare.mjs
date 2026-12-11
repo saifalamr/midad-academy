@@ -24,7 +24,7 @@ async function fixture(page){
  await page.route('**/api/parent/overview',r=>r.fulfill({json:{data:{children}}}));
  await page.route('**/api/parent/teacher-threads',r=>r.fulfill({json:{data:threads}}));
  await page.route('**/api/parent/teacher-threads/**',r=>r.fulfill({json:{data:messages}}));
- for(const [endpoint,data] of [['live-observation',live],['notifications',notices],['support',tickets],['settings',settings],['pin-status',{configured:true}],['children/zaid/controls',{dailyGameMinutes:30,usedMinutes:7,leaderboardConsent:false}]]) await page.route(`**/api/parent/${endpoint}*`,r=>r.fulfill({json:{data}}));
+ for(const [endpoint,data] of [['live-observation',live],['notifications',notices],['support',tickets],['settings',settings],['pin-status',{configured:true}],['children/zaid/controls',{dailyGameMinutes:30,usedMinutes:15,leaderboardConsent:true}]]) await page.route(`**/api/parent/${endpoint}*`,r=>r.fulfill({json:{data}}));
 }
 const rows=[];
 for(const [id,route] of screens) for(const width of [390,1024]){

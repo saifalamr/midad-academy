@@ -2,14 +2,14 @@
   {
     "id": "p8-09-family-calendar",
     "width": 390,
-    "mae": 13.82,
+    "mae": 6.42,
     "referenceHeight": 1289,
-    "implementationHeight": 1399
+    "implementationHeight": 1299
   },
   {
     "id": "p8-09-family-calendar",
     "width": 1024,
-    "mae": 5.71,
+    "mae": 1.49,
     "referenceHeight": 1024,
     "implementationHeight": 1024
   },
@@ -30,14 +30,14 @@
   {
     "id": "p8-11-rescheduling-makeup",
     "width": 390,
-    "mae": 13.65,
+    "mae": 11.02,
     "referenceHeight": 1131,
-    "implementationHeight": 1197
+    "implementationHeight": 1165
   },
   {
     "id": "p8-11-rescheduling-makeup",
     "width": 1024,
-    "mae": 4.91,
+    "mae": 3.47,
     "referenceHeight": 1024,
     "implementationHeight": 1024
   },
@@ -58,28 +58,28 @@
   {
     "id": "p8-13-subscription-details-renewal",
     "width": 390,
-    "mae": 18.74,
+    "mae": 18.25,
     "referenceHeight": 1132,
-    "implementationHeight": 1110
+    "implementationHeight": 1142
   },
   {
     "id": "p8-13-subscription-details-renewal",
     "width": 1024,
-    "mae": 7.83,
+    "mae": 6.8,
     "referenceHeight": 1024,
     "implementationHeight": 1024
   },
   {
     "id": "p8-14-payments-invoices",
     "width": 390,
-    "mae": 11.6,
+    "mae": 11.68,
     "referenceHeight": 1024,
     "implementationHeight": 1024
   },
   {
     "id": "p8-14-payments-invoices",
     "width": 1024,
-    "mae": 5.07,
+    "mae": 5.11,
     "referenceHeight": 1024,
     "implementationHeight": 1024
   }

@@ -8,25 +8,29 @@ The independent-game timer counts server-created active intervals in the academy
 
 ## Visual comparisons
 
-Reference and implementation captures, side-by-side images, and `metrics.json` are under `phase7-batch-{a,b,c,d}-visuals/`. The comparison uses the same Arabic fonts and 390px and 1024px widths. Values below are mean absolute RGB channel difference (0–255) over the shared screenshot height; a lower number is closer. Screens with taller content are also recorded with both heights in each metrics file.
+Reference and implementation captures, side-by-side images, and `metrics.json` are under `phase7-batch-{a,b,c,d}-visuals/`. The correction pass regenerated A, C, and D on a local production build; B was reviewed without code changes. Captures use the same Arabic fonts, 390px and 1024px widths, and controlled UI states. Dashboard fixture attendance and controls consent were aligned with their reference states; no production record was changed. Values below are mean absolute RGB channel difference (0–255) over the shared screenshot height; a lower number is closer. Each metrics file also records both full-page heights.
 
 | Screen | 390px | 1024px | Screen | 390px | 1024px |
 |---|---:|---:|---|---:|---:|
-| p8-01 Dashboard | 20.66 | 14.78 | p8-02 Children | 9.56 | 2.52 |
-| p8-03 Add/edit child | 7.89 | 2.64 | p8-04 Child overview | 9.97 | 1.92 |
+| p8-01 Dashboard | 14.07 | 3.58 | p8-02 Children | 9.21 | 2.31 |
+| p8-03 Add/edit child | 7.47 | 2.43 | p8-04 Child overview | 9.57 | 1.71 |
 | p8-05 Progress | 13.10 | 10.87 | p8-06 Reports | 17.23 | 8.95 |
 | p8-07 Attendance | 15.40 | 9.93 | p8-08 Homework | 14.50 | 7.85 |
-| p8-09 Calendar | 13.82 | 5.71 | p8-10 Booking | 9.73 | 3.22 |
-| p8-11 Rescheduling | 13.65 | 4.91 | p8-12 Subscriptions | 11.93 | 6.68 |
-| p8-13 Renewal | 18.74 | 7.83 | p8-14 Payments | 11.60 | 5.07 |
+| p8-09 Calendar | 6.42 | 1.49 | p8-10 Booking | 9.73 | 3.22 |
+| p8-11 Rescheduling | 11.02 | 3.47 | p8-12 Subscriptions | 11.93 | 6.68 |
+| p8-13 Renewal | 18.25 | 6.80 | p8-14 Payments | 11.68 | 5.11 |
 | p8-15 Communication | 7.87 | 2.28 | p8-16 Observation | 8.07 | 8.79 |
-| p8-17 Controls | 18.07 | 10.38 | p8-18 Switching | 13.32 | 5.27 |
+| p8-17 Controls | 8.89 | 7.86 | p8-18 Switching | 13.32 | 5.27 |
 | p8-19 Notifications | 10.39 | 5.20 | p8-20 Support | 10.30 | 5.80 |
 | p8-21 Settings | 6.76 | 4.62 | | | |
 
-The Batch C payments screen improved from 14.45/6.43 to 11.60/5.07 after restoring the reference heading and card border. Its other mobile differences, and the larger calendar, rescheduling, and renewal differences, reflect live records and working selectors rather than reference sample discounts, invoices, or auto-renewal. Dashboard, progress, reports, and controls still have noticeable visual gaps; the measurements do **not** establish pixel-perfect completion. The controls and switching references also show a four-digit PIN, whereas the approved product rule requires six digits. The reference includes a lesson-gated play rule that was not approved; the implementation enforces only the configured independent-game time limit. Empty real-data states and authorized observation states differ from populated reference examples. Review the comparison images before visual acceptance.
+The correction pass restored the dashboard's booking/message actions, active subscription and notification rows, card accents, and lesson emphasis. It moved calendar filters into the reference legend, made rescheduling selectors available without changing the default form geometry, matched renewal card layout, and aligned parental control card dimensions and status badges. Dashboard improved from 20.66/14.78 to 14.07/3.58; calendar from 13.82/5.71 to 6.42/1.49; controls from 18.07/10.38 to 8.89/7.86 (390px/1024px).
 
-Batch D responsive checks covered 320px, 390px, and 1440px, Arabic RTL, English LTR, and dark mode: 21 checks, no horizontal overflow or direction failures. Batch C's 18 equivalent checks also passed. A/B comparisons were regenerated at 390px and 1024px.
+**Intentional functional differences:** Renewal displays configured prices and explicit consent, without the Stitch sample discounts, issued invoice, or automatic payment confirmation. Controls and switching use the approved six-digit PIN; the reference depicts four digits. Independent games are limited by the configured daily duration, without the reference's unapproved lesson-gated rule. Child selectors, approval forms, verified financial states, and empty states remain visible where real functionality requires them. Static example statistics are not inserted into production.
+
+**Remaining visual differences:** Mobile renewal is 18.25/255, dashboard 14.07, reports 17.23, attendance 15.40, and homework 14.50. Some difference is fixture text and record volume; the reports/attendance monitoring filters and add/edit child form still occupy more vertical space than the static references. These are measurable layout differences, so the 21 screens are **not yet pixel-perfect**. Review their comparison images before visual acceptance.
+
+Batch D responsive checks covered 320px, 390px, and 1440px, Arabic RTL, English LTR, and dark mode: 21 checks, no horizontal overflow or direction failures. Batch C's 18 equivalent checks also passed. A comparisons were regenerated at 390px and 1024px; B retains its prior controlled captures. Targeted browser interactions passed for dashboard links, calendar filters, rescheduling selectors and validation, child controls and PIN gating, and explicit renewal consent.
 
 ## Pending migrations and deployment order
 
