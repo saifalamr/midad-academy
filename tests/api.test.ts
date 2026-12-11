@@ -3245,6 +3245,40 @@ test('Phase 7 Batch A edits only linked child profiles and approved owned avatar
   assert.equal(await prisma.studentCosmeticSelection.count({ where: { studentId: childId, kind: 'AVATAR' } }), 0);
 });
 
+test('Phase 7 Batch B monitoring is parent-scoped and publishes only verified records', async () => {
+  const { keys, course, childId, users } = await operationsFixture();
+  const path = `/api/parent/children/${childId}/monitoring`;
+  assert.equal((await call('GET', path, keys.stranger)).statusCode, 404);
+  assert.equal((await call('GET', path, keys.teacher)).statusCode, 403);
+  assert.equal((await call('GET', `${path}?courseId=another-course`, keys.parent)).statusCode, 404);
+  await prisma.enrollment.create({ data: { courseId: course.id, studentId: childId, status: 'ACTIVE' } });
+  const session = await prisma.classSession.create({ data: { courseId: course.id, teacherId: users.teacher.teacherProfile.id, title: 'حصة القراءة', scheduledAt: new Date(Date.now() + 3600_000), status: 'COMPLETED' } });
+  await prisma.sessionAttendance.create({ data: { sessionId: session.id, studentId: childId } });
+  await prisma.sessionReport.create({ data: { sessionId: session.id, studentId: childId, performance: 'GOOD', note: 'تحسن موثق', publishedAt: new Date() } });
+  const questionId = randomUUID();
+  await prisma.sessionHomework.create({ data: { sessionId: session.id, title: 'واجب القراءة', questions: [{ id: questionId, points: 20, text: 'اقرأ الجملة' }] } });
+  await prisma.homeworkSubmission.create({ data: { sessionId: session.id, studentId: childId, answers: {}, grades: { [questionId]: 18 }, feedback: 'أحسنت', publishedAt: new Date() } });
+  const privateSession = await prisma.classSession.create({ data: { courseId: course.id, teacherId: users.teacher.teacherProfile.id, title: 'حصة غير منشورة', scheduledAt: new Date(Date.now() + 7200_000), status: 'COMPLETED' } });
+  await prisma.sessionReport.create({ data: { sessionId: privateSession.id, studentId: childId, note: 'مسودة خاصة' } });
+  const response = await call('GET', `${path}?courseId=${course.id}`, keys.parent);
+  assert.equal(response.statusCode, 200, response.body);
+  const data = response.json().data;
+  assert.equal(data.child.id, childId);
+  assert.equal(data.reports.length, 1);
+  assert.equal(data.reports[0].note, 'تحسن موثق');
+  assert.equal(data.attendance.length, 2);
+  assert.equal(data.attendance.filter((item: { attended: boolean }) => item.attended).length, 1);
+  assert.equal(data.homework.length, 1);
+  assert.equal(data.homework[0].gradePercent, 90);
+  assert.equal(data.homework[0].feedback, 'أحسنت');
+  assert.equal(data.games.length, 0);
+  await prisma.enrollment.update({ where: { courseId_studentId: { courseId: course.id, studentId: childId } }, data: { status: 'COMPLETED' } });
+  const history = await call('GET', path, keys.parent);
+  assert.equal(history.statusCode, 200, history.body);
+  assert.equal(history.json().data.reports.length, 1);
+  assert.equal(history.json().data.progress.classes[0].completed, 1);
+});
+
 test('family intake is owned, idempotent, capacity-safe and preserves manual payment evidence', async () => {
   const { keys, course, childId } = await operationsFixture(1, 50);
   assert.equal((await call('POST','/api/academy/applications',keys.stranger,{studentId:childId,courseId:course.id})).statusCode,404);

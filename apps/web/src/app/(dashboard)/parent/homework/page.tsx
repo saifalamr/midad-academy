@@ -1,2 +1,2 @@
-import HomeworkList from '@/components/HomeworkList';
-export default function HomeworkPage(){return <HomeworkList/>;}
+import ParentMonitoringStitch from '@/components/parent-stitch/ParentMonitoringStitch';
+export default function Page() { return <ParentMonitoringStitch screen="homework" />; }

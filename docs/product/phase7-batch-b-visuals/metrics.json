@@ -1,0 +1,58 @@
+[
+  {
+    "id": "p8-05-educational-progress",
+    "width": 390,
+    "mae": "13.10",
+    "referenceHeight": 1767,
+    "implementationHeight": 1786
+  },
+  {
+    "id": "p8-05-educational-progress",
+    "width": 1024,
+    "mae": "10.87",
+    "referenceHeight": 1024,
+    "implementationHeight": 1024
+  },
+  {
+    "id": "p8-06-educational-reports",
+    "width": 390,
+    "mae": "17.23",
+    "referenceHeight": 1113,
+    "implementationHeight": 1024
+  },
+  {
+    "id": "p8-06-educational-reports",
+    "width": 1024,
+    "mae": "8.95",
+    "referenceHeight": 1024,
+    "implementationHeight": 1024
+  },
+  {
+    "id": "p8-07-attendance",
+    "width": 390,
+    "mae": "15.40",
+    "referenceHeight": 1373,
+    "implementationHeight": 1505
+  },
+  {
+    "id": "p8-07-attendance",
+    "width": 1024,
+    "mae": "9.93",
+    "referenceHeight": 1024,
+    "implementationHeight": 1024
+  },
+  {
+    "id": "p8-08-homework-monitoring",
+    "width": 390,
+    "mae": "14.50",
+    "referenceHeight": 1089,
+    "implementationHeight": 1024
+  },
+  {
+    "id": "p8-08-homework-monitoring",
+    "width": 1024,
+    "mae": "7.50",
+    "referenceHeight": 1024,
+    "implementationHeight": 1024
+  }
+]

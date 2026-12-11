@@ -7,3 +7,9 @@
   .parent-stitch header select { max-width: 72px; }
   .parent-stitch header h1 { font-size: 16px; min-width: 0; }
 }
+@media print {
+  .parent-stitch header, .parent-stitch nav, .parent-stitch main > div, .parent-stitch button { display: none !important; }
+  .parent-stitch [data-print-report="other"] { display: none !important; }
+  .parent-stitch [data-print-report="selected"] { border: 0; box-shadow: none; }
+  .parent-stitch main { padding: 0 !important; }
+}
