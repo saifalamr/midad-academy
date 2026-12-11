@@ -1,0 +1,58 @@
+[
+  {
+    "id": "p8-01-parent-dashboard",
+    "width": 390,
+    "mae": "20.66",
+    "referenceHeight": 2831,
+    "implementationHeight": 2517
+  },
+  {
+    "id": "p8-01-parent-dashboard",
+    "width": 1024,
+    "mae": "14.78",
+    "referenceHeight": 1243,
+    "implementationHeight": 1207
+  },
+  {
+    "id": "p8-02-my-children",
+    "width": 390,
+    "mae": "9.56",
+    "referenceHeight": 1511,
+    "implementationHeight": 1473
+  },
+  {
+    "id": "p8-02-my-children",
+    "width": 1024,
+    "mae": "2.52",
+    "referenceHeight": 1024,
+    "implementationHeight": 1024
+  },
+  {
+    "id": "p8-03-add-edit-child",
+    "width": 390,
+    "mae": "7.89",
+    "referenceHeight": 1375,
+    "implementationHeight": 1641
+  },
+  {
+    "id": "p8-03-add-edit-child",
+    "width": 1024,
+    "mae": "2.64",
+    "referenceHeight": 1024,
+    "implementationHeight": 1223
+  },
+  {
+    "id": "p8-04-child-overview",
+    "width": 390,
+    "mae": "9.97",
+    "referenceHeight": 1479,
+    "implementationHeight": 1457
+  },
+  {
+    "id": "p8-04-child-overview",
+    "width": 1024,
+    "mae": "1.92",
+    "referenceHeight": 1024,
+    "implementationHeight": 1024
+  }
+]

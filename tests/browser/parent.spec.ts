@@ -113,7 +113,7 @@ test('parent switches children, retries errors and sees scoped attendance and ex
           }
     )
   );
-  await page.goto('/parent');
+  await page.goto('/parent/workspace');
   await expect(page.getByRole('alertdialog').getByRole('alert')).toContainText('تعذر تحميل');
   await page.getByRole('button', { name: 'إعادة المحاولة', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'دورات أحمد' })).toBeVisible();

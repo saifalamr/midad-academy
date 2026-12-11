@@ -42,7 +42,7 @@ export async function parentRoutes(app: FastifyInstance) {
       include: {
         children: {
           include: {
-            user: { select: { name: true, email: true } },
+            user: { select: { name: true, email: true, avatarUrl: true } },
             quizResults: {
               include: { quiz: { select: { id: true, title: true } } },
               orderBy: { completedAt: 'desc' },
@@ -63,7 +63,7 @@ export async function parentRoutes(app: FastifyInstance) {
                     title: true,
                     month: true,
                     timeZone: true,
-                    teacher: { select: { user: { select: { name: true } } } },
+                    teacher: { select: { user: { select: { name: true, avatarUrl: true } } } },
                     classSessions: {
                       where: {
                         OR: [
@@ -127,6 +127,12 @@ export async function parentRoutes(app: FastifyInstance) {
             session: { select: { title: true, scheduledAt: true, course: { select: { title: true, timeZone: true } }, teacher: { select: { user: { select: { name: true } } } }, attendance: { where: { studentId: child.id }, select: { id: true } } } } },
           orderBy: { publishedAt: 'desc' }, take: 20,
         });
+        const [homework, rewards, pet, achievements] = await Promise.all([
+          prisma.sessionHomework.findMany({ where: { session: { courseId: { in: child.enrollments.map((e) => e.courseId) }, status: 'COMPLETED' } }, select: { sessionId: true, title: true, dueAt: true, session: { select: { courseId: true, scheduledAt: true } }, submissions: { where: { studentId: child.id }, select: { submittedAt: true, publishedAt: true, feedback: true } } }, orderBy: { updatedAt: 'desc' } }),
+          prisma.studentRewardEvent.aggregate({ where: { studentId: child.id }, _sum: { coins: true, coursePoints: true } }),
+          prisma.studentPet.findFirst({ where: { studentId: child.id, selected: true, revokedAt: null }, select: { name: true, stage: true, definition: { select: { imageUrl: true } } } }),
+          prisma.achievement.findMany({ where: { studentId: child.id }, select: { id: true, earnedAt: true, badge: { select: { name: true, iconUrl: true } } }, orderBy: { earnedAt: 'desc' }, take: 3 }),
+        ]);
         return {
           reports: reports.map(({ session, ...report }) => ({ ...report, sessionTitle: session.title, scheduledAt: session.scheduledAt, courseTitle: session.course.title, timeZone: session.course.timeZone, teacherName: session.teacher.user.name, attended: !!session.attendance.length })),
           courses: child.enrollments.map(({ course }) => ({
@@ -135,6 +141,7 @@ export async function parentRoutes(app: FastifyInstance) {
             month: course.month,
             timeZone: course.timeZone,
             teacherName: course.teacher.user.name,
+            teacherAvatarUrl: course.teacher.user.avatarUrl,
             upcomingSessions: course.classSessions,
             exercises: course.content.map((item) => {
               const attempt = item.quiz ? latest.get(item.quiz.id) : undefined;
@@ -150,8 +157,15 @@ export async function parentRoutes(app: FastifyInstance) {
           id: child.id,
           name: child.user.name,
           email: child.user.email,
+          avatarUrl: child.user.avatarUrl,
+          age: child.age,
           level: child.level,
           totalPoints: child.totalPoints,
+          coins: rewards._sum.coins ?? 0,
+          coursePoints: rewards._sum.coursePoints ?? 0,
+          pet,
+          achievements,
+          homework: homework.filter((item) => { const enrollment = child.enrollments.find((row) => row.courseId === item.session.courseId); return !!enrollment && (item.session.scheduledAt >= enrollment.enrolledAt || item.submissions.length > 0); }).map((item) => ({ sessionId: item.sessionId, title: item.title, dueAt: item.dueAt, submittedAt: item.submissions[0]?.submittedAt ?? null, gradedAt: item.submissions[0]?.publishedAt ?? null, feedback: item.submissions[0]?.publishedAt ? item.submissions[0].feedback : null })),
           streak,
           lessonsCompleted,
           totalLessons,

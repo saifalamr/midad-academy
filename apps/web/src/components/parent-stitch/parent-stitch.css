@@ -1,0 +1,9 @@
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .parent-stitch[dir="ltr"] header nav { display: none; }
+  .parent-stitch[dir="ltr"] > div > nav[aria-label] { display: grid; }
+}
+@media (max-width: 359px) {
+  .parent-stitch header > div { padding-inline: 8px; gap: 4px; }
+  .parent-stitch header select { max-width: 72px; }
+  .parent-stitch header h1 { font-size: 16px; min-width: 0; }
+}

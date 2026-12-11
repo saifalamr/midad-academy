@@ -131,6 +131,9 @@ model StudentProfile {
   id                  String    @id @default(cuid())
   userId              String    @unique
   age                 Int
+  dateOfBirth         DateTime? @db.Date
+  homeLanguage        String?
+  learningPreferences String[] @default([])
   level               String    @default("beginner")
   totalPoints         Int       @default(0)
   uiLanguage          String    @default("ar")

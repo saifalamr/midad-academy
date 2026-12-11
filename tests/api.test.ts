@@ -3220,6 +3220,31 @@ async function operationsFixture(capacity = 1, price = 0) {
   return { keys, users, course, childId: childRes.json().data.id };
 }
 
+test('Phase 7 Batch A edits only linked child profiles and approved owned avatars', async () => {
+  const { keys, childId } = await operationsFixture();
+  const body = { name: 'طفل محدّث', age: 9, dateOfBirth: '2017-06-12', homeLanguage: 'ar', learningPreferences: ['stories'] };
+  assert.equal((await call('GET', `/api/academy/children/${childId}`, keys.stranger)).statusCode, 404);
+  assert.equal((await call('PATCH', `/api/academy/children/${childId}`, keys.stranger, body)).statusCode, 404);
+  assert.equal((await call('PATCH', `/api/academy/children/${childId}`, 'student', body)).statusCode, 403);
+  assert.equal((await call('PATCH', `/api/academy/children/${childId}`, keys.parent, { ...body, level: 'advanced' })).statusCode, 400);
+  assert.equal((await call('PATCH', `/api/academy/children/${childId}`, keys.parent, { ...body, age: 7 })).statusCode, 400);
+  assert.equal((await call('PATCH', `/api/academy/children/${childId}`, keys.parent, { ...body, avatarItemId: 'unowned' })).statusCode, 403);
+  const item = await prisma.studentCosmeticItem.create({ data: { name: `Parent avatar ${randomUUID()}`, kind: 'AVATAR', approved: true, imageUrl: '/stitch/avatar_knight_3d.png' } });
+  assert.equal((await call('PATCH', `/api/academy/children/${childId}`, keys.parent, { ...body, avatarItemId: item.id })).statusCode, 403);
+  await prisma.studentCosmeticOwnership.create({ data: { studentId: childId, itemId: item.id } });
+  const updated = await call('PATCH', `/api/academy/children/${childId}`, keys.parent, { ...body, avatarItemId: item.id });
+  assert.equal(updated.statusCode, 200, updated.body);
+  assert.equal(updated.json().data.user.name, body.name);
+  assert.equal(updated.json().data.user.avatarUrl, item.imageUrl);
+  assert.equal(updated.json().data.level, 'beginner');
+  const own = (await call('GET', `/api/academy/children/${childId}`, keys.parent)).json().data;
+  assert.deepEqual(own.learningPreferences, ['stories']);
+  assert.equal(own.availableAvatars[0].id, item.id);
+  assert.equal((await call('GET', '/api/parent/overview', keys.stranger)).json().data.children.some((child: { id: string }) => child.id === childId), false);
+  assert.equal((await call('PATCH', `/api/academy/children/${childId}`, keys.parent, { ...body, avatarItemId: null })).statusCode, 200);
+  assert.equal(await prisma.studentCosmeticSelection.count({ where: { studentId: childId, kind: 'AVATAR' } }), 0);
+});
+
 test('family intake is owned, idempotent, capacity-safe and preserves manual payment evidence', async () => {
   const { keys, course, childId } = await operationsFixture(1, 50);
   assert.equal((await call('POST','/api/academy/applications',keys.stranger,{studentId:childId,courseId:course.id})).statusCode,404);

@@ -17,6 +17,26 @@ import {
 } from '../lib/academy-operations';
 import { academySessionRoutes } from './academy-sessions';
 const text = z.string().trim().max(3000);
+const childProfileFields = z.object({
+  name: z.string().trim().min(2).max(100),
+  age: z.number().int().min(5).max(15),
+  dateOfBirth: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
+  homeLanguage: z.enum(['ar', 'en', 'fr']).nullable().optional(),
+  learningPreferences: z.array(z.enum(['individual', 'stories', 'games'])).max(3).optional(),
+}).strict();
+function childBirthDate(value?: string | null) {
+  if (!value) return null;
+  const date = new Date(`${value}T00:00:00.000Z`);
+  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value) throw httpError(400, 'تاريخ الميلاد غير صالح');
+  return date;
+}
+function validateChildAge(age: number, dateOfBirth: Date | null) {
+  if (!dateOfBirth) return;
+  const now = new Date();
+  let years = now.getUTCFullYear() - dateOfBirth.getUTCFullYear();
+  if (now.getUTCMonth() < dateOfBirth.getUTCMonth() || now.getUTCMonth() === dateOfBirth.getUTCMonth() && now.getUTCDate() < dateOfBirth.getUTCDate()) years--;
+  if (years !== age) throw httpError(400, 'العمر لا يطابق تاريخ الميلاد');
+}
 const applicationInclude = {
   course: {
     select: { id: true, title: true, month: true, price: true, timeZone: true, ageGroup: true, format: true, onlinePaymentEnabled: true, bankTransferEnabled: true, bankTransferInstructions: true, teacher: { select: { user: { select: { name: true } } } }, classSessions: { where: { status: 'SCHEDULED', scheduledAt: { gte: new Date() } }, select: { scheduledAt: true, durationMinutes: true }, orderBy: { scheduledAt: 'asc' }, take: 1 } },
@@ -118,8 +138,11 @@ export async function academyRoutes(app: FastifyInstance) {
         select: {
           id: true,
           age: true,
+          dateOfBirth: true,
+          homeLanguage: true,
+          learningPreferences: true,
           level: true,
-          user: { select: { name: true, username: true } },
+          user: { select: { name: true, username: true, avatarUrl: true } },
         },
         orderBy: { user: { name: 'asc' } },
       }),
@@ -127,9 +150,9 @@ export async function academyRoutes(app: FastifyInstance) {
   });
   app.post('/children', async (request, reply) => {
     const parent = await parentFor(request.user);
-    const body = z
-      .object({ name: z.string().trim().min(2).max(100), age: z.number().int().min(5).max(15) })
-      .parse(request.body);
+    const body = childProfileFields.parse(request.body);
+    const dateOfBirth = childBirthDate(body.dateOfBirth);
+    validateChildAge(body.age, dateOfBirth);
     const username = `midad-${randomBytes(6).toString('hex')}`;
     // No predictable shared password. Parent explicitly sets login credentials later.
     const passwordHash = await bcrypt.hash(randomBytes(32).toString('hex'), 12);
@@ -144,7 +167,7 @@ export async function academyRoutes(app: FastifyInstance) {
           email: `${username}@students.midad.test`,
           role: 'STUDENT',
           passwordHash,
-          studentProfile: { create: { age: body.age, parentId: parent.id } },
+          studentProfile: { create: { age: body.age, parentId: parent.id, dateOfBirth, homeLanguage: body.homeLanguage, learningPreferences: body.learningPreferences ?? [] } },
         },
         select: { studentProfile: { select: { id: true } } },
       });
@@ -155,6 +178,41 @@ export async function academyRoutes(app: FastifyInstance) {
       return user.studentProfile;
     });
     return reply.status(201).send({ data: child });
+  });
+  app.get<{ Params: { id: string } }>('/children/:id', async (request) => {
+    const child = await childFor(request.user, request.params.id);
+    const [profile, avatars] = await Promise.all([
+      prisma.studentProfile.findUniqueOrThrow({ where: { id: child.id }, select: { id: true, age: true, dateOfBirth: true, homeLanguage: true, learningPreferences: true, level: true, user: { select: { name: true, username: true, avatarUrl: true } } } }),
+      prisma.studentCosmeticOwnership.findMany({ where: { studentId: child.id, item: { approved: true, kind: 'AVATAR', imageUrl: { not: null } } }, select: { item: { select: { id: true, name: true, imageUrl: true } } } }),
+    ]);
+    return { data: { ...profile, availableAvatars: avatars.map(({ item }) => item) } };
+  });
+  app.patch<{ Params: { id: string } }>('/children/:id', async (request) => {
+    const child = await childFor(request.user, request.params.id);
+    const body = childProfileFields.extend({ avatarItemId: z.string().nullable().optional() }).parse(request.body);
+    const dateOfBirth = childBirthDate(body.dateOfBirth);
+    return { data: await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "StudentProfile" WHERE id = ${child.id} FOR UPDATE`;
+      const current = await tx.studentProfile.findUniqueOrThrow({ where: { id: child.id } });
+      if (current.parentId !== child.parentId) throw httpError(409, 'تغير ربط الطالب؛ حدّث الصفحة');
+      validateChildAge(body.age, body.dateOfBirth === undefined ? current.dateOfBirth : dateOfBirth);
+      let avatarUrl: string | null | undefined;
+      if (body.avatarItemId !== undefined) {
+        if (body.avatarItemId) {
+          const owned = await tx.studentCosmeticOwnership.findFirst({ where: { studentId: child.id, itemId: body.avatarItemId, item: { kind: 'AVATAR', approved: true, imageUrl: { not: null } } }, select: { item: { select: { imageUrl: true } } } });
+          if (!owned) throw httpError(403, 'الصورة الرمزية غير مملوكة أو غير معتمدة');
+          avatarUrl = owned.item.imageUrl;
+          await tx.studentCosmeticSelection.upsert({ where: { studentId_kind: { studentId: child.id, kind: 'AVATAR' } }, create: { studentId: child.id, kind: 'AVATAR', itemId: body.avatarItemId }, update: { itemId: body.avatarItemId } });
+        } else {
+          avatarUrl = null;
+          await tx.studentCosmeticSelection.deleteMany({ where: { studentId: child.id, kind: 'AVATAR' } });
+        }
+      }
+      await tx.user.update({ where: { id: child.userId }, data: { name: body.name, ...(avatarUrl !== undefined ? { avatarUrl } : {}) } });
+      const updated = await tx.studentProfile.update({ where: { id: child.id }, data: { age: body.age, ...(body.dateOfBirth !== undefined ? { dateOfBirth } : {}), ...(body.homeLanguage !== undefined ? { homeLanguage: body.homeLanguage } : {}), ...(body.learningPreferences !== undefined ? { learningPreferences: body.learningPreferences } : {}) }, select: { id: true, age: true, dateOfBirth: true, homeLanguage: true, learningPreferences: true, level: true, user: { select: { name: true, username: true, avatarUrl: true } } } });
+      await audit(tx, request.user.id, 'CHILD_PROFILE_UPDATED', child.id);
+      return updated;
+    }) };
   });
   app.post<{ Params: { id: string } }>('/children/:id/password', async (request) => {
     const child = await childFor(request.user, request.params.id);
