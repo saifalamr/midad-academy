@@ -59,7 +59,7 @@ const questionDefinition = z
       });
   });
 // A question type validates only its own fields, even when an editor switches types.
-const question = z.preprocess((value) => {
+export const question = z.preprocess((value) => {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return value;
   const input = { ...(value as Record<string, unknown>) };
   if (input.type !== 'MCQ' && input.type !== 'ORDERING') delete input.options;
@@ -201,7 +201,7 @@ export async function homeworkRoutes(app: FastifyInstance) {
       const sessions = await prisma.classSession.findMany({
         where: {
           status: 'COMPLETED',
-          homework: { isNot: null },
+          homework: { is: { publishedAt: { not: null } } },
           AND: [{ OR: [{ individualStudentId: null }, { individualStudentId: { in: childIds } }] }],
           OR: [
             { reports: { some: { studentId: { in: childIds } } } },
@@ -275,7 +275,7 @@ export async function homeworkRoutes(app: FastifyInstance) {
     const sessions = await prisma.classSession.findMany({
       where: {
         status: 'COMPLETED',
-        homework: { isNot: null },
+        homework: actor.role === 'TEACHER' ? { isNot: null } : { is: { publishedAt: { not: null } } },
         ...(actor.role === 'STUDENT' ? { AND: [{ OR: [{ individualStudentId: null }, { individualStudent: { userId: actor.id } }] }] } : {}),
         ...(actor.role === 'TEACHER'
           ? { teacher: { userId: actor.id } }
@@ -389,7 +389,7 @@ export async function homeworkRoutes(app: FastifyInstance) {
       throw httpError(403, 'هذا الواجب ليس من حصصك');
     if (session.status !== 'COMPLETED')
       throw httpError(409, 'الواجب يفتح بعد انتهاء الحصة. أعد المحاولة بعد قليل');
-    if (!hw) throw httpError(404, 'الإدارة لم تخصص واجبًا لهذه الحصة');
+    if (!hw?.publishedAt) throw httpError(404, 'لم يُنشر واجب لهذه الحصة');
     const submission = await prisma.homeworkSubmission.findUnique({
       where: { sessionId_studentId: { sessionId: session.id, studentId: student.id } },
     });
@@ -399,6 +399,7 @@ export async function homeworkRoutes(app: FastifyInstance) {
         session: { id: session.id, title: session.title, course: session.course },
         homework: {
           title: hw.title,
+          instructions: hw.instructions,
           version: hw.version,
           questions: questionsForStudent(hw.questions as Question[]),
         },

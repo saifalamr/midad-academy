@@ -32,7 +32,7 @@ export type HomeworkData = {
     course: { title: string };
     materials?: { title: string; contentUrl: string }[];
   };
-  homework: { title: string; dueAt?: string | null; questions: HomeworkQuestion[]; version: number } | null;
+  homework: { title: string; instructions?: string; dueAt?: string | null; questions: HomeworkQuestion[]; version: number } | null;
   submission?: Submission | null;
   submissions?: Submission[];
 };

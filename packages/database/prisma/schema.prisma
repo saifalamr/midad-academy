@@ -103,6 +103,7 @@ model User {
   levelApprovals       StudentLevelApproval[] @relation("LevelApprover")
   authoredGames        EducationalGame[] @relation("GameAuthor")
   gameAssignments      EducationalGameAssignment[] @relation("GameAssigner")
+  teacherGameAssignments TeacherGameAssignment[] @relation("TeacherGameAssigner")
   leaderboardConsents  StudentLeaderboardConsent[] @relation("LeaderboardConsentParent")
   uploadedGameAudio    EducationalGameAudioAsset[] @relation("GameAudioUploader")
   verifiedGameAudio    EducationalGameAudioAsset[] @relation("GameAudioVerifier")
@@ -185,6 +186,7 @@ model StudentProfile {
   collectibleCards     StudentCollectibleCard[]
   specialRewards       StudentSpecialReward[]
   gameAttempts        EducationalGameAttempt[]
+  teacherGameAssignments TeacherGameAssignment[]
   leaderboardConsent  StudentLeaderboardConsent?
   lessonBookings ParentLessonBooking[]
   scheduleRequests ParentScheduleRequest[]
@@ -542,6 +544,7 @@ model CourseContent {
   description String
   order       Int
   type        ContentType
+  category    String?
   contentUrl  String
   duration    Int
   requiresApproval Boolean @default(false)
@@ -677,6 +680,7 @@ model ClassSession {
   writingTasks        WritingTask[]
   materials           SessionMaterial[]
   homework            SessionHomework?
+  teacherGames        TeacherGameAssignment[]
   homeworkAudio       HomeworkAudio[]
   visits              ClassroomVisit[]
   speakingPermissions SessionSpeakingPermission[]
@@ -1046,6 +1050,7 @@ model EducationalGame {
   createdBy           User @relation("GameAuthor", fields: [createdById], references: [id])
   versions            EducationalGameVersion[]
   assignments         EducationalGameAssignment[]
+  teacherAssignments TeacherGameAssignment[]
 
   @@index([worldId, type])
 }
@@ -1219,10 +1224,29 @@ model SessionHomework {
   title       String
   dueAt       DateTime?
   questions   Json
+  instructions String             @default("")
+  publishedAt DateTime?           @default(now())
   version     Int                  @default(1)
   updatedAt   DateTime             @updatedAt
   session     ClassSession         @relation(fields: [sessionId], references: [id], onDelete: Cascade)
   submissions HomeworkSubmission[]
+}
+
+model TeacherGameAssignment {
+  id           String          @id @default(cuid())
+  sessionId    String
+  gameId       String
+  studentId    String?
+  mode         String
+  assignedById String
+  createdAt    DateTime        @default(now())
+  session      ClassSession    @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  game         EducationalGame @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  student      StudentProfile? @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  assignedBy   User            @relation("TeacherGameAssigner", fields: [assignedById], references: [id])
+
+  @@index([sessionId, mode])
+  @@index([studentId, createdAt])
 }
 
 model HomeworkSubmission {

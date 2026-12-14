@@ -1,0 +1,278 @@
+{
+  "rows": [
+    {
+      "id": "p9-07-lesson-preparation",
+      "width": 390,
+      "mae": 0.97,
+      "referenceHeight": 1024,
+      "implementationHeight": 1024
+    },
+    {
+      "id": "p9-07-lesson-preparation",
+      "width": 1024,
+      "mae": 0.46,
+      "referenceHeight": 1024,
+      "implementationHeight": 1024
+    },
+    {
+      "id": "p9-08-educational-content-library",
+      "width": 390,
+      "mae": 1.75,
+      "referenceHeight": 1185,
+      "implementationHeight": 1185
+    },
+    {
+      "id": "p9-08-educational-content-library",
+      "width": 1024,
+      "mae": 0.83,
+      "referenceHeight": 1024,
+      "implementationHeight": 1024
+    },
+    {
+      "id": "p9-09-educational-game-library",
+      "width": 390,
+      "mae": 0.51,
+      "referenceHeight": 1529,
+      "implementationHeight": 1529
+    },
+    {
+      "id": "p9-09-educational-game-library",
+      "width": 1024,
+      "mae": 0.38,
+      "referenceHeight": 1024,
+      "implementationHeight": 1024
+    },
+    {
+      "id": "p9-10-homework-management",
+      "width": 390,
+      "mae": 2.52,
+      "referenceHeight": 1024,
+      "implementationHeight": 1024
+    },
+    {
+      "id": "p9-10-homework-management",
+      "width": 1024,
+      "mae": 1.03,
+      "referenceHeight": 1024,
+      "implementationHeight": 1024
+    },
+    {
+      "id": "p9-11-create-homework",
+      "width": 390,
+      "mae": 1.34,
+      "referenceHeight": 1024,
+      "implementationHeight": 1024
+    },
+    {
+      "id": "p9-11-create-homework",
+      "width": 1024,
+      "mae": 0.4,
+      "referenceHeight": 1024,
+      "implementationHeight": 1024
+    },
+    {
+      "id": "p9-12-homework-grading",
+      "width": 390,
+      "mae": 3.13,
+      "referenceHeight": 1024,
+      "implementationHeight": 1024
+    },
+    {
+      "id": "p9-12-homework-grading",
+      "width": 1024,
+      "mae": 1.07,
+      "referenceHeight": 1024,
+      "implementationHeight": 1024
+    }
+  ],
+  "responsive": [
+    {
+      "id": "p9-07-lesson-preparation",
+      "width": 320,
+      "language": "ar",
+      "dark": false,
+      "overflow": false,
+      "direction": "rtl",
+      "background": "rgb(250, 249, 246)"
+    },
+    {
+      "id": "p9-07-lesson-preparation",
+      "width": 768,
+      "language": "en",
+      "dark": true,
+      "overflow": false,
+      "direction": "ltr",
+      "background": "rgb(18, 20, 18)"
+    },
+    {
+      "id": "p9-07-lesson-preparation",
+      "width": 1440,
+      "language": "ar",
+      "dark": false,
+      "overflow": false,
+      "direction": "rtl",
+      "background": "rgb(250, 249, 246)"
+    },
+    {
+      "id": "p9-08-educational-content-library",
+      "width": 320,
+      "language": "ar",
+      "dark": false,
+      "overflow": false,
+      "direction": "rtl",
+      "background": "rgb(250, 249, 246)"
+    },
+    {
+      "id": "p9-08-educational-content-library",
+      "width": 768,
+      "language": "en",
+      "dark": true,
+      "overflow": false,
+      "direction": "ltr",
+      "background": "rgb(18, 20, 18)"
+    },
+    {
+      "id": "p9-08-educational-content-library",
+      "width": 1440,
+      "language": "ar",
+      "dark": false,
+      "overflow": false,
+      "direction": "rtl",
+      "background": "rgb(250, 249, 246)"
+    },
+    {
+      "id": "p9-09-educational-game-library",
+      "width": 320,
+      "language": "ar",
+      "dark": false,
+      "overflow": false,
+      "direction": "rtl",
+      "background": "rgb(250, 249, 246)"
+    },
+    {
+      "id": "p9-09-educational-game-library",
+      "width": 768,
+      "language": "en",
+      "dark": true,
+      "overflow": false,
+      "direction": "ltr",
+      "background": "rgb(18, 20, 18)"
+    },
+    {
+      "id": "p9-09-educational-game-library",
+      "width": 1440,
+      "language": "ar",
+      "dark": false,
+      "overflow": false,
+      "direction": "rtl",
+      "background": "rgb(250, 249, 246)"
+    },
+    {
+      "id": "p9-10-homework-management",
+      "width": 320,
+      "language": "ar",
+      "dark": false,
+      "overflow": false,
+      "direction": "rtl",
+      "background": "rgb(250, 249, 246)"
+    },
+    {
+      "id": "p9-10-homework-management",
+      "width": 768,
+      "language": "en",
+      "dark": true,
+      "overflow": false,
+      "direction": "ltr",
+      "background": "rgb(18, 20, 18)"
+    },
+    {
+      "id": "p9-10-homework-management",
+      "width": 1440,
+      "language": "ar",
+      "dark": false,
+      "overflow": false,
+      "direction": "rtl",
+      "background": "rgb(250, 249, 246)"
+    },
+    {
+      "id": "p9-11-create-homework",
+      "width": 320,
+      "language": "ar",
+      "dark": false,
+      "overflow": false,
+      "direction": "rtl",
+      "background": "rgb(250, 249, 246)"
+    },
+    {
+      "id": "p9-11-create-homework",
+      "width": 768,
+      "language": "en",
+      "dark": true,
+      "overflow": false,
+      "direction": "ltr",
+      "background": "rgb(18, 20, 18)"
+    },
+    {
+      "id": "p9-11-create-homework",
+      "width": 1440,
+      "language": "ar",
+      "dark": false,
+      "overflow": false,
+      "direction": "rtl",
+      "background": "rgb(250, 249, 246)"
+    },
+    {
+      "id": "p9-12-homework-grading",
+      "width": 320,
+      "language": "ar",
+      "dark": false,
+      "overflow": false,
+      "direction": "rtl",
+      "background": "rgb(250, 249, 246)"
+    },
+    {
+      "id": "p9-12-homework-grading",
+      "width": 768,
+      "language": "en",
+      "dark": true,
+      "overflow": false,
+      "direction": "ltr",
+      "background": "rgb(18, 20, 18)"
+    },
+    {
+      "id": "p9-12-homework-grading",
+      "width": 1440,
+      "language": "ar",
+      "dark": false,
+      "overflow": false,
+      "direction": "rtl",
+      "background": "rgb(250, 249, 246)"
+    }
+  ],
+  "smoke": [
+    {
+      "id": "p9-07-lesson-preparation",
+      "passed": true
+    },
+    {
+      "id": "p9-08-educational-content-library",
+      "passed": true
+    },
+    {
+      "id": "p9-09-educational-game-library",
+      "passed": true
+    },
+    {
+      "id": "p9-10-homework-management",
+      "passed": true
+    },
+    {
+      "id": "p9-11-create-homework",
+      "passed": true
+    },
+    {
+      "id": "p9-12-homework-grading",
+      "passed": true
+    }
+  ]
+}

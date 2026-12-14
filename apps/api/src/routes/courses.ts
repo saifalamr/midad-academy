@@ -7,6 +7,7 @@ const createContentSchema = z.object({
   title: z.string().min(2, 'Title must be at least 2 characters'),
   description: z.string().min(1, 'Description is required'),
   type: z.enum(['VIDEO', 'PDF', 'IMAGE', 'EXERCISE']),
+  category: z.enum(['LETTERS_VOCABULARY', 'READING', 'AUDIO', 'WORKSHEET']).optional(),
   contentUrl: z
     .string()
     .url()
@@ -226,6 +227,7 @@ export async function courseRoutes(app: FastifyInstance) {
           title: body.title,
           description: body.description,
           type: body.type,
+          category: body.category,
           contentUrl: body.contentUrl,
           duration: body.duration,
           order: (lastItem?.order ?? -1) + 1,

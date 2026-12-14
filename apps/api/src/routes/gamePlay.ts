@@ -18,10 +18,10 @@ export async function gamePlayRoutes(app: FastifyInstance) {
   async function loadAttempt(id: string, userId: string) {
     const student = await studentId(userId);
     if (!student) return null;
-    const attempt = await prisma.educationalGameAttempt.findFirst({ where: { id, studentId: student.id }, include: { version: { include: { game: { include: { world: { include: { courses: true } }, assignments: true } } } }, answers: true } });
+    const attempt = await prisma.educationalGameAttempt.findFirst({ where: { id, studentId: student.id }, include: { version: { include: { game: { include: { world: { include: { courses: true } }, assignments: true, teacherAssignments: { include: { session: { select: { courseId: true, individualStudentId: true } } } } } } } }, answers: true } });
     if (!attempt) return null;
     const eligible = await prisma.enrollment.findFirst({ where: { studentId: student.id, courseId: attempt.courseId, status: 'ACTIVE' }, select: { id: true } });
-    if (!eligible || !attempt.version.publishedAt || !attempt.version.game.world.publishedAt || !attempt.version.game.world.allowedLevels.includes(student.level) || !attempt.version.game.world.courses.some((link) => link.courseId === attempt.courseId) || !attempt.version.game.assignments.some((link) => link.courseId === attempt.courseId)) return null;
+    if (!eligible || !attempt.version.publishedAt || !attempt.version.game.world.publishedAt || !attempt.version.game.world.allowedLevels.includes(student.level) || !attempt.version.game.world.courses.some((link) => link.courseId === attempt.courseId) || !(attempt.version.game.assignments.some((link) => link.courseId === attempt.courseId) || attempt.version.game.teacherAssignments.some((link) => (link.studentId === student.id || (!link.studentId && !link.session.individualStudentId)) && link.session.courseId === attempt.courseId && (!link.session.individualStudentId || link.session.individualStudentId === student.id)))) return null;
     return attempt;
   }
   app.post<{ Params: { id: string } }>('/games/:id/attempts', { preHandler: [app.authenticate] }, async (request, reply) => {
@@ -31,12 +31,12 @@ export async function gamePlayRoutes(app: FastifyInstance) {
     const student = await studentId(request.user.id);
     if (!student) return reply.code(404).send({ error: 'Student profile not found' });
     await assertIndependentGameTime(student.id);
-    const game = await prisma.educationalGame.findUnique({ where: { id }, include: { world: { include: { courses: true } }, assignments: true, versions: { where: { publishedAt: { not: null } }, orderBy: { version: 'desc' }, take: 1 } } });
+    const game = await prisma.educationalGame.findUnique({ where: { id }, include: { world: { include: { courses: true } }, assignments: true, teacherAssignments: { include: { session: { select: { courseId: true, individualStudentId: true } } } }, versions: { where: { publishedAt: { not: null } }, orderBy: { version: 'desc' }, take: 1 } } });
     if (!game || !game.world.publishedAt || !game.versions.length) return reply.code(404).send({ error: 'Game not found' });
     if (!playableTypes.has(game.type)) return reply.code(422).send({ error: 'This game template is not playable' });
     const enrollments = await prisma.enrollment.findMany({ where: { studentId: student.id, status: 'ACTIVE' }, select: { courseId: true } });
     const allowedCourses = new Set(enrollments.map((row) => row.courseId));
-    const eligibleCourses = game.assignments.map((row) => row.courseId).filter((assigned) => allowedCourses.has(assigned) && game.world.courses.some((link) => link.courseId === assigned));
+    const eligibleCourses = [...new Set([...game.assignments.map((row) => row.courseId), ...game.teacherAssignments.filter((row) => (row.studentId === student.id || (!row.studentId && !row.session.individualStudentId)) && (!row.session.individualStudentId || row.session.individualStudentId === student.id)).map((row) => row.session.courseId)])].filter((assigned) => allowedCourses.has(assigned) && game.world.courses.some((link) => link.courseId === assigned));
     if (!game.world.allowedLevels.includes(student.level) || !eligibleCourses.length || (courseId && !eligibleCourses.includes(courseId))) return reply.code(403).send({ error: 'Game access requires an eligible level and active course' });
     const content = parseGameContent(game.versions[0].content, game.type);
     const presentation = createPresentation(content);

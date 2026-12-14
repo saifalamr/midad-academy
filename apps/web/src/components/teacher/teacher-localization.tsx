@@ -88,6 +88,95 @@ const labels: Record<string, string> = {
   'عرض التحضير': 'View preparation',
   'جارٍ البدء…': 'Starting…',
   'جارٍ تحميل البيانات…': 'Loading data…',
+  'العودة': 'Back',
+  'حفظ التحضير': 'Save preparation',
+  'المواد التعليمية المختارة': 'Selected learning materials',
+  '+ إضافة من المكتبة': '+ Add from library',
+  'ألعاب تعليمية للحصة': 'Lesson games',
+  'اختيار لعبة': 'Choose game',
+  'الواجب المقترح بعد الحصة': 'Homework after the lesson',
+  'تجهيز وإسناد الواجب': 'Prepare and assign homework',
+  'مكتبة المحتوى التعليمي': 'Learning content library',
+  'مواد معتمدة من إدارة الأكاديمية: حروف، مفردات، قراءة، صوتيات، وأوراق عمل.': 'Academy approved letters, vocabulary, reading, audio, and worksheets.',
+  'الكل': 'All',
+  'الحروف والمفردات': 'Letters and vocabulary',
+  'القراءة': 'Reading',
+  'الصوتيات': 'Audio',
+  'أوراق عمل': 'Worksheets',
+  'معاينة': 'Preview',
+  'استماع': 'Listen',
+  'إضافة للدرس': 'Add to lesson',
+  'مضافة للدرس': 'Added to lesson',
+  'مكتبة الألعاب التعليمية': 'Educational game library',
+  'اختر من الألعاب المعتمدة من الأكاديمية لتشغيلها في الفصل أو إسنادها كواجب منزلي.': 'Select academy approved games for classroom play or homework.',
+  'إضافة للحصة': 'Add to lesson',
+  'إسناد كواجب': 'Assign as homework',
+  'إسناد اللعبة': 'Assign game',
+  'إسناد إلى': 'Assign to',
+  'جميع طلاب الحصة': 'All lesson students',
+  'تأكيد الإسناد': 'Confirm assignment',
+  'إلغاء': 'Cancel',
+  'إدارة الواجبات': 'Homework management',
+  'متابعة التسليمات، تصحيح الأنشطة، ونشر النتائج للطلاب وأولياء الأمور.': 'Track submissions, grade activities, and publish results to students and parents.',
+  'إنشاء واجب جديد': 'Create homework',
+  'بانتظار التصحيح': 'Awaiting grading',
+  'مسندة': 'Assigned',
+  'مسودة': 'Draft',
+  'منشورة النتائج': 'Published results',
+  'تصحيح الواجب': 'Grade homework',
+  'عرض الواجب': 'View homework',
+  'عنوان الواجب': 'Homework title',
+  'تعليمات الواجب للطفل': 'Instructions for the child',
+  'تاريخ الاستحقاق': 'Due date',
+  'مكوّنات الواجب والأنشطة': 'Homework activities',
+  'حفظ كمسودة': 'Save draft',
+  'نشر وإسناد الواجب': 'Publish and assign',
+  'إغلاق': 'Close',
+  'الدرجة النهائية والملاحظات': 'Final score and feedback',
+  'الدرجة المعتمدة': 'Approved score',
+  'ملاحظة المعلم للطالب وولي الأمر': 'Feedback for student and parent',
+  'نشر النتيجة': 'Publish result',
+  'تعديل الأسئلة': 'Edit question grades',
+  'إخفاء': 'Hide',
+  'إجابة صحيحة': 'Correct answer',
+  'يحتاج مراجعة': 'Needs review',
+  'لا توجد مواد معتمدة في هذا القسم.': 'No approved materials in this category.',
+  'لا توجد ألعاب منشورة ومعتمدة لهذه الدورة بعد.': 'No approved published games for this course yet.',
+  'لا توجد واجبات في هذا القسم.': 'No homework in this section.',
+  'لم تُضف مواد للحصة بعد.': 'No lesson materials selected yet.',
+  'لم تُسند ألعاب لهذه الحصة.': 'No games assigned to this lesson.',
+  'لم يجهز واجب لهذه الحصة بعد.': 'No homework prepared for this lesson yet.',
+  'عرض تفاعلي': 'Interactive display',
+  'ملف صوتي': 'Audio file',
+  'ورقة عمل': 'Worksheet',
+  'نشاط الفصل': 'Classroom activity',
+  'واجب منزلي': 'Homework',
+  'نوع السؤال': 'Question type',
+  'نص السؤال': 'Question text',
+  'الدرجة': 'Score',
+  'الخيارات — كل خيار بسطر': 'Choices — one per line',
+  'الإجابة الصحيحة': 'Correct answer',
+  'الترتيب الصحيح — كل كلمة بسطر': 'Correct order — one word per line',
+  'الأزواج الصحيحة — كل زوج بسطر، مثل: أ = أسد': 'Correct pairs — one pair per line, such as A = Apple',
+  'الحد الأقصى للتسجيل بالثواني': 'Maximum recording seconds',
+  '+ تمرين خط يدوي': '+ Handwriting activity',
+  '+ لعبة تعليمية': '+ Educational game',
+  'حذف': 'Remove',
+  'اختر': 'Choose',
+  'صحيح': 'True',
+  'خطأ': 'False',
+  'صحيح أو خطأ': 'True or false',
+  'اختيار من متعدد': 'Multiple choice',
+  'مطابقة كلمات': 'Word matching',
+  'ترتيب جمل': 'Sentence ordering',
+  'نشاط صوتي': 'Audio activity',
+  'معاينة الواجب': 'Homework preview',
+  'اختر الحصة': 'Select a lesson',
+  'اختر حصة مسندة إليك لإعداد المواد والأنشطة المعتمدة.': 'Select an assigned lesson to prepare approved materials and activities.',
+  'لا توجد حصص قادمة لإعدادها.': 'No upcoming lessons to prepare.',
+  'الأسئلة المقيمة:': 'Graded questions:',
+
+
 };
 function translate(text: string) {
   const value = text.trim();
@@ -95,7 +184,7 @@ function translate(text: string) {
   const direct = labels[value];
   if (direct) return text.replace(value, direct);
   return text
-    .replace('الحصة القادمة:', 'Next lesson:')
+    .replace('الحصة القادمة:', 'Next lesson:').replace('الحصة القادمة •', 'Next lesson •').replace('تحضير الدرس:', 'Lesson preparation:').replace('تصحيح واجب:', 'Grade homework:').replace('إجابة الطالب:', 'Student answer:').replace('الصحيح:', 'Correct:').replace('صعوبة:', 'Difficulty:').replace('السؤال ', 'Question ')
     .replace('مرحباً،', 'Welcome,')
     .replace('تبدأ خلال', 'Starts in')
     .replace('دقيقة', 'minutes')
@@ -118,7 +207,7 @@ function translate(text: string) {
 export function localizeTeacher(node: React.ReactNode, english: boolean): React.ReactNode {
   if (!english) return node;
   if (typeof node === 'string') return translate(node);
-  if (Array.isArray(node)) return node.map((child) => localizeTeacher(child, english));
+  if (Array.isArray(node)) return React.Children.toArray(node).map((child) => localizeTeacher(child, english));
   if (!React.isValidElement<Record<string, unknown>>(node)) return node;
   const props: Record<string, unknown> = {};
   if (node.props.dir === 'rtl') {

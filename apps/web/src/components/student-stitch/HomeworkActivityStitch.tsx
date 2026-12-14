@@ -134,6 +134,7 @@ export default function HomeworkActivityStitch() {
         </header>
         <main className="flex-1 max-w-[1040px] w-full mx-auto px-page-margin lg:px-gutter-xl py-gutter-lg flex flex-col gap-gutter-lg">
           <section className="bg-light-surface-container-lowest dark:bg-dark-surface-container rounded-2xl p-gutter-lg lg:p-gutter-xl border border-light-outline-variant/40 shadow-[0_12px_32px_-8px_rgba(9,59,84,0.08)] flex flex-col gap-gutter-lg">
+            {data?.homework?.instructions && <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">{data.homework.instructions}</p>}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
               <div>
                 <span className="px-gutter-md py-gutter-xs rounded-full bg-soft-blue text-primary-navy font-label text-label-sm">

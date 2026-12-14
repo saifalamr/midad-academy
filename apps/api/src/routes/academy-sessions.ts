@@ -164,6 +164,7 @@ export async function academySessionRoutes(app: FastifyInstance) {
         where: { sessionId: session.id },
         select: {
           title: true,
+          publishedAt: true,
           submissions: {
             where: { studentId: { in: ids } },
             select: { studentId: true, submittedAt: true, publishedAt: true },
@@ -219,7 +220,7 @@ export async function academySessionRoutes(app: FastifyInstance) {
           attended: attendance.some((a) => a.studentId === s.id),
           report: reports.find((r) => r.studentId === s.id) ?? null,
           homework:
-            homework && session.status === 'COMPLETED'
+            homework && (staff || homework.publishedAt) && session.status === 'COMPLETED'
               ? {
                   title: homework.title,
                   submission: homework.submissions.find((h) => h.studentId === s.id) ?? null,

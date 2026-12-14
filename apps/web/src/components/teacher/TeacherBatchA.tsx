@@ -116,7 +116,7 @@ type StudentDetail = {
   games: { completed: number };
   notes: { id: string; body: string; createdAt: string }[];
 };
-const icon = (name: string, size = 20) => (
+export const icon = (name: string, size = 20) => (
   <span
     className={`material-symbols-outlined text-[${size}px]`}
     style={{ fontSize: size }}
@@ -170,7 +170,7 @@ const timeRange = (value: string, duration: number, timeZone: string) => {
 };
 const levelText = (level: string) =>
   ({ beginner: 'مبتدئ', intermediate: 'متوسط', advanced: 'متقدم' })[level as 'beginner'] ?? level;
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(API_URL + path, {
     ...init,
     cache: 'no-store',
@@ -184,7 +184,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   if (!res.ok) throw new Error(json.error || 'تعذر تحميل بيانات المعلم');
   return json.data as T;
 }
-function useData<T>(path: string) {
+export function useData<T>(path: string) {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
@@ -207,14 +207,14 @@ function useData<T>(path: string) {
   }, [path]);
   return { data, error, loading, setData };
 }
-function Shell({
+export function Shell({
   active,
   children,
   contextual,
 }: {
   active: string;
   children: React.ReactNode;
-  contextual?: { title: string; back: string; backLabel: string; action?: React.ReactNode };
+  contextual?: { title: string; back: string; backLabel: string; action?: React.ReactNode; width?: 960 | 1040 | 1240; naturalTitle?: boolean };
 }) {
   const { user } = useAuth();
   const english = useStudentLanguage();
@@ -250,7 +250,7 @@ function Shell({
     >
       {contextual ? (
         <header className="sticky top-0 z-30 bg-light-surface dark:bg-dark-surface border-b border-light-outline-variant/40">
-          <div className="max-w-[1240px] mx-auto px-gutter-lg h-20 flex items-center justify-between gap-gutter-md">
+          <div className={`${contextual.width === 960 ? 'max-w-[960px]' : contextual.width === 1040 ? 'max-w-[1040px]' : 'max-w-[1240px]'} mx-auto px-gutter-lg h-20 flex items-center justify-between gap-gutter-md`}>
             <Link
               href={contextual.back}
               className="inline-flex items-center gap-gutter-xs min-h-11 px-gutter-md rounded-full bg-soft-blue text-primary-navy font-label text-label-sm"
@@ -258,7 +258,7 @@ function Shell({
               {icon('arrow_forward')}
               <span>{contextual.backLabel}</span>
             </Link>
-            <h1 className="font-title text-title-lg text-primary-navy text-center leading-tight">
+            <h1 className={`font-title text-title-lg text-primary-navy ${contextual.naturalTitle ? '' : 'text-center leading-tight'}`}>
               {contextual.title}
             </h1>
             {contextual.action ?? (
@@ -440,7 +440,7 @@ export function TeacherDashboard() {
               </button>
             )}
             {next && (
-              <Link href={`/teacher/sessions/${next.id}/materials`} className={button}>
+              <Link href={`/teacher/lessons/${next.id}/prepare`} className={button}>
                 {icon('edit_note')}
                 <span>تحضير الدرس</span>
               </Link>
@@ -502,7 +502,7 @@ export function TeacherDashboard() {
                 .map((s, i) => (
                   <Link
                     key={s.id}
-                    href={`/teacher/sessions/${s.id}/materials`}
+                    href={`/teacher/lessons/${s.id}/prepare`}
                     className={`p-gutter-md rounded-xl ${i === 0 ? 'bg-warm-cream border border-primary-gold/30' : 'bg-soft-canvas'} flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md`}
                   >
                     <div>
@@ -641,7 +641,7 @@ export function TeacherCalendar() {
         title: s.title,
         detail: `${s.course.title} • ${s.durationMinutes} د`,
         status: s.status,
-        href: `/teacher/sessions/${s.id}/materials`,
+        href: `/teacher/lessons/${s.id}/prepare`,
       })),
       ...(data?.placements ?? []).map((p) => ({
         id: p.id,
@@ -887,7 +887,7 @@ export function TeacherCourses() {
                   </Link>
                   {c.classSessions[0] && (
                     <Link
-                      href={`/teacher/sessions/${c.classSessions[0].id}/materials`}
+                      href={`/teacher/lessons/${c.classSessions[0].id}/prepare`}
                       className={`${button} bg-primary-gold`}
                     >
                       تحضير الحصة
@@ -960,7 +960,7 @@ export function TeacherCourseWorkspace({ courseId }: { courseId: string }) {
                         key: m.id,
                         title: m.title,
                         detail: s.title,
-                        href: `/teacher/sessions/${s.id}/materials`,
+                        href: `/teacher/lessons/${s.id}/prepare`,
                       })),
                       ...(s.homework
                         ? [

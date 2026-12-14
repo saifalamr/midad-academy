@@ -1,2 +1,2 @@
-import HomeworkList from '@/components/HomeworkList';
-export default function HomeworkPage(){return <HomeworkList/>;}
+import { HomeworkManagement } from '@/components/teacher/TeacherBatchB';
+export default function Page() { return <HomeworkManagement />; }

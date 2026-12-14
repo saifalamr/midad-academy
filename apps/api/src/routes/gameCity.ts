@@ -29,7 +29,7 @@ export async function gameCityRoutes(app: FastifyInstance) {
   async function student(userId: string) { return prisma.studentProfile.findUnique({ where: { userId }, select: { id: true, level: true, totalPoints: true, user: { select: { name: true, avatarUrl: true } } } }); }
   async function studentCourses(studentId: string) { const rows = await prisma.enrollment.findMany({ where: { studentId, status: 'ACTIVE' }, select: { courseId: true } }); return new Set(rows.map((row) => row.courseId)); }
   const versionSelect = { where: { publishedAt: { not: null } }, orderBy: { version: 'desc' as const }, take: 1, select: { id: true, version: true, publishedAt: true, rewardXp: true, rewardCoins: true, rewardCoursePoints: true } };
-  const worldInclude = { courses: { select: { courseId: true, course: { select: { title: true } } } }, games: { include: { versions: versionSelect, assignments: { select: { courseId: true } } }, orderBy: { createdAt: 'asc' as const } } };
+  const worldInclude = { courses: { select: { courseId: true, course: { select: { title: true } } } }, games: { include: { versions: versionSelect, assignments: { select: { courseId: true } }, teacherAssignments: { select: { studentId: true, session: { select: { courseId: true, individualStudentId: true } } } } }, orderBy: { createdAt: 'asc' as const } } };
   function worldAccess(world: { allowedLevels: string[]; courses: { courseId: string }[] }, level: string, courses: Set<string>) {
     return world.allowedLevels.includes(level) && world.courses.some((link) => courses.has(link.courseId));
   }
@@ -39,12 +39,13 @@ export async function gameCityRoutes(app: FastifyInstance) {
     if (!profile) return reply.code(404).send({ error: 'Student profile not found' });
     const courses = await studentCourses(profile.id);
     const worlds = await prisma.educationalGameWorld.findMany({ where: { publishedAt: { not: null } }, include: worldInclude, orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }] });
+    const assignedCourse = (game: typeof worlds[number]['games'][number]) => game.assignments.find((assignment) => courses.has(assignment.courseId))?.courseId ?? game.teacherAssignments.find((assignment) => (assignment.studentId === profile.id || (!assignment.studentId && !assignment.session.individualStudentId)) && courses.has(assignment.session.courseId) && (!assignment.session.individualStudentId || assignment.session.individualStudentId === profile.id))?.session.courseId ?? null;
     const owned = worlds.map((world) => {
       const levelAllowed = world.allowedLevels.includes(profile.level);
       const courseAllowed = world.courses.some((link) => courses.has(link.courseId));
       return { id: world.id, slug: world.slug, title: world.title, description: world.description, imageUrl: world.imageUrl, sortOrder: world.sortOrder, unlocked: levelAllowed && courseAllowed, levelAllowed, courseAllowed, requiredLevels: world.allowedLevels, eligibleCourses: world.courses.map((link) => ({ id: link.courseId, title: link.course.title })),
         lockReason: !levelAllowed ? 'LEVEL' : !courseAllowed ? 'COURSE' : null,
-        games: world.games.filter((game) => game.versions.length).map((game) => ({ id: game.id, worldId: world.id, type: game.type, title: game.title, description: game.description, imageUrl: game.imageUrl, difficulty: game.difficulty, version: game.versions[0].version, reward: game.versions[0].rewardXp === null ? null : { xp: game.versions[0].rewardXp, coins: game.versions[0].rewardCoins ?? 0, coursePoints: game.versions[0].rewardCoursePoints ?? 0 }, unlocked: levelAllowed && courseAllowed && game.assignments.some((assignment) => courses.has(assignment.courseId)), assignedCourseId: game.assignments.find((assignment) => courses.has(assignment.courseId))?.courseId ?? null })) };
+        games: world.games.filter((game) => game.versions.length).map((game) => ({ id: game.id, worldId: world.id, type: game.type, title: game.title, description: game.description, imageUrl: game.imageUrl, difficulty: game.difficulty, version: game.versions[0].version, reward: game.versions[0].rewardXp === null ? null : { xp: game.versions[0].rewardXp, coins: game.versions[0].rewardCoins ?? 0, coursePoints: game.versions[0].rewardCoursePoints ?? 0 }, unlocked: levelAllowed && courseAllowed && Boolean(assignedCourse(game)), assignedCourseId: assignedCourse(game) })) };
     });
     const [settings, rewardTotals, consent, rewardRule] = await Promise.all([
       prisma.gameCitySettings.findUnique({ where: { id: 'academy' } }),
@@ -89,10 +90,10 @@ export async function gameCityRoutes(app: FastifyInstance) {
     if (request.user.role !== 'STUDENT') return reply.code(403).send({ error: 'Student access required' });
     const profile = await student(request.user.id);
     if (!profile) return reply.code(404).send({ error: 'Student profile not found' });
-    const game = await prisma.educationalGame.findUnique({ where: { id: request.params.id }, include: { world: { include: { courses: true } }, versions: versionSelect, assignments: true } });
+    const game = await prisma.educationalGame.findUnique({ where: { id: request.params.id }, include: { world: { include: { courses: true } }, versions: versionSelect, assignments: true, teacherAssignments: { include: { session: { select: { courseId: true, individualStudentId: true } } } } } });
     if (!game || !game.versions.length || !game.world.publishedAt) return reply.code(404).send({ error: 'Game not found' });
     const courses = await studentCourses(profile.id);
-    const unlocked = worldAccess(game.world, profile.level, courses) && game.assignments.some((assignment) => courses.has(assignment.courseId));
+    const unlocked = worldAccess(game.world, profile.level, courses) && (game.assignments.some((assignment) => courses.has(assignment.courseId)) || game.teacherAssignments.some((assignment) => (assignment.studentId === profile.id || (!assignment.studentId && !assignment.session.individualStudentId)) && courses.has(assignment.session.courseId) && (!assignment.session.individualStudentId || assignment.session.individualStudentId === profile.id)));
     const rewardRule = await prisma.rewardRule.findUnique({ where: { event: 'game_complete' } });
     const versionReward = game.versions[0].rewardXp === null ? null : { xp: game.versions[0].rewardXp, coins: game.versions[0].rewardCoins ?? 0, coursePoints: game.versions[0].rewardCoursePoints ?? 0 };
     return { data: { id: game.id, worldId: game.worldId, worldTitle: game.world.title, type: game.type, title: game.title, description: game.description, imageUrl: game.imageUrl, difficulty: game.difficulty, instructions: game.instructions, instructionAudioUrl: unlocked ? game.instructionAudioUrl : null, version: game.versions[0].version, unlocked, configuredReward: versionReward ?? (rewardRule?.enabled ? { xp: rewardRule.xp, coins: rewardRule.coins, coursePoints: rewardRule.coursePoints } : null) } };
