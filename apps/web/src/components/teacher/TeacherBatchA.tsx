@@ -189,6 +189,7 @@ export function useData<T>(path: string) {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   useEffect(() => {
+    if (!path) { setLoading(false); return; }
     let active = true;
     setLoading(true);
     request<T>(path)
@@ -214,7 +215,7 @@ export function Shell({
 }: {
   active: string;
   children: React.ReactNode;
-  contextual?: { title: string; back: string; backLabel: string; action?: React.ReactNode; width?: 960 | 1040 | 1240; naturalTitle?: boolean };
+  contextual?: { title: string; back: string; backLabel: string; action?: React.ReactNode; width?: 960 | 1040 | 1140 | 1240; naturalTitle?: boolean };
 }) {
   const { user } = useAuth();
   const english = useStudentLanguage();
@@ -250,7 +251,7 @@ export function Shell({
     >
       {contextual ? (
         <header className="sticky top-0 z-30 bg-light-surface dark:bg-dark-surface border-b border-light-outline-variant/40">
-          <div className={`${contextual.width === 960 ? 'max-w-[960px]' : contextual.width === 1040 ? 'max-w-[1040px]' : 'max-w-[1240px]'} mx-auto px-gutter-lg h-20 flex items-center justify-between gap-gutter-md`}>
+          <div className={`${contextual.width === 960 ? 'max-w-[960px]' : contextual.width === 1040 ? 'max-w-[1040px]' : contextual.width === 1140 ? 'max-w-[1140px]' : 'max-w-[1240px]'} mx-auto px-gutter-lg h-20 flex items-center justify-between gap-gutter-md`}>
             <Link
               href={contextual.back}
               className="inline-flex items-center gap-gutter-xs min-h-11 px-gutter-md rounded-full bg-soft-blue text-primary-navy font-label text-label-sm"
@@ -523,7 +524,7 @@ export function TeacherDashboard() {
                 .map((p) => (
                   <Link
                     key={p.id}
-                    href="/placement/manage"
+                    href="/teacher/placement"
                     className="p-gutter-md rounded-xl bg-soft-canvas flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md"
                   >
                     <div>
@@ -591,6 +592,15 @@ export function TeacherDashboard() {
               </Link>
               <Link href="/teacher/reports" className={`${button} w-full justify-between`}>
                 تقارير الحصص {icon('arrow_back')}
+              </Link>
+              <Link href="/teacher/placement" className={`${button} w-full justify-between`}>
+                تقييمات تحديد المستوى {icon('arrow_back')}
+              </Link>
+              <Link href="/teacher/handwriting" className={`${button} w-full justify-between`}>
+                تقييم الخط والكتابة {icon('arrow_back')}
+              </Link>
+              <Link href="/teacher/attendance" className={`${button} w-full justify-between`}>
+                إدارة الحضور والغياب {icon('arrow_back')}
               </Link>
             </section>
           </aside>
@@ -1281,6 +1291,9 @@ export function TeacherStudentProfile({
                     </button>
                     <Link href="/teacher/reports" className={button}>
                       عرض التقارير
+                    </Link>
+                    <Link href={`/teacher/students/${studentId}/progression`} className={button}>
+                      ترقية المستوى
                     </Link>
                   </div>
                 </form>

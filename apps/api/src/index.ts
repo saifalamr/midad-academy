@@ -25,6 +25,7 @@ import { rewardCollectionRoutes } from './routes/rewardCollection';
 import { rewardInventoryRoutes } from './routes/rewardInventory';
 import { teacherRoutes } from './routes/teacher';
 import { teacherBatchBRoutes } from './routes/teacher-batch-b';
+import { teacherBatchCRoutes } from './routes/teacher-batch-c';
 import { uploadRoutes } from './routes/upload';
 import { enrollmentRoutes } from './routes/enrollments';
 import { parentRoutes } from './routes/parent';
@@ -193,6 +194,7 @@ export async function buildApp() {
   await app.register(rewardInventoryRoutes, { prefix: '/api/reward-inventory' });
   await app.register(teacherRoutes, { prefix: '/api/teacher' });
   await app.register(teacherBatchBRoutes, { prefix: '/api/teacher/batch-b' });
+  await app.register(teacherBatchCRoutes, { prefix: '/api/teacher/batch-c' });
   await app.register(uploadRoutes, { prefix: '/api/upload' });
   await app.register(enrollmentRoutes, { prefix: '/api/enrollments' });
   await app.register(parentRoutes, { prefix: '/api/parent' });

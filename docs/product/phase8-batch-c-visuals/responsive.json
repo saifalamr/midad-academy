@@ -1,0 +1,182 @@
+[
+  {
+    "id": "p9-13-handwriting-assessment",
+    "width": 320,
+    "language": "ar",
+    "requestedDark": false,
+    "overflow": false,
+    "dir": "rtl",
+    "dark": false,
+    "visible": true
+  },
+  {
+    "id": "p9-13-handwriting-assessment",
+    "width": 768,
+    "language": "en",
+    "requestedDark": true,
+    "overflow": false,
+    "dir": "ltr",
+    "dark": true,
+    "visible": true
+  },
+  {
+    "id": "p9-13-handwriting-assessment",
+    "width": 1440,
+    "language": "ar",
+    "requestedDark": false,
+    "overflow": false,
+    "dir": "rtl",
+    "dark": false,
+    "visible": true
+  },
+  {
+    "id": "p9-14-placement-assessment-schedule",
+    "width": 320,
+    "language": "ar",
+    "requestedDark": false,
+    "overflow": false,
+    "dir": "rtl",
+    "dark": false,
+    "visible": true
+  },
+  {
+    "id": "p9-14-placement-assessment-schedule",
+    "width": 768,
+    "language": "en",
+    "requestedDark": true,
+    "overflow": false,
+    "dir": "ltr",
+    "dark": true,
+    "visible": true
+  },
+  {
+    "id": "p9-14-placement-assessment-schedule",
+    "width": 1440,
+    "language": "ar",
+    "requestedDark": false,
+    "overflow": false,
+    "dir": "rtl",
+    "dark": false,
+    "visible": true
+  },
+  {
+    "id": "p9-15-placement-assessment-workspace",
+    "width": 320,
+    "language": "ar",
+    "requestedDark": false,
+    "overflow": false,
+    "dir": "rtl",
+    "dark": false,
+    "visible": true
+  },
+  {
+    "id": "p9-15-placement-assessment-workspace",
+    "width": 768,
+    "language": "en",
+    "requestedDark": true,
+    "overflow": false,
+    "dir": "ltr",
+    "dark": true,
+    "visible": true
+  },
+  {
+    "id": "p9-15-placement-assessment-workspace",
+    "width": 1440,
+    "language": "ar",
+    "requestedDark": false,
+    "overflow": false,
+    "dir": "rtl",
+    "dark": false,
+    "visible": true
+  },
+  {
+    "id": "p9-16-student-level-progression",
+    "width": 320,
+    "language": "ar",
+    "requestedDark": false,
+    "overflow": false,
+    "dir": "rtl",
+    "dark": false,
+    "visible": true
+  },
+  {
+    "id": "p9-16-student-level-progression",
+    "width": 768,
+    "language": "en",
+    "requestedDark": true,
+    "overflow": false,
+    "dir": "ltr",
+    "dark": true,
+    "visible": true
+  },
+  {
+    "id": "p9-16-student-level-progression",
+    "width": 1440,
+    "language": "ar",
+    "requestedDark": false,
+    "overflow": false,
+    "dir": "rtl",
+    "dark": false,
+    "visible": true
+  },
+  {
+    "id": "p9-17-attendance-management",
+    "width": 320,
+    "language": "ar",
+    "requestedDark": false,
+    "overflow": false,
+    "dir": "rtl",
+    "dark": false,
+    "visible": true
+  },
+  {
+    "id": "p9-17-attendance-management",
+    "width": 768,
+    "language": "en",
+    "requestedDark": true,
+    "overflow": false,
+    "dir": "ltr",
+    "dark": true,
+    "visible": true
+  },
+  {
+    "id": "p9-17-attendance-management",
+    "width": 1440,
+    "language": "ar",
+    "requestedDark": false,
+    "overflow": false,
+    "dir": "rtl",
+    "dark": false,
+    "visible": true
+  },
+  {
+    "id": "p9-18-lesson-report-evaluation",
+    "width": 320,
+    "language": "ar",
+    "requestedDark": false,
+    "overflow": false,
+    "dir": "rtl",
+    "dark": false,
+    "visible": true
+  },
+  {
+    "id": "p9-18-lesson-report-evaluation",
+    "width": 768,
+    "language": "en",
+    "requestedDark": true,
+    "overflow": false,
+    "dir": "ltr",
+    "dark": true,
+    "visible": true
+  },
+  {
+    "id": "p9-18-lesson-report-evaluation",
+    "width": 1440,
+    "language": "ar",
+    "requestedDark": false,
+    "overflow": false,
+    "dir": "rtl",
+    "dark": false,
+    "visible": true
+  }
+]

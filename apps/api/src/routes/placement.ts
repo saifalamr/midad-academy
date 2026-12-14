@@ -6,7 +6,7 @@ import { parentFor, requireAdmin, audit } from '../lib/academy-operations';
 
 const id = z.string().min(1).max(100);
 const questionBody = z.object({ prompt: z.string().trim().min(3).max(1000), stimulus: z.string().trim().max(300).optional(), choices: z.array(z.string().trim().min(1).max(300)).min(2).max(6), images: z.array(z.string().regex(/^\/stitch\/[a-zA-Z0-9_.-]+\.png$/)).min(2).max(6).optional(), position: z.number().int().min(0).max(1000), active: z.boolean().default(true) });
-const attemptSelect = { id: true, studentId: true, courseId: true, status: true, answers: true, recommendedLevel: true, teacherNote: true, createdAt: true, reviewedAt: true, student: { select: { user: { select: { name: true } } } }, slots: { select: { id: true, startsAt: true, durationMinutes: true, teacher: { select: { user: { select: { name: true } } } } } } } as const;
+const attemptSelect = { id: true, studentId: true, courseId: true, status: true, answers: true, recommendedLevel: true, teacherNote: true, skillRatings: true, publishedAt: true, createdAt: true, reviewedAt: true, student: { select: { user: { select: { name: true } } } }, slots: { select: { id: true, startsAt: true, durationMinutes: true, teacher: { select: { user: { select: { name: true } } } } } } } as const;
 
 export async function placementRoutes(app: FastifyInstance) {
   app.addHook('preHandler', app.authenticate);

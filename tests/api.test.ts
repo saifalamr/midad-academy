@@ -4648,3 +4648,62 @@ test('Phase 8 Batch B teacher preparation, assignment, draft visibility, and gra
   assert.equal(calendar.statusCode, 200, calendar.body);
   assert.equal(calendar.json().data.events.some((row: { id: string }) => row.id.includes(privateSession.id) && row.id.includes('homework')), false);
 });
+
+test('Phase 8 Batch C assessments, progression, attendance, and reports are scoped and audited', async () => {
+  const { keys, course, users, childId } = await operationsFixture(2);
+  await prisma.enrollment.create({ data: { courseId: course.id, studentId: childId, status: 'ACTIVE', enrolledAt: new Date('2020-01-01') } });
+  const session = await prisma.classSession.create({ data: { courseId: course.id, teacherId: users.teacher.teacherProfile.id, title: 'تقييم الحصة', scheduledAt: new Date(), status: 'COMPLETED', individualStudentId: childId } });
+  const task = await prisma.writingTask.create({ data: { sessionId: session.id, title: 'تقييم الجيم', word: 'جَ', fontSize: 140, mode: 'SIMPLE', guides: [], useAs: 'HOMEWORK' } });
+  const attempt = await prisma.writingAttempt.create({ data: { taskId: task.id, studentId: childId, strokes: [[{ x: 100, y: 120 }]] } });
+  const root = '/api/teacher/batch-c';
+  assert.equal((await call('GET', `${root}/writing`, keys.parent)).statusCode, 403);
+  assert.equal((await call('GET', `${root}/writing/${attempt.id}`, 'otherTeacher')).statusCode, 404);
+  assert.equal((await call('GET', `${root}/writing/${attempt.id}`, keys.teacher)).statusCode, 200);
+  const reviewed = await call('PATCH', `/api/writing/attempts/${attempt.id}/review`, keys.teacher, { version: 1, verdict: 'ACHIEVED', feedback: 'أحسنت الكتابة' });
+  assert.equal(reviewed.statusCode, 200, reviewed.body);
+  assert.equal((await prisma.writingAttempt.findUniqueOrThrow({ where: { id: attempt.id } })).verdict, 'ACHIEVED');
+
+  const placement = await prisma.placementAttempt.create({ data: { parentId: users.parent.parentProfile.id, studentId: childId, assignedTeacherId: users.teacher.teacherProfile.id, answers: [] } });
+  assert.equal((await call('GET', `${root}/placements/${placement.id}`, 'otherTeacher')).statusCode, 404);
+  assert.equal((await call('POST', `${root}/placements/${placement.id}/publish`, keys.teacher, { skillRatings: { reading: 'جيد' }, recommendedLevel: 'intermediate', teacherNote: 'مناسب للمستوى' })).statusCode, 409);
+  assert.equal((await call('POST', `${root}/rubrics`, keys.teacher, { title: 'قراءة', skills: [{ key: 'reading', label: 'القراءة', options: ['جيد', 'مبتدئ'] }], levels: ['intermediate'] })).statusCode, 403);
+  const rubric = await call('POST', `${root}/rubrics`, keys.admin, { title: 'قراءة', skills: [{ key: 'reading', label: 'القراءة', options: ['جيد', 'مبتدئ'] }], levels: ['intermediate'] });
+  assert.equal(rubric.statusCode, 200, rubric.body);
+  assert.equal((await call('POST', `${root}/placements/${placement.id}/publish`, keys.teacher, { skillRatings: { reading: 'خاطئ' }, recommendedLevel: 'intermediate', teacherNote: 'مناسب للمستوى' })).statusCode, 400);
+  const published = await call('POST', `${root}/placements/${placement.id}/publish`, keys.teacher, { skillRatings: { reading: 'جيد' }, recommendedLevel: 'intermediate', teacherNote: 'مناسب للمستوى' });
+  assert.equal(published.statusCode, 200, published.body);
+  assert.ok(published.json().data.publishedAt);
+  assert.equal((await call('POST', `${root}/placements/${placement.id}/publish`, keys.teacher, { skillRatings: { reading: 'جيد' }, recommendedLevel: 'intermediate', teacherNote: 'مناسب للمستوى' })).statusCode, 409);
+  assert.ok((await call('GET', '/api/placement/attempts', keys.parent)).json().data.some((x: any) => x.id === placement.id));
+
+  const rule = await call('PUT', `${root}/progression/rules`, keys.admin, { courseId: course.id, fromLevel: 'beginner', toLevel: 'intermediate', minCompletedLessons: 1, minAchievedSkills: 0, minPublishedReports: 0 });
+  assert.equal(rule.statusCode, 200, rule.body);
+  assert.equal((await call('POST', `${root}/progression/${childId}/approve`, 'otherTeacher', { ruleId: rule.json().data.id, recommendation: 'جاهز للترقية' })).statusCode, 404);
+  assert.equal((await call('POST', `${root}/progression/${childId}/approve`, keys.teacher, { ruleId: rule.json().data.id, recommendation: 'جاهز للترقية' })).statusCode, 409);
+  assert.equal((await call('POST', `${root}/progression/${childId}/recommend`, keys.teacher, { ruleId: rule.json().data.id, recommendation: 'يتدرب على القراءة قبل الترقية' })).statusCode, 200);
+  assert.equal((await call('GET', `${root}/progression/${childId}`, keys.teacher)).json().data.recommendation, 'يتدرب على القراءة قبل الترقية');
+  const material = await prisma.courseContent.create({ data: { courseId: course.id, title: 'قراءة', description: '', order: 1, type: 'PDF', contentUrl: 'https://example.test/lesson.pdf', duration: 5 } });
+  await prisma.learningState.create({ data: { studentId: childId, contentId: material.id, completedAt: new Date() } });
+  assert.equal((await call('POST', `${root}/progression/${childId}/approve`, keys.teacher, { ruleId: rule.json().data.id, recommendation: 'جاهز للترقية' })).statusCode, 200);
+  assert.equal((await call('POST', `${root}/progression/${childId}/approve`, keys.teacher, { ruleId: rule.json().data.id, recommendation: 'جاهز للترقية' })).statusCode, 409);
+  assert.equal((await prisma.studentProfile.findUniqueOrThrow({ where: { id: childId } })).level, 'intermediate');
+
+  await prisma.sessionAttendance.create({ data: { sessionId: session.id, studentId: childId } });
+  assert.equal((await call('PUT', `${root}/sessions/${session.id}/attendance/${childId}`, keys.teacher, { status: 'ABSENT', note: '' })).statusCode, 400);
+  const attendance = await call('PUT', `${root}/sessions/${session.id}/attendance/${childId}`, keys.teacher, { status: 'LATE', note: 'تأخر عن الموعد' });
+  assert.equal(attendance.statusCode, 200, attendance.body);
+  assert.equal((await call('PUT', `${root}/sessions/${session.id}/attendance/${childId}`, 'otherTeacher', { status: 'ABSENT', note: '' })).statusCode, 404);
+  assert.equal(await prisma.sessionAttendance.count({ where: { sessionId: session.id, studentId: childId } }), 1);
+  const monitoring = await call('GET', `/api/parent/children/${childId}/monitoring`, keys.parent);
+  assert.equal(monitoring.statusCode, 200, monitoring.body);
+  assert.equal(monitoring.json().data.attendance.find((x: any) => x.id === session.id).attendanceStatus, 'LATE');
+  const detail = await call('GET', `${root}/sessions/${session.id}/report/${childId}`, keys.teacher);
+  assert.equal(detail.statusCode, 200, detail.body);
+  assert.equal((await call('GET', `${root}/sessions/${session.id}/report/${childId}`, 'otherTeacher')).statusCode, 404);
+  const report = await call('PUT', `/api/teacher/reports/${session.id}/${childId}`, keys.teacher, { performance: 'GOOD', participationCount: 1, homework: 'NOT_ASSIGNED', note: 'تقدم الطالب في القراءة', version: 0, publish: true });
+  assert.equal(report.statusCode, 200, report.body);
+  assert.equal((await call('PUT', `${root}/sessions/${session.id}/attendance/${childId}`, keys.teacher, { status: 'ABSENT', note: 'تصحيح الحضور' })).statusCode, 409);
+  assert.ok((await call('GET', `/api/parent/children/${childId}/monitoring`, keys.parent)).json().data.reports.some((x: any) => x.id === report.json().data.id));
+  const actions = (await prisma.auditEvent.findMany({ where: { actorId: users.teacher.id }, select: { action: true } })).map((x: any) => x.action);
+  for (const action of ['WRITING_REVIEWED', 'PLACEMENT_PUBLISHED', 'STUDENT_LEVEL_APPROVED', 'ATTENDANCE_REVIEWED']) assert.ok(actions.includes(action), action);
+});

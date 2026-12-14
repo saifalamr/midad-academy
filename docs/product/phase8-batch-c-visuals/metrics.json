@@ -1,0 +1,86 @@
+[
+  {
+    "id": "p9-13-handwriting-assessment",
+    "width": 390,
+    "mae": 1.52,
+    "referenceHeight": 1095,
+    "implementationHeight": 1095
+  },
+  {
+    "id": "p9-13-handwriting-assessment",
+    "width": 1024,
+    "mae": 0.62,
+    "referenceHeight": 1024,
+    "implementationHeight": 1024
+  },
+  {
+    "id": "p9-14-placement-assessment-schedule",
+    "width": 390,
+    "mae": 1.19,
+    "referenceHeight": 1024,
+    "implementationHeight": 1024
+  },
+  {
+    "id": "p9-14-placement-assessment-schedule",
+    "width": 1024,
+    "mae": 0.45,
+    "referenceHeight": 1024,
+    "implementationHeight": 1024
+  },
+  {
+    "id": "p9-15-placement-assessment-workspace",
+    "width": 390,
+    "mae": 0.91,
+    "referenceHeight": 1149,
+    "implementationHeight": 1149
+  },
+  {
+    "id": "p9-15-placement-assessment-workspace",
+    "width": 1024,
+    "mae": 0.43,
+    "referenceHeight": 1024,
+    "implementationHeight": 1024
+  },
+  {
+    "id": "p9-16-student-level-progression",
+    "width": 390,
+    "mae": 1.9,
+    "referenceHeight": 1024,
+    "implementationHeight": 1024
+  },
+  {
+    "id": "p9-16-student-level-progression",
+    "width": 1024,
+    "mae": 1.14,
+    "referenceHeight": 1024,
+    "implementationHeight": 1024
+  },
+  {
+    "id": "p9-17-attendance-management",
+    "width": 390,
+    "mae": 2.35,
+    "referenceHeight": 1024,
+    "implementationHeight": 1024
+  },
+  {
+    "id": "p9-17-attendance-management",
+    "width": 1024,
+    "mae": 0.38,
+    "referenceHeight": 1024,
+    "implementationHeight": 1024
+  },
+  {
+    "id": "p9-18-lesson-report-evaluation",
+    "width": 390,
+    "mae": 0.36,
+    "referenceHeight": 1024,
+    "implementationHeight": 1024
+  },
+  {
+    "id": "p9-18-lesson-report-evaluation",
+    "width": 1024,
+    "mae": 0.23,
+    "referenceHeight": 1024,
+    "implementationHeight": 1024
+  }
+]

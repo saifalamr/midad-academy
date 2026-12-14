@@ -469,6 +469,11 @@ export async function writingRoutes(app: FastifyInstance) {
       });
       if (!changed.count) throw httpError(409, 'التقييم تغير في صفحة أخرى؛ حدّث المحاولة');
       await audit(tx, request.user.id, 'WRITING_REVIEWED', initial.id, { verdict: body.verdict });
+      if (!initial.reviewedAt) {
+        await tx.studentNotification.create({ data: { studentId: initial.studentId, title: 'نُشر تقييم الكتابة', body: 'راجع ملاحظات معلمك على تمرين الكتابة.', href: `/student/handwriting/${initial.taskId}` } });
+        const student = await tx.studentProfile.findUnique({ where: { id: initial.studentId }, select: { parent: { select: { userId: true } } } });
+        if (student?.parent) await tx.academyNotice.create({ data: { userId: student.parent.userId, title: 'نُشر تقييم كتابة طفلك', body: 'يمكنك مراجعة ملاحظات المعلم في متابعة الواجبات.', href: '/parent/homework' } });
+      }
       return tx.writingAttempt.findUniqueOrThrow({ where: { id: initial.id } });
     });
     return { data: result };

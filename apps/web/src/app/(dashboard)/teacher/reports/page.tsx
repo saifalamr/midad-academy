@@ -386,6 +386,8 @@ export default function SessionReports() {
                   <p className="card pad">لا يوجد طلاب مسجلون لهذه الحصة.</p>
                 ) : (
                   detail.students.map((student) => (
+                    <div key={selected + '-' + student.id}>
+                    <Link href={`/teacher/lesson-report/${selected}/${student.id}`} className="btn btn-outline">فتح تقرير الحصة</Link>
                     <ReportEditor
                       key={selected + '-' + student.id + '-' + detailReload}
                       student={student}
@@ -415,6 +417,7 @@ export default function SessionReports() {
                           );
                       }}
                     />
+                    </div>
                   ))
                 )}
               </>

@@ -111,6 +111,7 @@ model User {
   parentMessages ParentTeacherMessage[]
   supportTickets ParentSupportTicket[]
   teacherStudentNotes TeacherStudentNote[]
+  attendanceReviews TeacherAttendanceReview[]
 
   @@index([email])
 }
@@ -173,6 +174,7 @@ model StudentProfile {
   rewardEvents        StudentRewardEvent[]
   studentNotifications StudentNotification[]
   levelApprovals      StudentLevelApproval[]
+  attendanceReviews TeacherAttendanceReview[]
   teacherNotes        TeacherStudentNote[]
   cosmeticOwnerships  StudentCosmeticOwnership[]
   cosmeticSelections  StudentCosmeticSelection[]
@@ -532,6 +534,7 @@ model Course {
   lessonSlots       TeacherLessonSlot[]
   lessonBookings    ParentLessonBooking[]
   scheduleRequests  ParentScheduleRequest[]
+  progressionRules LevelProgressionRule[]
   renewalConsents   ParentRenewalConsent[]
   parentMessages ParentTeacherMessage[]
   teacherStudentNotes TeacherStudentNote[]
@@ -675,6 +678,7 @@ model ClassSession {
   course              Course                      @relation(fields: [courseId], references: [id], onDelete: Cascade)
   teacher             TeacherProfile              @relation(fields: [teacherId], references: [id])
   attendance          SessionAttendance[]
+  attendanceReviews TeacherAttendanceReview[]
   reports             SessionReport[]
   materialsVersion    Int                         @default(0)
   writingTasks        WritingTask[]
@@ -801,6 +805,22 @@ model SessionAttendance {
   @@index([studentId])
 }
 
+// Teacher corrections are separate from immutable classroom join evidence.
+model TeacherAttendanceReview {
+  sessionId String
+  studentId String
+  status String
+  note String @default("")
+  reviewedById String
+  reviewedAt DateTime @default(now())
+  session ClassSession @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+  student StudentProfile @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  reviewedBy User @relation(fields: [reviewedById], references: [id], onDelete: Restrict)
+
+  @@id([sessionId, studentId])
+  @@index([studentId, reviewedAt])
+}
+
 model WhiteboardDocument {
   courseId  String   @id
   state     Bytes
@@ -868,6 +888,21 @@ model StudentLevelApproval {
   @@index([studentId, approvedAt])
 }
 
+model LevelProgressionRule {
+  id String @id @default(cuid())
+  courseId String
+  fromLevel String
+  toLevel String
+  minCompletedLessons Int @default(0)
+  minAchievedSkills Int @default(0)
+  minPublishedReports Int @default(0)
+  active Boolean @default(true)
+  updatedAt DateTime @updatedAt
+  course Course @relation(fields: [courseId], references: [id], onDelete: Restrict)
+
+  @@unique([courseId, fromLevel, toLevel])
+}
+
 model TeacherStudentNote {
   id String @id @default(cuid())
   teacherId String
@@ -875,6 +910,7 @@ model TeacherStudentNote {
   courseId String
   authorId String
   body String @db.VarChar(3000)
+  kind String @default("GENERAL")
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   teacher TeacherProfile @relation(fields: [teacherId], references: [id], onDelete: Restrict)
@@ -1390,6 +1426,9 @@ model PlacementAttempt {
   assignedTeacherId String?
   createdAt         DateTime                @default(now())
   reviewedAt        DateTime?
+  skillRatings      Json?
+  rubricSnapshot    Json?
+  publishedAt       DateTime?
   parent            ParentProfile           @relation(fields: [parentId], references: [id], onDelete: Restrict)
   student           StudentProfile          @relation(fields: [studentId], references: [id], onDelete: Restrict)
   course            Course?                 @relation(fields: [courseId], references: [id], onDelete: SetNull)
@@ -1399,6 +1438,16 @@ model PlacementAttempt {
 
   @@index([parentId, createdAt])
   @@index([studentId, createdAt])
+}
+
+model PlacementRubric {
+  id String @id @default(cuid())
+  title String
+  skills Json
+  levels Json
+  active Boolean @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 model TeacherAssessmentSlot {

@@ -31,6 +31,7 @@ export async function sessionReportRoutes(app: FastifyInstance) {
           },
         },
         attendance: { select: { studentId: true } },
+        attendanceReviews: { select: { studentId: true } },
         reports: { select: { studentId: true, publishedAt: true } },
       },
       orderBy: { scheduledAt: 'desc' },
@@ -43,6 +44,7 @@ export async function sessionReportRoutes(app: FastifyInstance) {
             .filter((e) => e.enrolledAt <= s.scheduledAt && (!s.individualStudentId || s.individualStudentId === e.studentId))
             .map((e) => e.studentId),
           ...s.attendance.map((a) => a.studentId),
+          ...s.attendanceReviews.map((a) => a.studentId),
           ...s.reports.map((r) => r.studentId),
         ]);
         const published = s.reports.filter((r) => r.publishedAt).length;
@@ -97,6 +99,7 @@ export async function sessionReportRoutes(app: FastifyInstance) {
               },
             },
             { attendance: { some: { sessionId: session.id } } },
+            { attendanceReviews: { some: { sessionId: session.id } } },
             { sessionReports: { some: { sessionId: session.id } } },
           ],
         },
@@ -104,6 +107,7 @@ export async function sessionReportRoutes(app: FastifyInstance) {
           id: true,
           user: { select: { name: true } },
           attendance: { where: { sessionId: session.id }, select: { id: true } },
+          attendanceReviews: { where: { sessionId: session.id }, select: { status: true } },
           sessionReports: { where: { sessionId: session.id } },
         },
         orderBy: { user: { name: 'asc' } },
@@ -114,7 +118,7 @@ export async function sessionReportRoutes(app: FastifyInstance) {
           students: students.map((s) => ({
             id: s.id,
             name: s.user.name,
-            attended: !!s.attendance.length,
+            attended: s.attendanceReviews[0] ? ['PRESENT', 'LATE'].includes(s.attendanceReviews[0].status) : !!s.attendance.length,
             report: s.sessionReports[0] ?? null,
           })),
         },
@@ -140,6 +144,8 @@ export async function sessionReportRoutes(app: FastifyInstance) {
         const attendance = await tx.sessionAttendance.findUnique({
           where: { sessionId_studentId: { sessionId, studentId } },
         });
+        const attendanceReview = await tx.teacherAttendanceReview.findUnique({ where: { sessionId_studentId: { sessionId, studentId } } });
+        const attended = attendanceReview ? ['PRESENT', 'LATE'].includes(attendanceReview.status) : !!attendance;
         const existing = await tx.sessionReport.findUnique({
           where: { sessionId_studentId: { sessionId, studentId } },
         });
@@ -151,7 +157,7 @@ export async function sessionReportRoutes(app: FastifyInstance) {
             enrolledAt: { lte: session.scheduledAt },
           },
         });
-        if (!enrollment && !attendance && !existing)
+        if (!enrollment && !attendance && !attendanceReview && !existing)
           throw httpError(404, 'الطالب ليس ضمن طلاب هذه الحصة.');
         if (existing?.publishedAt) throw httpError(409, 'التقرير معتمد بالفعل. حدّث الصفحة لعرضه.');
         if (body.version !== (existing?.version ?? 0))
@@ -160,7 +166,7 @@ export async function sessionReportRoutes(app: FastifyInstance) {
           throw httpError(400, 'أكمل الفراغات في قالب التقرير قبل الاعتماد.');
         if (body.publish && body.note.length < 3)
           throw httpError(400, 'اكتب ملاحظة واضحة لولي الأمر قبل الاعتماد.');
-        if (!attendance && (body.participationCount !== 0 || body.performance !== 'NOT_ASSESSED'))
+        if (!attended && (body.participationCount !== 0 || body.performance !== 'NOT_ASSESSED'))
           throw httpError(400, 'الطالب الغائب لا يُقيّم في الحصة ولا تُسجل له مشاركات.');
         const data = {
           performance: body.performance,
