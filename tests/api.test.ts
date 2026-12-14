@@ -4538,3 +4538,29 @@ test('Phase 7 Batch D: supervised messages, private controls, PIN switching and 
   const recovered = await app.inject({ method: 'POST', url: '/api/parent/return', headers: { cookie: delegated, origin: 'http://localhost:3000' }, payload: { password: 'TestingPassword2026!' } });
   assert.equal(recovered.statusCode, 200, recovered.body);
 });
+
+test('Phase 8 Batch A scopes teacher courses, students, notes and availability proposals', async () => {
+  const owner = await prisma.teacherProfile.findUniqueOrThrow({ where: { userId: actors.teacher.id } });
+  const student = await prisma.studentProfile.findUniqueOrThrow({ where: { userId: actors.student.id } });
+  const course = await prisma.course.create({ data: { title: 'Phase 8 isolated individual', description: 'Teacher scope test', level: 'beginner', ageGroup: '8-10', price: 0, teacherId: owner.id, format: 'INDIVIDUAL' } });
+  await prisma.enrollment.create({ data: { courseId: course.id, studentId: student.id, status: 'ACTIVE' } });
+  assert.equal((await call('GET', '/api/teacher/experience', 'parent')).statusCode, 403);
+  assert.equal((await call('GET', `/api/teacher/experience/courses/${course.id}`, 'otherTeacher')).statusCode, 404);
+  assert.equal((await call('GET', `/api/teacher/experience/courses/${course.id}`, 'teacher')).statusCode, 200);
+  assert.equal((await call('GET', `/api/teacher/experience/students/${student.id}?courseId=${course.id}`, 'otherTeacher')).statusCode, 404);
+  assert.equal((await call('GET', `/api/teacher/experience/students/${student.id}?courseId=${course.id}`, 'teacher')).statusCode, 200);
+  const notesUrl = `/api/teacher/experience/students/${student.id}/notes`;
+  assert.equal((await call('POST', notesUrl, 'otherTeacher', { courseId: course.id, body: 'No access' })).statusCode, 404);
+  assert.equal((await call('POST', notesUrl, 'parent', { courseId: course.id, body: 'No access' })).statusCode, 403);
+  assert.equal((await call('POST', notesUrl, 'teacher', { courseId: course.id, body: 'Verified teaching note' })).statusCode, 201);
+  const notes = (await call('GET', `/api/teacher/experience/students/${student.id}?courseId=${course.id}`, 'teacher')).json().data.notes;
+  assert.equal(notes[0].body, 'Verified teaching note');
+  const startsAt = new Date(Date.now() + 14 * 86400000).toISOString();
+  const availability = `/api/teacher/experience/courses/${course.id}/availability`;
+  assert.equal((await call('POST', availability, 'otherTeacher', { startsAt, durationMinutes: 45 })).statusCode, 404);
+  assert.equal((await call('POST', availability, 'teacher', { startsAt, durationMinutes: 45 })).statusCode, 201);
+  assert.equal((await call('POST', availability, 'teacher', { startsAt, durationMinutes: 45 })).statusCode, 409);
+  assert.equal((await call('POST', availability, 'teacher', { startsAt: new Date(new Date(startsAt).getTime() + 15 * 60000).toISOString(), durationMinutes: 45 })).statusCode, 409);
+  const slot = await prisma.teacherLessonSlot.findFirstOrThrow({ where: { courseId: course.id, startsAt: new Date(startsAt) } });
+  assert.equal(slot.approvedAt, null);
+});

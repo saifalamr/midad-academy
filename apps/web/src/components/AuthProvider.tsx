@@ -5,6 +5,7 @@ import { API_URL } from '@/lib/config';
 export type Account = {
   id: string;
   name: string;
+  avatarUrl?: string | null;
   role: 'TEACHER' | 'STUDENT' | 'PARENT' | 'ADMIN';
 };
 export const dashboardPath = (role: Account['role']) => `/${role.toLowerCase()}`;

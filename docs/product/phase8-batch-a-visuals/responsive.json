@@ -1,0 +1,146 @@
+[
+  {
+    "id": "p9-01-teacher-dashboard",
+    "width": 320,
+    "language": "ar",
+    "dark": "rgb(250, 249, 246)",
+    "dir": "rtl",
+    "overflow": 0
+  },
+  {
+    "id": "p9-01-teacher-dashboard",
+    "width": 768,
+    "language": "en",
+    "dark": "rgb(18, 20, 18)",
+    "dir": "ltr",
+    "overflow": 0
+  },
+  {
+    "id": "p9-01-teacher-dashboard",
+    "width": 1440,
+    "language": "ar",
+    "dark": "rgb(250, 249, 246)",
+    "dir": "rtl",
+    "overflow": 0
+  },
+  {
+    "id": "p9-02-teaching-calendar",
+    "width": 320,
+    "language": "ar",
+    "dark": "rgb(250, 249, 246)",
+    "dir": "rtl",
+    "overflow": 0
+  },
+  {
+    "id": "p9-02-teaching-calendar",
+    "width": 768,
+    "language": "en",
+    "dark": "rgb(18, 20, 18)",
+    "dir": "ltr",
+    "overflow": 0
+  },
+  {
+    "id": "p9-02-teaching-calendar",
+    "width": 1440,
+    "language": "ar",
+    "dark": "rgb(250, 249, 246)",
+    "dir": "rtl",
+    "overflow": 0
+  },
+  {
+    "id": "p9-03-my-courses",
+    "width": 320,
+    "language": "ar",
+    "dark": "rgb(250, 249, 246)",
+    "dir": "rtl",
+    "overflow": 0
+  },
+  {
+    "id": "p9-03-my-courses",
+    "width": 768,
+    "language": "en",
+    "dark": "rgb(18, 20, 18)",
+    "dir": "ltr",
+    "overflow": 0
+  },
+  {
+    "id": "p9-03-my-courses",
+    "width": 1440,
+    "language": "ar",
+    "dark": "rgb(250, 249, 246)",
+    "dir": "rtl",
+    "overflow": 0
+  },
+  {
+    "id": "p9-04-course-workspace",
+    "width": 320,
+    "language": "ar",
+    "dark": "rgb(250, 249, 246)",
+    "dir": "rtl",
+    "overflow": 0
+  },
+  {
+    "id": "p9-04-course-workspace",
+    "width": 768,
+    "language": "en",
+    "dark": "rgb(18, 20, 18)",
+    "dir": "ltr",
+    "overflow": 0
+  },
+  {
+    "id": "p9-04-course-workspace",
+    "width": 1440,
+    "language": "ar",
+    "dark": "rgb(250, 249, 246)",
+    "dir": "rtl",
+    "overflow": 0
+  },
+  {
+    "id": "p9-05-my-students",
+    "width": 320,
+    "language": "ar",
+    "dark": "rgb(250, 249, 246)",
+    "dir": "rtl",
+    "overflow": 0
+  },
+  {
+    "id": "p9-05-my-students",
+    "width": 768,
+    "language": "en",
+    "dark": "rgb(18, 20, 18)",
+    "dir": "ltr",
+    "overflow": 0
+  },
+  {
+    "id": "p9-05-my-students",
+    "width": 1440,
+    "language": "ar",
+    "dark": "rgb(250, 249, 246)",
+    "dir": "rtl",
+    "overflow": 0
+  },
+  {
+    "id": "p9-06-student-profile",
+    "width": 320,
+    "language": "ar",
+    "dark": "rgb(250, 249, 246)",
+    "dir": "rtl",
+    "overflow": 0
+  },
+  {
+    "id": "p9-06-student-profile",
+    "width": 768,
+    "language": "en",
+    "dark": "rgb(18, 20, 18)",
+    "dir": "ltr",
+    "overflow": 0
+  },
+  {
+    "id": "p9-06-student-profile",
+    "width": 1440,
+    "language": "ar",
+    "dark": "rgb(250, 249, 246)",
+    "dir": "rtl",
+    "overflow": 0
+  }
+]

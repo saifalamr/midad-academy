@@ -109,6 +109,7 @@ model User {
   issuedParentInvoices ParentPaymentInvoice[]
   parentMessages ParentTeacherMessage[]
   supportTickets ParentSupportTicket[]
+  teacherStudentNotes TeacherStudentNote[]
 
   @@index([email])
 }
@@ -130,6 +131,7 @@ model TeacherProfile {
   assignedPlacements PlacementAttempt[]
   lessonSlots TeacherLessonSlot[]
   parentMessages ParentTeacherMessage[]
+  studentNotes TeacherStudentNote[]
 }
 
 model StudentProfile {
@@ -170,6 +172,7 @@ model StudentProfile {
   rewardEvents        StudentRewardEvent[]
   studentNotifications StudentNotification[]
   levelApprovals      StudentLevelApproval[]
+  teacherNotes        TeacherStudentNote[]
   cosmeticOwnerships  StudentCosmeticOwnership[]
   cosmeticSelections  StudentCosmeticSelection[]
   storePurchases       StudentStorePurchase[]
@@ -529,6 +532,7 @@ model Course {
   scheduleRequests  ParentScheduleRequest[]
   renewalConsents   ParentRenewalConsent[]
   parentMessages ParentTeacherMessage[]
+  teacherStudentNotes TeacherStudentNote[]
 }
 
 model CourseContent {
@@ -858,6 +862,24 @@ model StudentLevelApproval {
   approvedBy User @relation("LevelApprover", fields: [approvedById], references: [id])
 
   @@index([studentId, approvedAt])
+}
+
+model TeacherStudentNote {
+  id String @id @default(cuid())
+  teacherId String
+  studentId String
+  courseId String
+  authorId String
+  body String @db.VarChar(3000)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  teacher TeacherProfile @relation(fields: [teacherId], references: [id], onDelete: Restrict)
+  student StudentProfile @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  course Course @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  author User @relation(fields: [authorId], references: [id], onDelete: Restrict)
+
+  @@index([teacherId, studentId, createdAt])
+  @@index([courseId, createdAt])
 }
 
 // Amounts have no built-in educational defaults. Only configured events award.

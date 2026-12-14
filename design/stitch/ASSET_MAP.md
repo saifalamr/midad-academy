@@ -27,6 +27,8 @@ Phase 5 Batch B file check: p6-05 uses `game_camel_3d.jpg`, `placement_apple.jpg
 
 Phase 3 file check: the supplied `game_world_letters.jpeg`, `game_world_stories.jpeg`, and `game_world_pet.jpeg` are the actual source filenames for the three course images; the `.jpg` names in the HTML are reference paths. Those three files and the supplied `teacher_sara_avatar.jpg`, `celebration_mascot.jpg`, `placement_apple.jpg`, and `placement_book.jpg` contain valid PNG image data despite their JPEG-style names. Runtime copies use `.png` extensions. The official logo uses the existing transparent runtime copy at `apps/web/public/stitch/midad-logo.png`.
 
+Phase 8 teacher references use the same normalized runtime PNG assets. `p9-09-educational-game-library.html` requests `game_world_letters.jpg`, but the unchanged source file is `game_world_letters.jpeg` (PNG bytes); use `/stitch/game_world_letters.png` at runtime.
+
 | Asset Filename | Category | Original Dimensions | Format / Mode | Reuse Count | Canvas Node ID |
 | :--- | :--- | :--- | :--- | :---: | :--- |
 | `2-midad-logo-c7a7d1.png` | Brand & Icons | 1400x1400 | PNG (RGB) | 108 screens | `node_2c5bb82c-0d56-47ab-ac33-8d5a3ca9ac99` |

@@ -1,0 +1,86 @@
+[
+  {
+    "id": "p9-01-teacher-dashboard",
+    "width": 390,
+    "mae": 10.41,
+    "referenceHeight": 1801,
+    "implementationHeight": 1765
+  },
+  {
+    "id": "p9-01-teacher-dashboard",
+    "width": 1024,
+    "mae": 2.49,
+    "referenceHeight": 1024,
+    "implementationHeight": 1024
+  },
+  {
+    "id": "p9-02-teaching-calendar",
+    "width": 390,
+    "mae": 4.39,
+    "referenceHeight": 1024,
+    "implementationHeight": 1024
+  },
+  {
+    "id": "p9-02-teaching-calendar",
+    "width": 1024,
+    "mae": 1.74,
+    "referenceHeight": 1024,
+    "implementationHeight": 1024
+  },
+  {
+    "id": "p9-03-my-courses",
+    "width": 390,
+    "mae": 2.93,
+    "referenceHeight": 1024,
+    "implementationHeight": 1024
+  },
+  {
+    "id": "p9-03-my-courses",
+    "width": 1024,
+    "mae": 1.32,
+    "referenceHeight": 1024,
+    "implementationHeight": 1024
+  },
+  {
+    "id": "p9-04-course-workspace",
+    "width": 390,
+    "mae": 9.21,
+    "referenceHeight": 1121,
+    "implementationHeight": 1133
+  },
+  {
+    "id": "p9-04-course-workspace",
+    "width": 1024,
+    "mae": 1.25,
+    "referenceHeight": 1024,
+    "implementationHeight": 1024
+  },
+  {
+    "id": "p9-05-my-students",
+    "width": 390,
+    "mae": 2.5,
+    "referenceHeight": 1161,
+    "implementationHeight": 1161
+  },
+  {
+    "id": "p9-05-my-students",
+    "width": 1024,
+    "mae": 1.09,
+    "referenceHeight": 1024,
+    "implementationHeight": 1024
+  },
+  {
+    "id": "p9-06-student-profile",
+    "width": 390,
+    "mae": 10.18,
+    "referenceHeight": 1141,
+    "implementationHeight": 1111
+  },
+  {
+    "id": "p9-06-student-profile",
+    "width": 1024,
+    "mae": 1.37,
+    "referenceHeight": 1024,
+    "implementationHeight": 1024
+  }
+]
