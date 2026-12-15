@@ -34,12 +34,16 @@ export const config = {
   CLOUDINARY_API_SECRET: process.env.CLOUDINARY_API_SECRET || '',
 } as const;
 
+export function validStaffMfaKey(raw: string) {
+  return /^[A-Za-z0-9+/]{43}=$/.test(raw) && Buffer.from(raw, 'base64').toString('base64') === raw;
+}
+
 export function validateConfig() {
   if (!config.DATABASE_URL) throw new Error('DATABASE_URL is required');
+  if (!validStaffMfaKey(config.STAFF_MFA_ENCRYPTION_KEY)) {
+    throw new Error('Set STAFF_MFA_ENCRYPTION_KEY to canonical base64 for exactly 32 random bytes');
+  }
   if (config.NODE_ENV === 'production') {
-    if (Buffer.from(config.STAFF_MFA_ENCRYPTION_KEY, 'base64').length !== 32) {
-      throw new Error('Set STAFF_MFA_ENCRYPTION_KEY to 32 base64-encoded bytes');
-    }
     if (config.JWT_SECRET.length < 32 || config.JWT_SECRET === 'dev-secret-change-in-production') {
       throw new Error('Set a strong JWT_SECRET (at least 32 characters)');
     }

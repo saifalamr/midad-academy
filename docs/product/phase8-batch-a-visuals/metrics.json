@@ -72,14 +72,14 @@
   {
     "id": "p9-06-student-profile",
     "width": 390,
-    "mae": 9.58,
+    "mae": 5.11,
     "referenceHeight": 1141,
-    "implementationHeight": 1111
+    "implementationHeight": 1141
   },
   {
     "id": "p9-06-student-profile",
     "width": 1024,
-    "mae": 2.23,
+    "mae": 2.03,
     "referenceHeight": 1024,
     "implementationHeight": 1024
   }

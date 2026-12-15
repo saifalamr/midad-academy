@@ -1249,7 +1249,7 @@ export function TeacherStudentProfile({
               </section>
               <section id="recommendation" className={`${card} lg:col-span-5`}>
                 <h2 className="font-title text-title-lg text-primary-navy">
-                  ملاحظات المعلم وتوصية المستوى
+                  ملاحظات المعلمة وتوصية المستوى
                 </h2>
                 <form onSubmit={save} className="flex flex-col gap-gutter-md">
                   <textarea

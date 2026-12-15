@@ -1,13 +1,10 @@
 import { createCipheriv, createDecipheriv, createHmac, randomBytes, timingSafeEqual, createHash } from 'node:crypto';
-import { config } from '../config';
+import { config, validStaffMfaKey } from '../config';
 
 function key() {
   const raw = config.STAFF_MFA_ENCRYPTION_KEY;
-  if (!raw && config.NODE_ENV !== 'production') return createHash('sha256').update(config.JWT_SECRET).digest();
-  if (!raw) throw new Error('STAFF_MFA_ENCRYPTION_KEY is required for teacher authentication');
-  const decoded = Buffer.from(raw, 'base64');
-  if (decoded.length !== 32) throw new Error('STAFF_MFA_ENCRYPTION_KEY must be 32 base64-encoded bytes');
-  return decoded;
+  if (!validStaffMfaKey(raw)) throw new Error('STAFF_MFA_ENCRYPTION_KEY must encode exactly 32 random bytes');
+  return Buffer.from(raw, 'base64');
 }
 const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 export function newSecret() {

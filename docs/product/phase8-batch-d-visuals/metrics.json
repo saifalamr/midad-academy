@@ -16,28 +16,28 @@
   {
     "id": "p9-20-parent-communication",
     "width": 390,
-    "mae": 11.62,
+    "mae": 11.46,
     "referenceHeight": 1817,
     "implementationHeight": 1829
   },
   {
     "id": "p9-20-parent-communication",
     "width": 1024,
-    "mae": 6.47,
+    "mae": 2.97,
     "referenceHeight": 1024,
     "implementationHeight": 1024
   },
   {
     "id": "p9-21-notifications",
     "width": 390,
-    "mae": 10.3,
+    "mae": 2.78,
     "referenceHeight": 1024,
     "implementationHeight": 1024
   },
   {
     "id": "p9-21-notifications",
     "width": 1024,
-    "mae": 3.1,
+    "mae": 0.74,
     "referenceHeight": 1024,
     "implementationHeight": 1024
   },

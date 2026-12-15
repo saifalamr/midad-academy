@@ -11,7 +11,7 @@
 
 Original p9 HTML files were unchanged. Controlled comparisons use the Stitch fonts, identical viewport sizes (390px and 1024px), and normalized fixture values where a static sample can represent actual data. Captures and measurements are in `phase8-batch-a-visuals`, `phase8-batch-b-visuals`, `phase8-batch-c-visuals`, and `phase8-batch-d-visuals`. p9-01 through p9-18 were reviewed using the existing A–C captures; Batch A was regenerated after its mobile review. Batch D was captured anew. The comparison metric is mean absolute RGB channel error from 0–255 over the shared screenshot height; it is a visual diagnostic, not a functional score.
 
-Batch A still differs on mobile where the live dashboard uses verified schedule and parent message records (its additional staff actions remain in More), the course workspace shows individual content records and verified learner counts instead of sample unit percentages, and the student profile shows verified statuses rather than invented percentages. The next lesson's gold preparation action and route were corrected. Batch B/C previously measured 0.23–2.35 on the controlled screens. Batch D's remaining large messaging difference comes from real message metadata and attachments. No sample educational percentages, device names, or records were inserted into production data for fidelity.
+The final targeted review rechecked Batch A's mobile comparisons. The student profile heading now matches the Stitch wording and wraps at the same place, removing its 30px page-height difference. The dashboard still uses verified schedule and parent-message records; the course workspace shows actual individual content and learner counts instead of sample unit percentages; the profile shows verified skill statuses instead of invented percentages. Batch B/C previously measured 0.23–2.35. The communication thread now follows the original header, bubble corners, attachment treatment, and sender metadata at desktop; mobile keeps the narrower functional header and visible Send action. Its remaining difference comes mainly from actual course and message metadata and the functional composer. Notifications now use the reference's relative times and compact card layout; the small mark-all action remains functional. No sample educational percentages or records were inserted into production data for fidelity.
 
 
 | Stitch screen | 390px MAE | 1024px MAE |
@@ -21,7 +21,7 @@ Batch A still differs on mobile where the live dashboard uses verified schedule 
 | p9-03-my-courses | 2.93 | 1.32 |
 | p9-04-course-workspace | 7.08 | 0.92 |
 | p9-05-my-students | 2.5 | 1.09 |
-| p9-06-student-profile | 9.58 | 2.23 |
+| p9-06-student-profile | 5.11 | 2.03 |
 | p9-07-lesson-preparation | 0.97 | 0.46 |
 | p9-08-educational-content-library | 1.75 | 0.83 |
 | p9-09-educational-game-library | 0.51 | 0.38 |
@@ -35,8 +35,8 @@ Batch A still differs on mobile where the live dashboard uses verified schedule 
 | p9-17-attendance-management | 2.35 | 0.38 |
 | p9-18-lesson-report-evaluation | 0.36 | 0.23 |
 | p9-19-student-progress-reports | 4.23 | 1.96 |
-| p9-20-parent-communication | 11.62 | 6.47 |
-| p9-21-notifications | 10.3 | 3.1 |
+| p9-20-parent-communication | 11.46 | 2.97 |
+| p9-21-notifications | 2.78 | 0.74 |
 | p9-22-teacher-account-security | 6.38 | 0.79 |
 
 Responsive captures cover 320px, 768px, and 1440px. The shared teacher shell preserves Arabic RTL, English LTR, and dark surfaces. The mobile message composer was fixed so Send remains visible at 390px.
@@ -53,6 +53,12 @@ Phase 8 pending migrations, in order:
 The Batch D migration adds `StaffMfa`, `StaffRecoveryCode`, and `TeacherProgressReport`, plus nullable `ParentTeacherMessage.teacherReadAt`. No existing row is deleted or reset. New tables have foreign keys, indexes, RLS enabled, and direct public/Data API grants revoked. The nullable message column preserves old rows. The API database role must own or have explicit access to the new tables. Earlier Phase 3–7 migrations may also be pending on the hosted environment; reconcile its migration ledger before any rollout.
 
 For a future approved rollout: take a verified backup; set `STAFF_MFA_ENCRYPTION_KEY` to a stable, randomly generated 32-byte base64 value in the API environment (never in source control); retain a strong `JWT_SECRET` and correct `CORS_ORIGIN`; apply all pending migrations in filename order; deploy the API; then deploy the web app. Check one existing teacher's setup and recovery path, parent publication visibility, and existing student/parent access. Do not rotate or remove the MFA encryption key without a managed re-encryption process. Reverting to an API without teacher MFA would weaken the security gate; any rollback must retain MFA enforcement or temporarily block teacher access while a corrective build is deployed. Keep the additive schema and records; restoring a backup requires reconciling newer reports, messages, and MFA enrollment state.
+
+`STAFF_MFA_ENCRYPTION_KEY` must be the **canonical standard base64 encoding of exactly 32 cryptographically random bytes**: 44 ASCII characters from `A–Z`, `a–z`, `0–9`, `+`, `/`, with one trailing `=`. Generate it outside the repository with `openssl rand -base64 32` and store it only in the API host's secret environment. Use the same value on every API instance and preserve it across restarts and rollbacks. Startup fails if it is missing, malformed, or not 32 decoded bytes; there is no development fallback. Do not reuse `JWT_SECRET` or expose the MFA key to the web app.
+
+Existing teachers keep their password and educational records. After the MFA migration and API deployment, their next password login receives a 10-minute setup ticket with no protected API access. They scan the authenticator URI, confirm a fresh six-digit TOTP, and securely save the ten recovery codes shown once. Confirmation then issues a normal MFA-verified session. Later logins require a fresh TOTP or an unused recovery code. Rate limiting and TOTP step replay checks apply. Lost-device recovery after all codes are spent requires a separately audited, verified administrator process; do not disable MFA to restore access.
+
+Rollback order: first block teacher sign-in or restore an API version that still enforces MFA; restore the previous web build only after the API gate is safe. Keep the encryption key, the four additive Phase 8 migrations, MFA enrollments, reports, and audit records in place. Roll forward with a corrected API. Restoring a database backup is a last resort and requires reconciliation of records created after the backup; never roll back the `StaffMfa` tables while an MFA-enforcing API is running.
 
 ## Remaining dependencies
 

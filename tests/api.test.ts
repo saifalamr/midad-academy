@@ -12,6 +12,7 @@ import { once } from 'node:events';
 import type { FastifyInstance } from 'fastify';
 
 process.env.NODE_ENV = 'test';
+process.env.STAFF_MFA_ENCRYPTION_KEY = Buffer.alloc(32, 0x5a).toString('base64');
 process.env.STRIPE_SECRET_KEY = 'sk_test_preview';
 process.env.STRIPE_WEBHOOK_SECRET = 'whsec_preview';
 process.env.LIVEKIT_URL = 'ws://127.0.0.1:7880';
@@ -4803,4 +4804,24 @@ test('Phase 8 Batch D teacher MFA enrollment, replay protection, and single-use 
   assert.equal(browserVerified.statusCode, 200, browserVerified.body);
   assert.ok(browserVerified.headers['set-cookie']);
   assert.equal((await app.inject({ method: 'GET', url: '/api/teacher/batch-d/security', headers: { cookie: String(browserVerified.headers['set-cookie']).split(';')[0] } })).statusCode, 200);
+  remoteAddress = '10.0.2.250';
+  for (let i = 0; i < 5; i++) assert.equal((await send('verify', { code: '000000' }, secondTicket)).statusCode, 401);
+  assert.equal((await send('verify', { code: '000000' }, secondTicket)).statusCode, 429);
+  assert.equal((await call('GET', '/api/auth/me', 'parent')).statusCode, 200);
+  assert.equal((await call('GET', '/api/auth/me', 'student')).statusCode, 200);
+});
+
+test('Phase 8 MFA rejects missing and noncanonical encryption keys', async () => {
+  const { config, validateConfig, validStaffMfaKey } = await import('../apps/api/src/config');
+  const original = config.STAFF_MFA_ENCRYPTION_KEY;
+  try {
+    for (const invalid of ['', 'short', Buffer.alloc(32, 1).toString('base64').replace(/=$/, '')]) {
+      Object.assign(config, { STAFF_MFA_ENCRYPTION_KEY: invalid });
+      assert.equal(validStaffMfaKey(invalid), false);
+      assert.throws(() => validateConfig(), /STAFF_MFA_ENCRYPTION_KEY/);
+    }
+  } finally {
+    Object.assign(config, { STAFF_MFA_ENCRYPTION_KEY: original });
+  }
+  assert.equal(validStaffMfaKey(original), true);
 });
