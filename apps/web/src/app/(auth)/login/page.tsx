@@ -1,8 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import QRCode from 'qrcode';
 import { API_URL } from '@/lib/config';
 import { safeParentReturn } from '@/lib/parent-return';
 import { AuthField, AuthFrame, AuthLogo, AuthNotice, useAuthLanguage } from '@/components/Phase2Auth';
@@ -20,18 +21,33 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [mfaMode, setMfaMode] = useState<'setup' | 'challenge' | null>(null);
   const [mfaSecret, setMfaSecret] = useState('');
+  const [mfaUri, setMfaUri] = useState('');
+  const [mfaQr, setMfaQr] = useState('');
+  const [keyCopied, setKeyCopied] = useState(false);
   const [mfaCode, setMfaCode] = useState('');
   const [recoveryCodes, setRecoveryCodes] = useState<string[]>([]);
+  useEffect(() => {
+    if (!mfaUri) return;
+    let active = true;
+    QRCode.toDataURL(mfaUri, { width: 216, margin: 2, errorCorrectionLevel: 'M' })
+      .then((url) => { if (active) setMfaQr(url); })
+      .catch(() => { if (active) setMfaQr(''); });
+    return () => { active = false; };
+  }, [mfaUri]);
+  async function copyKey() {
+    try { await navigator.clipboard.writeText(mfaSecret); setKeyCopied(true); }
+    catch { setError(en ? 'Copy failed. Select the key below to copy it.' : 'تعذر النسخ. حدد المفتاح أدناه وانسخه.'); }
+  }
   async function mfaAction(action: 'enroll' | 'confirm' | 'verify') {
     setError(''); setLoading(true);
     try {
       const res = await fetch(`${API_URL}/api/auth/mfa/${action}`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Midad-Client': 'browser' }, body: JSON.stringify(action === 'enroll' ? {} : { code: mfaCode }) });
       const json = await res.json();
       if (!res.ok) { setError(json.error || 'تعذر التحقق. أعد المحاولة.'); return; }
-      if (action === 'enroll') { setMfaSecret(json.data.secret); return; }
+      if (action === 'enroll') { setMfaSecret(json.data.secret); setMfaUri(json.data.otpauthUrl); setKeyCopied(false); return; }
       localStorage.removeItem('token'); sessionStorage.removeItem('token'); (remember ? localStorage : sessionStorage).setItem('token', 'cookie');
       window.dispatchEvent(new Event('midad-auth'));
-      if (action === 'confirm') setRecoveryCodes(json.recoveryCodes);
+      if (action === 'confirm') { setRecoveryCodes(json.recoveryCodes); setMfaCode(''); setMfaSecret(''); setMfaUri(''); setMfaQr(''); }
       else router.push('/teacher');
     } catch { setError('تعذر الاتصال بالخادم. حاول مرة أخرى.'); }
     finally { setLoading(false); }
@@ -83,13 +99,13 @@ export default function LoginPage() {
       <div className="phase2-heading"><span className="phase2-mobile-title"><AuthLogo /></span><h1 className="phase2-desktop-title">{en ? 'Sign in to Midad' : 'تسجيل الدخول إلى مداد'}</h1><h1 className="phase2-mobile-title">{en ? 'Welcome back' : 'مرحباً بعودتك'}</h1><p>{en ? 'One portal for parents, teachers, and students' : 'بوابة واحدة لولي الأمر والمعلم والطالب'}</p></div>
       <div className="phase2-tablist" role="tablist" aria-label={en ? 'Account type' : 'نوع الحساب'}><button type="button" role="tab" aria-selected={!student} onClick={() => setStudent(false)}>{en ? 'Parent / teacher / admin' : 'ولي الأمر / المعلم / الإدارة'}</button><button type="button" role="tab" aria-selected={student} onClick={() => setStudent(true)}>{en ? 'Student sign in' : 'دخول الطالب'}</button></div>
       {student && <div className="phase2-child-note"><strong>{en ? 'Student account' : 'حساب الطالب'}</strong>{en ? 'Sign in with the student username and password provided by the academy. A four-digit adventure PIN is not available yet.' : 'ادخل باسم المستخدم وكلمة المرور الخاصة بالطالب. رمز المغامرة المكوّن من أربعة أرقام غير متاح بعد.'}</div>}
-      {error && <AuthNotice>{en ? 'Sign in failed. Check your details or try again later.' : error}</AuthNotice>}
-      {mfaMode ? <div className="phase2-form" aria-label="التحقق بخطوتين">
-        <h2>{mfaMode === 'setup' ? 'إعداد تطبيق المصادقة' : 'التحقق بخطوتين'}</h2>
-        {recoveryCodes.length ? <><p>احفظ رموز الاستعادة في مكان آمن. تُعرض مرة واحدة فقط.</p><pre className="whitespace-pre-wrap break-all" dir="ltr">{recoveryCodes.join('\n')}</pre><button className="phase2-primary" type="button" onClick={() => router.push('/teacher')}>تم حفظ الرموز — المتابعة</button></> : <>
-          {mfaMode === 'setup' && !mfaSecret && <button className="phase2-primary" type="button" disabled={loading} onClick={() => void mfaAction('enroll')}>بدء إعداد المصادقة</button>}
-          {mfaSecret && <><p>أضف هذا المفتاح إلى تطبيق المصادقة، ثم أدخل الرمز الظاهر فيه.</p><code dir="ltr" className="block break-all">{mfaSecret}</code></>}
-          {(mfaMode === 'challenge' || mfaSecret) && <><AuthField label="رمز المصادقة أو رمز الاستعادة"><input value={mfaCode} onChange={(e) => setMfaCode(e.target.value)} inputMode="numeric" autoComplete="one-time-code" /></AuthField><button className="phase2-primary" type="button" disabled={loading} onClick={() => void mfaAction(mfaMode === 'setup' ? 'confirm' : 'verify')}>تأكيد الرمز</button></>}
+      {error && <AuthNotice>{en ? (mfaMode ? 'Verification failed. Check the code or try again.' : 'Sign in failed. Check your details or try again later.') : error}</AuthNotice>}
+      {mfaMode ? <div className="phase2-form" aria-label={en ? 'Two-step verification' : 'التحقق بخطوتين'}>
+        <h2>{mfaMode === 'setup' ? (en ? 'Set up an authenticator' : 'إعداد تطبيق المصادقة') : (en ? 'Two-step verification' : 'التحقق بخطوتين')}</h2>
+        {recoveryCodes.length ? <><p>{en ? 'Save these single-use recovery codes in a safe place. They are shown only once.' : 'احفظ رموز الاستعادة في مكان آمن. تُعرض مرة واحدة فقط ويُستخدم كل رمز مرة واحدة.'}</p><pre className="phase2-recovery-codes" dir="ltr">{recoveryCodes.join('\n')}</pre><button className="phase2-primary" type="button" onClick={() => router.push('/teacher')}>{en ? 'I saved the codes — continue' : 'تم حفظ الرموز — المتابعة'}</button></> : <>
+          {mfaMode === 'setup' && !mfaSecret && <><p>{en ? 'Use an authenticator app to protect your teacher account. You will scan a QR code and confirm its six-digit code.' : 'استخدم تطبيق مصادقة لحماية حساب المعلم. امسح رمز QR ثم أكد الرمز المكون من ستة أرقام.'}</p><button className="phase2-primary" type="button" disabled={loading} onClick={() => void mfaAction('enroll')}>{en ? 'Start setup' : 'بدء إعداد المصادقة'}</button></>}
+          {mfaSecret && <div className="phase2-mfa-setup"><p>{en ? '1. Scan this QR code with your authenticator app.' : '١. امسح رمز QR باستخدام تطبيق المصادقة.'}</p>{mfaQr ? <img className="phase2-mfa-qr" src={mfaQr} alt={en ? 'Authenticator setup QR code' : 'رمز QR لإعداد تطبيق المصادقة'} /> : <p role="status">{en ? 'Preparing QR code…' : 'جارٍ تجهيز رمز QR…'}</p>}<p>{en ? '2. If scanning is unavailable, enter this key manually:' : '٢. إذا تعذر المسح، أدخل هذا المفتاح يدويًا:'}</p><div className="phase2-mfa-key"><code dir="ltr">{mfaSecret.match(/.{1,4}/g)?.join(' ')}</code><button type="button" onClick={() => void copyKey()}>{keyCopied ? (en ? 'Copied' : 'تم النسخ') : (en ? 'Copy key' : 'نسخ المفتاح')}</button></div><p>{en ? '3. Enter the current six-digit code from the app to finish setup.' : '٣. أدخل الرمز الحالي المكون من ستة أرقام من التطبيق لإكمال الإعداد.'}</p></div>}
+          {(mfaMode === 'challenge' || mfaSecret) && <><AuthField label={en ? 'Authenticator or recovery code' : 'رمز المصادقة أو رمز الاستعادة'}><input value={mfaCode} onChange={(e) => setMfaCode(e.target.value)} inputMode="numeric" autoComplete="one-time-code" /></AuthField><button className="phase2-primary" type="button" disabled={loading || !mfaCode.trim()} onClick={() => void mfaAction(mfaMode === 'setup' ? 'confirm' : 'verify')}>{en ? 'Verify code' : 'تأكيد الرمز'}</button></>}
         </>}
       </div> : <form className="phase2-form" onSubmit={handleSubmit}>
         <AuthField label={student ? (en ? 'Student username' : 'اسم مستخدم الطالب') : (en ? 'Email or username' : 'البريد الإلكتروني أو اسم المستخدم')}><input id="email" type="text" autoComplete="username" required placeholder={student ? (en ? 'Student username' : 'اسم مستخدم الطالب') : 'name@example.com'} value={email} onChange={(e) => setEmail(e.target.value)} /></AuthField>

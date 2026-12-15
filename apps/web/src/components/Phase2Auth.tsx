@@ -9,14 +9,16 @@ export type AuthLanguage = 'ar' | 'en';
 export function useAuthLanguage() {
   const [language, setLanguage] = useState<AuthLanguage>('ar');
   useEffect(() => {
-    if (localStorage.getItem('midad-auth-language') === 'en') setLanguage('en');
+    const sync = () => setLanguage(localStorage.getItem('midad-auth-language') === 'en' ? 'en' : 'ar');
+    sync();
+    window.addEventListener('midad-student-preferences', sync);
+    return () => window.removeEventListener('midad-student-preferences', sync);
   }, []);
   function toggleLanguage() {
-    setLanguage((current) => {
-      const next = current === 'ar' ? 'en' : 'ar';
-      localStorage.setItem('midad-auth-language', next);
-      return next;
-    });
+    const next = language === 'ar' ? 'en' : 'ar';
+    localStorage.setItem('midad-auth-language', next);
+    setLanguage(next);
+    window.dispatchEvent(new Event('midad-student-preferences'));
   }
   return { language, toggleLanguage };
 }
@@ -26,10 +28,12 @@ export function AuthLogo({ className = '' }: { className?: string }) {
 }
 
 export function AuthSplash() {
-  return <main className="phase2-auth phase2-splash" lang="ar" dir="rtl" role="status" aria-live="polite">
-    <div className="phase2-splash-top"><span>✦ بيئة آمنة للأطفال</span><span dir="ltr">MIDAD</span></div>
-    <div className="phase2-splash-center"><AuthLogo /><img className="phase2-splash-hero" src="/stitch/hero_mascot_art.png" alt="" /><h1>مرحباً بك في عالم مداد</h1><p>نجهّز لك عالم الحروف والمغامرات...</p></div>
-    <div className="phase2-splash-progress"><div className="phase2-splash-track"><span /></div><span>جاري تجهيز تجربتك</span></div>
+  const { language } = useAuthLanguage();
+  const en = language === 'en';
+  return <main className="phase2-auth phase2-splash" lang={language} dir={en ? 'ltr' : 'rtl'} role="status" aria-live="polite">
+    <div className="phase2-splash-top"><span>{en ? '✦ A safe place for children' : '✦ بيئة آمنة للأطفال'}</span><span dir="ltr">MIDAD</span></div>
+    <div className="phase2-splash-center"><AuthLogo /><img className="phase2-splash-hero" src="/stitch/hero_mascot_art.png" alt="" /><h1>{en ? 'Welcome to Midad' : 'مرحباً بك في عالم مداد'}</h1><p>{en ? 'Preparing your learning journey…' : 'نجهّز لك عالم الحروف والمغامرات...'}</p></div>
+    <div className="phase2-splash-progress"><div className="phase2-splash-track"><span /></div><span>{en ? 'Getting ready' : 'جاري تجهيز تجربتك'}</span></div>
   </main>;
 }
 

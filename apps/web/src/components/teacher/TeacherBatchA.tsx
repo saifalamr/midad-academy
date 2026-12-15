@@ -242,7 +242,7 @@ export function Shell({
       symbol: 'library_books',
       key: 'content',
     },
-    { href: '/teacher/legacy', label: 'المزيد', mobile: 'المزيد', symbol: 'tune', key: 'more' },
+    { href: '/teacher/more', label: 'المزيد', mobile: 'المزيد', symbol: 'tune', key: 'more' },
   ];
   const content = (
     <div
@@ -348,20 +348,22 @@ export function Shell({
   return localizeTeacher(content, english);
 }
 function State({ loading, error, empty }: { loading: boolean; error: string; empty?: string }) {
+  const english = useStudentLanguage();
   return loading ? (
     <p role="status" className="font-body text-body-md">
-      جارٍ تحميل البيانات…
+      {english ? 'Loading data…' : 'جارٍ تحميل البيانات…'}
     </p>
   ) : error ? (
     <p role="alert" className="text-light-error">
       {error}
     </p>
   ) : empty ? (
-    <p className="font-body text-body-md text-light-on-surface-variant">{empty}</p>
+    <p className="font-body text-body-md text-light-on-surface-variant">{localizeTeacher(empty, english)}</p>
   ) : null;
 }
 export function TeacherDashboard() {
   const { user } = useAuth();
+  const english = useStudentLanguage();
   const router = useRouter();
   const { data, loading, error } = useData<Overview>('/api/teacher/experience');
   const [starting, setStarting] = useState(false);
@@ -453,32 +455,28 @@ export function TeacherDashboard() {
             [
               'إجمالي الطلاب',
               data?.counts.students ?? 0,
-              `في ${data?.counts.courses ?? 0} دورات نشطة`,
+              english ? `in ${data?.counts.courses ?? 0} active ${(data?.counts.courses ?? 0) === 1 ? 'course' : 'courses'}` : `في ${data?.counts.courses ?? 0} دورات نشطة`,
             ],
             [
               'واجبات بانتظار التصحيح',
               data?.counts.pendingHomework ?? 0,
-              `${data?.counts.pendingWriting ?? 0} تمارين خط يدوي`,
+              english ? `${data?.counts.pendingWriting ?? 0} handwriting ${(data?.counts.pendingWriting ?? 0) === 1 ? 'exercise' : 'exercises'}` : `${data?.counts.pendingWriting ?? 0} تمارين خط يدوي`,
             ],
             ['تقييمات طلاب معلقة', data?.counts.pendingReports ?? 0, 'تقارير حصص'],
             ['تقييمات تحديد مستوى', data?.counts.placements ?? 0, 'تقييمات مسندة'],
-          ].map(([label, value, detail]) => (
+          ].map(([label, value, detail], index) => (
             <article
               key={label}
-              className="bg-light-surface-container-lowest dark:bg-dark-surface-container rounded-xl p-gutter-md border border-light-outline-variant/40 flex flex-col gap-gutter-xs"
+              className="min-w-0 bg-light-surface-container-lowest dark:bg-dark-surface-container rounded-xl p-gutter-md border border-light-outline-variant/40 flex flex-col gap-gutter-xs"
             >
               <span className="font-label text-label-sm text-light-on-surface-variant">
                 {label}
               </span>
-              <p className="font-headline text-headline-md text-primary-navy dark:text-dark-on-surface tabular-nums">
+              <p className={`min-w-0 font-headline text-primary-navy dark:text-dark-on-surface tabular-nums leading-tight break-words [overflow-wrap:anywhere] ${english ? 'text-[clamp(1.05rem,5vw,1.75rem)]' : 'text-headline-md'}`}>
                 {value}
-                {label === 'إجمالي الطلاب'
-                  ? ' طالباً'
-                  : label === 'واجبات بانتظار التصحيح'
-                    ? ' واجبات'
-                    : label === 'تقييمات تحديد مستوى'
-                      ? ' قادمة'
-                      : ' تقارير'}
+                {' '}{english
+                  ? (index === 0 ? (Number(value) === 1 ? 'student' : 'students') : index === 1 ? (Number(value) === 1 ? 'assignment' : 'assignments') : index === 2 ? (Number(value) === 1 ? 'report' : 'reports') : (Number(value) === 1 ? 'upcoming assessment' : 'upcoming assessments'))
+                  : (index === 0 ? (Number(value) === 1 ? 'طالب' : Number(value) === 2 ? 'طالبان' : Number(value) < 11 ? 'طلاب' : 'طالبًا') : index === 1 ? (Number(value) === 1 ? 'واجب' : Number(value) === 2 ? 'واجبان' : Number(value) < 11 ? 'واجبات' : 'واجبًا') : index === 2 ? (Number(value) === 1 ? 'تقرير' : Number(value) === 2 ? 'تقريران' : Number(value) < 11 ? 'تقارير' : 'تقريرًا') : 'قادمة')}
               </p>
               <span className="font-label text-label-sm text-light-on-surface-variant">
                 {detail}
@@ -577,7 +575,7 @@ export function TeacherDashboard() {
               <Link href="/teacher/homework" className={`${button} w-full justify-between`}>
                 تصحيح الواجبات المعلقة {icon('arrow_back')}
               </Link>
-              <Link href="/teacher/reports" className={`${button} w-full justify-between`}>
+              <Link href="/teacher/progress-reports" className={`${button} w-full justify-between`}>
                 تقارير الحصص {icon('arrow_back')}
               </Link>
             </section>
@@ -1268,7 +1266,7 @@ export function TeacherStudentProfile({
                     >
                       {saving ? 'جارٍ الحفظ…' : 'حفظ الملاحظة'}
                     </button>
-                    <Link href="/teacher/reports" className={button}>
+                    <Link href="/teacher/progress-reports" className={button}>
                       عرض التقارير
                     </Link>
                     <Link href={`/teacher/students/${studentId}/progression`} className={button}>

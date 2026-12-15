@@ -66,3 +66,7 @@
   .phase6-c-header h1 { min-width: 0; font-size: 16px; line-height: 20px; }
   .phase6-c-header a, .phase6-c-header span.rounded-full { padding-inline: 8px; font-size: 11px; }
 }
+@media (max-width: 639px) {
+  .teacher-stitch[dir="ltr"] .grid > *, .teacher-stitch[dir="ltr"] .flex > * { min-width: 0; }
+  .teacher-stitch[dir="ltr"] :is(h1, h2, h3, p, span, a, button, label) { overflow-wrap: anywhere; }
+}

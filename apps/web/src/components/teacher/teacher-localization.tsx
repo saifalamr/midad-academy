@@ -1,5 +1,42 @@
 import React from 'react';
 const labels: Record<string, string> = {
+  'التدريس والمحتوى': 'Teaching and content',
+  'التقييم والمتابعة': 'Assessment and progress',
+  'التواصل والحساب': 'Communication and account',
+  'ولي الأمر:': 'Parent:',
+  'أمس': 'Yesterday',
+  'قبل يومين': 'Two days ago',
+  'الآن': 'Now',
+  'فتح صندوق الرسائل': 'Open messages',
+  'تقارير الحصص': 'Lesson reports',
+  'ملاحظات المعلمة وتوصية المستوى': 'Teacher notes and level recommendation',
+  'ترقية المستوى': 'Advance level',
+  'لم يوجد هذا التسليم ضمن حصصك.': 'This submission is not in your lessons.',
+  'مسودة تقرير تقدم جديد': 'New progress report draft',
+  'اختر الطالب والدورة': 'Choose student and course',
+  'حفظ المسودة': 'Save draft',
+  'جارٍ التحميل…': 'Loading…',
+  'عنوان التقرير': 'Report title',
+  'إرفاق ملف': 'Attach file',
+  'تحديد كمقروء': 'Mark as read',
+  'إعداد المصادقة مطلوب عند تسجيل الدخول': 'Set up authentication at your next sign-in',
+  'نُشر التقرير لولي الأمر.': 'The report was published for the parent.',
+  'حُفظت المسودة.': 'Draft saved.',
+  'حُفظت المسودة': 'Draft saved',
+  'لا توجد دورات مسندة إليك.': 'No courses assigned to you.',
+  'أُرسل الوقت المقترح للموافقة الإدارية.': 'The proposed time was sent for approval.',
+  'حُفظت الملاحظة.': 'Note saved.',
+  'أضيفت المادة إلى الدرس': 'Material added to the lesson',
+  'أُسندت اللعبة للحصة': 'Game assigned to the lesson',
+  'نُشر الواجب وأُسند للطلاب': 'Homework published and assigned to students',
+  'نُشرت النتيجة للطالب وولي الأمر': 'The result was published for the student and parent',
+  'حُفظ التصحيح كمسودة': 'Grading saved as a draft',
+  'نُشر تقييم الخط للطالب وولي أمره.': 'Handwriting assessment published for the student and parent.',
+  'نُشرت النتيجة للطالب وولي الأمر.': 'The result was published for the student and parent.',
+  'حُفظت توصية التدريب في ملف الطالب.': 'Practice recommendation saved in the student profile.',
+  'اعتمد المستوى الجديد وأُبلغ الطالب.': 'The new level was approved and the student notified.',
+  'حُفظت المراجعة مع الاحتفاظ بسجل دخول الفصل.': 'Review saved; the classroom entry record was retained.',
+  'لم يؤكد الحضور': 'Attendance not confirmed',
   'تقارير تقدم الطلاب': 'Student progress reports',
   'تقارير مبنية على السجلات التعليمية المنشورة والمتحققة.': 'Reports based on published, verified learning records.',
   'إنشاء تقرير جديد': 'Create a new report',
@@ -122,6 +159,7 @@ const labels: Record<string, string> = {
   'عرض التحضير': 'View preparation',
   'جارٍ البدء…': 'Starting…',
   'جارٍ تحميل البيانات…': 'Loading data…',
+  'لا توجد بيانات متاحة بعد.': 'No data available yet.',
   العودة: 'Back',
   'حفظ التحضير': 'Save preparation',
   'المواد التعليمية المختارة': 'Selected learning materials',
@@ -300,6 +338,11 @@ function translate(text: string) {
   const direct = labels[value];
   if (direct) return text.replace(value, direct);
   return text
+    .replace('ولي الأمر:', 'Parent:')
+    .replace('غير مقروءة', 'unread')
+    .replace('اكتب رسالة لولي أمر الطالب', 'Write a message to the parent of')
+    .replace('الملف التعليمي:', 'Student profile:')
+    .replace('الدرجة النهائية من مجموع درجات الأسئلة', 'Final grade from the question scores')
     .replace('تقييم الخط:', 'Handwriting assessment:')
     .replace('تقييم تحديد المستوى:', 'Placement assessment:')
     .replace('تقرير الحصة:', 'Lesson report:')

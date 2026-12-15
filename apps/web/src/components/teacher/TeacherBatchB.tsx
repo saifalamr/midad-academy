@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { AudioPlayback } from '@/components/AudioAnswer';
 import { Shell, icon, request, useData } from './TeacherBatchA';
+import { useStudentLanguage } from '@/components/student-stitch/localization';
 
 type Material = {
   id: string;
@@ -145,7 +146,11 @@ function sessionTime(session: Session) {
   return `الحصة القادمة • ${day === today ? 'اليوم' : day} ${time} (${session.individualStudentId ? 'فردية' : 'جماعية'})`;
 }
 function loading(error: string, busy: boolean) {
-  return busy ? <p role="status">جارٍ تحميل البيانات…</p> : error ? <Notice error={error} /> : null;
+  return <TeacherLoading busy={busy} error={error} />;
+}
+function TeacherLoading({ busy, error }: { busy: boolean; error: string }) {
+  const english = useStudentLanguage();
+  return busy ? <p role="status">{english ? 'Loading data…' : 'جارٍ تحميل البيانات…'}</p> : error ? <Notice error={error} /> : null;
 }
 export function TeacherSessionPicker({ kind }: { kind: 'library' | 'games' }) {
   const {

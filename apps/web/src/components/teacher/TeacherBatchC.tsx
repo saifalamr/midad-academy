@@ -3,6 +3,8 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Shell, icon, request, useData } from './TeacherBatchA';
+import { useStudentLanguage } from '@/components/student-stitch/localization';
+import { localizeTeacher } from './teacher-localization';
 
 const root = '/api/teacher/batch-c';
 const card =
@@ -20,24 +22,26 @@ const gold =
 const soft =
   'inline-flex items-center justify-center min-h-11 px-gutter-lg rounded-full bg-soft-blue text-primary-navy font-label text-label-sm disabled:opacity-50';
 function State({ loading, error, empty }: { loading: boolean; error: string; empty?: boolean }) {
+  const english = useStudentLanguage();
   return loading ? (
-    <p role="status">جارٍ تحميل البيانات…</p>
+    <p role="status">{english ? 'Loading data…' : 'جارٍ تحميل البيانات…'}</p>
   ) : error ? (
     <p role="alert" className="text-light-error">
       {error}
     </p>
   ) : empty ? (
-    <p className={small}>لا توجد بيانات متاحة بعد.</p>
+    <p className={small}>{english ? 'No data available yet.' : 'لا توجد بيانات متاحة بعد.'}</p>
   ) : null;
 }
 function Feedback({ error, message }: { error: string; message: string }) {
+  const english = useStudentLanguage();
   return error ? (
     <p role="alert" className="text-light-error">
-      {error}
+      {localizeTeacher(error, english)}
     </p>
   ) : message ? (
     <p role="status" className="text-light-success">
-      {message}
+      {localizeTeacher(message, english)}
     </p>
   ) : null;
 }
@@ -990,7 +994,7 @@ export function LessonReport({ sessionId, studentId }: { sessionId: string; stud
         width: 1040,
         naturalTitle: true,
         title: `تقرير الحصة: ${data?.student.name ?? ''}`,
-        back: '/teacher/reports',
+        back: '/teacher/progress-reports',
         backLabel: 'الرئيسية',
         action: (
           <span className="px-gutter-md py-gutter-xs rounded-full bg-pastel-mint text-on-pastel-mint font-label text-label-sm">
