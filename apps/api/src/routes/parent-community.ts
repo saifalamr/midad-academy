@@ -84,7 +84,7 @@ export async function parentCommunityRoutes(app: FastifyInstance) {
     if (!teacher || !enrollment?.student.parentId || !enrollment.student.parent) throw httpError(404, 'المحادثة غير متاحة');
     const parentId = enrollment.student.parentId;
     const saved = await prisma.$transaction(async (tx) => {
-      const row = await tx.parentTeacherMessage.create({ data: { parentId, studentId: childId, courseId, teacherId: teacher.id, senderId: request.user.id, body } });
+      const row = await tx.parentTeacherMessage.create({ data: { parentId, studentId: childId, courseId, teacherId: teacher.id, senderId: request.user.id, body, teacherReadAt: new Date() } });
       await audit(tx, request.user.id, 'TEACHER_PARENT_MESSAGE', row.id, { childId, courseId });
       await notice(tx, enrollment.student.parent!.userId, 'رسالة من المعلم', body.slice(0, 160), '/parent/communication');
       return row;

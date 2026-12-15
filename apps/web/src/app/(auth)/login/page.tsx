@@ -18,6 +18,24 @@ export default function LoginPage() {
   const [remember, setRemember] = useState(true);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [mfaMode, setMfaMode] = useState<'setup' | 'challenge' | null>(null);
+  const [mfaSecret, setMfaSecret] = useState('');
+  const [mfaCode, setMfaCode] = useState('');
+  const [recoveryCodes, setRecoveryCodes] = useState<string[]>([]);
+  async function mfaAction(action: 'enroll' | 'confirm' | 'verify') {
+    setError(''); setLoading(true);
+    try {
+      const res = await fetch(`${API_URL}/api/auth/mfa/${action}`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Midad-Client': 'browser' }, body: JSON.stringify(action === 'enroll' ? {} : { code: mfaCode }) });
+      const json = await res.json();
+      if (!res.ok) { setError(json.error || 'تعذر التحقق. أعد المحاولة.'); return; }
+      if (action === 'enroll') { setMfaSecret(json.data.secret); return; }
+      localStorage.removeItem('token'); sessionStorage.removeItem('token'); (remember ? localStorage : sessionStorage).setItem('token', 'cookie');
+      window.dispatchEvent(new Event('midad-auth'));
+      if (action === 'confirm') setRecoveryCodes(json.recoveryCodes);
+      else router.push('/teacher');
+    } catch { setError('تعذر الاتصال بالخادم. حاول مرة أخرى.'); }
+    finally { setLoading(false); }
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -37,6 +55,7 @@ export default function LoginPage() {
           : 'تعذر تسجيل الدخول الآن. أعد المحاولة بعد قليل.');
         return;
       }
+      if (json.data.mfaRequired) { setMfaMode(json.data.mode); return; }
       localStorage.removeItem('token');
       sessionStorage.removeItem('token');
       (remember ? localStorage : sessionStorage).setItem('token', 'cookie');
@@ -65,12 +84,19 @@ export default function LoginPage() {
       <div className="phase2-tablist" role="tablist" aria-label={en ? 'Account type' : 'نوع الحساب'}><button type="button" role="tab" aria-selected={!student} onClick={() => setStudent(false)}>{en ? 'Parent / teacher / admin' : 'ولي الأمر / المعلم / الإدارة'}</button><button type="button" role="tab" aria-selected={student} onClick={() => setStudent(true)}>{en ? 'Student sign in' : 'دخول الطالب'}</button></div>
       {student && <div className="phase2-child-note"><strong>{en ? 'Student account' : 'حساب الطالب'}</strong>{en ? 'Sign in with the student username and password provided by the academy. A four-digit adventure PIN is not available yet.' : 'ادخل باسم المستخدم وكلمة المرور الخاصة بالطالب. رمز المغامرة المكوّن من أربعة أرقام غير متاح بعد.'}</div>}
       {error && <AuthNotice>{en ? 'Sign in failed. Check your details or try again later.' : error}</AuthNotice>}
-      <form className="phase2-form" onSubmit={handleSubmit}>
+      {mfaMode ? <div className="phase2-form" aria-label="التحقق بخطوتين">
+        <h2>{mfaMode === 'setup' ? 'إعداد تطبيق المصادقة' : 'التحقق بخطوتين'}</h2>
+        {recoveryCodes.length ? <><p>احفظ رموز الاستعادة في مكان آمن. تُعرض مرة واحدة فقط.</p><pre className="whitespace-pre-wrap break-all" dir="ltr">{recoveryCodes.join('\n')}</pre><button className="phase2-primary" type="button" onClick={() => router.push('/teacher')}>تم حفظ الرموز — المتابعة</button></> : <>
+          {mfaMode === 'setup' && !mfaSecret && <button className="phase2-primary" type="button" disabled={loading} onClick={() => void mfaAction('enroll')}>بدء إعداد المصادقة</button>}
+          {mfaSecret && <><p>أضف هذا المفتاح إلى تطبيق المصادقة، ثم أدخل الرمز الظاهر فيه.</p><code dir="ltr" className="block break-all">{mfaSecret}</code></>}
+          {(mfaMode === 'challenge' || mfaSecret) && <><AuthField label="رمز المصادقة أو رمز الاستعادة"><input value={mfaCode} onChange={(e) => setMfaCode(e.target.value)} inputMode="numeric" autoComplete="one-time-code" /></AuthField><button className="phase2-primary" type="button" disabled={loading} onClick={() => void mfaAction(mfaMode === 'setup' ? 'confirm' : 'verify')}>تأكيد الرمز</button></>}
+        </>}
+      </div> : <form className="phase2-form" onSubmit={handleSubmit}>
         <AuthField label={student ? (en ? 'Student username' : 'اسم مستخدم الطالب') : (en ? 'Email or username' : 'البريد الإلكتروني أو اسم المستخدم')}><input id="email" type="text" autoComplete="username" required placeholder={student ? (en ? 'Student username' : 'اسم مستخدم الطالب') : 'name@example.com'} value={email} onChange={(e) => setEmail(e.target.value)} /></AuthField>
         <AuthField label={en ? 'Password' : 'كلمة المرور'} aside={<Link href="/forgot-password">{en ? 'Forgot password?' : 'نسيت كلمة المرور؟'}</Link>}><div className="phase2-input-wrap"><input id="password" type={showPw ? 'text' : 'password'} autoComplete="current-password" required placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} /><button className="phase2-eye" type="button" aria-label={showPw ? (en ? 'Hide password' : 'إخفاء كلمة المرور') : (en ? 'Show password' : 'إظهار كلمة المرور')} onClick={() => setShowPw(!showPw)}>{showPw ? '◉' : '◎'}</button></div></AuthField>
         <label className="phase2-check"><input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />{en ? 'Remember me on this device' : 'تذكرني على هذا الجهاز'}</label>
         <button className="phase2-primary" type="submit" disabled={loading}>{loading ? (en ? 'Signing in…' : 'جارٍ تسجيل الدخول…') : (en ? 'Sign in' : 'تسجيل الدخول')}</button>
-      </form>
+      </form>}
       <div className="phase2-bottom">{en ? 'New to Midad? ' : 'جديد في أكاديمية مداد؟ '}<Link href="/register">{en ? 'Create a parent account' : 'أنشئ حساب ولي أمر'}</Link></div>
     </main>
   </AuthFrame>;

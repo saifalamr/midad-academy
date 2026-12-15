@@ -219,7 +219,7 @@ const screens = [
   ['p9-04-course-workspace', '/teacher/courses/c2'],
   ['p9-05-my-students', '/teacher/students'],
   ['p9-06-student-profile', '/teacher/students/st1?courseId=c1'],
-];
+].filter(([id]) => !process.env.VISUAL_ONLY || id === process.env.VISUAL_ONLY);
 const rows = [];
 for (const [id, path] of screens)
   for (const width of [390, 1024]) {

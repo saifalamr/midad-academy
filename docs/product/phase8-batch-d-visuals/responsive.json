@@ -1,0 +1,29 @@
+[
+  {
+    "id": "p9-21-notifications",
+    "width": 320,
+    "language": "ar",
+    "dark": false,
+    "overflow": false,
+    "dir": "rtl",
+    "visible": true
+  },
+  {
+    "id": "p9-21-notifications",
+    "width": 768,
+    "language": "en",
+    "dark": true,
+    "overflow": false,
+    "dir": "ltr",
+    "visible": true
+  },
+  {
+    "id": "p9-21-notifications",
+    "width": 1440,
+    "language": "ar",
+    "dark": false,
+    "overflow": false,
+    "dir": "rtl",
+    "visible": true
+  }
+]

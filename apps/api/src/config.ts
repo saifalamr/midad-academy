@@ -5,6 +5,7 @@ export const config = {
   HOST: process.env.HOST || '0.0.0.0',
   CORS_ORIGIN: (process.env.CORS_ORIGIN || 'http://localhost:3001').split(',').map((s) => s.trim()),
   JWT_SECRET: process.env.JWT_SECRET || 'dev-secret-change-in-production',
+  STAFF_MFA_ENCRYPTION_KEY: process.env.STAFF_MFA_ENCRYPTION_KEY || '',
   DATABASE_URL: process.env.DATABASE_URL || '',
   NODE_ENV: process.env.NODE_ENV || 'development',
   LIVEKIT_URL: process.env.LIVEKIT_URL || '',
@@ -36,6 +37,9 @@ export const config = {
 export function validateConfig() {
   if (!config.DATABASE_URL) throw new Error('DATABASE_URL is required');
   if (config.NODE_ENV === 'production') {
+    if (Buffer.from(config.STAFF_MFA_ENCRYPTION_KEY, 'base64').length !== 32) {
+      throw new Error('Set STAFF_MFA_ENCRYPTION_KEY to 32 base64-encoded bytes');
+    }
     if (config.JWT_SECRET.length < 32 || config.JWT_SECRET === 'dev-secret-change-in-production') {
       throw new Error('Set a strong JWT_SECRET (at least 32 characters)');
     }

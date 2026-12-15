@@ -1,0 +1,58 @@
+[
+  {
+    "id": "p9-19-student-progress-reports",
+    "width": 390,
+    "mae": 4.23,
+    "referenceHeight": 1057,
+    "implementationHeight": 1065
+  },
+  {
+    "id": "p9-19-student-progress-reports",
+    "width": 1024,
+    "mae": 1.96,
+    "referenceHeight": 1024,
+    "implementationHeight": 1024
+  },
+  {
+    "id": "p9-20-parent-communication",
+    "width": 390,
+    "mae": 11.62,
+    "referenceHeight": 1817,
+    "implementationHeight": 1829
+  },
+  {
+    "id": "p9-20-parent-communication",
+    "width": 1024,
+    "mae": 6.47,
+    "referenceHeight": 1024,
+    "implementationHeight": 1024
+  },
+  {
+    "id": "p9-21-notifications",
+    "width": 390,
+    "mae": 10.3,
+    "referenceHeight": 1024,
+    "implementationHeight": 1024
+  },
+  {
+    "id": "p9-21-notifications",
+    "width": 1024,
+    "mae": 3.1,
+    "referenceHeight": 1024,
+    "implementationHeight": 1024
+  },
+  {
+    "id": "p9-22-teacher-account-security",
+    "width": 390,
+    "mae": 6.38,
+    "referenceHeight": 1024,
+    "implementationHeight": 1024
+  },
+  {
+    "id": "p9-22-teacher-account-security",
+    "width": 1024,
+    "mae": 0.79,
+    "referenceHeight": 1024,
+    "implementationHeight": 1024
+  }
+]

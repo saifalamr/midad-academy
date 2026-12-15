@@ -35,6 +35,16 @@ type Monitoring = {
     teacherName: string;
     teacherAvatarUrl: string | null;
   }[];
+  progressReports: {
+    id: string;
+    courseId: string;
+    title: string;
+    note: string;
+    publishedAt: string;
+    snapshot: { generatedAt: string; lessons: number; attendance: number; gradedHomework: number; completedGames: number; skills: { achieved: number; total: number } };
+    teacher: { user: { name: string } };
+    course: { title: string };
+  }[];
   attendance: {
     id: string;
     courseId: string;
@@ -459,6 +469,13 @@ export default function ParentMonitoringStitch({ screen }: { screen: Screen }) {
               ))}
             </div>
             <section className="flex flex-col gap-gutter-md">
+              {(data.progressReports ?? []).filter((report) => reportRange === 'all' || new Date(report.publishedAt).getTime() >= Date.now() - (reportRange === 'week' ? 7 : 30) * 86_400_000).map((report) => (
+                <article key={report.id} data-print-report={expanded === report.id ? 'selected' : 'other'} className={`${card} shadow-[0_12px_32px_-8px_rgba(9,59,84,0.06)] flex flex-col gap-gutter-md`}>
+                  <div className="flex items-center justify-between gap-gutter-md"><div><h2 className={title}>{report.title}</h2><p className={muted}>{report.teacher.user.name} • {report.course.title} • {date(report.publishedAt, en)}</p></div><button type="button" onClick={() => { setExpanded(report.id); setTimeout(() => window.print(), 50); }} className={`${pill} bg-soft-blue dark:bg-dark-primary-container text-primary-navy dark:text-dark-on-primary-container`}>{en ? 'Print / Save PDF' : 'طباعة / حفظ PDF'}</button></div>
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-gutter-sm bg-soft-canvas dark:bg-dark-surface-container-high rounded-xl p-gutter-md"><div>{en ? 'Skills' : 'المهارات'}<p className={title}>{report.snapshot.skills.achieved}/{report.snapshot.skills.total}</p></div><div>{en ? 'Attendance' : 'الحضور'}<p className={title}>{report.snapshot.attendance}</p></div><div>{en ? 'Graded homework' : 'الواجبات المصححة'}<p className={title}>{report.snapshot.gradedHomework}</p></div><div>{en ? 'Completed games' : 'الألعاب المكتملة'}<p className={title}>{report.snapshot.completedGames}</p></div></div>
+                  {report.note && <p className={muted}>{report.note}</p>}
+                </article>
+              ))}
               {reports.map((report) => (
                 <article
                   key={report.id}
@@ -530,7 +547,7 @@ export default function ParentMonitoringStitch({ screen }: { screen: Screen }) {
                   )}
                 </article>
               ))}
-              {!reports.length && (
+              {!reports.length && !(data.progressReports ?? []).length && (
                 <Empty
                   en={en}
                   text={

@@ -6,6 +6,9 @@ import { randomBytes, createHash } from 'node:crypto';
 import nodemailer from 'nodemailer';
 import { config } from '../config';
 import { clearSessionCookie, setSessionCookie, validBrowserOrigin } from '../lib/session-cookie';
+import { newSecret, encryptSecret, decryptSecret, matchingStep, newRecoveryCodes, recoveryHash, recoveryFormatValid } from '../lib/staff-mfa';
+import { audit } from '../lib/academy-operations';
+import { readSessionCookie } from '../lib/session-cookie';
 
 const emailSchema = z.string().trim().toLowerCase().email();
 const tokenHash = (value: string) => createHash('sha256').update(value).digest('hex');
@@ -40,6 +43,7 @@ const registerSchema = z.object({
 const loginSchema = z.object({
   email: z.string().trim().toLowerCase().min(3).max(254),
   password: z.string().min(1).max(128),
+  remember: z.boolean().optional(),
 });
 
 // Fields that are safe to return — never include passwordHash
@@ -122,6 +126,15 @@ export async function authRoutes(app: FastifyInstance) {
       return reply.status(401).send({ error: 'Invalid credentials' });
     }
 
+    if (user.role === 'TEACHER') {
+      const enrolled = !!(await prisma.staffMfa.findFirst({ where: { userId: user.id, enabledAt: { not: null } }, select: { userId: true } }));
+      if (request.headers['x-midad-client'] === 'browser' && !validBrowserOrigin(request)) return reply.status(403).send({ error: 'Invalid request origin' });
+      const ticket = app.jwt.sign({ id: user.id, role: user.role, version: user.tokenVersion, remember: body.remember !== false, purpose: enrolled ? 'mfa-challenge' : 'mfa-setup' }, { expiresIn: '10m' });
+      if (request.headers['x-midad-client'] === 'browser') setSessionCookie(reply, ticket, false);
+      await prisma.$transaction((tx) => audit(tx, user.id, enrolled ? 'TEACHER_MFA_CHALLENGE' : 'TEACHER_MFA_SETUP_REQUIRED', user.id));
+      return reply.send({ data: { mfaRequired: true, mode: enrolled ? 'challenge' : 'setup', ...((request.headers['x-midad-client'] === 'browser') ? {} : { ticket }) } });
+    }
+
     const token = app.jwt.sign({
       id: user.id,
       email: user.email,
@@ -142,6 +155,75 @@ export async function authRoutes(app: FastifyInstance) {
         user: { id: user.id, name: user.name, email: user.email, role: user.role },
       },
     });
+  });
+
+  const mfaCode = z.object({ code: z.string().min(6).max(40) }).strict();
+  async function pendingMfa(request: FastifyRequest, expected?: 'mfa-setup' | 'mfa-challenge') {
+    const cookie = readSessionCookie(request);
+    if (cookie && !request.headers.authorization) request.headers.authorization = `Bearer ${cookie}`;
+    await request.jwtVerify();
+    if (request.user.role !== 'TEACHER' || !['mfa-setup', 'mfa-challenge'].includes(request.user.purpose ?? '') || (expected && request.user.purpose !== expected)) throw Object.assign(new Error('MFA ticket required'), { statusCode: 401 });
+    const user = await prisma.user.findUnique({ where: { id: request.user.id }, select: { id: true, email: true, role: true, name: true, tokenVersion: true } });
+    if (!user || user.role !== 'TEACHER' || user.tokenVersion !== request.user.version) throw Object.assign(new Error('MFA ticket expired'), { statusCode: 401 });
+    return user;
+  }
+  function finishMfa(reply: import('fastify').FastifyReply, user: { id: string; email: string; role: string; name: string; tokenVersion: number }, request: FastifyRequest) {
+    const token = app.jwt.sign({ id: user.id, email: user.email, role: user.role, name: user.name, version: user.tokenVersion, mfa: true });
+    if (request.headers['x-midad-client'] === 'browser') {
+      setSessionCookie(reply, token, request.user.remember !== false);
+      return { data: { user: { id: user.id, name: user.name, email: user.email, role: user.role } } };
+    }
+    return { data: { token, user: { id: user.id, name: user.name, email: user.email, role: user.role } } };
+  }
+  app.post('/mfa/enroll', { config: { rateLimit: { max: 5, timeWindow: '15 minutes' } } }, async (request, reply) => {
+    if (readSessionCookie(request) && !validBrowserOrigin(request)) throw Object.assign(new Error('Invalid origin'), { statusCode: 403 });
+    const user = await pendingMfa(request, 'mfa-setup');
+    const existing = await prisma.staffMfa.findUnique({ where: { userId: user.id } });
+    if (existing?.enabledAt) throw Object.assign(new Error('Already enrolled'), { statusCode: 409 });
+    const secret = newSecret();
+    await prisma.$transaction(async (tx) => {
+      await tx.staffMfa.upsert({ where: { userId: user.id }, create: { userId: user.id, encryptedSecret: encryptSecret(secret), pendingExpiresAt: new Date(Date.now() + 10 * 60_000) }, update: { encryptedSecret: encryptSecret(secret), pendingExpiresAt: new Date(Date.now() + 10 * 60_000), lastUsedStep: -1 } });
+      await audit(tx, user.id, 'TEACHER_MFA_ENROLL_STARTED', user.id);
+    });
+    reply.header('Cache-Control', 'no-store');
+    return { data: { secret, otpauthUrl: `otpauth://totp/${encodeURIComponent(`MIDAD:${user.email}`)}?secret=${secret}&issuer=MIDAD&digits=6&period=30` } };
+  });
+  app.post('/mfa/confirm', { config: { rateLimit: { max: 5, timeWindow: '15 minutes' } } }, async (request, reply) => {
+    if (readSessionCookie(request) && !validBrowserOrigin(request)) throw Object.assign(new Error('Invalid origin'), { statusCode: 403 });
+    const user = await pendingMfa(request, 'mfa-setup');
+    const { code } = mfaCode.parse(request.body);
+    const mfa = await prisma.staffMfa.findUnique({ where: { userId: user.id } });
+    if (!mfa || mfa.enabledAt || !mfa.pendingExpiresAt || mfa.pendingExpiresAt < new Date()) throw Object.assign(new Error('Enrollment expired'), { statusCode: 409 });
+    const step = matchingStep(decryptSecret(mfa.encryptedSecret), code);
+    if (step === null) throw Object.assign(new Error('Invalid authenticator code'), { statusCode: 401 });
+    const codes = newRecoveryCodes();
+    await prisma.$transaction(async (tx) => {
+      const updated = await tx.staffMfa.updateMany({ where: { userId: user.id, enabledAt: null, lastUsedStep: { lt: step }, pendingExpiresAt: { gt: new Date() } }, data: { enabledAt: new Date(), pendingExpiresAt: null, lastUsedStep: step } });
+      if (!updated.count) throw Object.assign(new Error('Code already used'), { statusCode: 409 });
+      await tx.staffRecoveryCode.createMany({ data: codes.map((value) => ({ userId: user.id, codeHash: recoveryHash(value) })) });
+      await audit(tx, user.id, 'TEACHER_MFA_ENABLED', user.id);
+    });
+    return reply.send({ ...finishMfa(reply, user, request), recoveryCodes: codes });
+  });
+  app.post('/mfa/verify', { config: { rateLimit: { max: 5, timeWindow: '15 minutes' } } }, async (request, reply) => {
+    if (readSessionCookie(request) && !validBrowserOrigin(request)) throw Object.assign(new Error('Invalid origin'), { statusCode: 403 });
+    const user = await pendingMfa(request, 'mfa-challenge');
+    const { code } = mfaCode.parse(request.body);
+    const mfa = await prisma.staffMfa.findUnique({ where: { userId: user.id } });
+    if (!mfa?.enabledAt) throw Object.assign(new Error('MFA not enrolled'), { statusCode: 409 });
+    const step = matchingStep(decryptSecret(mfa.encryptedSecret), code);
+    await prisma.$transaction(async (tx) => {
+      if (step !== null) {
+        const updated = await tx.staffMfa.updateMany({ where: { userId: user.id, lastUsedStep: { lt: step } }, data: { lastUsedStep: step } });
+        if (!updated.count) throw Object.assign(new Error('Code already used'), { statusCode: 401 });
+        await audit(tx, user.id, 'TEACHER_MFA_VERIFIED', user.id);
+      } else if (recoveryFormatValid(code)) {
+        const used = await tx.staffRecoveryCode.updateMany({ where: { userId: user.id, codeHash: recoveryHash(code), usedAt: null }, data: { usedAt: new Date() } });
+        if (!used.count) throw Object.assign(new Error('Invalid recovery code'), { statusCode: 401 });
+        await audit(tx, user.id, 'TEACHER_MFA_RECOVERY_USED', user.id);
+      } else throw Object.assign(new Error('Invalid authenticator code'), { statusCode: 401 });
+    });
+    return reply.send(finishMfa(reply, user, request));
   });
 
   // One-time exchange for sessions created before the cookie migration. The

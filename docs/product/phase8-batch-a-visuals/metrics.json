@@ -2,14 +2,14 @@
   {
     "id": "p9-01-teacher-dashboard",
     "width": 390,
-    "mae": 10.41,
+    "mae": 10.4,
     "referenceHeight": 1801,
     "implementationHeight": 1765
   },
   {
     "id": "p9-01-teacher-dashboard",
     "width": 1024,
-    "mae": 2.49,
+    "mae": 2.41,
     "referenceHeight": 1024,
     "implementationHeight": 1024
   },
@@ -44,14 +44,14 @@
   {
     "id": "p9-04-course-workspace",
     "width": 390,
-    "mae": 9.21,
+    "mae": 7.08,
     "referenceHeight": 1121,
     "implementationHeight": 1133
   },
   {
     "id": "p9-04-course-workspace",
     "width": 1024,
-    "mae": 1.25,
+    "mae": 0.92,
     "referenceHeight": 1024,
     "implementationHeight": 1024
   },
@@ -72,14 +72,14 @@
   {
     "id": "p9-06-student-profile",
     "width": 390,
-    "mae": 10.18,
+    "mae": 9.58,
     "referenceHeight": 1141,
     "implementationHeight": 1111
   },
   {
     "id": "p9-06-student-profile",
     "width": 1024,
-    "mae": 1.37,
+    "mae": 2.23,
     "referenceHeight": 1024,
     "implementationHeight": 1024
   }

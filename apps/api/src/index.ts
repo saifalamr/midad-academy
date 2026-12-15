@@ -26,6 +26,7 @@ import { rewardInventoryRoutes } from './routes/rewardInventory';
 import { teacherRoutes } from './routes/teacher';
 import { teacherBatchBRoutes } from './routes/teacher-batch-b';
 import { teacherBatchCRoutes } from './routes/teacher-batch-c';
+import { teacherBatchDRoutes } from './routes/teacher-batch-d';
 import { uploadRoutes } from './routes/upload';
 import { enrollmentRoutes } from './routes/enrollments';
 import { parentRoutes } from './routes/parent';
@@ -106,6 +107,8 @@ export async function buildApp() {
     }
     if (request.user.purpose)
       return void reply.status(401).send({ error: 'This ticket cannot access the API' });
+    if (request.user.role === 'TEACHER' && request.user.mfa !== true)
+      return void reply.status(401).send({ error: 'Teacher two-factor verification required' });
     // A database outage is a server error, not a reason to invalidate a valid login.
     const user = await prisma.user.findUnique({ where: { id: request.user.id } });
     if (
@@ -117,6 +120,8 @@ export async function buildApp() {
         .status(401)
         .send({ error: 'Your session has expired. Please log in again.' });
     }
+    if (user.role === 'TEACHER' && !(await prisma.staffMfa.findFirst({ where: { userId: user.id, enabledAt: { not: null } }, select: { userId: true } })))
+      return void reply.status(401).send({ error: 'Teacher two-factor enrollment required' });
   });
 
   // ── Global error handler ────────────────────────────────────────────────
@@ -195,6 +200,7 @@ export async function buildApp() {
   await app.register(teacherRoutes, { prefix: '/api/teacher' });
   await app.register(teacherBatchBRoutes, { prefix: '/api/teacher/batch-b' });
   await app.register(teacherBatchCRoutes, { prefix: '/api/teacher/batch-c' });
+  await app.register(teacherBatchDRoutes, { prefix: '/api/teacher/batch-d' });
   await app.register(uploadRoutes, { prefix: '/api/upload' });
   await app.register(enrollmentRoutes, { prefix: '/api/enrollments' });
   await app.register(parentRoutes, { prefix: '/api/parent' });

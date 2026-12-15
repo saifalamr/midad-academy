@@ -156,6 +156,13 @@ export default function TeacherDashboard() {
             <Link href="/teacher/students">
               <Icon name="graduate" /> الطلاب
             </Link>
+            <Link href="/teacher/placement"><Icon name="edit" /> تقييمات تحديد المستوى</Link>
+            <Link href="/teacher/handwriting"><Icon name="edit" /> تقييم الخط والكتابة</Link>
+            <Link href="/teacher/attendance"><Icon name="edit" /> إدارة الحضور والغياب</Link>
+            <Link href="/teacher/progress-reports"><Icon name="edit" /> تقارير تقدم الطلاب</Link>
+            <Link href="/teacher/communication"><Icon name="edit" /> التواصل مع أولياء الأمور</Link>
+            <Link href="/teacher/notifications"><Icon name="edit" /> الإشعارات</Link>
+            <Link href="/teacher/security"><Icon name="edit" /> أمان الحساب</Link>
           </nav>
           {sessions.length > 1 && (
             <details className="card pad teacher-more-sessions">

@@ -299,14 +299,14 @@ export function Shell({
             </nav>
             <div className="flex items-center gap-gutter-sm shrink-0">
               <Link
-                href="/teacher#messages"
+                href="/teacher/notifications"
                 aria-label="رسائل أولياء الأمور"
                 className="relative inline-flex items-center justify-center w-11 h-11 rounded-full bg-soft-blue dark:bg-dark-surface-container-high text-primary-navy dark:text-dark-on-surface"
               >
                 {icon('notifications', 22)}
               </Link>
               <Link
-                href="/account"
+                href="/teacher/security"
                 className="inline-flex items-center gap-gutter-xs p-1 pl-gutter-md rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant/50"
               >
                 {user?.avatarUrl ? (
@@ -570,20 +570,7 @@ export function TeacherDashboard() {
               {!data?.messages.length && (
                 <p className="text-light-on-surface-variant">لا توجد رسائل بعد.</p>
               )}
-              {!!data?.messages.length && (
-                <details className="font-label text-label-sm text-primary-navy">
-                  <summary>فتح صندوق الرسائل</summary>
-                  {data.messages.slice(1).length ? (
-                    data.messages.slice(1).map((m) => (
-                      <p key={m.id}>
-                        {m.parent.user.name}: {m.body}
-                      </p>
-                    ))
-                  ) : (
-                    <p>لا توجد رسائل أخرى.</p>
-                  )}
-                </details>
-              )}
+              <Link href="/teacher/communication" className="font-label text-label-sm text-primary-navy">فتح صندوق الرسائل</Link>
             </section>
             <section className={card}>
               <h2 className="font-title text-title-md text-primary-navy">إجراءات سريعة</h2>
@@ -592,15 +579,6 @@ export function TeacherDashboard() {
               </Link>
               <Link href="/teacher/reports" className={`${button} w-full justify-between`}>
                 تقارير الحصص {icon('arrow_back')}
-              </Link>
-              <Link href="/teacher/placement" className={`${button} w-full justify-between`}>
-                تقييمات تحديد المستوى {icon('arrow_back')}
-              </Link>
-              <Link href="/teacher/handwriting" className={`${button} w-full justify-between`}>
-                تقييم الخط والكتابة {icon('arrow_back')}
-              </Link>
-              <Link href="/teacher/attendance" className={`${button} w-full justify-between`}>
-                إدارة الحضور والغياب {icon('arrow_back')}
               </Link>
             </section>
           </aside>
@@ -916,6 +894,7 @@ export function TeacherCourseWorkspace({ courseId }: { courseId: string }) {
   const { data, loading, error } = useData<CourseDetail>(
     `/api/teacher/experience/courses/${courseId}`
   );
+  const nextSession = data?.sessions.filter((session) => session.status === 'SCHEDULED').sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime())[0];
   return (
     <Shell
       active="content"
@@ -936,7 +915,7 @@ export function TeacherCourseWorkspace({ courseId }: { courseId: string }) {
                   {data.course.content.map((item, index) => (
                     <Link
                       key={item.id}
-                      href={`/courses/${courseId}/content`}
+                      href={nextSession && !item.taught && index === data.course.content.findIndex((x) => !x.taught) ? `/teacher/lessons/${nextSession.id}/prepare` : `/courses/${courseId}/content`}
                       className={`p-gutter-md rounded-xl flex ${item.taught || index !== data.course.content.findIndex((x) => !x.taught) ? 'items-center' : 'flex-col sm:flex-row sm:items-center'} justify-between gap-gutter-sm ${item.taught ? 'bg-pastel-mint text-on-pastel-mint' : index === data.course.content.findIndex((x) => !x.taught) ? 'bg-warm-cream border border-primary-gold/40' : 'bg-soft-canvas'}`}
                     >
                       <div>
@@ -948,7 +927,7 @@ export function TeacherCourseWorkspace({ courseId }: { courseId: string }) {
                       {item.taught ? (
                         icon('check_circle')
                       ) : index === data.course.content.findIndex((x) => !x.taught) ? (
-                        <span className={`${button} bg-primary-gold`}>عرض المحتوى</span>
+                        <span className="inline-flex items-center justify-center min-h-11 px-gutter-md rounded-full bg-primary-gold text-deep-navy font-label text-label-sm">{nextSession ? 'تحضير الدرس' : 'عرض المحتوى'}</span>
                       ) : (
                         <span className="font-label text-label-sm text-light-on-surface-variant">
                           {item.type}

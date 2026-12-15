@@ -36,6 +36,10 @@ export async function parentRoutes(app: FastifyInstance) {
   await app.register(parentSchedulingRoutes);
   await app.register(parentFinanceRoutes);
   await app.register(parentCommunityRoutes);
+  app.get<{ Params: { id: string } }>('/children/:id/progress-reports', { preHandler: [app.authenticate] }, async (request) => {
+    const child = await childFor(request.user, request.params.id);
+    return { data: await prisma.teacherProgressReport.findMany({ where: { studentId: child.id, publishedAt: { not: null } }, select: { id: true, courseId: true, title: true, note: true, snapshot: true, publishedAt: true, teacher: { select: { user: { select: { name: true } } } }, course: { select: { title: true } } }, orderBy: { publishedAt: 'desc' }, take: 100 }) };
+  });
   app.get<{ Params: { id: string }; Querystring: { courseId?: string } }>('/children/:id/monitoring', { preHandler: [app.authenticate] }, async (request) => {
     const child = await childFor(request.user, request.params.id);
     const { courseId } = z.object({ courseId: z.string().min(1).optional() }).parse(request.query);
@@ -46,11 +50,12 @@ export async function parentRoutes(app: FastifyInstance) {
     if (courseId && !enrollments.some((item) => item.courseId === courseId)) throw httpError(404, 'Course not linked to child');
     const selected = courseId ? enrollments.filter((item) => item.courseId === courseId) : enrollments;
     const ids = selected.map((item) => item.courseId);
-    const [progress, materials, skills, reports, sessions, assignments, attempts, achievements, requests] = await Promise.all([
+    const [progress, materials, skills, reports, progressReports, sessions, assignments, attempts, achievements, requests] = await Promise.all([
       studentProgress(child.id),
       prisma.courseContent.findMany({ where: { courseId: { in: ids } }, select: { courseId: true, learningStates: { where: { studentId: child.id }, select: { completedAt: true } } } }),
       prisma.skillProgress.findMany({ where: { studentId: child.id, skill: { courseId: { in: ids } } }, select: { status: true, note: true, updatedAt: true, skill: { select: { id: true, title: true, courseId: true } } }, orderBy: { updatedAt: 'desc' } }),
       prisma.sessionReport.findMany({ where: { studentId: child.id, publishedAt: { not: null }, session: { courseId: { in: ids } } }, select: { id: true, performance: true, participationCount: true, homework: true, note: true, publishedAt: true, session: { select: { id: true, courseId: true, title: true, scheduledAt: true, teacher: { select: { user: { select: { name: true, avatarUrl: true } } } } } } }, orderBy: { publishedAt: 'desc' } }),
+      prisma.teacherProgressReport.findMany({ where: { studentId: child.id, courseId: { in: ids }, publishedAt: { not: null } }, select: { id: true, courseId: true, title: true, note: true, snapshot: true, publishedAt: true, teacher: { select: { user: { select: { name: true } } } }, course: { select: { title: true } } }, orderBy: { publishedAt: 'desc' }, take: 100 }),
       prisma.classSession.findMany({ where: { courseId: { in: ids }, OR: [{ individualStudentId: null }, { individualStudentId: child.id }], status: { in: ['COMPLETED', 'SCHEDULED', 'LIVE'] } }, select: { id: true, courseId: true, title: true, scheduledAt: true, durationMinutes: true, status: true, attendance: { where: { studentId: child.id }, select: { joinedAt: true } }, attendanceReviews: { where: { studentId: child.id }, select: { status: true, note: true, reviewedAt: true } } }, orderBy: { scheduledAt: 'desc' } }),
       prisma.sessionHomework.findMany({ where: { publishedAt: { not: null }, session: { courseId: { in: ids }, OR: [{ individualStudentId: null }, { individualStudentId: child.id }], status: 'COMPLETED' } }, select: { sessionId: true, title: true, dueAt: true, questions: true, session: { select: { courseId: true, scheduledAt: true } }, submissions: { where: { studentId: child.id }, select: { submittedAt: true, publishedAt: true, feedback: true, grades: true } } }, orderBy: { updatedAt: 'desc' } }),
       prisma.educationalGameAttempt.findMany({ where: { studentId: child.id, courseId: { in: ids }, status: 'COMPLETE' }, select: { id: true, courseId: true, score: true, maxScore: true, completedAt: true, version: { select: { game: { select: { title: true, type: true } } } } }, orderBy: { completedAt: 'desc' } }),
@@ -75,6 +80,7 @@ export async function parentRoutes(app: FastifyInstance) {
       progress: { material: selected.map((course) => progress.materialProgress.find((item) => item.courseId === course.courseId) ?? { courseId: course.courseId, title: course.course.title, total: materials.filter((item) => item.courseId === course.courseId).length, completed: materials.filter((item) => item.courseId === course.courseId && !!item.learningStates[0]?.completedAt).length }), classes: selected.map((course) => ({ courseId: course.courseId, title: course.course.title, total: attendance.filter((item) => item.courseId === course.courseId && item.status === 'COMPLETED').length, completed: attendance.filter((item) => item.courseId === course.courseId && item.status === 'COMPLETED' && item.attended).length })) },
       skills: skills.map((item) => ({ ...item.skill, status: item.status, note: item.note, updatedAt: item.updatedAt })),
       reports: reports.map((item) => ({ id: item.id, courseId: item.session.courseId, sessionId: item.session.id, sessionTitle: item.session.title, scheduledAt: item.session.scheduledAt, performance: item.performance, participationCount: item.participationCount, homework: item.homework, note: item.note, publishedAt: item.publishedAt, teacherName: item.session.teacher.user.name, teacherAvatarUrl: item.session.teacher.user.avatarUrl })),
+      progressReports,
       attendance, homework,
       games: attempts.map((item) => ({ id: item.id, courseId: item.courseId, title: item.version.game.title, type: item.version.game.type, score: item.score, maxScore: item.maxScore, completedAt: item.completedAt })),
       achievements, requests,
