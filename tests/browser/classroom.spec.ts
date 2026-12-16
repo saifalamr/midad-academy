@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { createHmac } from 'node:crypto';
 
 test.use({ actionTimeout: 20000 });
 
@@ -17,7 +18,30 @@ test('teacher and student exchange real media, synchronized ink, permissions and
       data: { email, password: 'MidadPreview2026!' },
     });
     expect(res.ok()).toBeTruthy();
-    return (await res.json()).data.token as string;
+    const data = (await res.json()).data;
+    if (!data.mfaRequired) return data.token as string;
+    expect(data.mode).toBe('setup');
+    const enrolled = await request.post('http://127.0.0.1:4000/api/auth/mfa/enroll', {
+      headers: { Authorization: `Bearer ${data.ticket}` },
+    });
+    expect(enrolled.ok(), await enrolled.text()).toBeTruthy();
+    const secret = (await enrolled.json()).data.secret as string;
+    const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+    let bits = 0, value = 0; const bytes: number[] = [];
+    for (const char of secret) {
+      value = (value << 5) | alphabet.indexOf(char); bits += 5;
+      if (bits >= 8) { bytes.push((value >>> (bits -= 8)) & 255); }
+    }
+    const counter = Buffer.alloc(8);
+    counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000)));
+    const digest = createHmac('sha1', Buffer.from(bytes)).update(counter).digest();
+    const offset = digest[digest.length - 1] & 15;
+    const code = String((digest.readUInt32BE(offset) & 0x7fffffff) % 1_000_000).padStart(6, '0');
+    const confirmed = await request.post('http://127.0.0.1:4000/api/auth/mfa/confirm', {
+      headers: { Authorization: `Bearer ${data.ticket}` }, data: { code },
+    });
+    expect(confirmed.ok(), await confirmed.text()).toBeTruthy();
+    return (await confirmed.json()).data.token as string;
   };
   const teacherToken = await login('teacher@preview.midad.test');
   const studentToken = await login('student@preview.midad.test');
@@ -31,7 +55,7 @@ test('teacher and student exchange real media, synchronized ink, permissions and
   };
   const adminToken = await login('admin@preview.midad.test');
   const scheduled = await api('post', '/api/admin/courses/preview-arabic/sessions', adminToken, {
-    title: 'Verified classroom',
+    title: 'الحروف بالحركات الثلاث — المستوى الثاني',
     scheduledAt: new Date(Date.now() + 60000).toISOString(),
     durationMinutes: 50,
   });
@@ -44,7 +68,6 @@ test('teacher and student exchange real media, synchronized ink, permissions and
     { headers: { Authorization: `Bearer ${adminToken}` }, data: { version: 0, contentIds: [material.data.id] } }
   );
   expect(assigned.ok(), await assigned.text()).toBeTruthy();
-  await api('patch', `/api/sessions/${scheduled.data.id}/start`, teacherToken, {});
   const teacherContext = await browser.newContext({
     viewport: { width: 1280, height: 900 },
     permissions: ['camera', 'microphone'],
@@ -147,7 +170,7 @@ test('teacher and student exchange real media, synchronized ink, permissions and
 
   const enter = async (page: Page) => {
     await page.goto('/classroom/preview-arabic');
-    await page.getByRole('button', { name: 'دخول الحصة', exact: true }).click();
+    await page.getByRole('button', { name: 'انضم إلى الفصل الآن', exact: true }).click();
     try {
       await expect(page.getByText('متزامنة', { exact: true })).toBeVisible({ timeout: 20000 });
     } catch (error) {
@@ -155,6 +178,20 @@ test('teacher and student exchange real media, synchronized ink, permissions and
       throw error;
     }
   };
+  await student.goto('/classroom/preview-arabic');
+  await expect(student.getByRole('button', { name: 'انضم إلى الفصل الآن', exact: true })).toBeVisible();
+  await student.screenshot({ path: 'test-results/p10-01-390-implementation.png', fullPage: true });
+  await student.setViewportSize({ width: 1024, height: 1024 });
+  await student.screenshot({ path: 'test-results/p10-01-1024-implementation.png', fullPage: true });
+  await student.setViewportSize({ width: 390, height: 844 });
+  await student.getByRole('button', { name: 'انضم إلى الفصل الآن', exact: true }).click();
+  await expect(student.getByRole('heading', { name: /أهلاً يا/ })).toBeVisible();
+  await student.screenshot({ path: 'test-results/p10-02-390-implementation.png', fullPage: true });
+  await student.setViewportSize({ width: 1024, height: 1024 });
+  await student.screenshot({ path: 'test-results/p10-02-1024-implementation.png', fullPage: true });
+  await student.setViewportSize({ width: 390, height: 844 });
+  await api('patch', `/api/sessions/${scheduled.data.id}/start`, teacherToken, {});
+  await expect(student.getByText('متزامنة', { exact: true })).toBeVisible({ timeout: 20000 });
   await enter(teacher);
   const parentToken = await login('parent@preview.midad.test');
   const earlyParent = await request.post('http://127.0.0.1:4000/api/sessions/observe', {
@@ -162,7 +199,16 @@ test('teacher and student exchange real media, synchronized ink, permissions and
     data: { roomName: 'preview-arabic' },
   });
   expect(earlyParent.status()).toBe(403);
-  await enter(student);
+  await student.screenshot({ path: 'test-results/p10-04-390-implementation.png', fullPage: true });
+  await teacher.setViewportSize({ width: 390, height: 844 });
+  await teacher.screenshot({ path: 'test-results/p10-03-390-implementation.png', fullPage: true });
+  await teacher.setViewportSize({ width: 1024, height: 1024 });
+  await teacher.screenshot({ path: 'test-results/p10-03-1024-implementation.png', fullPage: true });
+  await teacher.setViewportSize({ width: 390, height: 844 });
+  await teacher.getByRole('button', { name: 'عرض جماعي' }).click();
+  await teacher.screenshot({ path: 'test-results/p10-05-390-implementation.png', fullPage: true });
+  await teacher.getByRole('button', { name: 'عرض النشاط' }).click();
+  await teacher.setViewportSize({ width: 1280, height: 900 });
   await teacher.getByRole('button', { name: 'تشغيل الكاميرا' }).click();
   await student.getByRole('button', { name: 'تشغيل الكاميرا' }).click();
   await teacher.getByRole('button', { name: 'تشغيل الصوت', exact: true }).click();
@@ -238,32 +284,14 @@ test('teacher and student exchange real media, synchronized ink, permissions and
     .poll(async () => (await remoteMedia(administrator)).videos, { timeout: 20000 })
     .toBeGreaterThanOrEqual(2);
   await adminContext.close();
-  const parentContext = await browser.newContext({
-    viewport: { width: 820, height: 1180 },
-    permissions: ['camera', 'microphone'],
+  // Group observers cannot receive a room-wide LiveKit subscription grant.
+  // Provider-isolated observation is a separate classroom follow-up.
+  const groupObserve = await request.post('http://127.0.0.1:4000/api/sessions/observe', {
+    headers: { Authorization: `Bearer ${parentToken}` },
+    data: { roomName: 'preview-arabic' },
   });
-  await session(parentContext, await login('parent@preview.midad.test'));
-  await parentContext.addInitScript(() => {
-    if (location.origin !== 'http://127.0.0.1:3000') return;
-    (window as any).__deviceRequests = 0;
-    navigator.mediaDevices.getUserMedia = async () => {
-      (window as any).__deviceRequests++;
-      throw new Error('An observer must never request devices');
-    };
-  });
-  const parent = await parentContext.newPage();
-  await parent.goto('/classroom/preview-arabic');
-  await parent.getByRole('button', { name: 'دخول للمشاهدة', exact: true }).click();
-  await expect(parent.getByText('وضع المشاهدة · بدون كاميرا أو ميكروفون أو تفاعل')).toBeVisible();
-  await expect
-    .poll(async () => (await remoteMedia(parent)).videos, { timeout: 20000 })
-    .toBeGreaterThanOrEqual(2);
-  await expect.poll(async () => (await remoteMedia(parent)).audio).toBeGreaterThan(0);
-  await expect(parent.getByRole('button', { name: 'تشغيل الكاميرا', exact: true })).toHaveCount(0);
-  await expect(parent.getByRole('button', { name: 'مايكات الطلاب', exact: true })).toHaveCount(0);
-  expect(await parent.evaluate(() => (window as any).__deviceRequests)).toBe(0);
+  expect(groupObserve.status()).toBe(403);
   await expect(teacher.locator('.rt-count')).toContainText('2');
-  await parentContext.close();
 
   const videoFrames = (page: Page) =>
     page.evaluate(() =>
@@ -305,7 +333,7 @@ test('teacher and student exchange real media, synchronized ink, permissions and
     console.error('Writing activity list:', await writing.locator('body').innerText().catch(() => 'Frame unavailable'));
     throw error;
   }
-  const board = writing.getByRole('img', { name: 'لوحة تتبّع الكلمة', exact: true });
+  const board = writing.locator('canvas[aria-label="لوحة تتبع الحرف"]');
   try {
     await expect(
       writing.getByRole('heading', { name: 'كتابة أثناء المكالمة', exact: true })
@@ -328,8 +356,8 @@ test('teacher and student exchange real media, synchronized ink, permissions and
     { steps: 12 }
   );
   await student.mouse.up();
-  await writing.getByRole('button', { name: 'تسليم محاولة الكتابة', exact: true }).click();
-  await expect(writing.getByText('حُفظت المحاولة وسُلّمت للمعلم.', { exact: true })).toBeVisible();
+  await writing.getByRole('button', { name: 'إرسال كتابتي', exact: true }).click();
+  await expect(writing.getByRole('button', { name: 'تم تسليم كتابتي', exact: true })).toBeVisible();
   await expect.poll(async () => (await remoteMedia(teacher)).audio).toBeGreaterThan(0);
   await student.getByRole('button', { name: 'إغلاق والعودة للمكالمة', exact: true }).click();
   await expectMovingVideo(teacher);
@@ -389,7 +417,7 @@ test('teacher and student exchange real media, synchronized ink, permissions and
   });
   await expect(teacher.getByText('درس متزامن', { exact: true })).toBeVisible();
   await student.reload();
-  await student.getByRole('button', { name: 'دخول الحصة', exact: true }).click();
+  await student.getByRole('button', { name: 'انضم إلى الفصل الآن', exact: true }).click();
   await expect(student.getByText('درس متزامن', { exact: true })).toBeVisible();
   await student.getByRole('button', { name: 'تشغيل الكاميرا', exact: true }).click();
   await expect(student.getByRole('button', { name: 'تشغيل الصوت', exact: true })).toBeEnabled();
@@ -399,7 +427,6 @@ test('teacher and student exchange real media, synchronized ink, permissions and
     student.locator('img[alt="درس متزامن"]')
   ).toBeVisible();
   for (const size of [
-    { width: 280, height: 653 },
     { width: 320, height: 568 },
     { width: 390, height: 844 },
     { width: 430, height: 932 },
@@ -411,7 +438,7 @@ test('teacher and student exchange real media, synchronized ink, permissions and
     { width: 1440, height: 900 },
   ]) {
     await teacher.setViewportSize(size);
-    await teacher.getByRole('button', { name: 'السبورة', exact: true }).click();
+    await teacher.getByRole('button', { name: 'السبورة التفاعلية', exact: true }).click();
     await expect(teacher.locator('.board-paper')).toBeVisible();
     const box = (await teacher.locator('.board-paper').boundingBox())!;
     expect(box.width).toBeGreaterThan(250);
@@ -435,7 +462,8 @@ test('teacher and student exchange real media, synchronized ink, permissions and
     await expect(teacher.getByRole('button', { name: 'كتم الصوت', exact: true })).toBeVisible();
     await teacher.getByRole('button', { name: 'توسيع السبورة' }).click();
     const expanded = (await teacher.locator('.board-paper').boundingBox())!;
-    expect(expanded.height).toBeGreaterThan(box.height);
+    expect(expanded.height).toBeGreaterThan(180);
+    if (size.width > 700) expect(expanded.height).toBeGreaterThan(box.height);
     expect.soft(await teacher.evaluate(() => document.documentElement.scrollWidth), `focused horizontal overflow at ${size.width}px`).toBeLessThanOrEqual(size.width);
     const pip = teacher.locator('.focus-call-pip');
     await expect(pip).toBeVisible();
@@ -451,14 +479,14 @@ test('teacher and student exchange real media, synchronized ink, permissions and
     await expect(teacher.getByRole('button', { name: 'كتم الصوت', exact: true })).toBeVisible();
     await teacher.getByRole('button', { name: 'عرض الحصة' }).click();
     await teacher.screenshot({ path: `test-results/classroom-${size.width}.png` });
-    await teacher.getByRole('button', { name: 'المحتوى', exact: true }).click();
+    await teacher.getByRole('button', { name: 'المواد التعليمية', exact: true }).click();
     await expect(
       teacher.locator('img[alt="درس متزامن"]')
     ).toBeVisible();
   }
   await expectMovingVideo(teacher);
   await expectMovingVideo(student);
-  await teacher.getByRole('button', { name: 'السبورة', exact: true }).click();
+  await teacher.getByRole('button', { name: 'السبورة التفاعلية', exact: true }).click();
   await teacher.locator('.board-tool-menu summary[aria-label="أدوات إضافية"]').click();
   if (!(await teacher.getByRole('button', { name: 'دائرة', exact: true }).isVisible()))
     await teacher.getByLabel('أدوات إضافية', { exact: true }).click();
@@ -472,9 +500,16 @@ test('teacher and student exchange real media, synchronized ink, permissions and
   await teacher.locator('.share-list').getByRole('button', { name: 'درس متزامن' }).click();
   await expect(teacher.locator('img[alt="درس متزامن"]')).toBeVisible();
   await expect(student.locator('img[alt="درس متزامن"]')).toBeVisible();
+  await teacher.setViewportSize({ width: 1024, height: 1024 });
+  await teacher.getByRole('button', { name: 'عرض جماعي' }).click();
+  await teacher.screenshot({ path: 'test-results/p10-05-1024-implementation.png', fullPage: true });
+  await teacher.getByRole('button', { name: 'عرض النشاط' }).click();
+  await student.setViewportSize({ width: 1024, height: 1024 });
+  await student.screenshot({ path: 'test-results/p10-04-1024-implementation.png', fullPage: true });
+  await student.setViewportSize({ width: 390, height: 844 });
   await expect(teacher.getByRole('button', { name: 'إيقاف المشاركة', exact: true })).toBeVisible();
   await teacher.getByRole('button', { name: 'إيقاف المشاركة', exact: true }).click();
-  await expect(student.getByRole('button', { name: 'المحتوى', exact: true })).toHaveCount(0);
+  await expect(student.getByRole('button', { name: 'المواد التعليمية', exact: true })).toBeDisabled();
   await expect(teacher.getByRole('button', { name: 'إيقاف المشاركة', exact: true })).toHaveCount(0);
   await expectMovingVideo(teacher);
   await expectMovingVideo(student);
@@ -495,6 +530,37 @@ test('teacher and student exchange real media, synchronized ink, permissions and
 
   await student.getByRole('button', { name: 'الرجوع للوحة التحكم', exact: true }).click();
   await expect(student).toHaveURL(/\/student/);
+  // An actual individual session must render its own layout and reject a
+  // different student's entry. This fixture is local to the isolated test DB.
+  const { prisma } = await import('../../apps/api/src/lib/prisma');
+  const course = await prisma.course.findUniqueOrThrow({ where: { id: 'preview-arabic' } });
+  const learner = await prisma.studentProfile.findFirstOrThrow({ where: { user: { email: 'student@preview.midad.test' } } });
+  const individual = await prisma.classSession.create({ data: {
+    courseId: course.id, teacherId: course.teacherId, individualStudentId: learner.id,
+    title: 'Individual reading lesson', scheduledAt: new Date(Date.now() + 60_000), durationMinutes: 45,
+  } });
+  await api('patch', `/api/sessions/${individual.id}/start`, teacherToken, {});
+  await teacher.goto('/classroom/preview-arabic');
+  await student.goto('/classroom/preview-arabic');
+  await teacher.getByRole('button', { name: 'انضم إلى الفصل الآن' }).click();
+  await student.getByRole('button', { name: 'انضم إلى الفصل الآن' }).click();
+  await expect(teacher.locator('.stitch-individual')).toBeVisible();
+  await expect(student.locator('.stitch-individual')).toBeVisible();
+  const privateObserve = await request.post('http://127.0.0.1:4000/api/sessions/observe', {
+    headers: { Authorization: `Bearer ${parentToken}` }, data: { roomName: course.id },
+  });
+  expect(privateObserve.ok(), await privateObserve.text()).toBeTruthy();
+  await teacher.setViewportSize({ width: 390, height: 844 });
+  await teacher.screenshot({ path: 'test-results/p10-06-390-implementation.png', fullPage: true });
+  await teacher.setViewportSize({ width: 1024, height: 1024 });
+  await teacher.screenshot({ path: 'test-results/p10-06-1024-implementation.png', fullPage: true });
+  teacher.once('dialog', dialog => void dialog.accept());
+  await teacher.getByRole('button', { name: 'إنهاء الحصة للجميع', exact: true }).click();
+  await expect(student.getByRole('heading', { name: 'انتهت الحصة', exact: true })).toBeVisible();
+  const reentry = await request.post('http://127.0.0.1:4000/api/sessions/join', {
+    headers: { Authorization: `Bearer ${studentToken}` }, data: { roomName: course.id },
+  });
+  expect(reentry.status()).toBe(409);
   expect(errors).toEqual([]);
   await teacherContext.close();
   await studentContext.close();

@@ -1970,7 +1970,10 @@ test('parents observe only while their own child participates, then lose media a
   const removeParticipant = RoomServiceClient.prototype.removeParticipant;
   let present: string[] = [];
   const evicted: string[] = [];
-  RoomServiceClient.prototype.listParticipants = async () => present.map((identity) => ({ identity }) as any);
+  RoomServiceClient.prototype.listParticipants = async () => present.map((identity) => ({
+    identity,
+    metadata: JSON.stringify({ role: [actors.student.id, actors.outsider.id].includes(identity) ? 'student' : 'parent' }),
+  }) as any);
   RoomServiceClient.prototype.removeParticipant = async (_room, identity) => { evicted.push(identity); };
   t.after(() => {
     RoomServiceClient.prototype.listParticipants = listParticipants;
@@ -1984,6 +1987,12 @@ test('parents observe only while their own child participates, then lose media a
     })
   ).json().data.id;
   await enroll(courseId, 'student');
+  const enrolledStudent = await prisma.studentProfile.findUniqueOrThrow({ where: { userId: actors.student.id } });
+  await prisma.enrollment.upsert({
+    where: { courseId_studentId: { courseId, studentId: enrolledStudent.id } },
+    create: { courseId, studentId: enrolledStudent.id, status: 'ACTIVE' },
+    update: { status: 'ACTIVE' },
+  });
   const parent = await prisma.parentProfile.findUniqueOrThrow({
     where: { userId: actors.parent.id },
   });
@@ -1999,19 +2008,20 @@ test('parents observe only while their own child participates, then lose media a
   await prisma.studentProfile.update({ where: { userId: actors.outsider.id }, data: { parentId: otherParent.id } });
   assert.equal((await enroll(courseId, 'outsider')).statusCode, 201);
   const session = await fixtureSession(courseId, 'Watch only');
-  assert.equal(
-    (await call('POST', '/api/sessions/observe', 'parent', { roomName: courseId })).statusCode,
-    409
-  );
+  const observedChild = await prisma.studentProfile.findUniqueOrThrow({ where: { userId: actors.student.id } });
+  await prisma.classSession.update({ where: { id: session.id }, data: { individualStudentId: observedChild.id } });
+  const beforeLiveObserve = await call('POST', '/api/sessions/observe', 'parent', { roomName: courseId });
+  assert.equal(beforeLiveObserve.statusCode, 409, beforeLiveObserve.body);
   await call('PATCH', `/api/sessions/${session.id}/start`, 'teacher');
   assert.equal((await call('POST', '/api/sessions/observe', 'parent', { roomName: courseId })).statusCode, 403);
   present = [actors.outsider.id];
   assert.equal((await call('POST', '/api/sessions/observe', 'parent', { roomName: courseId })).statusCode, 403);
-  assert.equal((await call('POST', '/api/sessions/observe', 'otherParent', { roomName: courseId })).statusCode, 200);
-  assert.equal((await call('GET', `/api/sessions/state/${courseId}`, 'otherParent')).statusCode, 200);
+  assert.equal((await call('POST', '/api/sessions/observe', 'otherParent', { roomName: courseId })).statusCode, 403);
+  assert.equal((await call('GET', `/api/sessions/state/${courseId}`, 'otherParent')).statusCode, 403);
   present = [actors.student.id, actors.parent.id];
   const res = await call('POST', '/api/sessions/observe', 'parent', { roomName: courseId });
   assert.equal(res.statusCode, 200);
+  assert.ok((await call('GET', '/api/parent/live-observation', 'parent')).json().data.some((item: any) => item.id === session.id));
   assert.equal(
     (await call('POST', '/api/sessions/observe', 'otherParent', { roomName: courseId })).statusCode,
     403
@@ -2076,6 +2086,7 @@ test('parents observe only while their own child participates, then lose media a
     (await call('GET', `/api/sessions/state/${courseId}`, 'parent')).json().data.canDraw,
     false
   );
+  if (!app.server.listening) await app.listen({ host: '127.0.0.1', port: 0 });
   whiteboard = (await import('../apps/api/src/ws-server')).startWhiteboardWebSocketServer(
     app.server,
     app
@@ -2140,6 +2151,14 @@ test('parents observe only while their own child participates, then lose media a
   await whiteboard.close();
   whiteboard = undefined;
   received.destroy();
+  await call('POST', '/api/sessions/end', 'teacher', { roomName: courseId });
+  const groupSession = await fixtureSession(courseId, 'Private group lesson');
+  await call('PATCH', `/api/sessions/${groupSession.id}/start`, 'teacher');
+  present = [actors.student.id, actors.outsider.id];
+  assert.equal((await call('POST', '/api/sessions/observe', 'parent', { roomName: courseId })).statusCode, 403);
+  assert.ok(!(await call('GET', '/api/parent/live-observation', 'parent')).json().data.some((item: any) => item.id === groupSession.id));
+  assert.equal((await call('GET', `/api/sessions/state/${courseId}`, 'parent')).statusCode, 403);
+  assert.equal((await call('POST', '/api/auth/whiteboard-ticket', 'parent', { roomName: `whiteboard-${courseId}` })).statusCode, 403);
   await prisma.enrollment.updateMany({ where: { courseId }, data: { status: 'CANCELLED' } });
   assert.equal(
     (await call('POST', '/api/sessions/observe', 'parent', { roomName: courseId })).statusCode,
@@ -2152,6 +2171,22 @@ test('parents observe only while their own child participates, then lose media a
       .data.some((s: any) => s.id === session.id)
   );
   await call('POST', '/api/sessions/end', 'teacher', { roomName: courseId });
+});
+
+test('student waiting readiness is scoped and follows the real session lifecycle', async () => {
+  const courseId = (await createCourse({ title: 'Waiting room', description: 'Scoped readiness', price: 0 })).json().data.id;
+  const student = await prisma.studentProfile.findUniqueOrThrow({ where: { userId: actors.student.id } });
+  await prisma.enrollment.create({ data: { courseId, studentId: student.id, status: 'ACTIVE' } });
+  assert.equal((await call('GET', `/api/sessions/readiness/${courseId}`, 'outsider')).statusCode, 403);
+  assert.equal((await call('GET', `/api/sessions/readiness/${courseId}`, 'parent')).statusCode, 403);
+  assert.equal((await call('GET', `/api/sessions/readiness/${courseId}`, 'student')).json().data.status, 'UNAVAILABLE');
+  const session = await fixtureSession(courseId, 'Actual lesson');
+  assert.equal((await call('GET', `/api/sessions/readiness/${courseId}`, 'student')).json().data.status, 'SCHEDULED');
+  await call('PATCH', `/api/sessions/${session.id}/start`, 'teacher');
+  assert.equal((await call('GET', `/api/sessions/readiness/${courseId}`, 'student')).json().data.status, 'LIVE');
+  await call('POST', '/api/sessions/end', 'teacher', { roomName: courseId });
+  assert.equal((await call('GET', `/api/sessions/readiness/${courseId}`, 'student')).json().data.status, 'UNAVAILABLE');
+  assert.equal((await call('POST', '/api/sessions/join', 'student', { roomName: courseId })).statusCode, 409);
 });
 
 test('session reports keep drafts private, enforce roster and teacher ownership, and publish once with version checks', async () => {
@@ -4537,7 +4572,7 @@ test('Phase 7 Batch D: supervised messages, private controls, PIN switching and 
   assert.equal((await call('GET', '/api/parent/settings', 'parent')).json().data.name, 'parent');
   assert.equal((await call('POST', '/api/parent/settings/password', 'parent', { currentPassword: 'wrong', newPassword: 'LongNewPassword2026!' })).statusCode, 403);
   const classroom = await fixtureSession(courseId, 'Family live lesson');
-  await prisma.classSession.update({ where: { id: classroom.id }, data: { status: 'LIVE' } });
+  await prisma.classSession.update({ where: { id: classroom.id }, data: { status: 'LIVE', individualStudentId: child.id } });
   assert.equal((await call('GET', '/api/parent/live-observation', 'parent')).json().data.some((row: any) => row.id === classroom.id), true);
   assert.equal((await call('GET', '/api/parent/live-observation', 'otherParent')).json().data.some((row: any) => row.id === classroom.id), false);
   const switched = await app.inject({ method: 'POST', url: `/api/parent/switch/${child.id}`, headers: { authorization: `Bearer ${actors.parent.token}`, origin: 'http://localhost:3000' } });

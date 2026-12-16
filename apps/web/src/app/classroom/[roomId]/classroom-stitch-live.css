@@ -1,0 +1,156 @@
+/* p10-03–06: original Stitch canvas-first, 9/3 classroom grid. Existing
+   LiveKit, Yjs and moderation controls stay mounted inside these surfaces. */
+.midad.room.classroom-v2.stitch-live {
+  display: grid; direction: rtl; box-sizing: border-box;
+  grid-template-columns: minmax(0, 3fr) minmax(225px, 1fr);
+  grid-template-rows: 64px minmax(0, 1fr) auto;
+  gap: 16px; padding: 0 24px 16px;
+  min-height: 100dvh; height: 100dvh; max-width: 1440px; margin-inline: auto;
+  overflow: hidden; background: #FAF9F6; color: #06293B;
+  font-family: 'IBM Plex Sans Arabic', sans-serif;
+}
+.midad.classroom-v2.stitch-live .room-top {
+  grid-column: 1/-1; grid-row: 1; margin-inline: -24px;
+  height: 64px; min-height: 64px; padding: 0 24px;
+  background: #FAF9F6; color: #093B54; border: 0;
+  border-bottom: 1px solid #C1C7CD66; box-shadow: none; backdrop-filter: none;
+}
+.midad.classroom-v2.stitch-live .room-top .rt-title { color: #093B54; font-size: 18px; font-weight: 600; }
+.midad.classroom-v2.stitch-live .rt-sub { color: #41474D; }
+.midad.classroom-v2.stitch-live .classroom-logo { height: 36px; width: auto; max-width: 60px; padding: 2px; background: #fff; border-radius: 4px; }
+.midad.classroom-v2.stitch-live .rt-back { display: none; }
+.midad.classroom-v2.stitch-live .stitch-role-badge { flex: 0 0 auto; background: #E3F6F1; color: #003731; padding: 3px 9px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+.midad.classroom-v2.stitch-live .stitch-layout-toggle { min-height: 40px; padding: 0 16px; border: 0; border-radius: 999px; background: #E7F1F5; color: #093B54; font-size: 13px; font-weight: 600; cursor: pointer; }
+.midad.classroom-v2.stitch-live .stitch-layout-toggle[aria-pressed=true] { background: #093B54; color: #fff; }
+.midad.classroom-v2.stitch-live .rt-leave { background: #BA1A1A; color: white; border: 0; border-radius: 999px; padding-inline: 16px; min-height: 40px; }
+.midad.classroom-v2.stitch-live .class-clock { position: absolute; top: 72px; inset-inline-start: 50%; transform: translateX(50%); z-index: 12; display: block; max-width: min(320px, 40vw); width: max-content; max-height: 48px; overflow: hidden; padding: 3px 10px; border-radius: 999px; border: 1px solid #C1C7CD66; background: #E7F1F5; color: #093B54; box-shadow: none; }
+.midad.classroom-v2.stitch-live .class-clock:focus-within { max-height: 70dvh; overflow: auto; border-radius: 16px; }
+.midad.classroom-v2.stitch-live .class-clock-phases { display: none; }
+.midad.classroom-v2.stitch-live .class-writing-entry { position: absolute; inset-inline-end: 24px; bottom: 92px; z-index: 14; width: auto; padding: 0; }
+.midad.classroom-v2.stitch-live .board-wrap {
+  grid-column: 1; grid-row: 2; display: grid;
+  grid-template-rows: auto minmax(0,1fr) auto; gap: 8px;
+  min-width: 0; min-height: 0; padding: 16px 20px;
+  background: #fff; border: 1px solid #C1C7CD80; border-radius: 32px;
+}
+.midad.classroom-v2.stitch-live .wb-toolbar,
+.midad.classroom-v2.stitch-live .board-bar,
+.midad.classroom-v2.stitch-live .wb-colors {
+  background: #fff; border-color: #C1C7CD80; backdrop-filter: none; box-shadow: none;
+}
+.midad.classroom-v2.stitch-live .wb-toolbar { border-radius: 16px; padding: 8px; }
+.midad.classroom-v2.stitch-live .wb-tool { border-radius: 12px; min-width: 40px; height: 40px; color: #093B54; }
+.midad.classroom-v2.stitch-live .wb-tool.on,
+.midad.classroom-v2.stitch-live .board-tool-menu summary.on { background: #093B54; color: white; box-shadow: none; }
+.midad.classroom-v2.stitch-live .board-stage { min-height: 0; }
+.midad.classroom-v2.stitch-live .board-paper { background: #FDF5E699; border: 2px dashed #093B5433; border-radius: 32px; box-shadow: none; }
+.midad.classroom-v2.stitch-live .workspace-tabs button { border-radius: 999px; background: #E7F1F5; color: #093B54; border: 0; min-height: 40px; }
+.midad.classroom-v2.stitch-live .workspace-tabs button[aria-pressed=true] { background: #093B54; color: white; }
+.midad.classroom-v2.stitch-live .video-strip { grid-column: 2; grid-row: 2; display: flex; flex-direction: column; gap: 16px; min-height: 0; padding: 0; overflow: auto; }
+.midad.classroom-v2.stitch-live .vtile,
+.midad.classroom-v2.stitch-live .vteacher { width: 100%; height: auto; min-height: 0; aspect-ratio: 16/9; border-radius: 32px; border: 2px solid #C1C7CD80; overflow: hidden; flex: 0 0 auto; background: #06293B; }
+.midad.classroom-v2.stitch-live .vteacher { border-color: #E29526; }
+.midad.classroom-v2.stitch-live .vlabel { background: #06293BD9; color: white; border-radius: 999px; padding: 3px 8px; inset-inline-start: 8px; inset-inline-end: auto; bottom: 8px; font-size: 13px; }
+.midad.classroom-v2.stitch-live .room-controls { grid-column: 1/-1; grid-row: 3; background: white; border: 1px solid #C1C7CD80; border-radius: 32px; padding: 12px 16px; gap: 8px; box-shadow: none; backdrop-filter: none; }
+.midad.classroom-v2.stitch-live .rc-btn:not(.rc-leave),
+.midad.classroom-v2.stitch-live .call-more summary { background: #E7F1F5; border: 0; color: #093B54; border-radius: 999px; min-height: 48px; }
+.midad.classroom-v2.stitch-live .rc-leave { border: 0; border-radius: 999px; background: #BA1A1A; }
+.midad.room.classroom-v2.stitch-live.stitch-group { grid-template-columns: minmax(0,1fr); grid-template-rows: 64px auto minmax(0,1fr) auto; }
+.midad.classroom-v2.stitch-live.stitch-group .video-strip { grid-column: 1; grid-row: 2; display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 8px; overflow: visible; }
+.midad.classroom-v2.stitch-live.stitch-group .video-strip .vtile,
+.midad.classroom-v2.stitch-live.stitch-group .video-strip .vteacher { width: 100%; }
+.midad.classroom-v2.stitch-live.stitch-group .board-wrap { grid-column: 1; grid-row: 3; }
+.midad.classroom-v2.stitch-live.stitch-group .room-controls { grid-row: 4; }
+:root[data-midad-theme=dark] .midad.room.classroom-v2.stitch-live { background: #121412; color: #E3E2E0; }
+:root[data-midad-theme=dark] .midad.classroom-v2.stitch-live :is(.room-top,.board-wrap,.room-controls,.wb-toolbar,.board-bar,.wb-colors) { background: #1F201E; border-color: #41474D; color: #E3E2E0; }
+:root[data-midad-theme=dark] .midad.classroom-v2.stitch-live .room-top .rt-title { color: #E3E2E0; }
+:root[data-midad-theme=dark] .midad.classroom-v2.stitch-live .board-paper { background: #1A1C1A; }
+@media(max-width: 1023px) {
+  .midad.room.classroom-v2.stitch-live { grid-template-columns: minmax(0,1fr); grid-template-rows: 64px minmax(300px,1fr) auto auto; height: auto; min-height: 100dvh; overflow: visible; }
+  .midad.classroom-v2.stitch-live .board-wrap { grid-column: 1; grid-row: 2; min-height: 360px; }
+  .midad.classroom-v2.stitch-live .video-strip { grid-column: 1; grid-row: 3; flex-direction: row; overflow-x: auto; }
+  .midad.classroom-v2.stitch-live .video-strip .vtile,.midad.classroom-v2.stitch-live .video-strip .vteacher { width: min(30vw,230px); min-width: 140px; }
+  .midad.classroom-v2.stitch-live .room-controls { grid-row: 4; }
+  .midad.room.classroom-v2.stitch-live.stitch-group { grid-template-rows: 64px auto minmax(300px,1fr) auto; }
+  .midad.classroom-v2.stitch-live.stitch-group .video-strip { grid-row: 2; grid-template-columns: repeat(auto-fit,minmax(140px,1fr)); }
+  .midad.classroom-v2.stitch-live.stitch-group .board-wrap { grid-row: 3; }
+}
+@media(max-width: 700px) {
+  .midad.room.classroom-v2.stitch-live { gap: 8px; padding: 0 12px 12px; grid-template-rows: 64px minmax(300px,1fr) auto auto; }
+  .midad.classroom-v2.stitch-live .room-top { margin-inline: -12px; padding: 0 12px; }
+  .midad.classroom-v2.stitch-live .room-top .rt-title { font-size: 14px; max-width: 140px; }
+  .midad.classroom-v2.stitch-live .rt-center { display: none; }
+  .midad.classroom-v2.stitch-live .stitch-role-badge { font-size: 11px; }
+  .midad.classroom-v2.stitch-live .stitch-layout-toggle { font-size: 11px; padding-inline: 10px; }
+  .midad.classroom-v2.stitch-live .rt-right>.rt-leave:last-child { display: inline-flex; }
+  .midad.classroom-v2.stitch-live .board-wrap { padding: 10px; min-height: 560px; border-radius: 24px; }
+  .midad.classroom-v2.stitch-live .board-stage { min-height: 260px; }
+  .midad.classroom-v2.stitch-live .room-controls { border-radius: 24px; }
+  .midad.classroom-v2.stitch-live .class-clock { position: relative; top: auto; inset-inline-start: auto; transform: none; grid-column: 1; grid-row: 2; max-width: none; width: 100%; max-height: none; border-radius: 12px; }
+  .midad.room.classroom-v2.stitch-live { grid-template-rows: 64px auto minmax(300px,1fr) auto auto; }
+  .midad.classroom-v2.stitch-live .board-wrap { grid-row: 3; }
+  .midad.classroom-v2.stitch-live .video-strip { grid-row: 4; }
+  .midad.classroom-v2.stitch-live .room-controls { grid-row: 5; }
+  .midad.classroom-v2.stitch-live.stitch-group { grid-template-rows: 64px auto auto minmax(300px,1fr) auto; }
+  .midad.classroom-v2.stitch-live.stitch-group .video-strip { grid-row: 3; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .midad.classroom-v2.stitch-live.stitch-group .board-wrap { grid-row: 4; }
+  .midad.classroom-v2.stitch-live.stitch-group .room-controls { grid-row: 5; }
+  .midad.classroom-v2.stitch-live .class-writing-entry { position: static; grid-column: 1; grid-row: 5; padding: 0 8px; }
+}
+@media(max-width:380px) {
+  .midad.classroom-v2.stitch-live .board-tool-menu { position: static; }
+  .midad.classroom-v2.stitch-live .board-tool-popover { inset-inline-start: 0; inset-inline-end: auto; max-width: calc(100vw - 48px); }
+}
+@media(max-height: 550px) and (orientation: landscape) {
+  .midad.room.classroom-v2.stitch-live { height: auto; min-height: 100dvh; grid-template-rows: 54px auto minmax(260px,1fr) auto; }
+  .midad.classroom-v2.stitch-live .room-top { height: 54px; min-height: 54px; }
+  .midad.classroom-v2.stitch-live .class-clock-phases { display: none; }
+  .midad.classroom-v2.stitch-live .board-wrap { min-height: 260px; }
+  .midad.classroom-v2.stitch-live .video-strip { max-height: 100px; }
+}
+.midad.classroom-v2.stitch-live .stitch-student-list-heading { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 16px 16px 8px; background: white; border: 1px solid #C1C7CD80; border-bottom: 0; border-radius: 32px 32px 0 0; color: #093B54; font-size: 18px; }
+.midad.classroom-v2.stitch-live .stitch-student-list-heading span { padding: 4px 8px; border-radius: 999px; background: #FFF8E1; color: #472A00; font-size: 12px; }
+.midad.classroom-v2.stitch-live.stitch-teacher:not(.stitch-group) .video-strip { gap: 0; }
+.midad.classroom-v2.stitch-live.stitch-teacher:not(.stitch-group) .video-strip .vteacher { margin-bottom: 16px; }
+.midad.classroom-v2.stitch-live.stitch-teacher:not(.stitch-group) .video-strip .vtile:not(.vteacher) { height: 60px; min-height: 60px; aspect-ratio: auto; display: flex; flex-direction: row; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 0; background: white; border: 1px solid #C1C7CD80; border-top: 0; }
+.midad.classroom-v2.stitch-live.stitch-teacher:not(.stitch-group) .video-strip .vtile:last-child { border-radius: 0 0 32px 32px; }
+.midad.classroom-v2.stitch-live.stitch-teacher:not(.stitch-group) .video-strip .vtile:not(.vteacher) video { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; flex: 0 0 44px; }
+.midad.classroom-v2.stitch-live.stitch-teacher:not(.stitch-group) .video-strip .vtile:not(.vteacher) .vlabel { position: static; background: transparent; color: #093B54; padding: 0; max-width: calc(100% - 54px); overflow: hidden; text-overflow: ellipsis; }
+.midad.classroom-v2.stitch-live.stitch-teacher:not(.stitch-group) .video-strip .vtile:not(.vteacher) .vlabel .vmic { color: #006A60; }
+.midad.classroom-v2.stitch-live.stitch-teacher:not(.stitch-group) .video-strip .vtile:not(.vteacher) .vhand { inset-inline-end: 8px; top: 8px; }
+:root[data-midad-theme=dark] .midad.classroom-v2.stitch-live :is(.stitch-student-list-heading,.video-strip .vtile:not(.vteacher)) { background: #1F201E; color: #E3E2E0; border-color: #41474D; }
+@media(max-width:1023px) { .midad.classroom-v2.stitch-live.stitch-teacher:not(.stitch-group) .video-strip { flex-direction: row; gap: 8px; } .midad.classroom-v2.stitch-live .stitch-student-list-heading { display: none; } .midad.classroom-v2.stitch-live.stitch-teacher:not(.stitch-group) .video-strip .vteacher { margin-bottom: 0; } .midad.classroom-v2.stitch-live.stitch-teacher:not(.stitch-group) .video-strip .vtile:not(.vteacher) { min-width: 140px; width: 140px; height: 90px; border: 1px solid #C1C7CD80; border-radius: 16px; } }
+/* Stitch activity switcher, converted from p10-03 and p10-04. */
+.midad.classroom-v2.stitch-live .board-wrap { grid-template-rows: auto auto minmax(0,1fr) auto; }
+.midad.classroom-v2.stitch-live .stitch-mode-switcher { grid-row: 1; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 8px; background: #fff; border: 1px solid #C1C7CD80; border-radius: 32px; }
+.midad.classroom-v2.stitch-live .stitch-mode-switcher button { display: inline-flex; align-items: center; gap: 4px; min-height: 40px; padding: 0 16px; border: 0; border-radius: 999px; background: #E7F1F5; color: #093B54; font-size: 13px; font-weight: 600; cursor: pointer; }
+.midad.classroom-v2.stitch-live .stitch-mode-switcher button[aria-pressed=true] { background: #093B54; color: white; }
+.midad.classroom-v2.stitch-live .stitch-mode-switcher button:disabled { opacity: .5; cursor: default; }
+.midad.classroom-v2.stitch-live .stitch-mode-switcher .material-symbols-outlined { font-family: 'Material Symbols Outlined'; font-feature-settings: 'liga'; font-size: 18px; line-height: 1; }
+.midad.classroom-v2.stitch-live .stitch-draw-status { margin-inline-start: auto; padding: 5px 12px; border-radius: 999px; background: #FFF8E1; color: #472A00; font-size: 13px; white-space: nowrap; }
+.midad.classroom-v2.stitch-live .wb-toolbar { grid-row: 2; }
+.midad.classroom-v2.stitch-live .board-stage { grid-row: 3; }
+.midad.classroom-v2.stitch-live .wb-colors { grid-row: 4; }
+.midad.classroom-v2.stitch-live .workspace-tabs { display: none; }
+:root[data-midad-theme=dark] .midad.classroom-v2.stitch-live .stitch-mode-switcher { background: #1F201E; border-color: #41474D; }
+@media(max-width:700px) {
+  .midad.classroom-v2.stitch-live .stitch-mode-switcher { justify-content: center; border-radius: 24px; }
+  .midad.classroom-v2.stitch-live .stitch-mode-switcher button { flex: 1 1 135px; justify-content: center; }
+  .midad.classroom-v2.stitch-live .stitch-draw-status { margin-inline: auto; }
+  .midad.room.classroom-v2.stitch-live:not(.stitch-group) { grid-template-rows: 64px auto minmax(300px,1fr) auto auto auto; }
+  .midad.classroom-v2.stitch-live:not(.stitch-group) .room-controls { grid-row: 4; }
+  .midad.classroom-v2.stitch-live:not(.stitch-group) .video-strip { grid-row: 5; }
+  .midad.classroom-v2.stitch-live:not(.stitch-group) .class-writing-entry { grid-row: 6; }
+}
+.midad.room.classroom-v2.stitch-live.board-focused { height: 100dvh; min-height: 0; grid-template-columns: minmax(0,1fr); grid-template-rows: 64px minmax(0,1fr) auto; overflow: hidden; }
+.midad.classroom-v2.stitch-live.board-focused .board-wrap { grid-column: 1; grid-row: 2; min-height: 0; }
+.midad.classroom-v2.stitch-live.board-focused .room-controls { grid-column: 1; grid-row: 3; }
+.midad.classroom-v2.stitch-live.board-focused .board-wrap { grid-template-rows: auto minmax(0,1fr) auto; }
+.midad.classroom-v2.stitch-live.board-focused .stitch-mode-switcher { display: none; }
+.midad.classroom-v2.stitch-live.board-focused .wb-toolbar { grid-row: 1; }
+.midad.classroom-v2.stitch-live.board-focused .board-stage { grid-row: 2; }
+.midad.classroom-v2.stitch-live.board-focused .wb-colors { grid-row: 3; }
+:root[data-midad-theme=dark] .midad.room.classroom-v2.stitch-live { background: #121412; color: #E3E2E0; }
+:root[data-midad-theme=dark] .midad.classroom-v2.stitch-live :is(.room-top,.board-wrap,.room-controls,.wb-toolbar,.board-bar,.wb-colors,.stitch-mode-switcher) { background: #1F201E; color: #E3E2E0; border-color: #41474D; }
+:root[data-midad-theme=dark] .midad.classroom-v2.stitch-live :is(.rt-title,.stitch-draw-status,.stitch-student-list-heading) { color: #E3E2E0; }
+:root[data-midad-theme=dark] .midad.classroom-v2.stitch-live .board-paper { background: #292A29; border-color: #41474D; }

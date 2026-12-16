@@ -43,7 +43,9 @@ import Whiteboard, {
 } from '@/components/Whiteboard';
 import './classroom.css';
 import './classroom-organization.css';
+import './classroom-stitch-live.css';
 import ClassroomLobby, { type LessonInfo } from '@/components/ClassroomLobby';
+import ClassroomWaitingRoom from '@/components/ClassroomWaitingRoom';
 import { useAuth } from '@/components/AuthProvider';
 import { API_URL } from '@/lib/config';
 
@@ -301,6 +303,7 @@ function ClassroomContent({
   title,
   isTeacher,
   isObserver,
+  individual,
   onLeave,
   onEnd,
 }: {
@@ -308,6 +311,7 @@ function ClassroomContent({
   roomId: string;
   isTeacher: boolean;
   isObserver: boolean;
+  individual: boolean;
   onLeave: () => void;
   onEnd: () => void;
 }) {
@@ -325,6 +329,7 @@ function ClassroomContent({
   ).length;
   const [classError, setClassError] = useState('');
   const [endingClass, setEndingClass] = useState(false);
+  const [groupLayout, setGroupLayout] = useState(false);
   const finishClass = async () => {
     if (endingClass || !window.confirm('إنهاء الحصة وقطع المكالمة عن جميع المشاركين؟')) return;
     setEndingClass(true);
@@ -809,7 +814,7 @@ function ClassroomContent({
           : 'auto';
 
   return (
-    <div ref={classroomRef} className={`midad room classroom-v2${isObserver ? ' classroom-observer' : ''}${boardFocused ? ' board-focused' : ''}`}>
+    <div ref={classroomRef} dir="rtl" className={`midad room classroom-v2 stitch-live${isTeacher ? ' stitch-teacher' : ' stitch-student'}${individual ? ' stitch-individual' : groupLayout ? ' stitch-group' : ''}${isObserver ? ' classroom-observer' : ''}${boardFocused ? ' board-focused' : ''}`}>
       <RoomAudioRenderer />
 
       {/* ── Raised-hand notifications (teacher-only, fixed overlay) ── */}
@@ -892,6 +897,7 @@ function ClassroomContent({
         <div className="rt-left">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img className="classroom-logo" src="/midad-logo-transparent.png" alt="مداد" />
+          <span className="stitch-role-badge">{individual ? 'فصل فردي' : isTeacher ? 'فصل المعلم' : isObserver ? 'مشاهدة الحصة' : 'فصل الطالب'}</span>
           <button className="rt-back" onClick={onLeave} aria-label="Leave room">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M15 18l-6-6 6-6" />
@@ -916,6 +922,7 @@ function ClassroomContent({
           </span>
         </div>
         <div className="rt-right">
+          {!individual && !isObserver && <button type="button" className="stitch-layout-toggle" aria-pressed={groupLayout} onClick={() => setGroupLayout(value => !value)}>{groupLayout ? 'عرض النشاط' : 'عرض جماعي'}</button>}
           {isTeacher && (
             <button
               className="rt-leave btn btn-sm"
@@ -985,7 +992,8 @@ function ClassroomContent({
           </div>
         </div>
 
-        {studentTracks.slice(0, 4).map((track) => (
+        {isTeacher && !groupLayout && <div className="stitch-student-list-heading"><strong>الطلاب ({studentTracks.length})</strong><span>{raisedHands.length} أيدٍ مرفوعة</span></div>}
+        {(isTeacher || isObserver || groupLayout ? studentTracks : studentTracks.filter(track => track.participant.identity === localParticipant.identity)).slice(0, groupLayout ? 8 : 4).map((track) => (
           <div key={track.participant.identity} className="vtile">
             <CameraVideo trackRef={track} />
             <div className="vlabel">
@@ -1000,15 +1008,27 @@ function ClassroomContent({
           </div>
         ))}
 
-        {studentTracks.length > 4 && (
+        {studentTracks.length > (groupLayout ? 8 : 4) && (
           <div className="vtile vmore">
-            <span>+{studentTracks.length - 4}</span>
+            <span>+{studentTracks.length - (groupLayout ? 8 : 4)}</span>
           </div>
         )}
       </div>
 
       {/* ── Whiteboard area ── */}
       <div className="board-wrap">
+        {!isObserver && <nav className="stitch-mode-switcher" aria-label="أنشطة الحصة">
+          <button type="button" aria-pressed={view === 'board'} onClick={() => { setView('board'); setZoom(1); }}><span className="material-symbols-outlined" aria-hidden="true">draw</span>السبورة التفاعلية</button>
+          <button type="button" aria-pressed={view === 'content'} onClick={() => {
+            if (sharedDoc) { setView('content'); setZoom(1); }
+            else if (isTeacher) openShareModal();
+          }} disabled={!sharedDoc && !isTeacher}><span className="material-symbols-outlined" aria-hidden="true">folder_open</span>المواد التعليمية</button>
+          {isTeacher && <button type="button" aria-pressed={!!screenTrack && view === 'screen'} onClick={() => {
+            if (screenTrack) setView('screen');
+            else void localParticipant.setScreenShareEnabled(true).catch(() => setClassError('تعذر مشاركة الشاشة. قد لا يدعمها متصفح الجوال.'));
+          }}><span className="material-symbols-outlined" aria-hidden="true">present_to_all</span>مشاركة الشاشة</button>}
+          <span className="stitch-draw-status">{drawPermission ? 'صلاحية الرسم مفعّلة' : 'صلاحية الرسم مغلقة'}</span>
+        </nav>}
         {/* Keep daily tools visible; shapes and board management stay one tap away. */}
         {!isObserver && (
           <div className="wb-toolbar" role="toolbar" aria-label="أدوات السبورة">
@@ -1836,10 +1856,14 @@ export default function ClassroomPage() {
   }, [roomId]);
 
   const [token, setToken] = useState<string | null>(null);
+  const reconnectAttempts = useRef(0);
+  const reconnectTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [role, setRole] = useState<string | null>(null);
   const [livekitUrl, setLivekitUrl] = useState('');
   const [choices, setChoices] = useState<LocalUserChoices | null>(null);
   const [error, setError] = useState('');
+  const [waiting, setWaiting] = useState(false);
+  const [waitingMessage, setWaitingMessage] = useState('');
   const [staleClass, setStaleClass] = useState(false);
   const [recoveringClass, setRecoveringClass] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -1881,6 +1905,11 @@ export default function ClassroomPage() {
         const json = await res.json();
         if (!active) return;
         if (!res.ok) {
+          if (currentRole === 'student' && res.status === 409) {
+            setError('');
+            setWaiting(true);
+            return;
+          }
           const oldRoom = currentRole === 'teacher' && res.status === 409 &&
             json.error === 'This class has ended; start a new scheduled session';
           setStaleClass(oldRoom);
@@ -1900,6 +1929,7 @@ export default function ClassroomPage() {
           return;
         }
         setStaleClass(false);
+        setWaiting(false);
         setToken(json.data.token);
         setLivekitUrl(json.data.livekitUrl);
       })
@@ -1912,6 +1942,37 @@ export default function ClassroomPage() {
       controller.abort();
     };
   }, [roomId, router, choices, attempt, exit, user]);
+
+  useEffect(() => {
+    if (!waiting || exit || user?.role !== 'STUDENT') return;
+    let active = true;
+    const check = async () => {
+      if (document.visibilityState === 'hidden') return;
+      try {
+        const response = await authFetch(`/api/sessions/readiness/${roomId}`, { cache: 'no-store' });
+        if (!active) return;
+        if (response.status === 403 || response.status === 401) {
+          setWaiting(false);
+          setError('انتهى وصولك لهذه الحصة. ارجع إلى صفوفك.');
+          return;
+        }
+        if (!response.ok) return;
+        const result = await response.json();
+        setWaitingMessage(result.data?.status === 'UNAVAILABLE'
+          ? 'لا توجد حصة مجدولة متاحة الآن. يمكنك العودة إلى صفوفك.'
+          : 'ننتظر المعلم لفتح الفصل. ستدخل تلقائيًا عند بدء الحصة.');
+        if (result.data?.status === 'LIVE') {
+          setWaiting(false);
+          setAttempt(value => value + 1);
+        }
+      } catch { /* A transient network failure does not cancel the waiting room. */ }
+    };
+    const timer = window.setInterval(() => void check(), 4000);
+    const visible = () => { if (document.visibilityState === 'visible') void check(); };
+    document.addEventListener('visibilitychange', visible);
+    void check();
+    return () => { active = false; window.clearInterval(timer); document.removeEventListener('visibilitychange', visible); };
+  }, [waiting, exit, user?.role, roomId]);
 
   const goDashboard = useCallback(() => {
     router.push(user ? `/${user.role.toLowerCase()}` : '/login');
@@ -1958,6 +2019,15 @@ export default function ClassroomPage() {
         setExit('removed');
         return;
       }
+      if (reason !== DisconnectReason.DUPLICATE_IDENTITY && reconnectAttempts.current < 3) {
+        reconnectAttempts.current += 1;
+        setError('انقطع الاتصال. نحاول إعادتك إلى الحصة تلقائيًا…');
+        reconnectTimer.current = setTimeout(() => {
+          setToken(null);
+          setAttempt(value => value + 1);
+        }, 1000 * reconnectAttempts.current);
+        return;
+      }
       setError(
         reason === DisconnectReason.DUPLICATE_IDENTITY
           ? 'تم فتح الحصة بحسابك في جهاز أو نافذة أخرى. أغلقها هناك قبل إعادة الدخول.'
@@ -1966,6 +2036,8 @@ export default function ClassroomPage() {
     },
     [handleLeave]
   );
+  useEffect(() => () => { if (reconnectTimer.current) clearTimeout(reconnectTimer.current); }, []);
+  useEffect(() => { if (exit && reconnectTimer.current) clearTimeout(reconnectTimer.current); }, [exit]);
   // A provider disconnect event can be delayed or arrive with an unexpected
   // reason. The API's committed session state is the fallback source of truth:
   // unmounting LiveKitRoom also stops the student's camera and microphone.
@@ -2159,6 +2231,16 @@ export default function ClassroomPage() {
       />
     );
 
+  if (waiting && user?.role === 'STUDENT')
+    return <ClassroomWaitingRoom
+      name={user.name}
+      lesson={lesson}
+      choices={choices}
+      onLeave={goDashboard}
+      onRetry={() => setAttempt(value => value + 1)}
+      message={waitingMessage}
+    />;
+
   if (!token) {
     return (
       <div
@@ -2204,6 +2286,7 @@ export default function ClassroomPage() {
       video={cameraCapture}
       audio={audioCapture}
       onDisconnected={handleDisconnected}
+      onConnected={() => { reconnectAttempts.current = 0; setError(''); }}
       onError={handleRoomError}
       style={{ height: '100dvh' }}
     >
@@ -2212,6 +2295,7 @@ export default function ClassroomPage() {
         roomId={roomId}
         isTeacher={role === 'teacher'}
         isObserver={isObserver}
+        individual={!!lesson?.individualStudentId}
         onLeave={handleLeave}
         onEnd={handleEnd}
       />

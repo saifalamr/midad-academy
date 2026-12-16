@@ -45,6 +45,18 @@ export async function parentHasChildInRoom(parentUserId: string, courseId: strin
     select: { id: true },
   }));
 }
+// Only the teacher, staff and the linked child may publish media in an
+// individually observed classroom. Missing or malformed provider role metadata
+// fails closed so an unexpected participant cannot be silently ignored.
+export function observerMediaPrivate(
+  participants: { identity: string; metadata?: string }[], childUserId: string, parentUserId: string
+) {
+  return participants.every((participant) => {
+    if (participant.identity === childUserId || participant.identity === parentUserId) return true;
+    try { return ['teacher', 'admin', 'parent'].includes(JSON.parse(participant.metadata || '{}').role); }
+    catch { return false; }
+  });
+}
 export async function canReadClassroom(actor: Actor, courseId: string): Promise<boolean> {
   if (actor.role === 'ADMIN')
     return !!(await prisma.classSession.findFirst({
@@ -62,6 +74,9 @@ export async function canReadClassroom(actor: Actor, courseId: string): Promise<
     where: { courseId, status: 'LIVE' },
     select: { liveKitRoomId: true, individualStudentId: true },
   });
+  // Do not expose even classroom state/whiteboard tickets to a parent in a
+  // group room while provider-level child isolation is unavailable.
+  if (live && !live.individualStudentId) return false;
   if (live?.individualStudentId && !(await prisma.studentProfile.findFirst({ where: { id: live.individualStudentId, parent: { userId: actor.id } }, select: { id: true } }))) return false;
   if (!live?.liveKitRoomId || !config.LIVEKIT_URL || !config.LIVEKIT_API_KEY || !config.LIVEKIT_API_SECRET)
     return false;
@@ -70,5 +85,9 @@ export async function canReadClassroom(actor: Actor, courseId: string): Promise<
     config.LIVEKIT_API_KEY, config.LIVEKIT_API_SECRET
   );
   const participants = await service.listParticipants(live.liveKitRoomId);
+  const child = await prisma.studentProfile.findUnique({
+    where: { id: live.individualStudentId! }, select: { userId: true },
+  });
+  if (!child || !observerMediaPrivate(participants, child.userId, actor.id)) return false;
   return parentHasChildInRoom(actor.id, courseId, participants.map((person) => person.identity));
 }

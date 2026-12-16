@@ -9,6 +9,7 @@ import { clearSessionCookie, setSessionCookie, validBrowserOrigin } from '../lib
 import { newSecret, encryptSecret, decryptSecret, matchingStep, newRecoveryCodes, recoveryHash, recoveryFormatValid } from '../lib/staff-mfa';
 import { audit } from '../lib/academy-operations';
 import { readSessionCookie } from '../lib/session-cookie';
+import { canReadClassroom } from '../lib/access';
 
 const emailSchema = z.string().trim().toLowerCase().email();
 const tokenHash = (value: string) => createHash('sha256').update(value).digest('hex');
@@ -245,6 +246,8 @@ export async function authRoutes(app: FastifyInstance) {
 
   app.post('/whiteboard-ticket', { preHandler: [app.authenticate] }, async (request, reply) => {
     const { roomName } = z.object({ roomName: z.string().regex(/^whiteboard-[a-zA-Z0-9_-]+$/) }).parse(request.body);
+    if (!(await canReadClassroom(request.user, roomName.slice('whiteboard-'.length))))
+      return reply.status(403).send({ error: 'Classroom access required' });
     const token = app.jwt.sign({
       id: request.user.id,
       role: request.user.role,

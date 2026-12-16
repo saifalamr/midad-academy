@@ -14,7 +14,7 @@ import { z } from 'zod';
 import { Prisma } from '@prisma/client';
 import { prisma } from '../lib/prisma';
 import { config } from '../config';
-import { canAccessCourse, canObserveCourse, canReadClassroom, httpError, parentHasChildInRoom } from '../lib/access';
+import { canAccessCourse, canObserveCourse, canReadClassroom, httpError, parentHasChildInRoom, observerMediaPrivate } from '../lib/access';
 import { lockCourse } from '../lib/enrollment';
 import { completeClassroom } from '../lib/classroom';
 import { setDrawingPermission, revokeParentObserver } from '../ws-server';
@@ -36,6 +36,41 @@ export async function sessionRoutes(app: FastifyInstance) {
   await teacherMaterialRoutes(app);
   await classClockRoutes(app);
   await classroomModerationRoutes(app);
+  // A waiting student polls only their own course. No LiveKit token or media
+  // connection is created until a teacher has opened a real session.
+  app.get<{ Params: { courseId: string } }>(
+    '/readiness/:courseId',
+    { preHandler: [app.authenticate] },
+    async (request, reply) => {
+      if (request.user.role !== 'STUDENT' ||
+        !(await canAccessCourse(request.user, request.params.courseId)))
+        return reply.status(403).send({ error: 'Course access required' });
+      const student = await prisma.studentProfile.findUnique({
+        where: { userId: request.user.id }, select: { id: true },
+      });
+      const session = await prisma.classSession.findFirst({
+        where: {
+          courseId: request.params.courseId,
+          status: { in: ['LIVE', 'SCHEDULED'] },
+          OR: [{ individualStudentId: null }, { individualStudentId: student?.id ?? '' }],
+        },
+        orderBy: [{ status: 'asc' }, { scheduledAt: 'asc' }],
+        select: {
+          id: true, title: true, scheduledAt: true, status: true,
+          teacher: { select: { user: { select: { name: true } } } },
+        },
+      });
+      return { data: {
+        status: session?.status ?? 'UNAVAILABLE',
+        session: session ? {
+          id: session.id, title: session.title,
+          scheduledAt: session.scheduledAt,
+          teacherName: session.teacher.user.name,
+        } : null,
+        serverTime: new Date().toISOString(),
+      } };
+    }
+  );
   // ── POST /api/sessions/create ─────────────────────────────────────────────
   // Creates (or reuses) a LiveKit room and returns a signed participant token.
   // The caller's identity, display name, and role come from the verified JWT —
@@ -78,7 +113,7 @@ export async function sessionRoutes(app: FastifyInstance) {
     // decide which video feed goes in the large "teacher" slot.
     const at = new AccessToken(config.LIVEKIT_API_KEY, config.LIVEKIT_API_SECRET, {
       identity: userId,
-      ttl: '15m',
+      ttl: '1m',
       name: user.name,
       metadata: JSON.stringify({ role: role.toLowerCase() }),
     });
@@ -149,7 +184,7 @@ export async function sessionRoutes(app: FastifyInstance) {
 
     const at = new AccessToken(config.LIVEKIT_API_KEY, config.LIVEKIT_API_SECRET, {
       identity: userId,
-      ttl: '15m',
+      ttl: '1m',
       name: user.name,
       metadata: JSON.stringify({ role: role.toLowerCase() }),
     });
@@ -176,6 +211,12 @@ export async function sessionRoutes(app: FastifyInstance) {
       where: { courseId: roomName, status: 'LIVE' },
     });
     if (!live?.liveKitRoomId) return reply.status(409).send({ error: 'This class is not live' });
+    // LiveKit's canSubscribe grant is room-wide. A parent in a group room could
+    // receive other children's media even if their tiles were hidden in React.
+    // Keep individual observation available; group observation requires an
+    // isolated provider-side media path before it can be enabled safely.
+    if (request.user.role === 'PARENT' && !live.individualStudentId)
+      return reply.status(403).send({ error: 'Private group observation is unavailable' });
     if (live.individualStudentId && request.user.role === 'PARENT' &&
       !(await prisma.studentProfile.findFirst({ where: { id: live.individualStudentId, parent: { userId: request.user.id } }, select: { id: true } })))
       return reply.status(403).send({ error: 'This individual lesson belongs to another family' });
@@ -190,6 +231,11 @@ export async function sessionRoutes(app: FastifyInstance) {
       return reply.status(409).send({ error: 'This class has ended' });
     if (request.user.role === 'PARENT') {
       const participants = await service.listParticipants(live.liveKitRoomId);
+      const child = await prisma.studentProfile.findUnique({
+        where: { id: live.individualStudentId! }, select: { userId: true },
+      });
+      if (!child || !observerMediaPrivate(participants, child.userId, request.user.id))
+        return reply.status(403).send({ error: 'Private observation is unavailable' });
       if (!(await parentHasChildInRoom(
         request.user.id, roomName, participants.map((participant) => participant.identity)
       ))) return reply.status(403).send({ error: 'يمكنك مشاهدة الحصة أثناء مشاركة طفلك فيها فقط' });
@@ -609,6 +655,31 @@ export async function sessionRoutes(app: FastifyInstance) {
       }
       const roomName = event.room?.name;
       if (!roomName) return { received: true };
+      // A previously issued provider token must not keep an ended classroom
+      // available if LiveKit accepts a direct reconnect before its expiry.
+      if (event.event === 'participant_joined' && event.participant?.identity) {
+        const active = await prisma.classSession.findFirst({
+          where: { liveKitRoomId: roomName, status: 'LIVE' },
+          select: { individualStudentId: true },
+        });
+        if (!active) {
+          if (config.LIVEKIT_URL)
+            await new RoomServiceClient(
+              toHttpUrl(config.LIVEKIT_URL), config.LIVEKIT_API_KEY, config.LIVEKIT_API_SECRET
+            ).deleteRoom(roomName).catch(() => {});
+          return { received: true };
+        }
+        if (!active.individualStudentId) {
+          let joinedRole = '';
+          try { joinedRole = JSON.parse(event.participant.metadata || '{}').role; } catch {}
+          if (joinedRole === 'parent' && config.LIVEKIT_URL) {
+            await new RoomServiceClient(
+              toHttpUrl(config.LIVEKIT_URL), config.LIVEKIT_API_KEY, config.LIVEKIT_API_SECRET
+            ).removeParticipant(roomName, event.participant.identity).catch(() => {});
+            return { received: true };
+          }
+        }
+      }
       if (
         ['participant_joined', 'participant_left'].includes(event.event) &&
         event.participant?.identity

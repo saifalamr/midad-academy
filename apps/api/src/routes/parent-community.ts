@@ -93,7 +93,7 @@ export async function parentCommunityRoutes(app: FastifyInstance) {
   });
   app.get('/live-observation', { preHandler: [app.authenticate] }, async (request) => {
     const parent = await parentFor(request.user);
-    const sessions = await prisma.classSession.findMany({ where: { status: 'LIVE', course: { enrollments: { some: { status: 'ACTIVE', student: { parentId: parent.id } } } }, OR: [{ individualStudentId: null }, { individualStudent: { parentId: parent.id } }] }, select: { id: true, courseId: true, title: true, scheduledAt: true, startedAt: true, durationMinutes: true, teacher: { select: { user: { select: { name: true, avatarUrl: true } } } }, course: { select: { title: true } } }, orderBy: { scheduledAt: 'desc' } });
+    const sessions = await prisma.classSession.findMany({ where: { status: 'LIVE', course: { enrollments: { some: { status: 'ACTIVE', student: { parentId: parent.id } } } }, individualStudent: { parentId: parent.id } }, select: { id: true, courseId: true, title: true, scheduledAt: true, startedAt: true, durationMinutes: true, teacher: { select: { user: { select: { name: true, avatarUrl: true } } } }, course: { select: { title: true } } }, orderBy: { scheduledAt: 'desc' } });
     return { data: sessions.map((session) => ({ ...session, elapsedMinutes: session.startedAt ? Math.max(0, Math.floor((Date.now() - session.startedAt.getTime()) / 60_000)) : null })) };
   });
   app.get<{ Params: { childId: string } }>('/children/:childId/controls', { preHandler: [app.authenticate] }, async (request) => {
