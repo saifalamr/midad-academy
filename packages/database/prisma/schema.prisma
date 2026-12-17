@@ -1281,12 +1281,15 @@ model TeacherGameAssignment {
   mode         String
   assignedById String
   createdAt    DateTime        @default(now())
+  launchedAt   DateTime?
+  endedAt      DateTime?
   session      ClassSession    @relation(fields: [sessionId], references: [id], onDelete: Cascade)
   game         EducationalGame @relation(fields: [gameId], references: [id], onDelete: Cascade)
   student      StudentProfile? @relation(fields: [studentId], references: [id], onDelete: Cascade)
   assignedBy   User            @relation("TeacherGameAssigner", fields: [assignedById], references: [id])
 
   @@index([sessionId, mode])
+  @@index([sessionId, launchedAt, endedAt])
   @@index([studentId, createdAt])
 }
 

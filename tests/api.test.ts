@@ -1986,7 +1986,8 @@ test('parents observe only while their own child participates, then lose media a
       price: 0,
     })
   ).json().data.id;
-  await enroll(courseId, 'student');
+  const enrolled = await enroll(courseId, 'student');
+  assert.equal(enrolled.statusCode, 201, enrolled.body);
   const enrolledStudent = await prisma.studentProfile.findUniqueOrThrow({ where: { userId: actors.student.id } });
   await prisma.enrollment.upsert({
     where: { courseId_studentId: { courseId, studentId: enrolledStudent.id } },
@@ -2187,6 +2188,43 @@ test('student waiting readiness is scoped and follows the real session lifecycle
   await call('POST', '/api/sessions/end', 'teacher', { roomName: courseId });
   assert.equal((await call('GET', `/api/sessions/readiness/${courseId}`, 'student')).json().data.status, 'UNAVAILABLE');
   assert.equal((await call('POST', '/api/sessions/join', 'student', { roomName: courseId })).statusCode, 409);
+});
+
+test('Phase 9 Batch B launches only approved games in assigned live classrooms', async () => {
+  const courseId = (await createCourse({ title: 'Classroom game controls', description: 'Approved classroom game', price: 0 })).json().data.id;
+  const parent = await prisma.parentProfile.findUniqueOrThrow({ where: { userId: actors.parent.id } });
+  await prisma.studentProfile.update({ where: { userId: actors.student.id }, data: { parentId: parent.id } });
+  const enrolled = await enroll(courseId, 'student');
+  assert.equal(enrolled.statusCode, 201, enrolled.body);
+  const student = await prisma.studentProfile.findUniqueOrThrow({ where: { userId: actors.student.id } });
+  const world = await prisma.educationalGameWorld.create({ data: {
+    slug: `classroom-${randomUUID()}`, title: 'Approved world', description: 'Classroom lesson',
+    allowedLevels: [student.level], publishedAt: new Date(),
+    courses: { create: { courseId } },
+  } });
+  const game = await prisma.educationalGame.create({ data: {
+    worldId: world.id, createdById: actors.admin.id, type: 'LETTER_RECOGNITION',
+    title: 'Approved letter game', description: 'Letters', instructions: 'Choose',
+    versions: { create: { version: 1, content: { type: 'LETTER_RECOGNITION', items: [] }, publishedAt: new Date() } },
+  } });
+  const draft = await prisma.educationalGame.create({ data: { worldId: world.id, createdById: actors.admin.id, type: 'LETTER_RECOGNITION', title: 'Draft', description: 'Draft', instructions: 'Choose' } });
+  const session = await fixtureSession(courseId, 'Live approved game');
+  assert.equal((await call('POST', '/api/sessions/games/launch', 'teacher', { courseId, gameId: game.id })).statusCode, 403);
+  await call('PATCH', `/api/sessions/${session.id}/start`, 'teacher');
+  assert.equal((await call('POST', '/api/sessions/games/launch', 'student', { courseId, gameId: game.id })).statusCode, 403);
+  assert.equal((await call('POST', '/api/sessions/games/launch', 'otherTeacher', { courseId, gameId: game.id })).statusCode, 403);
+  assert.equal((await call('POST', '/api/sessions/games/launch', 'teacher', { courseId, gameId: draft.id })).statusCode, 400);
+  const launched = await Promise.all([0, 1].map(() => call('POST', '/api/sessions/games/launch', 'teacher', { courseId, gameId: game.id })));
+  const roster = await prisma.enrollment.findMany({ where: { courseId }, select: { status: true, student: { select: { level: true } } } });
+  assert.deepEqual(launched.map(result => result.statusCode), [200, 200], JSON.stringify({ replies: launched.map(result => result.json()), roster, allowedLevels: [student.level] }));
+  assert.equal(await prisma.teacherGameAssignment.count({ where: { sessionId: session.id, gameId: game.id } }), 1);
+  assert.equal((await call('GET', `/api/sessions/games/live/${courseId}`, 'student')).json().data.game.id, game.id);
+  assert.equal((await call('GET', `/api/sessions/games/live/${courseId}`, 'outsider')).statusCode, 403);
+  assert.equal((await call('POST', '/api/sessions/games/stop', 'student', { courseId })).statusCode, 403);
+  assert.equal((await call('POST', '/api/sessions/games/stop', 'teacher', { courseId })).json().data.stopped, 1);
+  assert.equal((await call('GET', `/api/sessions/games/live/${courseId}`, 'student')).json().data, null);
+  await call('POST', '/api/sessions/end', 'teacher', { roomName: courseId });
+  assert.equal((await call('POST', '/api/sessions/games/launch', 'teacher', { courseId, gameId: game.id })).statusCode, 403);
 });
 
 test('session reports keep drafts private, enforce roster and teacher ownership, and publish once with version checks', async () => {

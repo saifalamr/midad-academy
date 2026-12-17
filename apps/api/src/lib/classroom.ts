@@ -1,5 +1,5 @@
 import type { Prisma } from '@prisma/client';
-import { setDrawingPermission } from '../ws-server';
+import { closeWhiteboardRoom, setDrawingPermission } from '../ws-server';
 
 // The caller holds the course lock. Only the session actually completed may
 // clear grants; a duplicate/delayed webhook must not affect the next classroom.
@@ -14,6 +14,10 @@ export async function completeClassroom(
     data: { status: 'COMPLETED', endedAt },
   });
   if (!completed.count) return;
+  await tx.teacherGameAssignment.updateMany({
+    where: { sessionId: { in: sessionIds }, launchedAt: { not: null }, endedAt: null },
+    data: { endedAt },
+  });
   await tx.classroomVisit.updateMany({
     where: { sessionId: { in: sessionIds }, leftAt: null },
     data: { leftAt: endedAt, exitSource: 'SESSION_END' },
@@ -22,4 +26,5 @@ export async function completeClassroom(
   const grants = await tx.drawingPermission.findMany({ where: { courseId } });
   await tx.drawingPermission.deleteMany({ where: { courseId } });
   grants.forEach((grant) => setDrawingPermission(courseId, grant.userId, false));
+  closeWhiteboardRoom(courseId);
 }

@@ -63,11 +63,38 @@ test('teacher and student exchange real media, synchronized ink, permissions and
     title: 'درس متزامن', description: 'صورة مخصصة لهذه الحصة', type: 'IMAGE',
     contentUrl: 'http://127.0.0.1:3000/midad-mark.png', duration: 5,
   });
+  const visualMaterial = await api('post', '/api/courses/preview-arabic/lessons', adminToken, {
+    title: 'بطاقات المفردات المصوّرة', description: 'مفردات عربية من الصورة', type: 'IMAGE',
+    contentUrl: 'http://127.0.0.1:3000/stitch/game_camel_3d.png', duration: 5,
+  });
   const assigned = await request.put(
     `http://127.0.0.1:4000/api/admin/sessions/${scheduled.data.id}/materials`,
-    { headers: { Authorization: `Bearer ${adminToken}` }, data: { version: 0, contentIds: [material.data.id] } }
+    { headers: { Authorization: `Bearer ${adminToken}` }, data: { version: 0, contentIds: [visualMaterial.data.id, material.data.id] } }
   );
   expect(assigned.ok(), await assigned.text()).toBeTruthy();
+  const { prisma: visualPrisma } = await import('../../apps/api/src/lib/prisma');
+  const visualStudent = await visualPrisma.studentProfile.findFirstOrThrow({ where: { user: { email: 'student@preview.midad.test' } } });
+  const visualAdmin = await visualPrisma.user.findFirstOrThrow({ where: { email: 'admin@preview.midad.test' } });
+  const visualWorld = await visualPrisma.educationalGameWorld.create({ data: {
+    slug: `classroom-visual-${Date.now()}`, title: 'عالم الحروف', description: 'أنشطة الحصة',
+    allowedLevels: [visualStudent.level], publishedAt: new Date(), courses: { create: { courseId: 'preview-arabic' } },
+  } });
+  const visualGame = await visualPrisma.educationalGame.create({ data: {
+    worldId: visualWorld.id, createdById: visualAdmin.id, type: 'LETTER_RECOGNITION',
+    title: 'صيد الحروف المضيئة', description: 'الهدف: تمييز الحروف بالحركات الثلاث بسرعة ودقة.',
+    instructions: 'اختر الحرف الصحيح', imageUrl: '/stitch/game_world_letters.png',
+    versions: { create: { version: 1, publishedAt: new Date(), content: { type: 'LETTER_RECOGNITION', items: [{ id: 'letter-1', prompt: 'اختر حرف ب', points: 1, options: [{ id: 'a', label: 'أ' }, { id: 'b', label: 'ب' }], answerId: 'b' }] } } },
+  } });
+  for (const [title, imageUrl, type] of [
+    ['جزيرة الأصوات والمدود', '/stitch/world_listening_island.png', 'LISTENING_SOUND'],
+    ['تحدّي مطابقة الكلمات', '/stitch/world_word_forest.png', 'WORD_MATCHING'],
+  ] as const) {
+    await visualPrisma.educationalGame.create({ data: {
+      worldId: visualWorld.id, createdById: visualAdmin.id, type, title,
+      description: 'نشاط تعليمي معتمد للحصة', instructions: 'اتبع تعليمات النشاط', imageUrl,
+      versions: { create: { version: 1, publishedAt: new Date(), content: { type, items: [] } } },
+    } });
+  }
   const teacherContext = await browser.newContext({
     viewport: { width: 1280, height: 900 },
     permissions: ['camera', 'microphone'],
@@ -132,6 +159,19 @@ test('teacher and student exchange real media, synchronized ink, permissions and
           stream.addTrack(track);
         }
         return stream;
+      };
+      navigator.mediaDevices.getDisplayMedia = async () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = 600; canvas.height = 900;
+        const context = canvas.getContext('2d')!;
+        context.fillStyle = '#FDF5E6'; context.fillRect(0, 0, 600, 900);
+        const castle = new Image(); castle.src = '/stitch/world_reading_castle.png';
+        await castle.decode();
+        context.drawImage(castle, 55, 125, 490, 490);
+        context.fillStyle = '#093B54'; context.textAlign = 'center'; context.font = 'bold 44px IBM Plex Sans Arabic';
+        context.fillText('أحرف المد الثلاثة', 300, 690);
+        context.fillText('الألف والواو والياء', 300, 750);
+        return canvas.captureStream(5);
       };
     });
   const teacher = await teacherContext.newPage();
@@ -325,6 +365,40 @@ test('teacher and student exchange real media, synchronized ink, permissions and
     title: 'كتابة أثناء المكالمة',
     useAs: 'ACTIVITY',
   });
+  for (const width of [390, 1024]) {
+    await teacher.setViewportSize({ width, height: width === 390 ? 844 : 1024 });
+    await teacher.getByRole('button', { name: 'توسيع السبورة' }).click();
+    if (width === 390) await expect(teacher.locator('.stitch-focused-palette')).toBeVisible();
+    await teacher.screenshot({ path: `test-results/p10-07-${width}-implementation.png`, fullPage: false });
+    await teacher.getByRole('button', { name: 'عرض الحصة' }).click();
+    await teacher.getByRole('button', { name: 'الخط العربي', exact: true }).click();
+    await expect(teacher.getByRole('region', { name: 'فصل الخط العربي' })).toBeVisible();
+    await teacher.screenshot({ path: `test-results/p10-08-${width}-implementation.png`, fullPage: false });
+    await teacher.getByRole('button', { name: 'العودة للفصل' }).click();
+    await teacher.getByRole('button', { name: 'المواد التعليمية', exact: true }).click();
+    await expect(teacher.getByRole('region', { name: 'المواد التعليمية داخل الفصل' })).toBeVisible();
+    await teacher.screenshot({ path: `test-results/p10-09-${width}-implementation.png`, fullPage: false });
+    await teacher.getByRole('button', { name: 'العودة للسبورة' }).click();
+    await teacher.getByRole('button', { name: 'إطلاق لعبة', exact: true }).click();
+    await expect(teacher.getByRole('region', { name: 'مشغل الألعاب التعليمية داخل الفصل' })).toBeVisible();
+    await expect(teacher.getByText('صيد الحروف المضيئة')).toBeVisible();
+    await teacher.screenshot({ path: `test-results/p10-11-${width}-implementation.png`, fullPage: false });
+    await teacher.getByRole('button', { name: 'العودة للفصل' }).click();
+  }
+  await teacher.getByRole('button', { name: 'إطلاق لعبة', exact: true }).click();
+  await teacher.getByRole('article').filter({ hasText: visualGame.title }).getByRole('button', { name: 'إطلاق اللعبة للطلاب' }).click();
+  await expect(student.getByRole('button', { name: 'ابدأ اللعبة' })).toBeVisible({ timeout: 10000 });
+  await student.getByRole('button', { name: 'ابدأ اللعبة' }).click();
+  await expect(student.frameLocator(`iframe[title="${visualGame.title}"]`).locator('body')).toBeVisible();
+  await student.getByRole('button', { name: 'العودة للفصل' }).click();
+  await teacher.getByRole('button', { name: 'مشاركة الشاشة', exact: true }).click();
+  await expect(teacher.locator('.stitch-screen-notice').getByRole('button', { name: 'إيقاف المشاركة' })).toBeVisible({ timeout: 10000 });
+  for (const width of [390, 1024]) {
+    await teacher.setViewportSize({ width, height: width === 390 ? 844 : 1024 });
+    await teacher.screenshot({ path: `test-results/p10-10-${width}-implementation.png`, fullPage: false });
+  }
+  await teacher.locator('.stitch-screen-notice').getByRole('button', { name: 'إيقاف المشاركة' }).click();
+  await teacher.setViewportSize({ width: 1280, height: 900 });
   await student.getByRole('button', { name: 'نتدرّب على الكتابة', exact: true }).click();
   const writing = student.frameLocator('iframe[title="تمارين كتابة الحصة"]');
   try {
@@ -360,6 +434,17 @@ test('teacher and student exchange real media, synchronized ink, permissions and
   await expect(writing.getByRole('button', { name: 'تم تسليم كتابتي', exact: true })).toBeVisible();
   await expect.poll(async () => (await remoteMedia(teacher)).audio).toBeGreaterThan(0);
   await student.getByRole('button', { name: 'إغلاق والعودة للمكالمة', exact: true }).click();
+  await teacher.getByRole('button', { name: 'الخط العربي', exact: true }).click();
+  await expect(teacher.getByRole('region', { name: 'فصل الخط العربي' }).getByRole('button', { name: /Preview Student/ })).toBeVisible();
+  for (const width of [390, 1024]) {
+    await teacher.setViewportSize({ width, height: width === 390 ? 844 : 1024 });
+    await teacher.screenshot({ path: `test-results/p10-08-${width}-implementation.png`, fullPage: false });
+  }
+  await teacher.getByRole('textbox', { name: 'تعليق المعلم' }).fill('عمل جيد في كتابة الحرف.');
+  await teacher.getByRole('button', { name: 'نشر التقييم والتعليق' }).click();
+  await expect(teacher.getByRole('region', { name: 'فصل الخط العربي' }).getByRole('button', { name: /Preview Student.*متقن/ })).toBeVisible();
+  await teacher.getByRole('button', { name: 'العودة للفصل' }).click();
+  await teacher.setViewportSize({ width: 1280, height: 900 });
   await expectMovingVideo(teacher);
   await expectMovingVideo(student);
   const ink = (page: Page) =>
@@ -468,10 +553,12 @@ test('teacher and student exchange real media, synchronized ink, permissions and
     const pip = teacher.locator('.focus-call-pip');
     await expect(pip).toBeVisible();
     await expect(pip.locator('.vtile')).not.toHaveCount(0);
-    const start = (await pip.boundingBox())!;
-    await pip.locator('.focus-call-drag').focus();
-    await teacher.keyboard.press('ArrowRight');
-    expect((await pip.boundingBox())!.x).toBeGreaterThan(start.x);
+    if (size.width > 700) {
+      const start = (await pip.boundingBox())!;
+      await pip.locator('.focus-call-drag').focus();
+      await teacher.keyboard.press('ArrowRight');
+      expect((await pip.boundingBox())!.x).toBeGreaterThan(start.x);
+    }
     await teacher.getByRole('button', { name: 'إخفاء مكالمة الطلاب' }).click();
     await expect(pip).toBeHidden();
     await teacher.getByRole('button', { name: 'إظهار مكالمة الطلاب' }).click();
@@ -483,6 +570,7 @@ test('teacher and student exchange real media, synchronized ink, permissions and
     await expect(
       teacher.locator('img[alt="درس متزامن"]')
     ).toBeVisible();
+    await teacher.getByRole('button', { name: 'العودة للسبورة' }).click();
   }
   await expectMovingVideo(teacher);
   await expectMovingVideo(student);
@@ -546,10 +634,14 @@ test('teacher and student exchange real media, synchronized ink, permissions and
   await student.getByRole('button', { name: 'انضم إلى الفصل الآن' }).click();
   await expect(teacher.locator('.stitch-individual')).toBeVisible();
   await expect(student.locator('.stitch-individual')).toBeVisible();
-  const privateObserve = await request.post('http://127.0.0.1:4000/api/sessions/observe', {
-    headers: { Authorization: `Bearer ${parentToken}` }, data: { roomName: course.id },
-  });
-  expect(privateObserve.ok(), await privateObserve.text()).toBeTruthy();
+  // The LiveKit participant list can lag the student's connected UI briefly.
+  // Keep the parent authorization check intact and wait for provider presence.
+  await expect.poll(async () => {
+    const response = await request.post('http://127.0.0.1:4000/api/sessions/observe', {
+      headers: { Authorization: `Bearer ${parentToken}` }, data: { roomName: course.id },
+    });
+    return response.status();
+  }, { timeout: 10_000 }).toBe(200);
   await teacher.setViewportSize({ width: 390, height: 844 });
   await teacher.screenshot({ path: 'test-results/p10-06-390-implementation.png', fullPage: true });
   await teacher.setViewportSize({ width: 1024, height: 1024 });

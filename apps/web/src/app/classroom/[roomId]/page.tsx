@@ -46,6 +46,9 @@ import './classroom-organization.css';
 import './classroom-stitch-live.css';
 import ClassroomLobby, { type LessonInfo } from '@/components/ClassroomLobby';
 import ClassroomWaitingRoom from '@/components/ClassroomWaitingRoom';
+import ClassroomGameLauncher from '@/components/ClassroomGameLauncher';
+import ClassroomMaterialsPanel, { type ClassroomMaterial } from '@/components/ClassroomMaterialsPanel';
+import ClassroomHandwritingPanel from '@/components/ClassroomHandwritingPanel';
 import { useAuth } from '@/components/AuthProvider';
 import { API_URL } from '@/lib/config';
 
@@ -300,6 +303,7 @@ function PdfViewer({
 
 function ClassroomContent({
   roomId,
+  sessionId,
   title,
   isTeacher,
   isObserver,
@@ -309,6 +313,7 @@ function ClassroomContent({
 }: {
   title?: string;
   roomId: string;
+  sessionId?: string;
   isTeacher: boolean;
   isObserver: boolean;
   individual: boolean;
@@ -328,6 +333,26 @@ function ClassroomContent({
     ['teacher', 'student'].includes(getRole(t))
   ).length;
   const [classError, setClassError] = useState('');
+  const [batchBPanel, setBatchBPanel] = useState<'games' | 'materials' | 'writing' | null>(null);
+  const [liveGame, setLiveGame] = useState<{ id: string; game: { id: string; title: string } } | null>(null);
+  const [gameOpen, setGameOpen] = useState(false);
+  const refreshLiveGame = useCallback(async () => {
+    if (isObserver) return;
+    const response = await authFetch(`/api/sessions/games/live/${roomId}`, { cache: 'no-store' });
+    if (!response.ok) return;
+    const json = await response.json();
+    setLiveGame(json.data ?? null);
+  }, [roomId, isObserver]);
+  useEffect(() => {
+    if (isObserver) return;
+    let active = true;
+    const check = () => { if (active && document.visibilityState !== 'hidden') void refreshLiveGame().catch(() => {}); };
+    check();
+    const timer = window.setInterval(check, 4000);
+    document.addEventListener('visibilitychange', check);
+    return () => { active = false; window.clearInterval(timer); document.removeEventListener('visibilitychange', check); };
+  }, [isObserver, refreshLiveGame]);
+  useEffect(() => { if (!liveGame) setGameOpen(false); }, [liveGame]);
   const [endingClass, setEndingClass] = useState(false);
   const [groupLayout, setGroupLayout] = useState(false);
   const finishClass = async () => {
@@ -602,7 +627,7 @@ function ClassroomContent({
   }
 
   async function shareDocument(url: string, name: string, docType: DocType, html = '') {
-    if (shareInFlight.current) return;
+    if (shareInFlight.current) return false;
     shareInFlight.current = true;
     setSharing(true);
     setShareError('');
@@ -616,6 +641,7 @@ function ClassroomContent({
         setView('content');
         setContentNotice(`تمت مشاركة: ${name}`);
       } else setShareError('تعذر مشاركة المحتوى. بياناتك باقية هنا؛ أعد المحاولة.');
+      return ok;
     } finally {
       shareInFlight.current = false;
       setSharing(false);
@@ -814,8 +840,15 @@ function ClassroomContent({
           : 'auto';
 
   return (
-    <div ref={classroomRef} dir="rtl" className={`midad room classroom-v2 stitch-live${isTeacher ? ' stitch-teacher' : ' stitch-student'}${individual ? ' stitch-individual' : groupLayout ? ' stitch-group' : ''}${isObserver ? ' classroom-observer' : ''}${boardFocused ? ' board-focused' : ''}`}>
+    <div ref={classroomRef} dir="rtl" className={`midad room classroom-v2 stitch-live${isTeacher ? ' stitch-teacher' : ' stitch-student'}${individual ? ' stitch-individual' : groupLayout ? ' stitch-group' : ''}${isObserver ? ' classroom-observer' : ''}${boardFocused ? ' board-focused' : ''}${liveGame && !isTeacher ? ' stitch-game-active' : ''}${screenTrack && view === 'screen' ? ' stitch-screen-mode' : ''}`}>
       <RoomAudioRenderer />
+      {isTeacher && batchBPanel === 'games' && sessionId && <ClassroomGameLauncher sessionId={sessionId} courseId={roomId} onClose={() => setBatchBPanel(null)} onLaunch={() => { void refreshLiveGame(); }} />}
+      {isTeacher && batchBPanel === 'materials' && <ClassroomMaterialsPanel materials={sessionContent as ClassroomMaterial[]} activeUrl={sharedDoc?.url} onClose={() => setBatchBPanel(null)} onPresent={async item => {
+        const type: DocType = item.type === 'PDF' ? 'pdf' : item.type === 'VIDEO' ? detectDocType(item.contentUrl) : 'image';
+        if (!(await shareDocument(item.contentUrl, item.title, type))) throw new Error('تعذر مشاركة المادة المعتمدة');
+      }} />}
+      {!isObserver && batchBPanel === 'writing' && sessionId && <ClassroomHandwritingPanel sessionId={sessionId} isTeacher={isTeacher} mediaTracks={[teacherTrack, ...studentTracks].filter((track): track is TrackReferenceOrPlaceholder => !!track)} onClose={() => setBatchBPanel(null)} />}
+      {!isTeacher && gameOpen && liveGame && <div className="classroom-batch-b-panel classroom-stitch bg-light-surface" dir="rtl" aria-label="اللعبة التعليمية"><header className="h-16 px-page-margin flex items-center justify-between bg-light-surface border-b border-light-outline-variant"><h1 className="font-title text-title-md text-primary-navy">{liveGame.game.title}</h1><button type="button" onClick={() => setGameOpen(false)} className="min-h-10 px-gutter-md rounded-full bg-soft-blue text-primary-navy">العودة للفصل</button></header><iframe title={liveGame.game.title} src={`/student/games/${liveGame.game.id}/play`} className="w-full flex-1 border-0" /></div>}
 
       {/* ── Raised-hand notifications (teacher-only, fixed overlay) ── */}
       {isTeacher && raisedHands.length > 0 && (
@@ -894,6 +927,8 @@ function ClassroomContent({
 
       {/* ── Room top bar ── */}
       <header className="room-top">
+        {boardFocused && <div className="stitch-focused-header"><img src="/midad-logo-transparent.png" alt="مداد" /><span>السبورة التعاونية</span><button type="button" onClick={() => whiteboardRef.current?.exportImage()}><span className="material-symbols-outlined" aria-hidden="true">download</span>تصدير السبورة</button>{isTeacher && <button type="button" onClick={() => { if (window.confirm('مسح جميع الرسومات؟ يمكنك التراجع بعد المسح.')) whiteboardRef.current?.clear(); }}><span className="material-symbols-outlined" aria-hidden="true">delete_sweep</span>مسح اللوح</button>}</div>}
+        {screenTrack && view === 'screen' && <div className="stitch-screen-notice"><span className="material-symbols-outlined" aria-hidden="true">present_to_all</span><span>{isTeacher ? `أنت تشارك شاشتك الآن مع ${studentTracks.length === 1 ? 'طالب واحد' : `${studentTracks.length} طلاب`}` : 'المعلم يشارك شاشته الآن'}</span>{isTeacher && <button type="button" onClick={() => void localParticipant.setScreenShareEnabled(false).catch(() => setClassError('تعذر إيقاف مشاركة الشاشة'))}>إيقاف المشاركة</button>}</div>}
         <div className="rt-left">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img className="classroom-logo" src="/midad-logo-transparent.png" alt="مداد" />
@@ -1020,15 +1055,19 @@ function ClassroomContent({
         {!isObserver && <nav className="stitch-mode-switcher" aria-label="أنشطة الحصة">
           <button type="button" aria-pressed={view === 'board'} onClick={() => { setView('board'); setZoom(1); }}><span className="material-symbols-outlined" aria-hidden="true">draw</span>السبورة التفاعلية</button>
           <button type="button" aria-pressed={view === 'content'} onClick={() => {
-            if (sharedDoc) { setView('content'); setZoom(1); }
-            else if (isTeacher) openShareModal();
+            if (isTeacher) { setBatchBPanel('materials'); void loadCourseContent(); }
+            else if (sharedDoc) { setView('content'); setZoom(1); }
           }} disabled={!sharedDoc && !isTeacher}><span className="material-symbols-outlined" aria-hidden="true">folder_open</span>المواد التعليمية</button>
+          {sessionId && <button type="button" onClick={() => setBatchBPanel('writing')}><span className="material-symbols-outlined" aria-hidden="true">gesture</span>الخط العربي</button>}
+          {isTeacher && sessionId && <button type="button" onClick={() => setBatchBPanel('games')}><span className="material-symbols-outlined" aria-hidden="true">sports_esports</span>إطلاق لعبة</button>}
+          {isTeacher && liveGame && <button type="button" onClick={() => void authFetch('/api/sessions/games/stop', { method: 'POST', body: JSON.stringify({ courseId: roomId }) }).then(async response => { if (!response.ok) throw new Error(); await refreshLiveGame(); }).catch(() => setClassError('تعذر إيقاف اللعبة'))}><span className="material-symbols-outlined" aria-hidden="true">stop_circle</span>إيقاف اللعبة</button>}
           {isTeacher && <button type="button" aria-pressed={!!screenTrack && view === 'screen'} onClick={() => {
             if (screenTrack) setView('screen');
             else void localParticipant.setScreenShareEnabled(true).catch(() => setClassError('تعذر مشاركة الشاشة. قد لا يدعمها متصفح الجوال.'));
           }}><span className="material-symbols-outlined" aria-hidden="true">present_to_all</span>مشاركة الشاشة</button>}
           <span className="stitch-draw-status">{drawPermission ? 'صلاحية الرسم مفعّلة' : 'صلاحية الرسم مغلقة'}</span>
         </nav>}
+        {!isTeacher && liveGame && <div className="stitch-live-game-banner"><span className="material-symbols-outlined" aria-hidden="true">sports_esports</span><span>{liveGame.game.title}</span><button type="button" onClick={() => setGameOpen(true)}>ابدأ اللعبة</button></div>}
         {/* Keep daily tools visible; shapes and board management stay one tap away. */}
         {!isObserver && (
           <div className="wb-toolbar" role="toolbar" aria-label="أدوات السبورة">
@@ -1075,6 +1114,7 @@ function ClassroomContent({
                 </div>
               </details>
             </div>
+            {boardFocused && <div className="stitch-focused-palette" aria-label="ألوان وسُمك السبورة"><span className="material-symbols-outlined" aria-hidden="true">format_list_numbered_rtl</span><span>ألوان الخط العربي</span><div className="stitch-focused-palette-controls">{PALETTE.slice(0, 4).map(shade => <button key={shade} type="button" aria-label={`لون ${shade}`} aria-pressed={color === shade} disabled={!inkInteractive} onClick={() => setColor(shade)} style={{ background: shade }} />)}<label>السُّمك <input type="range" min={1} max={20} value={lineWidth} disabled={!inkInteractive} onChange={event => setLineWidth(Number(event.target.value))} /><output>{lineWidth}px</output></label></div></div>}
           </div>
         )}
 
@@ -1112,7 +1152,7 @@ function ClassroomContent({
                     setPipHidden(false);
                     setPipPosition({ x: 12, y: 60 });
                     setBoardFocused(true);
-                    void classroomRef.current?.requestFullscreen?.().catch(() => {});
+                    if (window.innerWidth > 700) void classroomRef.current?.requestFullscreen?.().catch(() => {});
                   }
                 }}
               >
@@ -1442,6 +1482,11 @@ function ClassroomContent({
           </div>
         )}
       </div>
+
+      {boardFocused && isTeacher && <aside className="stitch-whiteboard-permissions" aria-label="صلاحيات الرسم للطلاب"><div className="bg-light-surface-container-lowest dark:bg-dark-surface-container rounded-2xl p-gutter-md border border-light-outline-variant/50 flex flex-col gap-gutter-sm"><h1 className="font-title text-title-md text-primary-navy dark:text-dark-on-surface">صلاحيات الرسم للطلاب</h1><div className="flex flex-col gap-gutter-xs">{studentTracks.map(track => {
+        const allowed = permittedStudents.has(track.participant.identity);
+        return <div key={track.participant.identity} className={`p-gutter-sm rounded-xl flex items-center justify-between gap-gutter-sm ${allowed ? 'bg-pastel-mint/60' : 'bg-soft-canvas'}`}><span className="font-label text-label-sm text-primary-navy truncate">{track.participant.name || track.participant.identity}</span><button type="button" onClick={() => allowed ? revokeDraw(track.participant.identity) : grantDraw(track.participant.identity)} className={`px-gutter-sm py-0.5 rounded-full font-label text-label-sm ${allowed ? 'bg-light-success text-light-on-success' : 'bg-soft-blue text-primary-navy'}`}>{allowed ? 'مسموح' : 'السماح'}</button></div>;
+      })}{!studentTracks.length && <p>لا يوجد طلاب متصلون الآن.</p>}</div></div></aside>}
 
       {contentNotice && (
         <div className="classroom-notice" role="status">
@@ -2292,6 +2337,7 @@ export default function ClassroomPage() {
     >
       <ClassroomContent
         title={lesson?.title}
+        sessionId={lesson?.id}
         roomId={roomId}
         isTeacher={role === 'teacher'}
         isObserver={isObserver}

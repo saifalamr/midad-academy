@@ -18,6 +18,7 @@ import { canAccessCourse, canObserveCourse, canReadClassroom, httpError, parentH
 import { lockCourse } from '../lib/enrollment';
 import { completeClassroom } from '../lib/classroom';
 import { setDrawingPermission, revokeParentObserver } from '../ws-server';
+import { classroomGameRoutes } from './classroom-games';
 
 const createSessionSchema = z.object({
   roomName: z.string().min(1, 'Room name is required'),
@@ -34,6 +35,7 @@ function toHttpUrl(wsUrl: string) {
 
 export async function sessionRoutes(app: FastifyInstance) {
   await teacherMaterialRoutes(app);
+  await classroomGameRoutes(app);
   await classClockRoutes(app);
   await classroomModerationRoutes(app);
   // A waiting student polls only their own course. No LiveKit token or media

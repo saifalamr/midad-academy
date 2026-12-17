@@ -35,6 +35,11 @@ const rooms = new Map<string, Room>();
 const loading = new Map<string, Promise<Room>>();
 const permissions = new Map<string, Set<string>>();
 const parentObservers = new Map<string, Map<string, Set<WebSocket>>>();
+export function closeWhiteboardRoom(courseId: string) {
+  const room = rooms.get(`whiteboard-${courseId}`);
+  if (!room) return;
+  for (const conn of room.conns.keys()) conn.close(1008, 'Class ended');
+}
 export function revokeParentObserver(courseId: string, parentUserId?: string) {
   const byParent = parentObservers.get(courseId);
   if (!byParent) return;
