@@ -26,6 +26,7 @@ export async function completeClassroom(
     data: { leftAt: endedAt, exitSource: 'SESSION_END' },
   });
   await tx.sessionSpeakingPermission.deleteMany({ where: { sessionId: { in: sessionIds } } });
+  await tx.sessionCameraRestriction.deleteMany({ where: { sessionId: { in: sessionIds } } });
   const grants = await tx.drawingPermission.findMany({ where: { courseId } });
   await tx.drawingPermission.deleteMany({ where: { courseId } });
   grants.forEach((grant) => setDrawingPermission(courseId, grant.userId, false));

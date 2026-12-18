@@ -3110,6 +3110,112 @@ async function isolatedControlActors() {
   };
 }
 
+test('Phase 9 Batch D scopes camera controls and verified completion', async () => {
+  const restoreActors = await isolatedControlActors();
+  try {
+  const course = (await createCourse({ title: 'Batch D classroom', description: 'Privacy and completion', price: 0 })).json().data;
+  assert.equal((await enroll(course.id, 'student')).statusCode, 201);
+  const session = await fixtureSession(course.id, 'Verified lesson');
+  assert.equal((await call('PATCH', `/api/sessions/${session.id}/start`, 'teacher')).statusCode, 200);
+  const path = `/api/sessions/cameras/${course.id}`;
+  const body = { sessionId: session.id, version: 0, userId: actors.student.id, allowed: false };
+  assert.equal((await call('PUT', path, 'student', body)).statusCode, 403);
+  assert.equal((await call('PUT', path, 'otherTeacher', body)).statusCode, 409);
+  assert.equal((await call('PUT', path, 'teacher', { ...body, userId: actors.outsider.id })).statusCode, 404);
+  assert.equal((await call('PUT', path, 'teacher', body)).statusCode, 200);
+  assert.equal((await call('PUT', path, 'teacher', body)).statusCode, 409);
+  const providerList = RoomServiceClient.prototype.listParticipants;
+  const providerUpdate = RoomServiceClient.prototype.updateParticipant;
+  const providerMute = RoomServiceClient.prototype.mutePublishedTrack;
+  const cameraTrack: any = { sid: 'TR_camera_batch_d', source: 1, muted: false };
+  const liveParticipant: any = { identity: actors.student.id, tracks: [cameraTrack] };
+  RoomServiceClient.prototype.listParticipants = async () => [liveParticipant];
+  RoomServiceClient.prototype.updateParticipant = (async (_room: string, _identity: string, options: any) => { liveParticipant.permission = options.permission; return liveParticipant; }) as any;
+  RoomServiceClient.prototype.mutePublishedTrack = (async () => { cameraTrack.muted = true; return cameraTrack; }) as any;
+  try {
+    assert.equal((await call('PUT', path, 'teacher', { ...body, version: 1, allowed: true })).statusCode, 200);
+    assert.equal((await call('PUT', path, 'teacher', { ...body, version: 2, allowed: false })).statusCode, 200);
+    assert.equal(cameraTrack.muted, true);
+    assert.ok(!liveParticipant.permission.canPublishSources.includes(1));
+  } finally {
+    RoomServiceClient.prototype.listParticipants = providerList;
+    RoomServiceClient.prototype.updateParticipant = providerUpdate;
+    RoomServiceClient.prototype.mutePublishedTrack = providerMute;
+  }
+  const join = await call('POST', '/api/sessions/join', 'student', { roomName: course.id });
+  assert.equal(join.statusCode, 200, join.body);
+  const jwt = JSON.parse(Buffer.from(join.json().data.token.split('.')[1], 'base64url').toString());
+  assert.ok(!jwt.video.canPublishSources.includes('camera'));
+  const studentId = (await prisma.studentProfile.findUniqueOrThrow({ where: { userId: actors.student.id } })).id;
+  await prisma.sessionAttendance.create({ data: { sessionId: session.id, studentId } });
+  assert.equal((await call('GET', `/api/sessions/end-preview/${course.id}`, 'student')).statusCode, 403);
+  assert.equal((await call('GET', `/api/sessions/end-preview/${course.id}`, 'teacher')).json().data.participants, 1);
+  const listParticipants = RoomServiceClient.prototype.listParticipants;
+  const removeParticipant = RoomServiceClient.prototype.removeParticipant;
+  const revoked: string[] = [];
+  RoomServiceClient.prototype.listParticipants = async () => [{ identity: actors.student.id } as any];
+  RoomServiceClient.prototype.removeParticipant = (async (_room: string, identity: string, options: any) => { if (options?.revokeTokenTs) revoked.push(identity); }) as any;
+  try { assert.equal((await call('POST', '/api/sessions/end', 'teacher', { roomName: course.id })).statusCode, 200); }
+  finally { RoomServiceClient.prototype.listParticipants = listParticipants; RoomServiceClient.prototype.removeParticipant = removeParticipant; }
+  assert.deepEqual(revoked, [actors.student.id]);
+  assert.equal((await call('POST', '/api/sessions/join', 'student', { roomName: course.id })).statusCode, 409);
+  assert.equal((await call('GET', `/api/sessions/completion/${course.id}`, 'outsider')).statusCode, 403);
+  const studentSummary = await call('GET', `/api/sessions/completion/${course.id}`, 'student');
+  assert.equal(studentSummary.statusCode, 200, studentSummary.body);
+  assert.equal(studentSummary.json().data.title, 'Verified lesson');
+  assert.deepEqual(studentSummary.json().data.rewards, { xp: 0, coins: 0, coursePoints: 0 });
+  assert.equal((await call('GET', `/api/sessions/completion/${course.id}`, 'teacher')).json().data.attendanceCount, 1);
+  } finally { restoreActors(); }
+});
+
+test('Phase 9 Batch D replicates whiteboard edits across isolated server instances', { timeout: 15000 }, async () => {
+  const course = (await createCourse({ title: 'Replicated whiteboard', description: 'Cross-instance Yjs test', price: 0 })).json().data;
+  const first = await (await import('../apps/api/src/index')).buildApp();
+  const second = await (await import('../apps/api/src/index')).buildApp();
+  await first.listen({ host: '127.0.0.1', port: 0 });
+  await second.listen({ host: '127.0.0.1', port: 0 });
+  const a = (await import('../apps/api/src/ws-server.ts?replica=a')).startWhiteboardWebSocketServer(first.server, first);
+  const b = (await import('../apps/api/src/ws-server.ts?replica=b')).startWhiteboardWebSocketServer(second.server, second);
+  const sockets: WebSocket[] = [];
+  try {
+    const ticket = await call('POST', '/api/auth/whiteboard-ticket', 'teacher', { roomName: `whiteboard-${course.id}` });
+    assert.equal(ticket.statusCode, 200, ticket.body);
+    const connect = async (instance: FastifyInstance) => {
+      const address = instance.server.address() as { port: number };
+      const socket = new WebSocket(`ws://127.0.0.1:${address.port}/whiteboard-${course.id}?token=${ticket.json().data.token}`);
+      sockets.push(socket);
+      await once(socket, 'message');
+      return socket;
+    };
+    const firstSocket = await connect(first);
+    const secondSocket = await connect(second);
+    const observed = new Y.Doc();
+    secondSocket.on('message', raw => {
+      const decoder = decoding.createDecoder(new Uint8Array(raw as Buffer));
+      if (decoding.readVarUint(decoder) !== 0) return;
+      sync.readSyncMessage(decoder, encoding.createEncoder(), observed, null);
+    });
+    const edit = new Y.Doc();
+    edit.getMap('drawing').set('crossInstance', true);
+    const encoded = encoding.createEncoder();
+    encoding.writeVarUint(encoded, 0);
+    sync.writeUpdate(encoded, Y.encodeStateAsUpdate(edit));
+    firstSocket.send(encoding.toUint8Array(encoded));
+    await new Promise<void>((resolve, reject) => {
+      const started = Date.now();
+      const timer = setInterval(() => {
+        if (observed.getMap('drawing').get('crossInstance') === true) { clearInterval(timer); resolve(); }
+        else if (Date.now() - started > 5000) { clearInterval(timer); reject(new Error('Cross-instance whiteboard update missing')); }
+      }, 50);
+    });
+    assert.ok(await prisma.whiteboardUpdate.count({ where: { courseId: course.id } }));
+    observed.destroy(); edit.destroy();
+  } finally {
+    sockets.forEach(socket => socket.terminate());
+    await a.close(); await b.close(); await first.close(); await second.close();
+  }
+});
+
 test('teacher-controlled microphones enforce locked fresh tokens, scoped grants, immediate muting and versioned re-entry', async () => {
   const restoreActors = await isolatedControlActors();
   const courseId = (

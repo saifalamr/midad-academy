@@ -142,6 +142,45 @@ export async function classroomModerationRoutes(app: FastifyInstance) {
       return { message: body.allowed ? 'سُمح للطالب بتشغيل المايك بنفسه' : 'تم قفل المايك' };
     }
   );
+  app.get<{ Params: { courseId: string } }>('/participants/:courseId', { preHandler: [app.authenticate] }, async (request) => {
+    if (request.user.role !== 'TEACHER') throw httpError(403, 'Teacher access required');
+    const session = await prisma.classSession.findFirst({ where: { courseId: request.params.courseId, status: 'LIVE', teacher: { userId: request.user.id } },
+      select: { id: true, microphoneVersion: true, cameraVersion: true, liveKitRoomId: true,
+        speakingPermissions: { select: { userId: true } }, cameraRestrictions: { select: { userId: true } },
+        course: { select: { drawingPermissions: { select: { userId: true } }, enrollments: { where: { status: 'ACTIVE' }, select: { student: { select: { userId: true, user: { select: { name: true } } } } } } } } } });
+    if (!session) throw httpError(404, 'Live classroom unavailable');
+    const connected = session.liveKitRoomId ? await roomService().listParticipants(session.liveKitRoomId) : [];
+    return { data: { sessionId: session.id, microphoneVersion: session.microphoneVersion, cameraVersion: session.cameraVersion,
+      students: session.course.enrollments.map(item => ({ userId: item.student.userId, name: item.student.user.name,
+        connected: connected.some(person => person.identity === item.student.userId),
+        microphone: session.speakingPermissions.some(p => p.userId === item.student.userId),
+        camera: !session.cameraRestrictions.some(p => p.userId === item.student.userId),
+        drawing: session.course.drawingPermissions.some(p => p.userId === item.student.userId) })) } };
+  });
+  app.get<{ Params: { courseId: string } }>('/cameras/:courseId', { preHandler: [app.authenticate] }, async (request) => {
+    if (request.user.role !== 'TEACHER') throw httpError(403, 'Teacher access required');
+    const session = await prisma.classSession.findFirst({ where: { courseId: request.params.courseId, status: 'LIVE', teacher: { userId: request.user.id } },
+      select: { id: true, cameraVersion: true, cameraRestrictions: { select: { userId: true } }, course: { select: { enrollments: { where: { status: 'ACTIVE' }, select: { student: { select: { userId: true, user: { select: { name: true } } } } } } } } } });
+    if (!session) throw httpError(404, 'Live classroom unavailable');
+    return { data: { sessionId: session.id, version: session.cameraVersion,
+      students: session.course.enrollments.map(item => ({ userId: item.student.userId, name: item.student.user.name, allowed: !session.cameraRestrictions.some(restriction => restriction.userId === item.student.userId) })) } };
+  });
+  app.put<{ Params: { courseId: string } }>('/cameras/:courseId', { preHandler: [app.authenticate] }, async (request) => {
+    if (request.user.role !== 'TEACHER') throw httpError(403, 'Teacher access required');
+    const body = z.object({ sessionId: z.string().min(1), version: z.number().int().min(0), userId: z.string().min(1), allowed: z.boolean() }).parse(request.body);
+    await prisma.$transaction(async tx => {
+      await lockCourse(tx, request.params.courseId);
+      const session = await tx.classSession.findFirst({ where: { id: body.sessionId, courseId: request.params.courseId, status: 'LIVE', teacher: { userId: request.user.id } } });
+      if (!session || session.cameraVersion !== body.version) throw httpError(409, 'Classroom permission changed; reload');
+      const enrollment = await tx.enrollment.findFirst({ where: { courseId: session.courseId, status: 'ACTIVE', student: { userId: body.userId } } });
+      if (!enrollment) throw httpError(404, 'Student is not enrolled');
+      if (body.allowed) await tx.sessionCameraRestriction.deleteMany({ where: { sessionId: session.id, userId: body.userId } });
+      else await tx.sessionCameraRestriction.upsert({ where: { sessionId_userId: { sessionId: session.id, userId: body.userId } }, create: { sessionId: session.id, userId: body.userId }, update: {} });
+      await tx.classSession.update({ where: { id: session.id }, data: { cameraVersion: { increment: 1 } } });
+    });
+    await applySpeakingState(request.params.courseId, body.sessionId, body.userId);
+    return { message: body.allowed ? 'Camera allowed' : 'Camera locked' };
+  });
   app.post<{ Params: { courseId: string } }>(
     '/presence/:courseId',
     { preHandler: [app.authenticate] },

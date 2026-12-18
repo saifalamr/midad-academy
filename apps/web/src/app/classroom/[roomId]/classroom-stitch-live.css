@@ -234,3 +234,9 @@
   .midad.classroom-v2.stitch-live.board-focused .room-controls { min-width: 0; width: 100%; overflow-x: auto; }
   .midad.classroom-v2.stitch-live.board-focused .room-controls .rc-btn { min-width: 0; flex-shrink: 1; }
 }
+/* The parent header follows p10-16 while the media surface remains provider-scoped. */
+.observer-stitch-header { background: #002f49; color: white; width: 100%; position: fixed; inset: 0 0 auto; z-index: 50; }
+.midad.room.classroom-v2.classroom-observer { padding-top: 64px; }
+.observer-stitch-inner { max-width: 1440px; margin: auto; padding: 0 24px; min-height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.classroom-observer .room-topbar { display: none; }
+@media(max-width: 420px) { .observer-stitch-inner { padding: 0 16px; } .observer-stitch-inner h1 { font-size: 14px; } }

@@ -100,6 +100,7 @@ model User {
   drawingPermissions  DrawingPermission[]
   classroomVisits     ClassroomVisit[]
   speakingPermissions SessionSpeakingPermission[]
+  cameraRestrictions SessionCameraRestriction[]
   placementReviews    PlacementAttempt[]
   grantedLessonUnlocks LessonUnlock[]       @relation("LessonUnlockApprover")
   levelApprovals       StudentLevelApproval[] @relation("LevelApprover")
@@ -521,6 +522,7 @@ model Course {
   payments           Payment[]
   classSessions      ClassSession[]
   whiteboard         WhiteboardDocument?
+  whiteboardUpdates  WhiteboardUpdate[]
   classroomState     ClassroomState?
   drawingPermissions DrawingPermission[]
   seatReservations   SeatReservation[]
@@ -669,6 +671,7 @@ model ClassSession {
   phaseMinutes      Int[]                   @default([])
   clockVersion      Int                     @default(0)
   microphoneVersion Int                     @default(0)
+  cameraVersion     Int                     @default(0)
   endedAt           DateTime?
   makeupForId       String?
   individualStudentId String?
@@ -693,6 +696,7 @@ model ClassSession {
   homeworkAudio       HomeworkAudio[]
   visits              ClassroomVisit[]
   speakingPermissions SessionSpeakingPermission[]
+  cameraRestrictions SessionCameraRestriction[]
   individualStudent StudentProfile? @relation("IndividualClassSession", fields: [individualStudentId], references: [id], onDelete: Restrict)
   lessonBooking ParentLessonBooking?
   originalRequests ParentScheduleRequest[] @relation("OriginalSession")
@@ -831,6 +835,16 @@ model WhiteboardDocument {
   state     Bytes
   updatedAt DateTime @updatedAt
   course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+}
+
+model WhiteboardUpdate {
+  id        BigInt   @id @default(autoincrement())
+  courseId  String
+  state     Bytes
+  createdAt DateTime @default(now())
+  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@index([courseId, id])
 }
 
 model ClassroomState {
@@ -1358,6 +1372,16 @@ model WhatsAppNotification {
 }
 
 model SessionSpeakingPermission {
+  sessionId String
+  userId    String
+  session   ClassSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([sessionId, userId])
+  @@index([userId])
+}
+
+model SessionCameraRestriction {
   sessionId String
   userId    String
   session   ClassSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)

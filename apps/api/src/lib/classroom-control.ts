@@ -4,8 +4,8 @@ import { config } from '../config';
 import { prisma } from './prisma';
 import { httpError } from './access';
 import { lockCourse } from './enrollment';
-export const studentPublishSources = (allowed: boolean) => [
-  TrackSource.CAMERA,
+export const studentPublishSources = (allowed: boolean, cameraAllowed = true) => [
+  ...(cameraAllowed ? [TrackSource.CAMERA] : []),
   TrackSource.SCREEN_SHARE,
   ...(allowed ? [TrackSource.MICROPHONE, TrackSource.SCREEN_SHARE_AUDIO] : []),
 ];
@@ -213,10 +213,12 @@ export async function applySpeakingState(courseId: string, sessionId: string, on
         where: { sessionId },
         select: { userId: true },
       });
+      const cameraRestrictions = await tx.sessionCameraRestriction.findMany({ where: { sessionId }, select: { userId: true } });
       const results = await Promise.allSettled(
         students.map(async (student) => {
           const sources = studentPublishSources(
-            !!student.enrollments.length && allowed.some((p) => p.userId === student.userId)
+            !!student.enrollments.length && allowed.some((p) => p.userId === student.userId),
+            !!student.enrollments.length && !cameraRestrictions.some(p => p.userId === student.userId)
           );
           const participant = participants.find((p) => p.identity === student.userId);
           const permission = participant?.permission;
@@ -228,6 +230,10 @@ export async function applySpeakingState(courseId: string, sessionId: string, on
             sources.length === permission.canPublishSources.length &&
             sources.every((source) => permission.canPublishSources.includes(source));
           const operations: Promise<unknown>[] = [];
+          if (!sources.includes(TrackSource.CAMERA))
+            for (const track of participant?.tracks ?? [])
+              if (track.source === TrackSource.CAMERA && !track.muted)
+                operations.push(service.mutePublishedTrack(session.liveKitRoomId!, student.userId, track.sid, true));
           if (!sources.includes(TrackSource.MICROPHONE)) {
             for (const track of participant?.tracks ?? []) {
               if (

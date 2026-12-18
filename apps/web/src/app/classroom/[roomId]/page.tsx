@@ -5,6 +5,8 @@ import ClassroomMicrophones, {
   ClassroomPresence,
   useSpeakingPermission,
 } from '@/components/ClassroomMicrophones';
+import ClassroomCompletion from '@/components/ClassroomCompletion';
+import ClassroomParticipants from '@/components/ClassroomParticipants';
 import ClassClock from '@/components/ClassClock';
 import ClassWriting from '@/components/ClassWriting';
 import CameraVideo from '@/components/CameraVideo';
@@ -356,9 +358,20 @@ function ClassroomContent({
   }, [isObserver, refreshLiveGame]);
   useEffect(() => { if (liveGame && gameOpen) setOpenedGameId(liveGame.id); }, [liveGame, gameOpen]);
   const [endingClass, setEndingClass] = useState(false);
+  const [showEndModal, setShowEndModal] = useState(false);
+  const [endPreview, setEndPreview] = useState<{ startedAt: string | null; participants: number; completedActivities: number; serverTime: string } | null>(null);
+  useEffect(() => {
+    if (!showEndModal) return;
+    const controller = new AbortController();
+    authFetch(`/api/sessions/end-preview/${encodeURIComponent(roomId)}`, { signal: controller.signal, cache: 'no-store' })
+      .then(async response => { if (response.ok) setEndPreview((await response.json()).data); })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [showEndModal, roomId]);
+  const [showParticipants, setShowParticipants] = useState(false);
   const [groupLayout, setGroupLayout] = useState(false);
   const finishClass = async () => {
-    if (endingClass || !window.confirm('إنهاء الحصة وقطع المكالمة عن جميع المشاركين؟')) return;
+    if (endingClass) return;
     setEndingClass(true);
     try {
       const res = await authFetch('/api/sessions/end', {
@@ -366,6 +379,7 @@ function ClassroomContent({
         body: JSON.stringify({ roomName: roomId }),
       });
       if (!res.ok) throw new Error('End failed');
+      setShowEndModal(false);
       onEnd();
     } catch {
       showPopup('تعذر إنهاء الحصة للجميع. أعد المحاولة.');
@@ -843,6 +857,7 @@ function ClassroomContent({
 
   return (
     <div ref={classroomRef} dir="rtl" className={`midad room classroom-v2 stitch-live${isTeacher ? ' stitch-teacher' : ' stitch-student'}${individual ? ' stitch-individual' : groupLayout ? ' stitch-group' : ''}${isObserver ? ' classroom-observer' : ''}${boardFocused ? ' board-focused' : ''}${liveGame && !isTeacher ? ' stitch-game-active' : ''}${screenTrack && view === 'screen' ? ' stitch-screen-mode' : ''}`}>
+      {isObserver && <header className="observer-stitch-header"><div className="observer-stitch-inner"><div className="flex items-center gap-gutter-sm"><span className="text-primary-gold" aria-hidden="true"><Icon name="eye" size={20} /></span><h1 className="font-title text-title-md">مراقبة ولي الأمر (للقراءة فقط)</h1></div><div className="flex items-center gap-gutter-sm"><span className="hidden sm:inline-flex items-center gap-1 px-gutter-md py-1 rounded-full bg-light-surface-container-lowest/15 font-label text-label-sm"><Icon name="lock" size={16} />صوت وكاميرا ولي الأمر معطّلان</span><button type="button" onClick={onLeave} className="min-h-10 px-gutter-md rounded-full bg-light-error text-light-on-error font-label text-label-sm">مغادرة المراقبة</button></div></div></header>}
       <RoomAudioRenderer />
       {isTeacher && batchBPanel === 'games' && sessionId && <ClassroomGameLauncher sessionId={sessionId} courseId={roomId} onClose={() => setBatchBPanel(null)} onLaunch={() => { void refreshLiveGame(); }} />}
       {isTeacher && batchBPanel === 'liveGame' && liveGame && <ClassroomGameExperience assignmentId={liveGame.id} isTeacher onClose={() => setBatchBPanel(null)} onEnded={() => { void refreshLiveGame(); }} />}
@@ -1593,6 +1608,7 @@ function ClassroomContent({
                     <span>إذن الرسم</span>
                   </button>
                 )}
+                {isTeacher && <button className="rc-btn" onClick={(event) => { event.currentTarget.closest('details')?.removeAttribute('open'); setShowParticipants(true); }}><Icon name="menu" /><span>المشاركون والصلاحيات</span></button>}
                 <button className="rc-btn" onClick={() => handleReaction('\u{1f44d}')}>
                   <CallIcon name="react" />
                   <span>تفاعل</span>
@@ -1603,7 +1619,7 @@ function ClassroomContent({
         )}
 
         {isTeacher ? (
-          <button type="button" disabled={endingClass} onClick={() => void finishClass()} className="rc-btn rc-leave">
+          <button type="button" disabled={endingClass} onClick={() => setShowEndModal(true)} className="rc-btn rc-leave">
             <CallIcon name="leave" />
             <span>{endingClass ? 'جارٍ الإنهاء…' : 'إنهاء الحصة للجميع'}</span>
           </button>
@@ -1614,6 +1630,9 @@ function ClassroomContent({
           </DisconnectButton>
         )}
       </div>
+
+      {isTeacher && showParticipants && <ClassroomParticipants courseId={roomId} onClose={() => setShowParticipants(false)} />}
+      {isTeacher && showEndModal && <div role="presentation" className="fixed inset-0 z-[90] min-h-[1024px] bg-primary-navy flex items-center justify-center p-page-margin" onClick={event => { if (event.target === event.currentTarget && !endingClass) setShowEndModal(false); }}><section role="dialog" aria-modal="true" aria-labelledby="end-class-title" dir="rtl" className="w-full max-w-[560px] bg-light-surface-container-lowest dark:bg-dark-surface-container rounded-2xl p-gutter-xl border border-light-outline-variant/50 shadow-xl text-center flex flex-col items-center gap-gutter-lg"><div className="w-full flex items-center gap-gutter-sm text-right"><span className="w-14 h-14 shrink-0 rounded-full bg-light-error-container text-light-error flex items-center justify-center" aria-hidden="true"><CallIcon name="leave" /></span><div><h1 id="end-class-title" className="font-headline text-headline-md text-primary-navy dark:text-dark-on-surface">إنهاء الحصة للجميع؟</h1><p className="font-body text-body-md text-light-on-surface-variant">سيتم إغلاق الفصل المباشر لجميع الطلاب وأولياء الأمور المراقبين.</p></div></div><div className="grid grid-cols-3 gap-gutter-sm w-full">{[["مدة الحصة", endPreview?.startedAt ? `${Math.max(0, Math.round((new Date(endPreview.serverTime).getTime() - new Date(endPreview.startedAt).getTime()) / 60000))} دقيقة` : "—"], ["المشاركون", endPreview ? `${endPreview.participants} طلاب` : "—"], ["الأنشطة المكتملة", endPreview ? `${endPreview.completedActivities} أنشطة` : "—"]].map(([label, value]) => <div key={label} className="rounded-2xl bg-soft-canvas p-gutter-sm flex flex-col gap-gutter-xs"><span className="font-label text-label-sm">{label}</span><strong className="font-title text-title-md text-primary-navy">{value}</strong></div>)}</div><div className="w-full flex flex-col sm:flex-row gap-gutter-sm"><button type="button" disabled={endingClass} onClick={() => void finishClass()} className="flex-1 min-h-12 px-gutter-lg rounded-full bg-light-error text-light-on-error font-label text-label-lg">{endingClass ? 'جارٍ الإنهاء…' : 'إنهاء الحصة للجميع'}</button><button type="button" disabled={endingClass} onClick={() => setShowEndModal(false)} className="flex-1 min-h-12 px-gutter-lg rounded-full bg-soft-blue text-primary-navy font-label text-label-lg">إلغاء والعودة للفصل</button></div></section></div>}
 
       {/* ── Floating emoji reactions ── */}
       {reactions.map((r) => (
@@ -1916,16 +1935,6 @@ export default function ClassroomPage() {
   const [recoveringClass, setRecoveringClass] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [exit, setExit] = useState<'left' | 'ended' | 'removed' | null>(null);
-  useEffect(() => {
-    if (exit !== 'ended' || user?.role !== 'STUDENT' || !lesson?.id) return;
-    const controller = new AbortController();
-    authFetch(`/api/homework/${lesson.id}`, { signal: controller.signal })
-      .then((res) => {
-        if (res.ok && !controller.signal.aborted) router.replace(`/student/homework/${lesson.id}`);
-      })
-      .catch(() => {});
-    return () => controller.abort();
-  }, [exit, user?.role, lesson?.id, router]);
 
   useEffect(() => {
     if (!choices || exit) return;
@@ -2064,7 +2073,11 @@ export default function ClassroomPage() {
         return;
       }
       if (reason === DisconnectReason.PARTICIPANT_REMOVED) {
-        setExit('removed');
+        void authFetch('/api/sessions/upcoming', { cache: 'no-store' }).then(async response => {
+          if (!response.ok) throw new Error('Unable to verify classroom state');
+          const result = await response.json();
+          setExit(Array.isArray(result.data) && result.data.some((item: { courseId: string; status: string }) => item.courseId === roomId && item.status === 'LIVE') ? 'removed' : 'ended');
+        }).catch(() => setExit('removed'));
         return;
       }
       if (reason !== DisconnectReason.DUPLICATE_IDENTITY && reconnectAttempts.current < 3) {
@@ -2082,7 +2095,7 @@ export default function ClassroomPage() {
           : 'انقطع الاتصال بالحصة. تحقق من الإنترنت ثم أعد الدخول.'
       );
     },
-    [handleLeave]
+    [handleLeave, roomId]
   );
   useEffect(() => () => { if (reconnectTimer.current) clearTimeout(reconnectTimer.current); }, []);
   useEffect(() => { if (exit && reconnectTimer.current) clearTimeout(reconnectTimer.current); }, [exit]);
@@ -2139,6 +2152,9 @@ export default function ClassroomPage() {
       role === 'teacher' && choices?.audioEnabled ? { deviceId: choices.audioDeviceId } : false,
     [role, choices?.audioEnabled, choices?.audioDeviceId]
   );
+
+  if (exit === 'ended' && (role === 'student' || role === 'teacher'))
+    return <ClassroomCompletion courseId={roomId} role={role} />;
 
   if (exit)
     return (
@@ -2209,27 +2225,22 @@ export default function ClassroomPage() {
 
   if (error) {
     return (
-      <div
-        className="midad classroom-lobby"
-        style={{ alignItems: 'center', justifyContent: 'center' }}
-      >
-        <div className="lobby-state">
-          <PopupNotice role="alert" dir="rtl" style={{ color: '#a83232', fontWeight: 600, marginBottom: 12 }}>
-            {error}
-          </PopupNotice>
-          <button className="btn btn-gold btn-sm" onClick={retryJoin}>
-            إعادة دخول الحصة
-          </button>
+      <main dir="rtl" className="midad min-h-screen bg-light-surface dark:bg-dark-surface flex items-center justify-center p-page-margin">
+        <article className="w-full max-w-[560px] bg-light-error-container/30 rounded-2xl p-gutter-lg border border-light-error/40 flex flex-col gap-gutter-sm text-right">
+          <span className="self-start px-gutter-sm py-0.5 rounded-full bg-light-error text-light-on-error font-label text-label-sm">حالة الاتصال</span>
+          <h1 className="font-title text-title-md text-light-on-error-container">تعذر دخول الفصل الآن</h1>
+          <p role="alert" className="font-body text-body-md text-light-on-error-container">{error}</p>
+          <button className="min-h-11 px-gutter-md rounded-full bg-primary-gold text-deep-navy font-label text-label-md" onClick={retryJoin}>إعادة دخول الحصة</button>
           {staleClass && role === 'teacher' && (
-            <button className="btn btn-outline btn-sm" disabled={recoveringClass} onClick={() => void endStaleClass()}>
+            <button className="min-h-11 px-gutter-md rounded-full bg-soft-blue text-primary-navy font-label text-label-md" disabled={recoveringClass} onClick={() => void endStaleClass()}>
               {recoveringClass ? 'جارٍ إنهاء الجلسة…' : 'إنهاء الجلسة العالقة'}
             </button>
           )}
-          <button className="btn btn-ghost btn-sm" onClick={goDashboard}>
+          <button className="min-h-11 px-gutter-md rounded-full bg-soft-blue text-primary-navy font-label text-label-md" onClick={goDashboard}>
             الرجوع للوحة التحكم
           </button>
-        </div>
-      </div>
+        </article>
+      </main>
     );
   }
 

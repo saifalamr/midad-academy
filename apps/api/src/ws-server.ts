@@ -19,9 +19,9 @@ const MESSAGE_AWARENESS = 1;
 
 const PING_TIMEOUT = 30_000;
 
-// One Y.Doc per whiteboard "room" (we key rooms by the LiveKit room id, e.g.
-// `whiteboard-<roomId>`). Kept in memory — fine for a single API instance;
-// would need a persistence/pub-sub layer (e.g. y-redis) to scale horizontally.
+// One active Y.Doc per process and course. The append-only database update
+// stream below relays edits between instances while preserving the Yjs wire
+// protocol used by the existing client.
 interface Room {
   doc: Y.Doc;
   awareness: awarenessProtocol.Awareness;
@@ -29,6 +29,8 @@ interface Room {
   persist: Promise<unknown>;
   saveTimer?: ReturnType<typeof setTimeout>;
   cleanupTimer?: ReturnType<typeof setTimeout>;
+  syncTimer?: ReturnType<typeof setInterval>;
+  lastUpdateId: bigint;
 }
 
 const rooms = new Map<string, Room>();
@@ -85,19 +87,38 @@ async function loadRoom(roomName: string): Promise<Room> {
   if (room) return room;
 
   const doc = new Y.Doc();
+  const courseId = roomName.replace(/^whiteboard-/, '');
   const saved = await prisma.whiteboardDocument.findUnique({
-    where: { courseId: roomName.replace(/^whiteboard-/, '') },
+    where: { courseId },
   });
   if (saved) Y.applyUpdate(doc, saved.state);
+  // Replay the append-only stream as well: a snapshot made by another API
+  // instance may lag concurrent edits. Yjs safely deduplicates updates.
+  let lastUpdateId = 0n;
+  for (;;) {
+    const batch = await prisma.whiteboardUpdate.findMany({
+      where: { courseId, id: { gt: lastUpdateId } }, orderBy: { id: 'asc' }, take: 500,
+    });
+    for (const entry of batch) {
+      Y.applyUpdate(doc, entry.state, 'database');
+      lastUpdateId = entry.id;
+    }
+    if (batch.length < 500) break;
+  }
   const awareness = new awarenessProtocol.Awareness(doc);
   awareness.setLocalState(null);
   const conns = new Map<WebSocket, Set<number>>();
-  room = { doc, awareness, conns, persist: Promise.resolve() };
+  room = { doc, awareness, conns, persist: Promise.resolve(), lastUpdateId };
   rooms.set(roomName, room);
 
   // Whenever the shared document changes (a teacher draws something), encode
   // it as a sync update and broadcast it to every connected participant.
-  doc.on('update', (update: Uint8Array) => {
+  doc.on('update', (update: Uint8Array, origin: unknown) => {
+    if (origin !== 'database') {
+      room!.persist = room!.persist.then(async () => {
+        await prisma.whiteboardUpdate.create({ data: { courseId, state: Buffer.from(update) } });
+      }).catch((error) => console.error('Whiteboard update save failed:', error));
+    }
     clearTimeout(room!.saveTimer);
     room!.saveTimer = setTimeout(() => saveRoom(roomName, room!), 500);
     const encoder = encoding.createEncoder();
@@ -105,6 +126,18 @@ async function loadRoom(roomName: string): Promise<Room> {
     syncProtocol.writeUpdate(encoder, update);
     broadcast(room!, encoding.toUint8Array(encoder));
   });
+
+  room.syncTimer = setInterval(() => {
+    void (async () => {
+      const entries = await prisma.whiteboardUpdate.findMany({
+        where: { courseId, id: { gt: room!.lastUpdateId } }, orderBy: { id: 'asc' }, take: 500,
+      });
+      for (const entry of entries) {
+        Y.applyUpdate(room!.doc, entry.state, 'database');
+        room!.lastUpdateId = entry.id;
+      }
+    })().catch((error) => console.error('Whiteboard synchronization failed:', error));
+  }, 250);
 
   // Awareness changes (who's connected, cursor positions, etc) get broadcast
   // the same way, scoped to the clients that actually changed.
@@ -206,11 +239,25 @@ async function setupConnection(
   conn.binaryType = 'arraybuffer';
   room.conns.set(conn, new Set());
 
+  const canStay = async () => {
+    if (!(await canReadClassroom(actor, courseId))) return false;
+    if (actor.role !== 'TEACHER') return true;
+    return !(await prisma.classSession.findFirst({ where: { courseId, status: 'COMPLETED' }, select: { id: true } })) ||
+      !!(await prisma.classSession.findFirst({ where: { courseId, status: 'LIVE' }, select: { id: true } }));
+  };
+  const accessTimer = setInterval(() => { void canStay().then(allowed => { if (!allowed) conn.close(1008, 'Class access ended'); }).catch(() => conn.close(1011, 'Access check unavailable')); }, 4000);
+  conn.on('close', () => clearInterval(accessTimer));
+
   conn.on('message', (data: ArrayBuffer) => {
+    void (async () => {
     try {
       const bytes = new Uint8Array(data);
       const decoder = decoding.createDecoder(bytes);
       const kind = decoding.readVarUint(decoder);
+      if (!(await canStay())) {
+        conn.close(1008, 'Class ended');
+        return;
+      }
       if (actor.role === 'PARENT' || actor.role === 'ADMIN') {
         if (
           kind !== MESSAGE_SYNC ||
@@ -220,17 +267,17 @@ async function setupConnection(
         handleMessage(room, conn, bytes);
         return;
       }
-      if (
-        kind === MESSAGE_SYNC &&
-        decoding.readVarUint(decoder) !== syncProtocol.messageYjsSyncStep1 &&
-        actor.role !== 'TEACHER' &&
-        !permissions.get(roomName.replace(/^whiteboard-/, ''))?.has(actor.id)
-      )
-        return;
+      if (kind === MESSAGE_SYNC && decoding.readVarUint(decoder) !== syncProtocol.messageYjsSyncStep1 && actor.role !== 'TEACHER') {
+        const allowed = actor.role === 'STUDENT' && !!(await prisma.drawingPermission.findUnique({
+          where: { courseId_userId: { courseId, userId: actor.id } }, select: { courseId: true },
+        }));
+        if (!allowed) return;
+      }
       handleMessage(room, conn, bytes);
     } catch {
       conn.close(1003, 'Invalid message');
     }
+    })();
   });
   conn.on('close', () => {
     closeConn(room, conn);
@@ -241,6 +288,7 @@ async function setupConnection(
         if (!room.conns.size) {
           room.doc.destroy();
           room.awareness.destroy();
+          clearInterval(room.syncTimer);
           rooms.delete(roomName);
           permissions.delete(roomName.replace(/^whiteboard-/, ''));
         }
@@ -354,6 +402,7 @@ export function startWhiteboardWebSocketServer(server: Server, app: FastifyInsta
       for (const [name, room] of rooms) {
         clearTimeout(room.saveTimer);
         clearTimeout(room.cleanupTimer);
+        clearInterval(room.syncTimer);
         saveRoom(name, room);
         for (const conn of room.conns.keys()) conn.terminate();
         await room.persist;

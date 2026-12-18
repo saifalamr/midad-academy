@@ -40,6 +40,50 @@ export async function sessionRoutes(app: FastifyInstance) {
   await classroomGamePlayRoutes(app);
   await classClockRoutes(app);
   await classroomModerationRoutes(app);
+  app.get<{ Params: { courseId: string } }>('/end-preview/:courseId', { preHandler: [app.authenticate] }, async (request, reply) => {
+    if (request.user.role !== 'TEACHER') return reply.status(403).send({ error: 'Teacher access required' });
+    const session = await prisma.classSession.findFirst({ where: { courseId: request.params.courseId, status: 'LIVE', teacher: { userId: request.user.id } }, select: { id: true, startedAt: true } });
+    if (!session) return reply.status(404).send({ error: 'Live classroom unavailable' });
+    const [participants, completedActivities] = await Promise.all([
+      prisma.sessionAttendance.count({ where: { sessionId: session.id } }),
+      prisma.teacherGameAssignment.count({ where: { sessionId: session.id, attempts: { some: { status: 'COMPLETE' } } } }),
+    ]);
+    return { data: { startedAt: session.startedAt, participants, completedActivities, serverTime: new Date().toISOString() } };
+  });
+  app.get<{ Params: { courseId: string } }>('/completion/:courseId', { preHandler: [app.authenticate] }, async (request, reply) => {
+    const courseId = request.params.courseId;
+    if (!['TEACHER', 'STUDENT'].includes(request.user.role) || !(await canAccessCourse(request.user, courseId)))
+      return reply.status(403).send({ error: 'Course access required' });
+    const student = request.user.role === 'STUDENT'
+      ? await prisma.studentProfile.findUnique({ where: { userId: request.user.id }, select: { id: true } }) : null;
+    const session = await prisma.classSession.findFirst({
+      where: { courseId, status: 'COMPLETED', ...(request.user.role === 'STUDENT' ? {
+        OR: [{ individualStudentId: null }, { individualStudentId: student?.id ?? '' }],
+        attendance: { some: { studentId: student?.id ?? '' } },
+      } : { teacher: { userId: request.user.id } }) },
+      orderBy: { endedAt: 'desc' },
+      include: {
+        attendance: { select: { studentId: true } },
+        homework: { select: { title: true, dueAt: true, publishedAt: true } },
+        teacherGames: { where: { launchedAt: { not: null } }, select: { id: true, game: { select: { title: true } }, attempts: { select: { studentId: true, status: true, score: true, maxScore: true, earnedXp: true, earnedCoins: true, earnedCoursePoints: true } } } },
+      },
+    });
+    if (!session) return reply.status(404).send({ error: 'Completed session unavailable' });
+    const next = await prisma.classSession.findFirst({ where: { courseId, status: 'SCHEDULED', scheduledAt: { gt: session.scheduledAt }, OR: [{ individualStudentId: null }, { individualStudentId: student?.id ?? undefined }] }, orderBy: { scheduledAt: 'asc' }, select: { title: true, scheduledAt: true } });
+    const attempts = session.teacherGames.flatMap(game => game.attempts);
+    if (student) {
+      const own = attempts.filter(attempt => attempt.studentId === student.id && attempt.status === 'COMPLETE');
+      return { data: { id: session.id, title: session.title, startedAt: session.startedAt, endedAt: session.endedAt,
+        activities: session.teacherGames.filter(game => game.attempts.some(attempt => attempt.studentId === student.id && attempt.status === 'COMPLETE')).map(game => game.game.title),
+        rewards: { xp: own.reduce((sum, attempt) => sum + attempt.earnedXp, 0), coins: own.reduce((sum, attempt) => sum + attempt.earnedCoins, 0), coursePoints: own.reduce((sum, attempt) => sum + attempt.earnedCoursePoints, 0) },
+        homework: session.homework?.publishedAt ? session.homework : null, next } };
+    }
+    const completed = attempts.filter(attempt => attempt.status === 'COMPLETE' && attempt.maxScore > 0);
+    const students = await prisma.studentProfile.findMany({ where: { id: { in: [...new Set([...session.attendance.map(item => item.studentId), ...attempts.map(item => item.studentId)])] } }, select: { id: true, user: { select: { name: true } } } });
+    return { data: { id: session.id, title: session.title, startedAt: session.startedAt, endedAt: session.endedAt,
+      attendanceCount: session.attendance.length, gameAverage: completed.length ? Math.round(completed.reduce((sum, item) => sum + item.score / item.maxScore, 0) / completed.length * 100) : null,
+      activityCount: session.teacherGames.filter(game => game.attempts.some(attempt => attempt.status === 'COMPLETE')).length, students: students.map(item => ({ id: item.id, name: item.user.name, attended: session.attendance.some(a => a.studentId === item.id), games: attempts.filter(a => a.studentId === item.id && a.status === 'COMPLETE').map(a => ({ score: a.score, maxScore: a.maxScore })) })) } };
+  });
   // A waiting student polls only their own course. No LiveKit token or media
   // connection is created until a teacher has opened a real session.
   app.get<{ Params: { courseId: string } }>(
@@ -196,7 +240,7 @@ export async function sessionRoutes(app: FastifyInstance) {
       roomJoin: true,
       room: live.liveKitRoomId,
       canPublish: true,
-      canPublishSources: studentPublishSources(false),
+      canPublishSources: studentPublishSources(false, !(await prisma.sessionCameraRestriction.findUnique({ where: { sessionId_userId: { sessionId: live.id, userId } }, select: { sessionId: true } }))),
       canSubscribe: true,
       canPublishData: true,
     });
@@ -251,7 +295,7 @@ export async function sessionRoutes(app: FastifyInstance) {
     const at = new AccessToken(config.LIVEKIT_API_KEY, config.LIVEKIT_API_SECRET, {
       identity: request.user.id,
       name: user.name,
-      ttl: request.user.role === 'PARENT' ? '1m' : '15m',
+      ttl: '1m',
       metadata: JSON.stringify({ role: request.user.role.toLowerCase() }),
     });
     at.addGrant({
@@ -492,28 +536,32 @@ export async function sessionRoutes(app: FastifyInstance) {
             config.LIVEKIT_API_SECRET
           )
         : null;
-    await prisma.$transaction(
+    const ended = await prisma.$transaction(
       async (tx) => {
         await lockCourse(tx, roomName);
         const sessions = await tx.classSession.findMany({
           where: { courseId: roomName, status: 'LIVE' },
         });
-        for (const session of sessions) {
-          if (
-            service &&
-            session.liveKitRoomId &&
-            (await service.listRooms([session.liveKitRoomId])).length
-          )
-            await service.deleteRoom(session.liveKitRoomId);
-        }
         await completeClassroom(
           tx,
           roomName,
           sessions.map((s) => s.id)
         );
+        if (sessions.length) return sessions;
+        return tx.classSession.findMany({ where: { courseId: roomName, status: 'COMPLETED', endedAt: { gte: new Date(Date.now() - 5 * 60_000) } }, orderBy: { endedAt: 'desc' }, take: 1 });
       },
       { timeout: 20_000, maxWait: 20_000 }
     );
+    for (const session of ended) {
+      if (!service || !session.liveKitRoomId || !(await service.listRooms([session.liveKitRoomId])).length) continue;
+      const participants = await service.listParticipants(session.liveKitRoomId);
+      const revokeTokenTs = BigInt(Math.floor(Date.now() / 1000) + 1);
+      for (const participant of participants)
+        await service.removeParticipant(session.liveKitRoomId, participant.identity, { revokeTokenTs });
+      await service.deleteRoom(session.liveKitRoomId).catch(async error => {
+        if ((await service.listRooms([session.liveKitRoomId!])).length) throw error;
+      });
+    }
     revokeParentObserver(roomName);
     return { message: 'Class ended' };
   });
@@ -664,7 +712,7 @@ export async function sessionRoutes(app: FastifyInstance) {
       if (event.event === 'participant_joined' && event.participant?.identity) {
         const active = await prisma.classSession.findFirst({
           where: { liveKitRoomId: roomName, status: 'LIVE' },
-          select: { individualStudentId: true },
+          select: { courseId: true, teacher: { select: { userId: true } }, individualStudentId: true, individualStudent: { select: { userId: true, parent: { select: { userId: true } } } } },
         });
         if (!active) {
           if (config.LIVEKIT_URL)
@@ -673,15 +721,17 @@ export async function sessionRoutes(app: FastifyInstance) {
             ).deleteRoom(roomName).catch(() => {});
           return { received: true };
         }
-        if (!active.individualStudentId) {
-          let joinedRole = '';
-          try { joinedRole = JSON.parse(event.participant.metadata || '{}').role; } catch {}
-          if (joinedRole === 'parent' && config.LIVEKIT_URL) {
-            await new RoomServiceClient(
-              toHttpUrl(config.LIVEKIT_URL), config.LIVEKIT_API_KEY, config.LIVEKIT_API_SECRET
-            ).removeParticipant(roomName, event.participant.identity).catch(() => {});
-            return { received: true };
-          }
+        const identity = event.participant.identity;
+        const user = await prisma.user.findUnique({ where: { id: identity }, select: { role: true } });
+        const allowed = user?.role === 'ADMIN' || identity === active.teacher.userId ||
+          (user?.role === 'STUDENT' && (!active.individualStudentId || identity === active.individualStudent?.userId) &&
+            !!(await prisma.enrollment.findFirst({ where: { courseId: active.courseId, status: 'ACTIVE', student: { userId: identity } }, select: { id: true } }))) ||
+          (user?.role === 'PARENT' && !!active.individualStudentId && identity === active.individualStudent?.parent?.userId &&
+            !!(await prisma.enrollment.findFirst({ where: { courseId: active.courseId, studentId: active.individualStudentId, status: 'ACTIVE' }, select: { id: true } })));
+        if (!allowed) {
+          await new RoomServiceClient(toHttpUrl(config.LIVEKIT_URL), config.LIVEKIT_API_KEY, config.LIVEKIT_API_SECRET)
+            .removeParticipant(roomName, identity, { revokeTokenTs: BigInt(Math.floor(Date.now() / 1000) + 1) }).catch(() => {});
+          return { received: true };
         }
       }
       if (
