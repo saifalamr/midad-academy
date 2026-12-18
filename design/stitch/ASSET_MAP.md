@@ -114,3 +114,5 @@ Phase 8 teacher references use the same normalized runtime PNG assets. `p9-09-ed
 Batch B runtime note: `lesson_sun_3d.jpg` has PNG file bytes in the supplied package. The unchanged original is served as `/stitch/lesson_sun_3d.png` for p5-06 and p5-08.
 
 Batch C: `badge_trophy_gold.jpg` contains PNG bytes; the runtime copy is `apps/web/public/stitch/badge_trophy_gold.png`. The supplied file remains unchanged.
+
+Phase 9 Batch C: the p10-12 through p10-14 HTML references use `teacher_sara_avatar.jpg`, `game_camel_3d.jpg`, `celebration_mascot.jpg`, `student_avatar_zaid.jpg`, `avatar_parrot_3d.jpg`, `avatar_knight_3d.jpg`, and `avatar_lion_3d.jpg`. Each supplied `.jpg` contains PNG bytes. The original files stay unchanged under `design/stitch/assets/`; runtime copies use the same basename with `.png` under `apps/web/public/stitch/`. The student game uses approved game artwork and actual teacher/student profiles at runtime.

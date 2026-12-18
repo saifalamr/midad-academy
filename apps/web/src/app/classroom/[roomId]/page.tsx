@@ -47,6 +47,7 @@ import './classroom-stitch-live.css';
 import ClassroomLobby, { type LessonInfo } from '@/components/ClassroomLobby';
 import ClassroomWaitingRoom from '@/components/ClassroomWaitingRoom';
 import ClassroomGameLauncher from '@/components/ClassroomGameLauncher';
+import ClassroomGameExperience from '@/components/ClassroomGameExperience';
 import ClassroomMaterialsPanel, { type ClassroomMaterial } from '@/components/ClassroomMaterialsPanel';
 import ClassroomHandwritingPanel from '@/components/ClassroomHandwritingPanel';
 import { useAuth } from '@/components/AuthProvider';
@@ -333,9 +334,10 @@ function ClassroomContent({
     ['teacher', 'student'].includes(getRole(t))
   ).length;
   const [classError, setClassError] = useState('');
-  const [batchBPanel, setBatchBPanel] = useState<'games' | 'materials' | 'writing' | null>(null);
-  const [liveGame, setLiveGame] = useState<{ id: string; game: { id: string; title: string } } | null>(null);
+  const [batchBPanel, setBatchBPanel] = useState<'games' | 'materials' | 'writing' | 'liveGame' | null>(null);
+  const [liveGame, setLiveGame] = useState<{ id: string; mode: string; game: { id: string; title: string } } | null>(null);
   const [gameOpen, setGameOpen] = useState(false);
+  const [openedGameId, setOpenedGameId] = useState('');
   const refreshLiveGame = useCallback(async () => {
     if (isObserver) return;
     const response = await authFetch(`/api/sessions/games/live/${roomId}`, { cache: 'no-store' });
@@ -352,7 +354,7 @@ function ClassroomContent({
     document.addEventListener('visibilitychange', check);
     return () => { active = false; window.clearInterval(timer); document.removeEventListener('visibilitychange', check); };
   }, [isObserver, refreshLiveGame]);
-  useEffect(() => { if (!liveGame) setGameOpen(false); }, [liveGame]);
+  useEffect(() => { if (liveGame && gameOpen) setOpenedGameId(liveGame.id); }, [liveGame, gameOpen]);
   const [endingClass, setEndingClass] = useState(false);
   const [groupLayout, setGroupLayout] = useState(false);
   const finishClass = async () => {
@@ -843,12 +845,13 @@ function ClassroomContent({
     <div ref={classroomRef} dir="rtl" className={`midad room classroom-v2 stitch-live${isTeacher ? ' stitch-teacher' : ' stitch-student'}${individual ? ' stitch-individual' : groupLayout ? ' stitch-group' : ''}${isObserver ? ' classroom-observer' : ''}${boardFocused ? ' board-focused' : ''}${liveGame && !isTeacher ? ' stitch-game-active' : ''}${screenTrack && view === 'screen' ? ' stitch-screen-mode' : ''}`}>
       <RoomAudioRenderer />
       {isTeacher && batchBPanel === 'games' && sessionId && <ClassroomGameLauncher sessionId={sessionId} courseId={roomId} onClose={() => setBatchBPanel(null)} onLaunch={() => { void refreshLiveGame(); }} />}
+      {isTeacher && batchBPanel === 'liveGame' && liveGame && <ClassroomGameExperience assignmentId={liveGame.id} isTeacher onClose={() => setBatchBPanel(null)} onEnded={() => { void refreshLiveGame(); }} />}
       {isTeacher && batchBPanel === 'materials' && <ClassroomMaterialsPanel materials={sessionContent as ClassroomMaterial[]} activeUrl={sharedDoc?.url} onClose={() => setBatchBPanel(null)} onPresent={async item => {
         const type: DocType = item.type === 'PDF' ? 'pdf' : item.type === 'VIDEO' ? detectDocType(item.contentUrl) : 'image';
         if (!(await shareDocument(item.contentUrl, item.title, type))) throw new Error('تعذر مشاركة المادة المعتمدة');
       }} />}
       {!isObserver && batchBPanel === 'writing' && sessionId && <ClassroomHandwritingPanel sessionId={sessionId} isTeacher={isTeacher} mediaTracks={[teacherTrack, ...studentTracks].filter((track): track is TrackReferenceOrPlaceholder => !!track)} onClose={() => setBatchBPanel(null)} />}
-      {!isTeacher && gameOpen && liveGame && <div className="classroom-batch-b-panel classroom-stitch bg-light-surface" dir="rtl" aria-label="اللعبة التعليمية"><header className="h-16 px-page-margin flex items-center justify-between bg-light-surface border-b border-light-outline-variant"><h1 className="font-title text-title-md text-primary-navy">{liveGame.game.title}</h1><button type="button" onClick={() => setGameOpen(false)} className="min-h-10 px-gutter-md rounded-full bg-soft-blue text-primary-navy">العودة للفصل</button></header><iframe title={liveGame.game.title} src={`/student/games/${liveGame.game.id}/play`} className="w-full flex-1 border-0" /></div>}
+      {!isTeacher && gameOpen && openedGameId && <ClassroomGameExperience assignmentId={openedGameId} isTeacher={false} onClose={() => { setGameOpen(false); setOpenedGameId(''); }} />}
 
       {/* ── Raised-hand notifications (teacher-only, fixed overlay) ── */}
       {isTeacher && raisedHands.length > 0 && (
@@ -1060,14 +1063,14 @@ function ClassroomContent({
           }} disabled={!sharedDoc && !isTeacher}><span className="material-symbols-outlined" aria-hidden="true">folder_open</span>المواد التعليمية</button>
           {sessionId && <button type="button" onClick={() => setBatchBPanel('writing')}><span className="material-symbols-outlined" aria-hidden="true">gesture</span>الخط العربي</button>}
           {isTeacher && sessionId && <button type="button" onClick={() => setBatchBPanel('games')}><span className="material-symbols-outlined" aria-hidden="true">sports_esports</span>إطلاق لعبة</button>}
-          {isTeacher && liveGame && <button type="button" onClick={() => void authFetch('/api/sessions/games/stop', { method: 'POST', body: JSON.stringify({ courseId: roomId }) }).then(async response => { if (!response.ok) throw new Error(); await refreshLiveGame(); }).catch(() => setClassError('تعذر إيقاف اللعبة'))}><span className="material-symbols-outlined" aria-hidden="true">stop_circle</span>إيقاف اللعبة</button>}
+          {isTeacher && liveGame && <button type="button" onClick={() => setBatchBPanel('liveGame')}><span className="material-symbols-outlined" aria-hidden="true">monitoring</span>متابعة اللعبة</button>}
           {isTeacher && <button type="button" aria-pressed={!!screenTrack && view === 'screen'} onClick={() => {
             if (screenTrack) setView('screen');
             else void localParticipant.setScreenShareEnabled(true).catch(() => setClassError('تعذر مشاركة الشاشة. قد لا يدعمها متصفح الجوال.'));
           }}><span className="material-symbols-outlined" aria-hidden="true">present_to_all</span>مشاركة الشاشة</button>}
           <span className="stitch-draw-status">{drawPermission ? 'صلاحية الرسم مفعّلة' : 'صلاحية الرسم مغلقة'}</span>
         </nav>}
-        {!isTeacher && liveGame && <div className="stitch-live-game-banner"><span className="material-symbols-outlined" aria-hidden="true">sports_esports</span><span>{liveGame.game.title}</span><button type="button" onClick={() => setGameOpen(true)}>ابدأ اللعبة</button></div>}
+        {!isTeacher && liveGame && <div className="stitch-live-game-banner"><span className="material-symbols-outlined" aria-hidden="true">sports_esports</span><span>{liveGame.game.title}</span><button type="button" onClick={() => { setOpenedGameId(liveGame.id); setGameOpen(true); }}>ابدأ اللعبة</button></div>}
         {/* Keep daily tools visible; shapes and board management stay one tap away. */}
         {!isObserver && (
           <div className="wb-toolbar" role="toolbar" aria-label="أدوات السبورة">

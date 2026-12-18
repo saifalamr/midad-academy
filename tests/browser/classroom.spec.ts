@@ -83,7 +83,7 @@ test('teacher and student exchange real media, synchronized ink, permissions and
     worldId: visualWorld.id, createdById: visualAdmin.id, type: 'LETTER_RECOGNITION',
     title: 'صيد الحروف المضيئة', description: 'الهدف: تمييز الحروف بالحركات الثلاث بسرعة ودقة.',
     instructions: 'اختر الحرف الصحيح', imageUrl: '/stitch/game_world_letters.png',
-    versions: { create: { version: 1, publishedAt: new Date(), content: { type: 'LETTER_RECOGNITION', items: [{ id: 'letter-1', prompt: 'اختر حرف ب', points: 1, options: [{ id: 'a', label: 'أ' }, { id: 'b', label: 'ب' }], answerId: 'b' }] } } },
+    versions: { create: { version: 1, publishedAt: new Date(), content: { type: 'LETTER_RECOGNITION', items: [{ id: 'letter-1', prompt: 'اختر الحرف الناقص: _ـمَل', imageUrl: '/stitch/game_camel_3d.png', points: 1, options: [{ id: 'h', label: 'حـ' }, { id: 'j', label: 'جَـ' }, { id: 'kh', label: 'خـ' }], answerId: 'j' }, { id: 'letter-2', prompt: 'اختر حرف ب', points: 1, options: [{ id: 'a', label: 'أ' }, { id: 'b', label: 'ب' }], answerId: 'b' }] } } },
   } });
   for (const [title, imageUrl, type] of [
     ['جزيرة الأصوات والمدود', '/stitch/world_listening_island.png', 'LISTENING_SOUND'],
@@ -389,8 +389,47 @@ test('teacher and student exchange real media, synchronized ink, permissions and
   await teacher.getByRole('article').filter({ hasText: visualGame.title }).getByRole('button', { name: 'إطلاق اللعبة للطلاب' }).click();
   await expect(student.getByRole('button', { name: 'ابدأ اللعبة' })).toBeVisible({ timeout: 10000 });
   await student.getByRole('button', { name: 'ابدأ اللعبة' }).click();
-  await expect(student.frameLocator(`iframe[title="${visualGame.title}"]`).locator('body')).toBeVisible();
+  await expect(student.getByRole('region', { name: 'نشاط اللعبة الفردي للطالب' }).getByRole('heading', { name: 'اختر الحرف الناقص: _ـمَل' })).toBeVisible();
+  for (const width of [390, 1024]) {
+    await student.setViewportSize({ width, height: width === 390 ? 844 : 1024 });
+    await student.screenshot({ path: `test-results/p10-12-${width}-implementation.png`, fullPage: false });
+  }
+  await student.setViewportSize({ width: 390, height: 844 });
+  await student.getByRole('region', { name: 'نشاط اللعبة الفردي للطالب' }).getByRole('button', { name: 'جَـ' }).click();
+  await teacher.getByRole('button', { name: 'متابعة اللعبة' }).click();
+  await expect(teacher.getByRole('region', { name: 'متابعة اللعبة الفردية' })).toBeVisible();
+  for (const width of [390, 1024]) {
+    await teacher.setViewportSize({ width, height: width === 390 ? 844 : 1024 });
+    await teacher.screenshot({ path: `test-results/p10-12b-${width}-implementation.png`, fullPage: false });
+    await teacher.getByRole('region', { name: 'متابعة اللعبة الفردية' }).getByRole('button', { name: 'مراقبة نشاط الطلاب المباشر' }).click();
+    await expect(teacher.getByRole('region', { name: 'مراقبة نشاط الطلاب المباشر' })).toBeVisible();
+    await teacher.screenshot({ path: `test-results/p10-14-${width}-implementation.png`, fullPage: false });
+    await teacher.getByRole('button', { name: 'العودة للعبة' }).click();
+  }
+  await teacher.getByRole('region', { name: 'متابعة اللعبة الفردية' }).getByRole('button', { name: 'العودة للفصل' }).click();
   await student.getByRole('button', { name: 'العودة للفصل' }).click();
+  await teacher.getByRole('button', { name: 'إطلاق لعبة', exact: true }).click();
+  await teacher.getByRole('button', { name: 'النشاط الجماعي المتزامن' }).click();
+  await teacher.getByRole('article').filter({ hasText: visualGame.title }).getByRole('button', { name: 'إطلاق اللعبة للطلاب' }).click();
+  await expect(student.getByRole('button', { name: 'ابدأ اللعبة' })).toBeVisible({ timeout: 10000 });
+  await student.getByRole('button', { name: 'ابدأ اللعبة' }).click();
+  await expect(student.getByRole('region', { name: 'اللعبة الجماعية المتزامنة للطالب' })).toBeVisible();
+  await student.getByRole('region', { name: 'اللعبة الجماعية المتزامنة للطالب' }).getByRole('button', { name: 'جَـ' }).click();
+  await teacher.getByRole('button', { name: 'متابعة اللعبة' }).click();
+  await expect(teacher.getByRole('region', { name: 'اللعبة الجماعية المتزامنة للمعلم' })).toBeVisible();
+  for (const width of [390, 1024]) {
+    await teacher.setViewportSize({ width, height: width === 390 ? 844 : 1024 });
+    await teacher.screenshot({ path: `test-results/p10-13-${width}-implementation.png`, fullPage: false });
+  }
+  await teacher.getByRole('button', { name: 'كشف الإجابة الصحيحة' }).click();
+  await expect(student.getByText('كشفت المعلمة الإجابة الصحيحة')).toBeVisible({ timeout: 10000 });
+  for (const width of [390, 1024]) {
+    await student.setViewportSize({ width, height: width === 390 ? 844 : 1024 });
+    await student.screenshot({ path: `test-results/p10-13b-${width}-implementation.png`, fullPage: false });
+  }
+  await student.setViewportSize({ width: 390, height: 844 });
+  await teacher.getByRole('region', { name: 'اللعبة الجماعية المتزامنة للمعلم' }).getByRole('button', { name: 'العودة للفصل' }).click();
+  await student.getByRole('region', { name: 'اللعبة الجماعية المتزامنة للطالب' }).getByRole('button', { name: 'العودة للفصل' }).click();
   await teacher.getByRole('button', { name: 'مشاركة الشاشة', exact: true }).click();
   await expect(teacher.locator('.stitch-screen-notice').getByRole('button', { name: 'إيقاف المشاركة' })).toBeVisible({ timeout: 10000 });
   for (const width of [390, 1024]) {

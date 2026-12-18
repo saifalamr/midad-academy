@@ -5,6 +5,7 @@ import { prisma } from '../lib/prisma';
 import { createPresentation, expectedAnswerCount, maxGameScore, parsePresentation, presentGame, revealMemoryCard, validatePresentedAnswer } from '../lib/game-play';
 import { parseGameContent } from '../lib/educational-games';
 import { assertIndependentGameTime, recordIndependentGameActivity } from '../lib/parent-game-time';
+import { completeGameAttempt } from '../lib/complete-game-attempt';
 
 const params = z.object({ id: z.string().cuid() });
 const startBody = z.object({ courseId: z.string().cuid().optional() }).strict();
@@ -19,7 +20,7 @@ export async function gamePlayRoutes(app: FastifyInstance) {
     const student = await studentId(userId);
     if (!student) return null;
     const attempt = await prisma.educationalGameAttempt.findFirst({ where: { id, studentId: student.id }, include: { version: { include: { game: { include: { world: { include: { courses: true } }, assignments: true, teacherAssignments: { include: { session: { select: { courseId: true, individualStudentId: true } } } } } } } }, answers: true } });
-    if (!attempt) return null;
+    if (!attempt || attempt.classroomAssignmentId) return null;
     const eligible = await prisma.enrollment.findFirst({ where: { studentId: student.id, courseId: attempt.courseId, status: 'ACTIVE' }, select: { id: true } });
     if (!eligible || !attempt.version.publishedAt || !attempt.version.game.world.publishedAt || !attempt.version.game.world.allowedLevels.includes(student.level) || !attempt.version.game.world.courses.some((link) => link.courseId === attempt.courseId) || !(attempt.version.game.assignments.some((link) => link.courseId === attempt.courseId) || attempt.version.game.teacherAssignments.some((link) => (link.studentId === student.id || (!link.studentId && !link.session.individualStudentId)) && link.session.courseId === attempt.courseId && (!link.session.individualStudentId || link.session.individualStudentId === student.id)))) return null;
     return attempt;
@@ -140,26 +141,7 @@ export async function gamePlayRoutes(app: FastifyInstance) {
     const content = parseGameContent(attempt.version.content, attempt.version.game.type);
     const answered = await prisma.educationalGameAnswer.count({ where: { attemptId: id, ...(content.type === 'MEMORY_MATCHING' ? { correct: true } : {}) } });
     if (attempt.pausedAt || answered !== expectedAnswerCount(content)) return reply.code(409).send({ error: 'Resume and answer every item before completing' });
-    const result = await prisma.$transaction(async (tx) => {
-      const score = (await tx.educationalGameAnswer.aggregate({ where: { attemptId: id }, _sum: { points: true } }))._sum.points ?? 0;
-      const completedAt = new Date();
-      const changed = await tx.educationalGameAttempt.updateMany({ where: { id, status: 'IN_PROGRESS' }, data: { status: 'COMPLETE', score, completedAt } });
-      let earned = { xp: 0, coins: 0, coursePoints: 0 };
-      if (changed.count) {
-        await tx.studentGameTimeInterval.updateMany({ where: { attemptId: id, endedAt: null }, data: { endedAt: completedAt } });
-        const rule = await tx.rewardRule.findUnique({ where: { event: 'game_complete' } });
-        const reward = attempt.version.rewardXp !== null ? { xp: attempt.version.rewardXp, coins: attempt.version.rewardCoins ?? 0, coursePoints: attempt.version.rewardCoursePoints ?? 0 } : rule?.enabled ? { xp: rule.xp, coins: rule.coins, coursePoints: rule.coursePoints } : null;
-        if (reward && (reward.xp || reward.coins || reward.coursePoints)) {
-          const inserted = await tx.studentRewardEvent.createMany({ data: { studentId: attempt.studentId, courseId: attempt.courseId, event: 'game_complete', sourceKey: `game_complete:${attempt.studentId}:${attempt.version.gameId}`, ...reward }, skipDuplicates: true });
-          if (inserted.count) {
-            if (reward.xp) await tx.studentProfile.update({ where: { id: attempt.studentId }, data: { totalPoints: { increment: reward.xp } } });
-            earned = reward;
-          }
-        }
-      }
-      if (changed.count && (earned.xp || earned.coins || earned.coursePoints)) await tx.educationalGameAttempt.update({ where: { id }, data: { earnedXp: earned.xp, earnedCoins: earned.coins, earnedCoursePoints: earned.coursePoints } });
-      return { score, earned };
-    });
-    return { data: { attemptId: id, status: 'COMPLETE', score: result.score, maxScore: attempt.maxScore, earned: result.earned } };
+    const result = await prisma.$transaction(tx => completeGameAttempt(tx, id));
+    return { data: { attemptId: id, status: 'COMPLETE', score: result.score, maxScore: attempt.maxScore, earned: { xp: result.earnedXp, coins: result.earnedCoins, coursePoints: result.earnedCoursePoints } } };
   });
 }

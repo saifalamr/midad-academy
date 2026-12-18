@@ -43,7 +43,7 @@ export function presentGame(content: EducationalGameContent, presentation: GameP
   return { type: content.type, items: content.items.map((item) => {
     const view = presentation.items[item.id];
     if ('options' in item && view?.kind === 'choice') {
-      return { id: item.id, prompt: item.prompt, promptAudioUrl: item.promptAudioUrl ?? null, options: view.options.map(({ token, optionId }) => {
+      return { id: item.id, prompt: item.prompt, imageUrl: item.imageUrl ?? null, promptAudioUrl: item.promptAudioUrl ?? null, options: view.options.map(({ token, optionId }) => {
         const option = item.options.find((candidate) => candidate.id === optionId);
         if (!option) throw new Error('Invalid game presentation');
         return { token, label: option.label, description: option.description ?? null, imageUrl: option.imageUrl ?? null, audioUrl: option.audioUrl ?? null };

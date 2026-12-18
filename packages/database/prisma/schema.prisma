@@ -1152,6 +1152,8 @@ model EducationalGameAttempt {
   pausedAt    DateTime?
   startedAt   DateTime @default(now())
   completedAt DateTime?
+  classroomAssignmentId String?
+  classroomAssignment TeacherGameAssignment? @relation(fields: [classroomAssignmentId], references: [id], onDelete: SetNull)
   student     StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
   course      Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
   version     EducationalGameVersion @relation(fields: [versionId], references: [id])
@@ -1160,6 +1162,7 @@ model EducationalGameAttempt {
 
   @@index([studentId, startedAt])
   @@index([courseId, completedAt])
+  @@unique([classroomAssignmentId, studentId])
 }
 
 model StudentGameTimeInterval {
@@ -1283,10 +1286,16 @@ model TeacherGameAssignment {
   createdAt    DateTime        @default(now())
   launchedAt   DateTime?
   endedAt      DateTime?
+  versionId    String?
+  presentation Json?
+  questionIndex Int @default(0)
+  revealedAt   DateTime?
+  pausedAt     DateTime?
   session      ClassSession    @relation(fields: [sessionId], references: [id], onDelete: Cascade)
   game         EducationalGame @relation(fields: [gameId], references: [id], onDelete: Cascade)
   student      StudentProfile? @relation(fields: [studentId], references: [id], onDelete: Cascade)
   assignedBy   User            @relation("TeacherGameAssigner", fields: [assignedById], references: [id])
+  attempts     EducationalGameAttempt[]
 
   @@index([sessionId, mode])
   @@index([sessionId, launchedAt, endedAt])

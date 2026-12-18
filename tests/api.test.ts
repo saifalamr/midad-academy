@@ -2205,7 +2205,7 @@ test('Phase 9 Batch B launches only approved games in assigned live classrooms',
   const game = await prisma.educationalGame.create({ data: {
     worldId: world.id, createdById: actors.admin.id, type: 'LETTER_RECOGNITION',
     title: 'Approved letter game', description: 'Letters', instructions: 'Choose',
-    versions: { create: { version: 1, content: { type: 'LETTER_RECOGNITION', items: [] }, publishedAt: new Date() } },
+    versions: { create: { version: 1, content: { type: 'LETTER_RECOGNITION', items: [{ id: 'letter', prompt: 'اختر الجيم', points: 1, options: [{ id: 'a', label: 'أ' }, { id: 'j', label: 'ج' }], answerId: 'j' }] }, publishedAt: new Date() } },
   } });
   const draft = await prisma.educationalGame.create({ data: { worldId: world.id, createdById: actors.admin.id, type: 'LETTER_RECOGNITION', title: 'Draft', description: 'Draft', instructions: 'Choose' } });
   const session = await fixtureSession(courseId, 'Live approved game');
@@ -2225,6 +2225,74 @@ test('Phase 9 Batch B launches only approved games in assigned live classrooms',
   assert.equal((await call('GET', `/api/sessions/games/live/${courseId}`, 'student')).json().data, null);
   await call('POST', '/api/sessions/end', 'teacher', { roomName: courseId });
   assert.equal((await call('POST', '/api/sessions/games/launch', 'teacher', { courseId, gameId: game.id })).statusCode, 403);
+});
+
+test('Phase 9 Batch C synchronizes classroom answers, controls and verified results', async () => {
+  const courseId = (await createCourse({ title: 'Synchronized game', description: 'Live questions', price: 0 })).json().data.id;
+  const parent = await prisma.parentProfile.findUniqueOrThrow({ where: { userId: actors.parent.id } });
+  await prisma.studentProfile.updateMany({ where: { userId: { in: [actors.student.id, actors.outsider.id] } }, data: { parentId: parent.id } });
+  assert.equal((await enroll(courseId, 'student')).statusCode, 201);
+  assert.equal((await enroll(courseId, 'outsider')).statusCode, 201);
+  const first = await prisma.studentProfile.findUniqueOrThrow({ where: { userId: actors.student.id } });
+  const second = await prisma.studentProfile.findUniqueOrThrow({ where: { userId: actors.outsider.id } });
+  const world = await prisma.educationalGameWorld.create({ data: { slug: `live-${randomUUID()}`, title: 'Live', description: 'Shared', allowedLevels: [...new Set([first.level, second.level])], publishedAt: new Date(), courses: { create: { courseId } } } });
+  const game = await prisma.educationalGame.create({ data: { worldId: world.id, createdById: actors.admin.id, type: 'LETTER_RECOGNITION', title: 'Two letters', description: 'Letters', instructions: 'Choose', versions: { create: { version: 1, publishedAt: new Date(), content: { type: 'LETTER_RECOGNITION', items: [{ id: 'one', prompt: 'اختر الجيم', points: 1, options: [{ id: 'j', label: 'ج' }, { id: 'b', label: 'ب' }], answerId: 'j' }, { id: 'two', prompt: 'اختر الباء', points: 1, options: [{ id: 'j', label: 'ج' }, { id: 'b', label: 'ب' }], answerId: 'b' }] } } } } });
+  const session = await fixtureSession(courseId, 'Live group game');
+  await call('PATCH', `/api/sessions/${session.id}/start`, 'teacher');
+  const launched = await call('POST', '/api/sessions/games/launch', 'teacher', { courseId, gameId: game.id, mode: 'GROUP' });
+  assert.equal(launched.statusCode, 200, launched.body);
+  const id = launched.json().data.id;
+  assert.equal((await call('GET', `/api/sessions/games/run/${id}`, 'parent')).statusCode, 403);
+  assert.equal((await call('POST', `/api/sessions/games/run/${id}/control`, 'otherTeacher', { action: 'REVEAL' })).statusCode, 403);
+  const joined = await Promise.all([0, 1].map(() => call('POST', `/api/sessions/games/run/${id}/join`, 'student', {})));
+  assert.deepEqual(joined.map(row => row.statusCode), [200, 200]);
+  assert.equal(joined[0].json().data.attemptId, joined[1].json().data.attemptId);
+  assert.equal((await call('POST', `/api/sessions/games/run/${id}/join`, 'outsider', {})).statusCode, 200);
+  const studentView = (await call('GET', `/api/sessions/games/run/${id}`, 'student')).json().data;
+  assert.equal(studentView.correctToken, null);
+  assert.equal(studentView.item.id, 'one');
+  assert.equal((await call('POST', `/api/sessions/games/run/${id}/answers`, 'student', { itemId: 'one', response: randomUUID(), score: 9999 })).statusCode, 400);
+  assert.equal((await call('POST', `/api/sessions/games/run/${id}/answers`, 'student', { itemId: 'one', response: randomUUID() })).statusCode, 400);
+  const token = studentView.item.options.find((option: any) => option.label === 'ج').token;
+  const replies = await Promise.all([0, 1].map(() => call('POST', `/api/sessions/games/run/${id}/answers`, 'student', { itemId: 'one', response: token })));
+  assert.deepEqual(replies.map(row => row.statusCode), [200, 200], replies.map(row => row.body).join('\n'));
+  assert.equal(replies[0].json().data.correct, null);
+  assert.equal((await call('GET', `/api/sessions/games/run/${id}`, 'student')).json().data.score, 0);
+  assert.equal(await prisma.educationalGameAnswer.count({ where: { attemptId: joined[0].json().data.attemptId } }), 1);
+  assert.equal((await call('POST', `/api/sessions/games/run/${id}/answers`, 'outsider', { itemId: 'one', response: token })).statusCode, 200);
+  assert.equal((await call('POST', `/api/sessions/games/run/${id}/message`, 'otherTeacher', { studentId: first.id, message: 'أحسنت' })).statusCode, 403);
+  assert.equal((await call('POST', `/api/sessions/games/run/${id}/message`, 'teacher', { studentId: first.id, message: 'أحسنت' })).statusCode, 200);
+  assert.equal((await call('GET', `/api/sessions/games/run/${id}`, 'student')).json().data.message.body, 'أحسنت');
+  assert.equal((await call('POST', `/api/sessions/games/run/${id}/control`, 'teacher', { action: 'REVEAL', questionIndex: 0 })).statusCode, 200);
+  assert.equal((await call('POST', `/api/sessions/games/run/${id}/answers`, 'student', { itemId: 'two', response: token })).statusCode, 409);
+  assert.ok((await call('GET', `/api/sessions/games/run/${id}`, 'student')).json().data.correctToken);
+  await call('POST', `/api/sessions/games/run/${id}/control`, 'teacher', { action: 'NEXT', questionIndex: 0 });
+  assert.equal((await call('POST', `/api/sessions/games/run/${id}/control`, 'teacher', { action: 'NEXT', questionIndex: 0 })).statusCode, 409);
+  const next = (await call('GET', `/api/sessions/games/run/${id}`, 'student')).json().data;
+  assert.equal(next.item.id, 'two');
+  const secondToken = next.item.options.find((option: any) => option.label === 'ب').token;
+  assert.equal((await call('POST', `/api/sessions/games/run/${id}/answers`, 'student', { itemId: 'two', response: secondToken })).statusCode, 200);
+  assert.equal((await call('POST', `/api/sessions/games/run/${id}/answers`, 'outsider', { itemId: 'two', response: secondToken })).statusCode, 200);
+  await call('POST', `/api/sessions/games/run/${id}/control`, 'teacher', { action: 'NEXT', questionIndex: 1 });
+  const completed = (await call('GET', `/api/sessions/games/run/${id}`, 'student')).json().data;
+  assert.equal(completed.status, 'COMPLETE');
+  assert.equal(completed.score, 2);
+  assert.equal((await call('POST', `/api/sessions/games/run/${id}/control`, 'teacher', { action: 'END' })).statusCode, 409);
+  assert.equal((await call('GET', `/api/game-city/attempts/${joined[0].json().data.attemptId}`, 'student')).statusCode, 404);
+  const individual = await call('POST', '/api/sessions/games/launch', 'teacher', { courseId, gameId: game.id, mode: 'INDIVIDUAL' });
+  assert.equal(individual.statusCode, 200, individual.body);
+  const individualId = individual.json().data.id;
+  await call('POST', `/api/sessions/games/run/${individualId}/join`, 'student', {});
+  for (const [itemId, label] of [['one', 'ج'], ['two', 'ب']]) {
+    const view = (await call('GET', `/api/sessions/games/run/${individualId}`, 'student')).json().data;
+    const choice = view.item.options.find((option: any) => option.label === label).token;
+    assert.equal((await call('POST', `/api/sessions/games/run/${individualId}/answers`, 'student', { itemId, response: choice })).statusCode, 200);
+  }
+  assert.equal((await call('GET', `/api/sessions/games/run/${individualId}`, 'student')).json().data.status, 'COMPLETE');
+  const events = await prisma.studentRewardEvent.count({ where: { studentId: first.id, sourceKey: `game_complete:${first.id}:${game.id}` } });
+  assert.ok(events <= 1);
+  await call('POST', '/api/sessions/end', 'teacher', { roomName: courseId });
+  assert.equal((await call('POST', `/api/sessions/games/run/${individualId}/join`, 'student', {})).statusCode, 403);
 });
 
 test('session reports keep drafts private, enforce roster and teacher ownership, and publish once with version checks', async () => {

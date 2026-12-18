@@ -5,7 +5,7 @@ const id = z.string().trim().min(1).max(80);
 const prompt = z.string().trim().min(1).max(1000);
 const choice = z.object({ id, label: prompt, description: prompt.optional(), imageUrl: mediaUrl.optional(), audioUrl: mediaUrl.optional() }).strict();
 const common = { id, prompt, points: z.number().int().min(1).max(1000) };
-const choiceItem = z.object({ ...common, options: z.array(choice).min(2).max(8), answerId: id, promptAudioUrl: mediaUrl.optional(), correctFeedback: prompt.optional(), replayLabel: prompt.optional() }).strict().refine((item) =>
+const choiceItem = z.object({ ...common, imageUrl: mediaUrl.optional(), options: z.array(choice).min(2).max(8), answerId: id, promptAudioUrl: mediaUrl.optional(), correctFeedback: prompt.optional(), replayLabel: prompt.optional() }).strict().refine((item) =>
   new Set(item.options.map((option) => option.id)).size === item.options.length && item.options.some((option) => option.id === item.answerId),
   'Answers must reference a distinct option');
 const matchingItem = z.object({ ...common, pairs: z.array(z.object({ id, word: prompt, imageUrl: mediaUrl, audioUrl: mediaUrl.optional() }).strict()).min(2).max(8) }).strict().refine((item) => new Set(item.pairs.map((pair) => pair.id)).size === item.pairs.length, 'Match pair IDs must be unique');

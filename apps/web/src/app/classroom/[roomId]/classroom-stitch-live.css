@@ -98,6 +98,8 @@
   .midad.classroom-v2.stitch-live .class-writing-entry { position: static; grid-column: 1; grid-row: 5; padding: 0 8px; }
 }
 @media(max-width:380px) {
+  .midad.classroom-v2.stitch-live .room-controls { width: 100%; max-width: calc(100vw - 40px); min-width: 0; box-sizing: border-box; overflow-x: auto; overflow-y: visible; flex-wrap: nowrap; }
+  .midad.classroom-v2.stitch-live .room-controls .rc-btn { flex: 0 0 52px; min-width: 52px; }
   .midad.classroom-v2.stitch-live .board-tool-menu { position: static; }
   .midad.classroom-v2.stitch-live .board-tool-popover { inset-inline-start: 0; inset-inline-end: auto; max-width: calc(100vw - 48px); }
 }
