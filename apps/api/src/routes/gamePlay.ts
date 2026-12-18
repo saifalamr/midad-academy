@@ -142,6 +142,6 @@ export async function gamePlayRoutes(app: FastifyInstance) {
     const answered = await prisma.educationalGameAnswer.count({ where: { attemptId: id, ...(content.type === 'MEMORY_MATCHING' ? { correct: true } : {}) } });
     if (attempt.pausedAt || answered !== expectedAnswerCount(content)) return reply.code(409).send({ error: 'Resume and answer every item before completing' });
     const result = await prisma.$transaction(tx => completeGameAttempt(tx, id));
-    return { data: { attemptId: id, status: 'COMPLETE', score: result.score, maxScore: attempt.maxScore, earned: { xp: result.earnedXp, coins: result.earnedCoins, coursePoints: result.earnedCoursePoints } } };
+    return { data: { attemptId: id, status: 'COMPLETE', score: result.score, maxScore: attempt.maxScore, earned: result.newlyCompleted ? { xp: result.earnedXp, coins: result.earnedCoins, coursePoints: result.earnedCoursePoints } : { xp: 0, coins: 0, coursePoints: 0 } } };
   });
 }

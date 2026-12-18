@@ -1,5 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { createHmac } from 'node:crypto';
+import { resolve } from 'node:path';
+import { RoomServiceClient } from 'livekit-server-sdk';
 
 test.use({ actionTimeout: 20000 });
 
@@ -686,6 +688,11 @@ test('teacher and student exchange real media, synchronized ink, permissions and
   await student.getByRole('button', { name: 'انضم إلى الفصل الآن' }).click();
   await expect(teacher.locator('.stitch-individual')).toBeVisible();
   await expect(student.locator('.stitch-individual')).toBeVisible();
+  const unusedTokenResponse = await request.post('http://127.0.0.1:4000/api/sessions/join', {
+    headers: { Authorization: `Bearer ${studentToken}` }, data: { roomName: course.id },
+  });
+  expect(unusedTokenResponse.ok(), await unusedTokenResponse.text()).toBeTruthy();
+  const unusedToken = (await unusedTokenResponse.json()).data.token as string;
   // The LiveKit participant list can lag the student's connected UI briefly.
   // Keep the parent authorization check intact and wait for provider presence.
   await expect.poll(async () => {
@@ -710,6 +717,22 @@ test('teacher and student exchange real media, synchronized ink, permissions and
   await teacher.getByRole('button', { name: 'إنهاء الحصة للجميع', exact: true }).click();
   await teacher.getByRole('dialog').getByRole('button', { name: 'إنهاء الحصة للجميع' }).click();
   await expect(student.getByRole('heading', { name: /أتممت حصة/ })).toBeVisible();
+  await student.addScriptTag({ path: resolve('node_modules/livekit-client/dist/livekit-client.umd.js') });
+  const staleConnection = await student.evaluate(async (token) => {
+    const Room = (window as any).LivekitClient.Room;
+    const room = new Room({ adaptiveStream: false });
+    try {
+      await room.connect('ws://127.0.0.1:7880', token, { autoSubscribe: false });
+      return { connected: true };
+    } catch (error) {
+      return { connected: false, error: String(error) };
+    } finally {
+      await room.disconnect();
+    }
+  }, unusedToken);
+  expect(staleConnection.connected, JSON.stringify(staleConnection)).toBe(false);
+  const roomService = new RoomServiceClient('http://127.0.0.1:7880', 'preview-key', 'preview-secret-at-least-32-characters');
+  expect(await roomService.listRooms([`class-${individual.id}`])).toHaveLength(0);
   const reentry = await request.post('http://127.0.0.1:4000/api/sessions/join', {
     headers: { Authorization: `Bearer ${studentToken}` }, data: { roomName: course.id },
   });

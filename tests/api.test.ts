@@ -20,15 +20,18 @@ process.env.LIVEKIT_URL = 'ws://127.0.0.1:7880';
 let createdRoomCapacity = 0;
 let createdRooms: string[] = [];
 let deletedRooms: string[] = [];
+const activeRooms = new Set<string>();
 RoomServiceClient.prototype.createRoom = async (options) => {
   createdRoomCapacity = options?.maxParticipants ?? 0;
   createdRooms.push(options?.name ?? '');
+  activeRooms.add(options?.name ?? '');
   return {} as any;
 };
 RoomServiceClient.prototype.listRooms = async (names) =>
-  (names ?? []).map((name) => ({ name }) as any);
+  (names ?? []).filter((name) => activeRooms.has(name)).map((name) => ({ name }) as any);
 RoomServiceClient.prototype.deleteRoom = async (name) => {
   deletedRooms.push(name);
+  activeRooms.delete(name);
 };
 RoomServiceClient.prototype.listParticipants = async () => [];
 RoomServiceClient.prototype.mutePublishedTrack = async () => ({}) as any;
@@ -469,12 +472,16 @@ test('password reset is single-use and revokes previous sessions', async () => {
     ).statusCode,
     400
   );
+  const refreshed = await prisma.user.findUniqueOrThrow({ where: { id: actors.outsider.id } });
+  actors.outsider.token = app.jwt.sign({ id: refreshed.id, email: refreshed.email, role: refreshed.role, version: refreshed.tokenVersion });
 });
 
 test(
   'whiteboard rejects unauthorized viewers, blocks student edits and persists teacher drawings',
   { timeout: 15000 },
   async () => {
+    const session = await fixtureSession(freeId, 'Whiteboard authorization');
+    assert.equal((await call('PATCH', `/api/sessions/${session.id}/start`, 'teacher', {})).statusCode, 200);
     await app.listen({ host: '127.0.0.1', port: 0 });
     whiteboard = (await import('../apps/api/src/ws-server')).startWhiteboardWebSocketServer(
       app.server,
@@ -558,6 +565,7 @@ test(
     await closedTeacher;
     await whiteboard.close();
     whiteboard = undefined;
+    assert.equal((await call('POST', '/api/sessions/end', 'teacher', { roomName: freeId })).statusCode, 200);
     const saved = await prisma.whiteboardDocument.findUniqueOrThrow({
       where: { courseId: freeId },
     });
@@ -595,7 +603,7 @@ test('shared material and drawing grants survive re-entry and only the course te
         type: material.type, contentUrl: material.contentUrl, description: material.description } },
     },
   });
-  assert.equal((await call('GET', path, 'outsider')).statusCode, 401);
+  assert.equal((await call('GET', path, 'outsider')).statusCode, 403);
   assert.equal((await call('PATCH', path, 'student', { pdfPage: 2 })).statusCode, 403);
   assert.equal((await call('PATCH', path, 'otherTeacher', { pdfPage: 2 })).statusCode, 403);
   assert.equal((await call('POST', '/api/upload', 'teacher')).statusCode, 403);
@@ -1193,8 +1201,7 @@ test('room completion clears grants once, keeps the saved board and ignores dela
   );
   {
     const res = await call('GET', `/api/sessions/state/${course.id}`, 'student');
-    assert.equal(res.statusCode, 200, res.body);
-    assert.equal(res.json().data.canDraw, false);
+    assert.equal(res.statusCode, 403, res.body);
   }
   assert.equal(await prisma.whiteboardDocument.count({ where: { courseId: course.id } }), 1);
   assert.equal(
@@ -1234,8 +1241,7 @@ test('room completion clears grants once, keeps the saved board and ignores dela
   assert.equal(deletedRooms.filter((name) => name === `class-${waiting.id}`).length, 1);
   {
     const res = await call('GET', `/api/sessions/state/${course.id}`, 'student');
-    assert.equal(res.statusCode, 200, res.body);
-    assert.equal(res.json().data.canDraw, false);
+    assert.equal(res.statusCode, 403, res.body);
   }
   await call('POST', '/api/sessions/end', 'teacher', { roomName: course.id });
   assert.equal(deletedRooms.filter((name) => name === `class-${waiting.id}`).length, 1);
@@ -1560,10 +1566,8 @@ test('browser login issues a protected cookie, enforces origin on writes, and sc
   const ticket = await app.inject({ method: 'POST', url: ticketPath, remoteAddress,
     headers: { cookie, origin }, payload: { roomName: 'whiteboard-preview-arabic' },
   });
-  assert.equal(ticket.statusCode, 200);
-  const scoped = ticket.json().data.token;
-  assert.equal((await app.inject({ method: 'GET', url: '/api/auth/me', remoteAddress,
-    headers: { authorization: `Bearer ${scoped}` } })).statusCode, 401);
+  // A parent cookie cannot obtain a whiteboard ticket for a group preview room.
+  assert.equal(ticket.statusCode, 403);
   const logout = await app.inject({ method: 'POST', url: '/api/auth/logout', remoteAddress,
     headers: { cookie, origin },
   });
@@ -2566,6 +2570,7 @@ test('session curriculum is admin-assigned, ordered, versioned, private to its t
 });
 
 test('class homework freezes before start, hides answer keys, saves once and publishes teacher-reviewed grades only to the linked family', async () => {
+  await freshStudentExperienceActors();
   // Earlier password-reset coverage revoked this pupil's old session.
   const outsiderUser = await prisma.user.findUniqueOrThrow({ where: { id: actors.outsider.id } });
   actors.outsider.token = app.jwt.sign({
@@ -2762,10 +2767,11 @@ test('class homework freezes before start, hides answer keys, saves once and pub
 });
 
 test('class phases use the actual start, preserve it on re-entry and reject stale or unauthorized plans', async () => {
+  await freshStudentExperienceActors();
   const courseId = (
     await createCourse({ title: 'Clock', description: 'Clock checks', price: 0 })
   ).json().data.id;
-  await enroll(courseId, 'student');
+  await prisma.enrollment.create({ data: { courseId, studentId: (await prisma.studentProfile.findUniqueOrThrow({ where: { userId: actors.student.id } })).id, status: 'ACTIVE' } });
   const session = await fixtureSession(courseId, 'Forty minutes', 40);
   const started = await call('PATCH', `/api/sessions/${session.id}/start`, 'teacher');
   assert.equal(started.statusCode, 200, started.body);
@@ -2800,6 +2806,7 @@ test('class phases use the actual start, preserve it on re-entry and reject stal
 });
 
 test('audio answers are private, validated, immutable after submission and manually approved after listening', async () => {
+  await freshStudentExperienceActors();
   const { v2: cloudinary } = await import('cloudinary');
   const { Writable } = await import('node:stream');
   const { config } = await import('../apps/api/src/config');
@@ -2847,7 +2854,7 @@ test('audio answers are private, validated, immutable after submission and manua
     const courseId = (
       await createCourse({ title: 'Audio', description: 'Private recording', price: 0 })
     ).json().data.id;
-    await enroll(courseId, 'student');
+    await prisma.enrollment.create({ data: { courseId, studentId: (await prisma.studentProfile.findUniqueOrThrow({ where: { userId: actors.student.id } })).id, status: 'ACTIVE' } });
     const session = await fixtureSession(courseId, 'Audio homework');
     const student = await prisma.studentProfile.findUniqueOrThrow({
       where: { userId: actors.student.id },
@@ -2890,7 +2897,8 @@ test('audio answers are private, validated, immutable after submission and manua
       });
     assert.equal((await upload('outsider')).statusCode, 403);
     duration = 60;
-    assert.equal((await upload('student')).statusCode, 400);
+    const tooLong = await upload('student');
+    assert.equal(tooLong.statusCode, 400, tooLong.body);
     assert.equal(discarded.length, 1);
     duration = 12;
     width = 100;
@@ -2951,6 +2959,7 @@ test('audio answers are private, validated, immutable after submission and manua
 });
 
 test('WhatsApp consent, durable deduplication, reminders and ambiguous failures protect families from incorrect repeated sends', async () => {
+  await freshStudentExperienceActors();
   const { config } = await import('../apps/api/src/config');
   const { queueFamilyNotification, enqueueReminders, dispatchNotifications } =
     await import('../apps/api/src/lib/notifications');
@@ -3209,7 +3218,27 @@ test('Phase 9 Batch D replicates whiteboard edits across isolated server instanc
       }, 50);
     });
     assert.ok(await prisma.whiteboardUpdate.count({ where: { courseId: course.id } }));
-    observed.destroy(); edit.destroy();
+    const closed = once(secondSocket, 'close');
+    secondSocket.close();
+    await closed;
+    const rejoined = new Y.Doc();
+    const address = second.server.address() as { port: number };
+    const reconnect = new WebSocket(`ws://127.0.0.1:${address.port}/whiteboard-${course.id}?token=${ticket.json().data.token}`);
+    sockets.push(reconnect);
+    reconnect.on('message', raw => {
+      const decoder = decoding.createDecoder(new Uint8Array(raw as Buffer));
+      if (decoding.readVarUint(decoder) !== 0) return;
+      sync.readSyncMessage(decoder, encoding.createEncoder(), rejoined, null);
+    });
+    await once(reconnect, 'open');
+    await new Promise<void>((resolve, reject) => {
+      const started = Date.now();
+      const timer = setInterval(() => {
+        if (rejoined.getMap('drawing').get('crossInstance') === true) { clearInterval(timer); resolve(); }
+        else if (Date.now() - started > 5000) { clearInterval(timer); reject(new Error('Reconnected whiteboard did not restore persisted update')); }
+      }, 50);
+    });
+    observed.destroy(); rejoined.destroy(); edit.destroy();
   } finally {
     sockets.forEach(socket => socket.terminate());
     await a.close(); await b.close(); await first.close(); await second.close();

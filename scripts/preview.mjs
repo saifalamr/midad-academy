@@ -15,7 +15,7 @@ if (realRoom) {
   process.env.LIVEKIT_API_KEY = 'preview-key';
   process.env.LIVEKIT_API_SECRET = 'preview-secret-at-least-32-characters';
   process.env.RUN_CLASSROOM_TEST = '1';
-  const config = 'port: 7880\nrtc:\n  use_external_ip: false\n  node_ip: 127.0.0.1\n  tcp_port: 7881\n  port_range_start: 50100\n  port_range_end: 50200\nkeys:\n  preview-key: preview-secret-at-least-32-characters\nwebhook:\n  api_key: preview-key\n  urls: [http://127.0.0.1:4000/api/sessions/webhook]\n';
+  const config = 'port: 7880\nroom:\n  auto_create: false\nrtc:\n  use_external_ip: false\n  node_ip: 127.0.0.1\n  tcp_port: 7881\n  port_range_start: 50100\n  port_range_end: 50200\nkeys:\n  preview-key: preview-secret-at-least-32-characters\nwebhook:\n  api_key: preview-key\n  urls: [http://127.0.0.1:4000/api/sessions/webhook]\n';
   const server = spawn(process.env.LIVEKIT_SERVER_BINARY, ['--dev', '--bind', '127.0.0.1', '--config-body', config], { stdio: 'inherit' }); children.push(server);
 }
 const local = await import('./dev-db.mjs');

@@ -6,7 +6,7 @@ export async function completeGameAttempt(tx: Prisma.TransactionClient, id: stri
   const attempt = await tx.educationalGameAttempt.findUniqueOrThrow({
     where: { id }, include: { version: true },
   });
-  if (attempt.status !== 'IN_PROGRESS') return attempt;
+  if (attempt.status !== 'IN_PROGRESS') return { ...attempt, newlyCompleted: false };
   const score = (await tx.educationalGameAnswer.aggregate({ where: { attemptId: id }, _sum: { points: true } }))._sum.points ?? 0;
   const completedAt = new Date();
   await tx.educationalGameAttempt.update({ where: { id }, data: { status: 'COMPLETE', score, completedAt } });
@@ -26,7 +26,8 @@ export async function completeGameAttempt(tx: Prisma.TransactionClient, id: stri
       earned = reward;
     }
   }
-  return tx.educationalGameAttempt.update({ where: { id }, data: {
+  const completed = await tx.educationalGameAttempt.update({ where: { id }, data: {
     earnedXp: earned.xp, earnedCoins: earned.coins, earnedCoursePoints: earned.coursePoints,
   } });
+  return { ...completed, newlyCompleted: true };
 }
