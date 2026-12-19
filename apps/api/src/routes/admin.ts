@@ -1,12 +1,14 @@
 import { queueFamilyNotification } from '../lib/notifications';
 import type { FastifyInstance } from 'fastify';
 import { adminSessionRoutes } from './admin-sessions';
+import { adminBatchARoutes } from './admin-batch-a';
 import { adminMaterialRoutes } from './session-materials';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma';
 import { httpError } from '../lib/access';
 import { availableSeat, lockCourse } from '../lib/enrollment';
+import { audit } from '../lib/academy-operations';
 
 const person = { name: z.string().trim().min(2).max(100), password: z.string().min(10).max(128) };
 const month = z.string().regex(/^20\d{2}-(0[1-9]|1[0-2])$/, 'اختر شهر الدورة');
@@ -81,6 +83,7 @@ export async function adminRoutes(app: FastifyInstance) {
   });
   await adminMaterialRoutes(app);
   await adminSessionRoutes(app);
+  await adminBatchARoutes(app);
   app.get('/overview', async () => {
     const [teachers, parents, students, courses] = await Promise.all([
       prisma.teacherProfile.findMany({
@@ -123,15 +126,19 @@ export async function adminRoutes(app: FastifyInstance) {
       .object({ ...person, email: z.string().trim().toLowerCase().email() })
       .parse(request.body);
     const passwordHash = await bcrypt.hash(body.password, 12);
-    const user = await prisma.user.create({
-      data: {
-        name: body.name,
-        email: body.email,
-        passwordHash,
-        role: 'TEACHER',
-        teacherProfile: { create: { bio: '', qualifications: [], hourlyRate: 0 } },
-      },
-      select: userSelect,
+    const user = await prisma.$transaction(async (tx) => {
+      const created = await tx.user.create({
+        data: {
+          name: body.name,
+          email: body.email,
+          passwordHash,
+          role: 'TEACHER',
+          teacherProfile: { create: { bio: '', qualifications: [], hourlyRate: 0 } },
+        },
+        select: userSelect,
+      });
+      await audit(tx, request.user.id, 'ADMIN_TEACHER_CREATED', created.id);
+      return created;
     });
     return reply.status(201).send({ data: user });
   });
@@ -164,7 +171,7 @@ export async function adminRoutes(app: FastifyInstance) {
     const student = await prisma.$transaction(async (tx) => {
       if (!(await tx.parentProfile.findUnique({ where: { id: body.parentId } })))
         throw httpError(404, 'ولي الأمر غير موجود');
-      return tx.user.create({
+      const created = await tx.user.create({
         data: {
           name: body.name,
           username: body.username,
@@ -175,6 +182,8 @@ export async function adminRoutes(app: FastifyInstance) {
         },
         select: userSelect,
       });
+      await audit(tx, request.user.id, 'ADMIN_STUDENT_CREATED', created.id);
+      return created;
     });
     return reply.status(201).send({ data: student });
   });
@@ -185,11 +194,13 @@ export async function adminRoutes(app: FastifyInstance) {
         throw httpError(404, 'ولي الأمر غير موجود');
       if (!(await tx.studentProfile.findUnique({ where: { id: request.params.id } })))
         throw httpError(404, 'الطالب غير موجود');
-      return tx.studentProfile.update({
+      const updated = await tx.studentProfile.update({
         where: { id: request.params.id },
         data: { parentId, parentLinkHash: null, parentLinkExpiresAt: null },
         select: { id: true, parentId: true },
       });
+      await audit(tx, request.user.id, 'ADMIN_PARENT_CHILD_LINKED', updated.id);
+      return updated;
     });
     return { data: result };
   });

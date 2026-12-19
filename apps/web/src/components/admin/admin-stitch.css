@@ -1,0 +1,8 @@
+@font-face { font-family: 'Material Symbols Outlined'; src: url('/fonts/material-symbols-outlined.ttf') format('truetype'); font-style: normal; font-weight: 100 700; font-display: block; }
+.admin-stitch .material-symbols-outlined { font-family: 'Material Symbols Outlined'; font-weight: normal; font-style: normal; font-size: 24px; line-height: 1; letter-spacing: normal; text-transform: none; display: inline-block; white-space: nowrap; word-wrap: normal; direction: ltr; font-feature-settings: 'liga'; -webkit-font-feature-settings: 'liga'; -webkit-font-smoothing: antialiased; width: 1em; height: 1em; overflow: hidden; flex-shrink: 0; }
+:root[data-midad-theme='dark'] .admin-stitch .text-primary-navy { color: #e3e2e0; }
+:root[data-midad-theme='dark'] .admin-stitch .text-light-on-surface-variant { color: #bfc9d3; }
+:root[data-midad-theme='dark'] .admin-stitch .bg-soft-canvas { background-color: #273b4c; }
+:root[data-midad-theme='dark'] .admin-stitch .bg-soft-blue { background-color: #28465b; }
+:root[data-midad-theme='dark'] .admin-stitch .bg-light-surface-container-lowest { background-color: #1c2a35; }
+:root[data-midad-theme='dark'] .admin-stitch :is(input, select, textarea) { color: #e3e2e0; }

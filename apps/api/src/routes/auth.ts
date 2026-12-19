@@ -127,12 +127,12 @@ export async function authRoutes(app: FastifyInstance) {
       return reply.status(401).send({ error: 'Invalid credentials' });
     }
 
-    if (user.role === 'TEACHER') {
+    if (user.role === 'TEACHER' || user.role === 'ADMIN') {
       const enrolled = !!(await prisma.staffMfa.findFirst({ where: { userId: user.id, enabledAt: { not: null } }, select: { userId: true } }));
       if (request.headers['x-midad-client'] === 'browser' && !validBrowserOrigin(request)) return reply.status(403).send({ error: 'Invalid request origin' });
       const ticket = app.jwt.sign({ id: user.id, role: user.role, version: user.tokenVersion, remember: body.remember !== false, purpose: enrolled ? 'mfa-challenge' : 'mfa-setup' }, { expiresIn: '10m' });
       if (request.headers['x-midad-client'] === 'browser') setSessionCookie(reply, ticket, false);
-      await prisma.$transaction((tx) => audit(tx, user.id, enrolled ? 'TEACHER_MFA_CHALLENGE' : 'TEACHER_MFA_SETUP_REQUIRED', user.id));
+      await prisma.$transaction((tx) => audit(tx, user.id, `${user.role}_MFA_${enrolled ? 'CHALLENGE' : 'SETUP_REQUIRED'}`, user.id));
       return reply.send({ data: { mfaRequired: true, mode: enrolled ? 'challenge' : 'setup', ...((request.headers['x-midad-client'] === 'browser') ? {} : { ticket }) } });
     }
 
@@ -163,9 +163,9 @@ export async function authRoutes(app: FastifyInstance) {
     const cookie = readSessionCookie(request);
     if (cookie && !request.headers.authorization) request.headers.authorization = `Bearer ${cookie}`;
     await request.jwtVerify();
-    if (request.user.role !== 'TEACHER' || !['mfa-setup', 'mfa-challenge'].includes(request.user.purpose ?? '') || (expected && request.user.purpose !== expected)) throw Object.assign(new Error('MFA ticket required'), { statusCode: 401 });
+    if (!['TEACHER', 'ADMIN'].includes(request.user.role) || !['mfa-setup', 'mfa-challenge'].includes(request.user.purpose ?? '') || (expected && request.user.purpose !== expected)) throw Object.assign(new Error('MFA ticket required'), { statusCode: 401 });
     const user = await prisma.user.findUnique({ where: { id: request.user.id }, select: { id: true, email: true, role: true, name: true, tokenVersion: true } });
-    if (!user || user.role !== 'TEACHER' || user.tokenVersion !== request.user.version) throw Object.assign(new Error('MFA ticket expired'), { statusCode: 401 });
+    if (!user || user.role !== request.user.role || user.tokenVersion !== request.user.version) throw Object.assign(new Error('MFA ticket expired'), { statusCode: 401 });
     return user;
   }
   function finishMfa(reply: import('fastify').FastifyReply, user: { id: string; email: string; role: string; name: string; tokenVersion: number }, request: FastifyRequest) {
@@ -184,7 +184,7 @@ export async function authRoutes(app: FastifyInstance) {
     const secret = newSecret();
     await prisma.$transaction(async (tx) => {
       await tx.staffMfa.upsert({ where: { userId: user.id }, create: { userId: user.id, encryptedSecret: encryptSecret(secret), pendingExpiresAt: new Date(Date.now() + 10 * 60_000) }, update: { encryptedSecret: encryptSecret(secret), pendingExpiresAt: new Date(Date.now() + 10 * 60_000), lastUsedStep: -1 } });
-      await audit(tx, user.id, 'TEACHER_MFA_ENROLL_STARTED', user.id);
+      await audit(tx, user.id, `${user.role}_MFA_ENROLL_STARTED`, user.id);
     });
     reply.header('Cache-Control', 'no-store');
     return { data: { secret, otpauthUrl: `otpauth://totp/${encodeURIComponent(`MIDAD:${user.email}`)}?secret=${secret}&issuer=MIDAD&digits=6&period=30` } };
@@ -202,7 +202,7 @@ export async function authRoutes(app: FastifyInstance) {
       const updated = await tx.staffMfa.updateMany({ where: { userId: user.id, enabledAt: null, lastUsedStep: { lt: step }, pendingExpiresAt: { gt: new Date() } }, data: { enabledAt: new Date(), pendingExpiresAt: null, lastUsedStep: step } });
       if (!updated.count) throw Object.assign(new Error('Code already used'), { statusCode: 409 });
       await tx.staffRecoveryCode.createMany({ data: codes.map((value) => ({ userId: user.id, codeHash: recoveryHash(value) })) });
-      await audit(tx, user.id, 'TEACHER_MFA_ENABLED', user.id);
+      await audit(tx, user.id, `${user.role}_MFA_ENABLED`, user.id);
     });
     return reply.send({ ...finishMfa(reply, user, request), recoveryCodes: codes });
   });
@@ -217,11 +217,11 @@ export async function authRoutes(app: FastifyInstance) {
       if (step !== null) {
         const updated = await tx.staffMfa.updateMany({ where: { userId: user.id, lastUsedStep: { lt: step } }, data: { lastUsedStep: step } });
         if (!updated.count) throw Object.assign(new Error('Code already used'), { statusCode: 401 });
-        await audit(tx, user.id, 'TEACHER_MFA_VERIFIED', user.id);
+        await audit(tx, user.id, `${user.role}_MFA_VERIFIED`, user.id);
       } else if (recoveryFormatValid(code)) {
         const used = await tx.staffRecoveryCode.updateMany({ where: { userId: user.id, codeHash: recoveryHash(code), usedAt: null }, data: { usedAt: new Date() } });
         if (!used.count) throw Object.assign(new Error('Invalid recovery code'), { statusCode: 401 });
-        await audit(tx, user.id, 'TEACHER_MFA_RECOVERY_USED', user.id);
+        await audit(tx, user.id, `${user.role}_MFA_RECOVERY_USED`, user.id);
       } else throw Object.assign(new Error('Invalid authenticator code'), { statusCode: 401 });
     });
     return reply.send(finishMfa(reply, user, request));

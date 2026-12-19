@@ -26,6 +26,7 @@ export default function LoginPage() {
   const [keyCopied, setKeyCopied] = useState(false);
   const [mfaCode, setMfaCode] = useState('');
   const [recoveryCodes, setRecoveryCodes] = useState<string[]>([]);
+  const [mfaDestination, setMfaDestination] = useState('/teacher');
   useEffect(() => {
     if (!mfaUri) return;
     let active = true;
@@ -47,8 +48,10 @@ export default function LoginPage() {
       if (action === 'enroll') { setMfaSecret(json.data.secret); setMfaUri(json.data.otpauthUrl); setKeyCopied(false); return; }
       localStorage.removeItem('token'); sessionStorage.removeItem('token'); (remember ? localStorage : sessionStorage).setItem('token', 'cookie');
       window.dispatchEvent(new Event('midad-auth'));
+      const destination = json.data.user?.role === 'ADMIN' ? '/admin' : '/teacher';
+      setMfaDestination(destination);
       if (action === 'confirm') { setRecoveryCodes(json.recoveryCodes); setMfaCode(''); setMfaSecret(''); setMfaUri(''); setMfaQr(''); }
-      else router.push('/teacher');
+      else router.push(destination);
     } catch { setError('تعذر الاتصال بالخادم. حاول مرة أخرى.'); }
     finally { setLoading(false); }
   }
@@ -102,7 +105,7 @@ export default function LoginPage() {
       {error && <AuthNotice>{en ? (mfaMode ? 'Verification failed. Check the code or try again.' : 'Sign in failed. Check your details or try again later.') : error}</AuthNotice>}
       {mfaMode ? <div className="phase2-form" aria-label={en ? 'Two-step verification' : 'التحقق بخطوتين'}>
         <h2>{mfaMode === 'setup' ? (en ? 'Set up an authenticator' : 'إعداد تطبيق المصادقة') : (en ? 'Two-step verification' : 'التحقق بخطوتين')}</h2>
-        {recoveryCodes.length ? <><p>{en ? 'Save these single-use recovery codes in a safe place. They are shown only once.' : 'احفظ رموز الاستعادة في مكان آمن. تُعرض مرة واحدة فقط ويُستخدم كل رمز مرة واحدة.'}</p><pre className="phase2-recovery-codes" dir="ltr">{recoveryCodes.join('\n')}</pre><button className="phase2-primary" type="button" onClick={() => router.push('/teacher')}>{en ? 'I saved the codes — continue' : 'تم حفظ الرموز — المتابعة'}</button></> : <>
+        {recoveryCodes.length ? <><p>{en ? 'Save these single-use recovery codes in a safe place. They are shown only once.' : 'احفظ رموز الاستعادة في مكان آمن. تُعرض مرة واحدة فقط ويُستخدم كل رمز مرة واحدة.'}</p><pre className="phase2-recovery-codes" dir="ltr">{recoveryCodes.join('\n')}</pre><button className="phase2-primary" type="button" onClick={() => router.push(mfaDestination)}>{en ? 'I saved the codes — continue' : 'تم حفظ الرموز — المتابعة'}</button></> : <>
           {mfaMode === 'setup' && !mfaSecret && <><p>{en ? 'Use an authenticator app to protect your teacher account. You will scan a QR code and confirm its six-digit code.' : 'استخدم تطبيق مصادقة لحماية حساب المعلم. امسح رمز QR ثم أكد الرمز المكون من ستة أرقام.'}</p><button className="phase2-primary" type="button" disabled={loading} onClick={() => void mfaAction('enroll')}>{en ? 'Start setup' : 'بدء إعداد المصادقة'}</button></>}
           {mfaSecret && <div className="phase2-mfa-setup"><p>{en ? '1. Scan this QR code with your authenticator app.' : '١. امسح رمز QR باستخدام تطبيق المصادقة.'}</p>{mfaQr ? <img className="phase2-mfa-qr" src={mfaQr} alt={en ? 'Authenticator setup QR code' : 'رمز QR لإعداد تطبيق المصادقة'} /> : <p role="status">{en ? 'Preparing QR code…' : 'جارٍ تجهيز رمز QR…'}</p>}<p>{en ? '2. If scanning is unavailable, enter this key manually:' : '٢. إذا تعذر المسح، أدخل هذا المفتاح يدويًا:'}</p><div className="phase2-mfa-key"><code dir="ltr">{mfaSecret.match(/.{1,4}/g)?.join(' ')}</code><button type="button" onClick={() => void copyKey()}>{keyCopied ? (en ? 'Copied' : 'تم النسخ') : (en ? 'Copy key' : 'نسخ المفتاح')}</button></div><p>{en ? '3. Enter the current six-digit code from the app to finish setup.' : '٣. أدخل الرمز الحالي المكون من ستة أرقام من التطبيق لإكمال الإعداد.'}</p></div>}
           {(mfaMode === 'challenge' || mfaSecret) && <><AuthField label={en ? 'Authenticator or recovery code' : 'رمز المصادقة أو رمز الاستعادة'}><input value={mfaCode} onChange={(e) => setMfaCode(e.target.value)} inputMode="numeric" autoComplete="one-time-code" /></AuthField><button className="phase2-primary" type="button" disabled={loading || !mfaCode.trim()} onClick={() => void mfaAction(mfaMode === 'setup' ? 'confirm' : 'verify')}>{en ? 'Verify code' : 'تأكيد الرمز'}</button></>}

@@ -1,0 +1,325 @@
+{
+  "metrics": [
+    {
+      "screen": "p11-01",
+      "width": 390,
+      "reference": {
+        "title": "لوحة الإدارة الرئيسية",
+        "mainWidth": 390,
+        "headingY": 89,
+        "overflow": 0,
+        "nav": true
+      },
+      "implementation": {
+        "title": "لوحة الإدارة الرئيسية",
+        "mainWidth": 390,
+        "headingY": 89,
+        "overflow": 0,
+        "nav": true
+      },
+      "headingDelta": 0,
+      "mainWidthDelta": 0
+    },
+    {
+      "screen": "p11-02",
+      "width": 390,
+      "reference": {
+        "title": "دليل المستخدمين الموحد",
+        "mainWidth": 390,
+        "headingY": 89,
+        "overflow": 0,
+        "nav": true
+      },
+      "implementation": {
+        "title": "دليل المستخدمين الموحد",
+        "mainWidth": 390,
+        "headingY": 89,
+        "overflow": 0,
+        "nav": true
+      },
+      "headingDelta": 0,
+      "mainWidthDelta": 0
+    },
+    {
+      "screen": "p11-03",
+      "width": 390,
+      "reference": {
+        "title": "إدارة الطلاب",
+        "mainWidth": 390,
+        "headingY": 89,
+        "overflow": 0,
+        "nav": true
+      },
+      "implementation": {
+        "title": "إدارة الطلاب",
+        "mainWidth": 390,
+        "headingY": 89,
+        "overflow": 0,
+        "nav": true
+      },
+      "headingDelta": 0,
+      "mainWidthDelta": 0
+    },
+    {
+      "screen": "p11-04",
+      "width": 390,
+      "reference": {
+        "title": "زيد بن طارق السالم",
+        "mainWidth": 390,
+        "headingY": 114,
+        "overflow": 0,
+        "nav": true
+      },
+      "implementation": {
+        "title": "زيد بن طارق السالم",
+        "mainWidth": 390,
+        "headingY": 114,
+        "overflow": 0,
+        "nav": true
+      },
+      "headingDelta": 0,
+      "mainWidthDelta": 0
+    },
+    {
+      "screen": "p11-05",
+      "width": 390,
+      "reference": {
+        "title": "دليل أولياء الأمور",
+        "mainWidth": 390,
+        "headingY": 89,
+        "overflow": 0,
+        "nav": true
+      },
+      "implementation": {
+        "title": "دليل أولياء الأمور",
+        "mainWidth": 390,
+        "headingY": 89,
+        "overflow": 0,
+        "nav": true
+      },
+      "headingDelta": 0,
+      "mainWidthDelta": 0
+    },
+    {
+      "screen": "p11-06",
+      "width": 390,
+      "reference": {
+        "title": "دليل المعلمين",
+        "mainWidth": 390,
+        "headingY": 89,
+        "overflow": 0,
+        "nav": true
+      },
+      "implementation": {
+        "title": "دليل المعلمين",
+        "mainWidth": 390,
+        "headingY": 89,
+        "overflow": 0,
+        "nav": true
+      },
+      "headingDelta": 0,
+      "mainWidthDelta": 0
+    },
+    {
+      "screen": "p11-07",
+      "width": 390,
+      "reference": {
+        "title": "أ. سارة المنصور",
+        "mainWidth": 390,
+        "headingY": 114,
+        "overflow": 0,
+        "nav": true
+      },
+      "implementation": {
+        "title": "أ. سارة المنصور",
+        "mainWidth": 390,
+        "headingY": 116,
+        "overflow": 0,
+        "nav": true
+      },
+      "headingDelta": 2,
+      "mainWidthDelta": 0
+    },
+    {
+      "screen": "p11-33",
+      "width": 390,
+      "reference": {
+        "title": "أمان حساب الإدارة",
+        "mainWidth": 390,
+        "headingY": 89,
+        "overflow": 0,
+        "nav": true
+      },
+      "implementation": {
+        "title": "أمان حساب الإدارة",
+        "mainWidth": 390,
+        "headingY": 89,
+        "overflow": 0,
+        "nav": true
+      },
+      "headingDelta": 0,
+      "mainWidthDelta": 0
+    },
+    {
+      "screen": "p11-01",
+      "width": 1024,
+      "reference": {
+        "title": "لوحة الإدارة الرئيسية",
+        "mainWidth": 768,
+        "headingY": 89,
+        "overflow": 0,
+        "nav": true
+      },
+      "implementation": {
+        "title": "لوحة الإدارة الرئيسية",
+        "mainWidth": 768,
+        "headingY": 89,
+        "overflow": 0,
+        "nav": true
+      },
+      "headingDelta": 0,
+      "mainWidthDelta": 0
+    },
+    {
+      "screen": "p11-02",
+      "width": 1024,
+      "reference": {
+        "title": "دليل المستخدمين الموحد",
+        "mainWidth": 768,
+        "headingY": 89,
+        "overflow": 0,
+        "nav": true
+      },
+      "implementation": {
+        "title": "دليل المستخدمين الموحد",
+        "mainWidth": 768,
+        "headingY": 89,
+        "overflow": 0,
+        "nav": true
+      },
+      "headingDelta": 0,
+      "mainWidthDelta": 0
+    },
+    {
+      "screen": "p11-03",
+      "width": 1024,
+      "reference": {
+        "title": "إدارة الطلاب",
+        "mainWidth": 768,
+        "headingY": 89,
+        "overflow": 0,
+        "nav": true
+      },
+      "implementation": {
+        "title": "إدارة الطلاب",
+        "mainWidth": 768,
+        "headingY": 89,
+        "overflow": 0,
+        "nav": true
+      },
+      "headingDelta": 0,
+      "mainWidthDelta": 0
+    },
+    {
+      "screen": "p11-04",
+      "width": 1024,
+      "reference": {
+        "title": "زيد بن طارق السالم",
+        "mainWidth": 768,
+        "headingY": 114,
+        "overflow": 0,
+        "nav": true
+      },
+      "implementation": {
+        "title": "زيد بن طارق السالم",
+        "mainWidth": 768,
+        "headingY": 114,
+        "overflow": 0,
+        "nav": true
+      },
+      "headingDelta": 0,
+      "mainWidthDelta": 0
+    },
+    {
+      "screen": "p11-05",
+      "width": 1024,
+      "reference": {
+        "title": "دليل أولياء الأمور",
+        "mainWidth": 768,
+        "headingY": 89,
+        "overflow": 0,
+        "nav": true
+      },
+      "implementation": {
+        "title": "دليل أولياء الأمور",
+        "mainWidth": 768,
+        "headingY": 89,
+        "overflow": 0,
+        "nav": true
+      },
+      "headingDelta": 0,
+      "mainWidthDelta": 0
+    },
+    {
+      "screen": "p11-06",
+      "width": 1024,
+      "reference": {
+        "title": "دليل المعلمين",
+        "mainWidth": 768,
+        "headingY": 89,
+        "overflow": 0,
+        "nav": true
+      },
+      "implementation": {
+        "title": "دليل المعلمين",
+        "mainWidth": 768,
+        "headingY": 89,
+        "overflow": 0,
+        "nav": true
+      },
+      "headingDelta": 0,
+      "mainWidthDelta": 0
+    },
+    {
+      "screen": "p11-07",
+      "width": 1024,
+      "reference": {
+        "title": "أ. سارة المنصور",
+        "mainWidth": 768,
+        "headingY": 114,
+        "overflow": 0,
+        "nav": true
+      },
+      "implementation": {
+        "title": "أ. سارة المنصور",
+        "mainWidth": 768,
+        "headingY": 114,
+        "overflow": 0,
+        "nav": true
+      },
+      "headingDelta": 0,
+      "mainWidthDelta": 0
+    },
+    {
+      "screen": "p11-33",
+      "width": 1024,
+      "reference": {
+        "title": "أمان حساب الإدارة",
+        "mainWidth": 768,
+        "headingY": 89,
+        "overflow": 0,
+        "nav": true
+      },
+      "implementation": {
+        "title": "أمان حساب الإدارة",
+        "mainWidth": 768,
+        "headingY": 89,
+        "overflow": 0,
+        "nav": true
+      },
+      "headingDelta": 0,
+      "mainWidthDelta": 0
+    }
+  ],
+  "errors": []
+}

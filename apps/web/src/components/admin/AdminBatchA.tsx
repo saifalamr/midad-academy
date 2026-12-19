@@ -1,0 +1,1240 @@
+'use client';
+import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+import { API_URL } from '@/lib/config';
+import { useAuth } from '@/components/AuthProvider';
+import './admin-stitch.css';
+
+type Role = 'ALL' | 'STUDENT' | 'PARENT' | 'TEACHER' | 'ADMIN';
+type Person = {
+  id: string;
+  name: string;
+  email: string;
+  username?: string | null;
+  whatsappPhone?: string | null;
+  role: Role;
+  avatarUrl?: string | null;
+  payments?: { amount: number; currency: string }[];
+  studentProfile?: {
+    id: string;
+    age: number;
+    level: string;
+    parent?: { id: string; user: { name: string } };
+  } | null;
+  parentProfile?: {
+    id: string;
+    _count: { children: number };
+    children?: { enrollments: { id: string }[]; serviceRequests: { id: string }[] }[];
+  } | null;
+  teacherProfile?: { id: string; _count: { courses: number } } | null;
+};
+type People = { users: Person[]; total: number; page: number };
+type Dashboard = {
+  students: number;
+  parents: number;
+  teachers: number;
+  courses: number;
+  activeEnrollments: number;
+  todayLessons: number;
+  liveRooms: number;
+  monthlyCompletedPayments: { currency: string; amount: number }[];
+  applications: number;
+  placements: number;
+  requests: number;
+  activity: { id: string; action: string; createdAt: string }[];
+};
+type Overview = {
+  teachers: { id: string; user: Person }[];
+  parents: { id: string; user: Person }[];
+  students: {
+    id: string;
+    age: number;
+    user: Person;
+    parent: { id: string; user: Person } | null;
+  }[];
+  courses: {
+    id: string;
+    title: string;
+    teacher: { id: string; user: Person };
+    enrollments: { status: string }[];
+  }[];
+};
+const nav = [
+  { icon: 'dashboard', label: 'نظرة عامة', href: '/admin' },
+  { icon: 'group', label: 'المستخدمون', href: '/admin?screen=people' },
+  { icon: 'school', label: 'التعليم', href: '/admin/legacy?section=courses' },
+  { icon: 'calendar_month', label: 'الجدولة والفصول', href: '/academy?view=schedule' },
+  { icon: 'sports_esports', label: 'الألعاب والمكافآت', href: '/admin/game-city' },
+  { icon: 'payments', label: 'المالية', href: '/academy?view=applications' },
+  { icon: 'support_agent', label: 'التواصل والدعم', href: '/academy?view=requests' },
+  { icon: 'bar_chart', label: 'التقارير', href: '/academy?view=audit' },
+  { icon: 'settings', label: 'الإعدادات والأمان', href: '/admin?screen=security' },
+];
+const roleLabel: Record<Role, string> = {
+  ALL: 'الكل',
+  STUDENT: 'طالب',
+  PARENT: 'ولي الأمر',
+  TEACHER: 'معلم',
+  ADMIN: 'مسؤول',
+};
+function paymentSummary(payments: { amount: number; currency: string }[] = []) {
+  const byCurrency = new Map<string, number>();
+  for (const payment of payments)
+    byCurrency.set(payment.currency, (byCurrency.get(payment.currency) || 0) + payment.amount);
+  return byCurrency.size
+    ? [...byCurrency]
+        .map(([currency, amount]) => `${amount.toLocaleString('ar')} ${currency}`)
+        .join(' • ')
+    : 'لا توجد مدفوعات مكتملة';
+}
+const icon = (name: string, size = 20) => (
+  <span className="material-symbols-outlined" style={{ fontSize: size }} aria-hidden="true">
+    {name}
+  </span>
+);
+async function api<T>(
+  path: string,
+  method = 'GET',
+  body?: unknown,
+  base = '/api/admin'
+): Promise<T> {
+  const response = await fetch(`${API_URL}${base}${path}`, {
+    method,
+    cache: 'no-store',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${localStorage.getItem('token') ?? sessionStorage.getItem('token') ?? ''}`,
+    },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+  const json = await response.json();
+  if (!response.ok)
+    throw new Error(json.issues?.[0]?.message || json.error || 'تعذر إتمام العملية');
+  return json.data as T;
+}
+async function exportStudents() {
+  const response = await fetch(`${API_URL}/api/admin/batch-a/students/export`, {
+    cache: 'no-store',
+    headers: {
+      Authorization: `Bearer ${localStorage.getItem('token') ?? sessionStorage.getItem('token') ?? ''}`,
+    },
+  });
+  if (!response.ok) throw new Error('تعذر تصدير سجل الطلاب');
+  const url = URL.createObjectURL(await response.blob());
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'midad-students.csv';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+const card =
+  'bg-light-surface-container-lowest dark:bg-dark-surface-container rounded-2xl border border-light-outline-variant/50 dark:border-dark-outline-variant/50';
+const button =
+  'min-h-11 px-gutter-lg rounded-full bg-primary-gold text-deep-navy font-label text-label-lg inline-flex items-center justify-center gap-2';
+const secondary =
+  'min-h-10 px-gutter-md rounded-full bg-soft-blue text-primary-navy font-label text-label-sm inline-flex items-center justify-center';
+function Heading({
+  title,
+  subtitle,
+  action,
+}: {
+  title: string;
+  subtitle?: string;
+  action?: React.ReactNode;
+}) {
+  return (
+    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
+      <div>
+        <h1 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-primary-navy dark:text-dark-on-surface">
+          {title}
+        </h1>
+        {subtitle && (
+          <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            {subtitle}
+          </p>
+        )}
+      </div>
+      {action}
+    </div>
+  );
+}
+function Empty() {
+  return (
+    <div className={`${card} p-gutter-lg text-center text-light-on-surface-variant`}>
+      لا توجد سجلات مطابقة.
+    </div>
+  );
+}
+function Table({ headers, rows }: { headers: string[]; rows: React.ReactNode[][] }) {
+  return rows.length ? (
+    <section className={`${card} overflow-x-auto`}>
+      <table className="w-full text-right">
+        <thead className="bg-soft-canvas dark:bg-dark-surface-container-high border-b border-light-outline-variant/40">
+          <tr>
+            {headers.map((h) => (
+              <th
+                key={h}
+                className="p-gutter-md font-label text-label-sm text-primary-navy dark:text-dark-on-surface whitespace-nowrap"
+              >
+                {h}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-light-outline-variant/30">
+          {rows.map((row, i) => (
+            <tr key={i}>
+              {row.map((cell, j) => (
+                <td
+                  key={j}
+                  className="p-gutter-md font-body text-body-md text-primary-navy dark:text-dark-on-surface align-middle"
+                >
+                  {cell}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  ) : (
+    <Empty />
+  );
+}
+function Dialog({
+  title,
+  children,
+  onClose,
+}: {
+  title: string;
+  children: React.ReactNode;
+  onClose: () => void;
+}) {
+  return (
+    <div
+      className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
+    >
+      <div
+        className={`${card} w-full max-w-lg p-gutter-lg flex flex-col gap-gutter-md max-h-[90vh] overflow-auto`}
+      >
+        <div className="flex justify-between items-center">
+          <h2 className="font-title text-title-lg text-primary-navy">{title}</h2>
+          <button aria-label="إغلاق" onClick={onClose}>
+            {icon('close')}
+          </button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
+function Input({
+  name,
+  label,
+  type = 'text',
+  required = true,
+  defaultValue,
+}: {
+  name: string;
+  label: string;
+  type?: string;
+  required?: boolean;
+  defaultValue?: string | number;
+}) {
+  return (
+    <label className="flex flex-col gap-1 font-label text-label-sm text-primary-navy">
+      {label}
+      <input
+        name={name}
+        type={type}
+        required={required}
+        defaultValue={defaultValue}
+        minLength={type === 'password' ? 10 : undefined}
+        className="min-h-11 w-full rounded-xl border border-light-outline-variant bg-light-surface-container-lowest px-gutter-sm font-body text-body-md"
+      />
+    </label>
+  );
+}
+export function AdminBatchA() {
+  const params = useSearchParams();
+  const screen =
+    params.get('screen') ??
+    (params.get('section') === 'students'
+      ? 'students'
+      : params.get('section') === 'parents'
+        ? 'parents'
+        : params.get('section') === 'teachers'
+          ? 'teachers'
+          : 'dashboard');
+  const id = params.get('id');
+  const { user, logout } = useAuth();
+  const [dashboard, setDashboard] = useState<Dashboard | null>(null);
+  const [people, setPeople] = useState<People | null>(null);
+  const [overview, setOverview] = useState<Overview | null>(null);
+  const [detail, setDetail] = useState<Record<string, unknown> | null>(null);
+  const [specials, setSpecials] = useState<{ id: string; name: string; published: boolean }[]>([]);
+  const [grantOpen, setGrantOpen] = useState(false);
+  const [notes, setNotes] = useState<
+    { id: string; details: { text?: string }; createdAt: string; actor?: { name: string } | null }[]
+  >([]);
+  const [teacherDetail, setTeacherDetail] = useState<{
+    id: string;
+    bio: string;
+    qualifications: string[];
+    user: Person;
+    courses: { id: string; title: string; format: string; _count: { enrollments: number } }[];
+    lessonSlots: {
+      id: string;
+      startsAt: string;
+      durationMinutes: number;
+      course: { title: string };
+    }[];
+    _count: { classSessions: number };
+  } | null>(null);
+  const [security, setSecurity] = useState<{
+    name: string;
+    email: string;
+    mfaEnabledAt: string | null;
+    remainingRecoveryCodes: number;
+  } | null>(null);
+  const [filter, setFilter] = useState<Role>('ALL');
+  const [search, setSearch] = useState(params.get('q') || '');
+  const [page, setPage] = useState(1);
+  const [dialog, setDialog] = useState<'create' | 'edit' | null>(null);
+  const [editing, setEditing] = useState<Person | null>(null);
+  const [createRole, setCreateRole] = useState<'PARENT' | 'TEACHER' | 'STUDENT'>('PARENT');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [refresh, setRefresh] = useState(0);
+  useEffect(() => {
+    if (params.get('section') === 'courses')
+      window.location.replace('/admin/legacy?section=courses');
+  }, [params]);
+  const load = useCallback(() => {
+    let mounted = true;
+    setError('');
+    if (screen === 'dashboard')
+      api<Dashboard>('/batch-a/dashboard')
+        .then((v) => mounted && setDashboard(v))
+        .catch((e) => mounted && setError(e.message));
+    if (['people', 'students', 'parents', 'teachers'].includes(screen)) {
+      const role =
+        screen === 'people'
+          ? filter
+          : screen === 'students'
+            ? 'STUDENT'
+            : screen === 'parents'
+              ? 'PARENT'
+              : 'TEACHER';
+      api<People>(`/batch-a/people?role=${role}&page=${page}&search=${encodeURIComponent(search)}`)
+        .then((v) => mounted && setPeople(v))
+        .catch((e) => mounted && setError(e.message));
+      api<Overview>('/overview')
+        .then((v) => mounted && setOverview(v))
+        .catch((e) => mounted && setError(e.message));
+    }
+    if (screen === 'student-profile' && id) {
+      api<Record<string, unknown>>(`/batch-a/students/${id}`)
+        .then((v) => mounted && setDetail(v))
+        .catch((e) => mounted && setError(e.message));
+      api<{ id: string; name: string; published: boolean }[]>(
+        '/admin/special',
+        'GET',
+        undefined,
+        '/api/reward-inventory'
+      )
+        .then((v) => mounted && setSpecials(v.filter((item) => item.published)))
+        .catch((e) => mounted && setError(e.message));
+      api<typeof notes>(`/batch-a/students/${id}/notes`)
+        .then((v) => mounted && setNotes(v))
+        .catch((e) => mounted && setError(e.message));
+    }
+    if (screen === 'teacher-assignment' && id) {
+      api<Overview>('/overview')
+        .then((v) => mounted && setOverview(v))
+        .catch((e) => mounted && setError(e.message));
+      api<typeof teacherDetail>(`/batch-a/teachers/${id}`)
+        .then((v) => mounted && setTeacherDetail(v))
+        .catch((e) => mounted && setError(e.message));
+    }
+    if (screen === 'security')
+      api<typeof security>('/batch-a/security')
+        .then((v) => mounted && setSecurity(v))
+        .catch((e) => mounted && setError(e.message));
+    return () => {
+      mounted = false;
+    };
+  }, [screen, id, filter, page, search, refresh]);
+  useEffect(load, [load]);
+  async function submit(form: HTMLFormElement) {
+    setBusy(true);
+    setError('');
+    const values = Object.fromEntries(new FormData(form).entries()) as Record<string, string>;
+    try {
+      if (dialog === 'edit' && editing) {
+        await api(`/batch-a/users/${editing.id}`, 'PATCH', {
+          name: values.name,
+          email: values.email,
+          whatsappPhone: values.whatsappPhone || null,
+        });
+      } else if (createRole === 'PARENT')
+        await api('/batch-a/parents', 'POST', {
+          name: values.name,
+          email: values.email,
+          password: values.password,
+        });
+      else if (createRole === 'TEACHER')
+        await api('/teachers', 'POST', {
+          name: values.name,
+          email: values.email,
+          password: values.password,
+        });
+      else
+        await api('/students', 'POST', {
+          name: values.name,
+          username: values.username,
+          password: values.password,
+          age: Number(values.age),
+          parentId: values.parentId,
+        });
+      setDialog(null);
+      setRefresh((v) => v + 1);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  const users = people?.users ?? [];
+  const getName = (p: Person) => p.name;
+  const openEdit = (p: Person) => {
+    setEditing(p);
+    setDialog('edit');
+  };
+  const teacherCourses = overview?.courses.filter((c) => c.teacher.id === id) ?? [];
+  const teacher = overview?.teachers.find((t) => t.id === id);
+  return (
+    <div
+      dir="rtl"
+      className="admin-stitch min-h-screen flex flex-col bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased"
+    >
+      <header className="sticky top-0 z-30 bg-light-surface dark:bg-dark-surface border-b border-light-outline-variant/40">
+        <div className="max-w-[1440px] mx-auto px-page-margin lg:px-gutter-lg h-16 flex items-center justify-between gap-gutter-md">
+          <div className="flex items-center gap-gutter-sm">
+            <img
+              src="/stitch/midad-logo.png"
+              alt="أكاديمية مداد"
+              className="h-9 w-auto object-contain rounded-sm bg-light-surface-container-lowest p-0.5"
+            />
+            <span className="px-gutter-md py-0.5 rounded-full bg-primary-navy text-light-on-primary font-label text-label-sm">
+              الإدارة
+            </span>
+          </div>
+          <form action="/admin" className="hidden md:flex flex-1 max-w-[420px] relative">
+            <input type="hidden" name="screen" value="people" />
+            <span className="material-symbols-outlined text-[20px] text-light-on-surface-variant absolute right-3 top-1/2 -translate-y-1/2">
+              search
+            </span>
+            <input
+              name="q"
+              type="search"
+              placeholder="بحث شامل عن طالب، معلم، دورة، أو معاملة..."
+              className="w-full h-10 pr-10 pl-gutter-md rounded-full bg-light-surface-container-lowest border border-light-outline-variant/60 font-body text-body-md text-primary-navy"
+            />
+          </form>
+          <div className="flex items-center gap-gutter-sm">
+            <Link
+              href="/admin/notifications"
+              aria-label="الإشعارات"
+              className="w-10 h-10 rounded-full bg-soft-canvas text-primary-navy flex items-center justify-center"
+            >
+              {icon('notifications')}
+            </Link>
+            <div className="inline-flex items-center gap-gutter-xs p-1 pl-gutter-md rounded-full bg-light-surface-container-lowest border border-light-outline-variant/50">
+              <span className="w-8 h-8 rounded-full bg-primary-gold text-deep-navy font-title text-title-md flex items-center justify-center">
+                {user?.name?.charAt(0) || 'م'}
+              </span>
+              <span className="hidden sm:inline font-label text-label-sm text-primary-navy">
+                {user?.name}
+              </span>
+            </div>
+          </div>
+        </div>
+      </header>
+      <div className="flex-1 max-w-[1440px] w-full mx-auto flex">
+        <aside className="hidden lg:flex w-64 shrink-0 flex-col gap-gutter-xs p-gutter-md border-l border-light-outline-variant/40 bg-light-surface-container-lowest dark:bg-dark-surface-container">
+          {nav.map((n) => (
+            <Link
+              key={n.href}
+              href={n.href}
+              className={`flex items-center gap-gutter-sm min-h-11 px-gutter-md rounded-xl font-label text-label-lg ${(screen === 'dashboard' && n.href === '/admin') || (['people', 'students', 'parents', 'teachers', 'student-profile', 'teacher-assignment'].includes(screen) && n.href.includes('people')) || (screen === 'security' && n.href.includes('security')) ? 'bg-soft-blue text-primary-navy' : 'text-light-on-surface-variant dark:text-dark-on-surface-variant'}`}
+            >
+              {icon(n.icon)}
+              <span>{n.label}</span>
+            </Link>
+          ))}
+          <button
+            onClick={() => void logout()}
+            className="flex items-center gap-gutter-sm min-h-11 px-gutter-md text-light-on-surface-variant font-label text-label-lg"
+          >
+            {icon('logout')}تسجيل الخروج
+          </button>
+        </aside>
+        <main className="flex-1 px-page-margin lg:px-gutter-xl pt-gutter-lg pb-28 lg:pb-section-sm flex flex-col gap-gutter-lg min-w-0">
+          {error && (
+            <div
+              role="alert"
+              className="p-gutter-md rounded-xl bg-light-error-container text-light-on-error-container"
+            >
+              {error}
+            </div>
+          )}
+          {screen === 'dashboard' && (
+            <>
+              <Heading
+                title="لوحة الإدارة الرئيسية"
+                subtitle="نظرة فورية على العمليات التعليمية والمالية والفصول المباشرة اليوم."
+                action={
+                  <div className="flex flex-wrap gap-gutter-xs">
+                    <Link
+                      href="/admin/legacy?section=courses"
+                      className={`${button} !px-gutter-md !text-label-sm`}
+                    >
+                      + إنشاء دورة
+                    </Link>
+                    <Link
+                      href="/admin?screen=people"
+                      className="min-h-11 px-gutter-md rounded-full bg-primary-navy text-light-on-primary font-label text-label-sm inline-flex items-center"
+                    >
+                      + إضافة مستخدم
+                    </Link>
+                    <Link href="/academy?view=schedule" className={secondary}>
+                      جدولة حصة
+                    </Link>
+                  </div>
+                }
+              />
+              <section className="grid grid-cols-2 lg:grid-cols-4 gap-gutter-md">
+                {[
+                  [
+                    'الطلاب / أولياء الأمور / المعلمون',
+                    dashboard
+                      ? `${dashboard.students.toLocaleString('ar')} / ${dashboard.parents.toLocaleString('ar')} / ${dashboard.teachers.toLocaleString('ar')}`
+                      : '—',
+                  ],
+                  [
+                    'الدورات والاشتراكات النشطة',
+                    dashboard
+                      ? `${dashboard.courses} دورة • ${dashboard.activeEnrollments} اشتراكاً`
+                      : '—',
+                  ],
+                  [
+                    'حصص اليوم / الفصول النشطة',
+                    dashboard
+                      ? `${dashboard.todayLessons} حصة • ${dashboard.liveRooms} مباشرة الآن`
+                      : '—',
+                  ],
+                  [
+                    'مدفوعات مكتملة هذا الشهر',
+                    dashboard
+                      ? dashboard.monthlyCompletedPayments.length
+                        ? dashboard.monthlyCompletedPayments
+                            .map((p) => `${p.amount.toLocaleString('ar')} ${p.currency}`)
+                            .join(' • ')
+                        : '0'
+                      : '—',
+                  ],
+                ].map(([label, value]) => (
+                  <article key={label} className={`${card} p-gutter-md min-w-0`}>
+                    <span className="font-label text-label-sm text-light-on-surface-variant">
+                      {label}
+                    </span>
+                    <p className="font-title text-title-lg text-primary-navy tabular-nums mt-1 break-words">
+                      {value}
+                    </p>
+                  </article>
+                ))}
+              </section>
+              <section className="grid grid-cols-1 lg:grid-cols-2 gap-gutter-md">
+                <div className={`${card} p-gutter-lg`}>
+                  <h2 className="font-title text-title-lg text-primary-navy mb-gutter-md">
+                    قوائم بانتظار الإجراء
+                  </h2>
+                  {[
+                    ['طلبات التسجيل', dashboard?.applications, '/academy?view=applications'],
+                    ['تقييمات تحديد المستوى', dashboard?.placements, '/academy?view=skills'],
+                    ['طلبات الخدمة والدعم', dashboard?.requests, '/academy?view=requests'],
+                  ].map(([label, value, href], i) => (
+                    <Link
+                      key={label}
+                      href={String(href)}
+                      className={`block p-gutter-md rounded-xl mb-gutter-xs ${i === 0 ? 'bg-pastel-butter/60' : i === 1 ? 'bg-soft-blue' : 'bg-pastel-peach/60'}`}
+                    >
+                      <span className="block font-label text-label-sm">{label}</span>
+                      <strong className="block font-title text-title-lg tabular-nums">
+                        {value ?? '—'}
+                      </strong>
+                    </Link>
+                  ))}
+                </div>
+                <div className={`${card} p-gutter-lg`}>
+                  <h2 className="font-title text-title-lg text-primary-navy mb-gutter-md">
+                    تنبيهات تشغيلية مهمة
+                  </h2>
+                  {dashboard?.activity.length ? (
+                    dashboard.activity.map((a) => (
+                      <p key={a.id} className="p-gutter-md rounded-xl bg-soft-canvas mb-gutter-xs">
+                        {a.action} · {new Date(a.createdAt).toLocaleString('ar')}
+                      </p>
+                    ))
+                  ) : (
+                    <p>لا توجد أنشطة مسجلة.</p>
+                  )}
+                </div>
+              </section>
+            </>
+          )}
+          {['people', 'students', 'parents', 'teachers'].includes(screen) && (
+            <>
+              <Heading
+                title={
+                  screen === 'people'
+                    ? 'دليل المستخدمين الموحد'
+                    : screen === 'students'
+                      ? 'إدارة الطلاب'
+                      : screen === 'parents'
+                        ? 'دليل أولياء الأمور'
+                        : 'دليل المعلمين'
+                }
+                subtitle={
+                  screen === 'people'
+                    ? 'إدارة حسابات الطلاب وأولياء الأمور والمعلمين والمسؤولين.'
+                    : screen === 'students'
+                      ? 'المستويات التعليمية، المسارات، المعلمون المسندون، وحالة الاشتراك.'
+                      : undefined
+                }
+                action={
+                  screen === 'students' ? (
+                    <button
+                      className="min-h-11 px-gutter-lg rounded-full bg-primary-navy text-light-on-primary font-label text-label-sm"
+                      onClick={() => void exportStudents().catch((e) => setError(e.message))}
+                    >
+                      تصدير سجل الطلاب
+                    </button>
+                  ) : (
+                    <button
+                      className={button}
+                      onClick={() => {
+                        setEditing(null);
+                        setCreateRole(screen === 'teachers' ? 'TEACHER' : 'PARENT');
+                        setDialog('create');
+                      }}
+                    >
+                      + {screen === 'teachers' ? 'إضافة معلم' : 'إنشاء حساب جديد'}
+                    </button>
+                  )
+                }
+              />
+              <div className="flex flex-wrap items-center gap-gutter-xs">
+                <input
+                  aria-label="بحث"
+                  placeholder="بحث بالاسم أو البريد"
+                  value={search}
+                  onChange={(e) => {
+                    setSearch(e.target.value);
+                    setPage(1);
+                  }}
+                  className="min-h-10 px-gutter-md rounded-full border border-light-outline-variant bg-light-surface-container-lowest"
+                />
+              </div>
+              {screen === 'people' && (
+                <div className="flex flex-wrap gap-gutter-xs">
+                  {(['ALL', 'STUDENT', 'PARENT', 'TEACHER', 'ADMIN'] as Role[]).map((r) => (
+                    <button
+                      key={r}
+                      onClick={() => {
+                        setFilter(r);
+                        setPage(1);
+                      }}
+                      className={`min-h-10 px-gutter-md rounded-full font-label text-label-sm ${r === filter ? 'bg-primary-navy text-light-on-primary' : 'bg-soft-blue text-primary-navy'}`}
+                    >
+                      {roleLabel[r]}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {screen === 'teachers' ? (
+                <section className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md items-stretch">
+                  {users.map((p) => {
+                    const courses =
+                      overview?.courses.filter((c) => c.teacher.id === p.teacherProfile?.id) ?? [];
+                    return (
+                      <article
+                        key={p.id}
+                        className={`${card} p-gutter-lg flex flex-col gap-gutter-md`}
+                      >
+                        <div className="flex items-center gap-gutter-sm">
+                          <span className="w-14 h-14 rounded-full bg-soft-blue flex items-center justify-center text-primary-navy font-title text-title-lg">
+                            {p.name.charAt(0)}
+                          </span>
+                          <div>
+                            <h2 className="font-title text-title-lg text-primary-navy">{p.name}</h2>
+                            <p className="font-label text-label-sm text-light-on-surface-variant">
+                              {p.email}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="grid grid-cols-3 gap-gutter-sm text-center">
+                          {[
+                            ['الدورات', courses.length],
+                            [
+                              'الطلاب',
+                              courses.reduce(
+                                (n, c) =>
+                                  n + c.enrollments.filter((e) => e.status === 'ACTIVE').length,
+                                0
+                              ),
+                            ],
+                            ['الحساب', p.role === 'TEACHER' ? 'معلم' : '—'],
+                          ].map(([label, value]) => (
+                            <div key={label} className="p-gutter-sm rounded-xl bg-soft-canvas">
+                              <span className="font-label text-label-sm">{label}</span>
+                              <p className="font-title text-title-md text-primary-navy">{value}</p>
+                            </div>
+                          ))}
+                        </div>
+                        <Link
+                          className={`${secondary} mt-auto`}
+                          href={`/admin?screen=teacher-assignment&id=${p.teacherProfile?.id}`}
+                        >
+                          إدارة الملف والتكليف
+                        </Link>
+                      </article>
+                    );
+                  })}
+                </section>
+              ) : screen === 'students' ? (
+                <Table
+                  headers={['الطالب', 'المستوى', 'ولي الأمر', 'الحالة', 'إدارة']}
+                  rows={users.map((p) => [
+                    getName(p),
+                    p.studentProfile?.level || 'غير محدد',
+                    p.studentProfile?.parent?.user.name || 'غير مرتبط',
+                    'مسجل',
+                    <Link
+                      key={p.id}
+                      className={secondary}
+                      href={`/admin?screen=student-profile&id=${p.studentProfile?.id}`}
+                    >
+                      فتح الملف
+                    </Link>,
+                  ])}
+                />
+              ) : screen === 'parents' ? (
+                <Table
+                  headers={[
+                    'ولي الأمر',
+                    'الأطفال المرتبطون',
+                    'الاشتراكات والمدفوعات',
+                    'طلبات الخدمة',
+                    'الحالة',
+                  ]}
+                  rows={users.map((p) => [
+                    <span key={p.id}>
+                      <button
+                        className="font-title text-title-md text-primary-navy"
+                        onClick={() => openEdit(p)}
+                      >
+                        {p.name}
+                      </button>
+                      <small className="block">{p.whatsappPhone}</small>
+                    </span>,
+                    p.parentProfile?._count.children ?? 0,
+                    <span key={`${p.id}-payments`}>
+                      {p.parentProfile?.children?.reduce(
+                        (total, child) => total + child.enrollments.length,
+                        0
+                      ) ?? 0}{' '}
+                      نشط • {paymentSummary(p.payments)}
+                    </span>,
+                    p.parentProfile?.children?.reduce(
+                      (total, child) => total + child.serviceRequests.length,
+                      0
+                    ) ?? 0,
+                    'مسجل',
+                  ])}
+                />
+              ) : (
+                <Table
+                  headers={['الاسم', 'الدور', 'الحالة', 'إجراءات']}
+                  rows={users.map((p) => [
+                    p.name,
+                    roleLabel[p.role],
+                    'مسجل',
+                    <button key={p.id} className={secondary} onClick={() => openEdit(p)}>
+                      تعديل
+                    </button>,
+                  ])}
+                />
+              )}
+              <div className="flex gap-gutter-sm items-center justify-center">
+                <button
+                  className={secondary}
+                  disabled={page <= 1}
+                  onClick={() => setPage((v) => v - 1)}
+                >
+                  السابق
+                </button>
+                <span>{page}</span>
+                <button
+                  className={secondary}
+                  disabled={!people || people.total <= page * 30}
+                  onClick={() => setPage((v) => v + 1)}
+                >
+                  التالي
+                </button>
+              </div>
+            </>
+          )}
+          {screen === 'student-profile' && (
+            <>
+              {detail ? (
+                <>
+                  <section
+                    className={`${card} p-gutter-lg flex flex-col md:flex-row md:items-center justify-between gap-gutter-md`}
+                  >
+                    <div className="flex items-center gap-gutter-md">
+                      <span className="w-16 h-16 rounded-2xl bg-soft-blue text-primary-navy flex items-center justify-center font-title text-title-lg shrink-0">
+                        {String((detail.user as { name?: string })?.name || 'ط').charAt(0)}
+                      </span>
+                      <div>
+                        <h1 className="font-headline text-headline-lg-mobile lg:text-headline-md text-primary-navy">
+                          {String((detail.user as { name?: string })?.name || 'ملف الطالب الإداري')}
+                        </h1>
+                        <p className="font-body text-body-md text-light-on-surface-variant">
+                          ولي الأمر المرتبط:{' '}
+                          {(detail.parent as { user?: { name: string } } | null)?.user?.name ||
+                            'غير مرتبط'}{' '}
+                          • العمر: {String(detail.age)} سنوات • {String(detail.level)}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap gap-gutter-xs">
+                      <button
+                        className={secondary}
+                        onClick={() => {
+                          const studentUser = detail.user as Person;
+                          setEditing({ ...studentUser, role: 'STUDENT' });
+                          setDialog('edit');
+                        }}
+                      >
+                        تعديل البيانات
+                      </button>
+                      <Link href="/admin/legacy?section=students" className={secondary}>
+                        إدارة ارتباط الأسرة
+                      </Link>
+                      <button
+                        className="min-h-10 px-gutter-md rounded-full bg-primary-gold text-deep-navy font-label text-label-sm"
+                        onClick={() => setGrantOpen(true)}
+                      >
+                        منح مكافأة يدوية
+                      </button>
+                    </div>
+                  </section>
+                  <section className="grid grid-cols-2 lg:grid-cols-4 gap-gutter-md">
+                    {[
+                      [
+                        'التقدم التعليمي',
+                        `${(detail.enrollments as unknown[] | undefined)?.filter(Boolean).length ?? 0} تسجيل`,
+                      ],
+                      ['سجل الحضور', `${detail.attendance ?? 0} حصة`],
+                      ['الواجبات المنشورة', `${detail.homework ?? 0} واجب`],
+                      [
+                        'نقاط XP / العملات',
+                        `${(detail.rewards as { xp?: number } | null)?.xp ?? 0} / ${(detail.rewards as { coins?: number } | null)?.coins ?? 0}`,
+                      ],
+                    ].map(([label, value]) => (
+                      <div key={label} className={`${card} p-gutter-md`}>
+                        <span className="font-label text-label-sm text-light-on-surface-variant">
+                          {label}
+                        </span>
+                        <p className="font-title text-title-lg text-primary-navy tabular-nums mt-1">
+                          {value}
+                        </p>
+                      </div>
+                    ))}
+                  </section>
+                  <section className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-stretch">
+                    <div
+                      className={`${card} lg:col-span-7 p-gutter-lg flex flex-col gap-gutter-md`}
+                    >
+                      <h2 className="font-title text-title-lg text-primary-navy">
+                        التسجيلات والتقييمات ونشاط الألعاب
+                      </h2>
+                      {(
+                        detail.enrollments as
+                          | { id: string; status: string; course: { title: string } }[]
+                          | undefined
+                      )?.length ? (
+                        (
+                          detail.enrollments as {
+                            id: string;
+                            status: string;
+                            course: { title: string };
+                          }[]
+                        ).map((e) => (
+                          <div
+                            key={e.id}
+                            className="p-gutter-md rounded-xl bg-soft-canvas flex justify-between"
+                          >
+                            <p className="font-title text-title-md text-primary-navy">
+                              {e.course.title}
+                            </p>
+                            <span>{e.status}</span>
+                          </div>
+                        ))
+                      ) : (
+                        <p>لا توجد تسجيلات.</p>
+                      )}
+                      <div className="p-gutter-md rounded-xl bg-soft-canvas">
+                        {Number(detail.games ?? 0)} لعبة مكتملة
+                      </div>
+                    </div>
+                    <div
+                      className={`${card} lg:col-span-5 p-gutter-lg flex flex-col gap-gutter-md`}
+                    >
+                      <h2 className="font-title text-title-lg text-primary-navy">ملاحظات إدارية</h2>
+                      <form
+                        className="flex flex-col gap-gutter-sm"
+                        onSubmit={async (event) => {
+                          event.preventDefault();
+                          const form = event.currentTarget;
+                          const text = String(new FormData(form).get('text') || '').trim();
+                          if (!text || !id) return;
+                          try {
+                            await api(`/batch-a/students/${id}/notes`, 'POST', { text });
+                            form.reset();
+                            setRefresh((v) => v + 1);
+                          } catch (error) {
+                            setError((error as Error).message);
+                          }
+                        }}
+                      >
+                        <textarea
+                          name="text"
+                          required
+                          maxLength={1000}
+                          rows={3}
+                          className="w-full rounded-xl bg-soft-canvas border border-light-outline-variant/60 font-body text-body-md text-primary-navy p-gutter-md"
+                          placeholder="أضف ملاحظة إدارية موثقة"
+                        />
+                        <button className="min-h-11 rounded-full bg-primary-navy text-light-on-primary font-label text-label-lg">
+                          حفظ الملاحظة
+                        </button>
+                      </form>
+                      {notes.length ? (
+                        notes.map((note) => (
+                          <p
+                            key={note.id}
+                            className="p-gutter-sm rounded-xl bg-soft-canvas font-body text-body-md"
+                          >
+                            {note.details.text}
+                            <small className="block text-light-on-surface-variant">
+                              {note.actor?.name || 'الإدارة'} ·{' '}
+                              {new Date(note.createdAt).toLocaleString('ar')}
+                            </small>
+                          </p>
+                        ))
+                      ) : (
+                        <p className="text-light-on-surface-variant">لا توجد ملاحظات.</p>
+                      )}
+                    </div>
+                  </section>
+                </>
+              ) : (
+                <Empty />
+              )}
+            </>
+          )}
+          {screen === 'teacher-assignment' && (
+            <>
+              <section
+                className={`${card} p-gutter-lg flex flex-col md:flex-row md:items-center justify-between gap-gutter-md`}
+              >
+                <div className="flex items-center gap-gutter-md">
+                  <span className="w-16 h-16 rounded-2xl bg-soft-blue text-primary-navy flex items-center justify-center font-title text-title-lg shrink-0">
+                    {teacherDetail?.user.name.charAt(0) || 'م'}
+                  </span>
+                  <div>
+                    <h1 className="font-headline text-headline-lg-mobile lg:text-headline-md text-primary-navy">
+                      {teacherDetail?.user.name || 'ملف المعلم والتكليف'}
+                    </h1>
+                    <p className="font-body text-body-md text-light-on-surface-variant">
+                      {teacherDetail?.qualifications.join(' • ') ||
+                        teacherDetail?.bio ||
+                        teacherDetail?.user.email ||
+                        '—'}
+                    </p>
+                  </div>
+                </div>
+                <Link href="/admin/legacy?section=courses" className={button}>
+                  + إسناد دورة جديدة
+                </Link>
+              </section>
+              <section className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-stretch">
+                <div className={`${card} lg:col-span-7 p-gutter-lg flex flex-col gap-gutter-md`}>
+                  <h2 className="font-title text-title-lg text-primary-navy">
+                    الدورات والطلاب المسندون
+                  </h2>
+                  {teacherDetail?.courses.length ? (
+                    teacherDetail.courses.map((c) => (
+                      <div
+                        key={c.id}
+                        className="p-gutter-md rounded-xl bg-soft-canvas flex items-center justify-between gap-gutter-sm"
+                      >
+                        <div>
+                          <p className="font-title text-title-md text-primary-navy">{c.title}</p>
+                          <p className="font-label text-label-sm text-light-on-surface-variant">
+                            {c._count.enrollments} طالباً • {c.format}
+                          </p>
+                        </div>
+                        <Link href="/admin/legacy?section=courses" className={secondary}>
+                          إدارة التكليف
+                        </Link>
+                      </div>
+                    ))
+                  ) : (
+                    <p>لا توجد دورات مسندة.</p>
+                  )}
+                </div>
+                <div className={`${card} lg:col-span-5 p-gutter-lg flex flex-col gap-gutter-md`}>
+                  <h2 className="font-title text-title-lg text-primary-navy">
+                    أوقات التفرغ الأسبوعية
+                  </h2>
+                  {teacherDetail?.lessonSlots.length ? (
+                    teacherDetail.lessonSlots.map((slot) => (
+                      <div
+                        key={slot.id}
+                        className="p-gutter-sm rounded-xl bg-pastel-mint/60 flex justify-between gap-2 font-label text-label-sm text-on-pastel-mint"
+                      >
+                        <span>{slot.course.title}</span>
+                        <span>
+                          {new Date(slot.startsAt).toLocaleString('ar')} · {slot.durationMinutes}{' '}
+                          دقيقة
+                        </span>
+                      </div>
+                    ))
+                  ) : (
+                    <p>لا توجد مواعيد معتمدة قادمة.</p>
+                  )}
+                  <p className="font-label text-label-sm text-light-on-surface-variant">
+                    الحصص المسجلة: {teacherDetail?._count.classSessions ?? '—'}
+                  </p>
+                </div>
+              </section>
+            </>
+          )}
+          {screen === 'security' && (
+            <>
+              <Heading title="أمان حساب الإدارة" subtitle="حماية الدخول والجلسات لحساب الإدارة" />
+              <section className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+                <div className={`${card} p-gutter-lg`}>
+                  <h2 className="font-title text-title-lg text-primary-navy">
+                    التحقق الثنائي (2FA)
+                  </h2>
+                  <p className="my-gutter-md">
+                    {security?.mfaEnabledAt ? 'مفعّل بواسطة تطبيق المصادقة' : 'إعداد التحقق مطلوب'}
+                  </p>
+                  <p>رموز الاسترداد المتبقية: {security?.remainingRecoveryCodes ?? '—'}</p>
+                </div>
+                <div className={`${card} p-gutter-lg`}>
+                  <h2 className="font-title text-title-lg text-primary-navy">الجلسات النشطة</h2>
+                  <p className="my-gutter-md">{security?.email}</p>
+                  <button
+                    className={secondary}
+                    onClick={async () => {
+                      if (!confirm('إنهاء جميع جلسات الإدارة؟ ستحتاج إلى تسجيل الدخول مجددًا.'))
+                        return;
+                      try {
+                        await api('/batch-a/security/logout-all', 'POST');
+                        await logout();
+                      } catch (e) {
+                        setError((e as Error).message);
+                      }
+                    }}
+                  >
+                    إنهاء جميع الجلسات
+                  </button>
+                </div>
+              </section>
+              <Link href="/account" className={secondary}>
+                إعدادات الحساب
+              </Link>
+            </>
+          )}
+        </main>
+      </div>
+      <nav
+        className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-light-surface dark:bg-dark-surface border-t border-light-outline-variant/40 px-gutter-sm h-20 grid grid-cols-5 items-center"
+        aria-label="تنقل الجوال للإدارة"
+      >
+        {[
+          { icon: 'dashboard', label: 'الرئيسية', href: '/admin' },
+          { icon: 'group', label: 'الحسابات', href: '/admin?screen=people' },
+          { icon: 'school', label: 'التعليم', href: '/admin/legacy?section=courses' },
+          { icon: 'payments', label: 'المالية', href: '/academy?view=applications' },
+          { icon: 'tune', label: 'المزيد', href: '/admin?screen=security' },
+        ].map((n) => (
+          <Link
+            key={n.label}
+            href={n.href}
+            aria-current={
+              (screen === 'dashboard' && n.href === '/admin') ||
+              ([
+                'people',
+                'students',
+                'parents',
+                'teachers',
+                'student-profile',
+                'teacher-assignment',
+              ].includes(screen) &&
+                n.href.includes('people')) ||
+              (screen === 'security' && n.href.includes('security'))
+                ? 'page'
+                : undefined
+            }
+            className={`flex flex-col items-center justify-center gap-1 min-h-12 ${(screen === 'dashboard' && n.href === '/admin') || (['people', 'students', 'parents', 'teachers', 'student-profile', 'teacher-assignment'].includes(screen) && n.href.includes('people')) || (screen === 'security' && n.href.includes('security')) ? 'text-primary-navy' : 'text-light-on-surface-variant'}`}
+          >
+            {icon(n.icon, 22)}
+            <span className="font-label text-label-sm">{n.label}</span>
+          </Link>
+        ))}
+      </nav>
+      {grantOpen && id && (
+        <Dialog title="منح مكافأة معتمدة" onClose={() => setGrantOpen(false)}>
+          <form
+            className="flex flex-col gap-gutter-md"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              setBusy(true);
+              setError('');
+              try {
+                const definitionId = String(new FormData(e.currentTarget).get('definitionId'));
+                await api(
+                  '/admin/special/grants',
+                  'POST',
+                  { studentId: id, definitionId },
+                  '/api/reward-inventory'
+                );
+                setGrantOpen(false);
+                setRefresh((v) => v + 1);
+              } catch (error) {
+                setError((error as Error).message);
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            <label className="font-label text-label-sm text-primary-navy">
+              المكافأة
+              <select
+                name="definitionId"
+                required
+                className="block w-full min-h-11 rounded-xl border border-light-outline-variant p-2"
+              >
+                <option value="">اختر مكافأة منشورة</option>
+                {specials.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {!specials.length && <p>لا توجد مكافآت منشورة قابلة للمنح.</p>}
+            <button disabled={busy || !specials.length} className={button}>
+              تأكيد المنح
+            </button>
+          </form>
+        </Dialog>
+      )}
+      {dialog && (
+        <Dialog
+          title={dialog === 'edit' ? 'تعديل الحساب' : 'إنشاء حساب جديد'}
+          onClose={() => setDialog(null)}
+        >
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void submit(e.currentTarget);
+            }}
+            className="flex flex-col gap-gutter-sm"
+          >
+            {dialog === 'create' && (
+              <label>
+                نوع الحساب
+                <select
+                  className="w-full min-h-11 rounded-xl border p-2"
+                  value={createRole}
+                  onChange={(e) => setCreateRole(e.target.value as typeof createRole)}
+                >
+                  <option value="PARENT">ولي الأمر</option>
+                  <option value="TEACHER">معلم</option>
+                  <option value="STUDENT">طالب</option>
+                </select>
+              </label>
+            )}
+            <Input name="name" label="الاسم" defaultValue={editing?.name} />
+            {(dialog === 'edit' || createRole !== 'STUDENT') && (
+              <Input
+                name="email"
+                label="البريد الإلكتروني"
+                type="email"
+                defaultValue={editing?.email}
+              />
+            )}
+            {dialog === 'edit' ? (
+              <Input
+                name="whatsappPhone"
+                label="رقم واتساب"
+                required={false}
+                defaultValue={editing?.whatsappPhone || ''}
+              />
+            ) : (
+              <>
+                <Input name="password" label="كلمة المرور" type="password" />
+                {createRole === 'STUDENT' && (
+                  <>
+                    <Input name="username" label="اسم المستخدم" />
+                    <Input name="age" label="العمر" type="number" />
+                    <label>
+                      ولي الأمر
+                      <select
+                        name="parentId"
+                        required
+                        className="w-full min-h-11 rounded-xl border p-2"
+                      >
+                        <option value="">اختر ولي الأمر</option>
+                        {overview?.parents.map((p) => (
+                          <option key={p.id} value={p.id}>
+                            {p.user.name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  </>
+                )}
+              </>
+            )}
+            <button disabled={busy} className={button}>
+              {busy ? 'جارٍ الحفظ…' : 'حفظ'}
+            </button>
+          </form>
+        </Dialog>
+      )}
+    </div>
+  );
+}

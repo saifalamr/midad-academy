@@ -57,7 +57,7 @@ export default function WorkspaceShell({ children }: { children: React.ReactNode
               { href: '/admin?section=students', label: 'الطلاب', icon: 'graduate' },
               { href: '/admin?section=parents', label: 'أولياء الأمور', icon: 'family' },
               { href: '/admin?section=teachers', label: 'المعلمون', icon: 'edit' },
-              { href: '/admin?section=courses', label: 'الدورات والمواعيد', icon: 'book' },
+              { href: '/admin/legacy?section=courses', label: 'الدورات والمواعيد', icon: 'book' },
               { href: '/courses', label: 'المنهج والمحتوى', icon: 'book' },
               { href: '/admin/game-city', label: 'تأليف الألعاب', icon: 'book' },
             ],

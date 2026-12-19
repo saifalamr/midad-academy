@@ -107,8 +107,8 @@ export async function buildApp() {
     }
     if (request.user.purpose)
       return void reply.status(401).send({ error: 'This ticket cannot access the API' });
-    if (request.user.role === 'TEACHER' && request.user.mfa !== true)
-      return void reply.status(401).send({ error: 'Teacher two-factor verification required' });
+    if (['TEACHER', 'ADMIN'].includes(request.user.role) && request.user.mfa !== true)
+      return void reply.status(401).send({ error: 'Staff two-factor verification required' });
     // A database outage is a server error, not a reason to invalidate a valid login.
     const user = await prisma.user.findUnique({ where: { id: request.user.id } });
     if (
@@ -120,8 +120,8 @@ export async function buildApp() {
         .status(401)
         .send({ error: 'Your session has expired. Please log in again.' });
     }
-    if (user.role === 'TEACHER' && !(await prisma.staffMfa.findFirst({ where: { userId: user.id, enabledAt: { not: null } }, select: { userId: true } })))
-      return void reply.status(401).send({ error: 'Teacher two-factor enrollment required' });
+    if (['TEACHER', 'ADMIN'].includes(user.role) && !(await prisma.staffMfa.findFirst({ where: { userId: user.id, enabledAt: { not: null } }, select: { userId: true } })))
+      return void reply.status(401).send({ error: 'Staff two-factor enrollment required' });
   });
 
   // ── Global error handler ────────────────────────────────────────────────

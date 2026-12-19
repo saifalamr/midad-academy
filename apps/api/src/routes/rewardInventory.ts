@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma';
+import { audit } from '../lib/academy-operations';
 
 const id = z.string().cuid();
 const media = z.string().max(2048).refine((value) => value.startsWith('https://') || value.startsWith('/stitch/'));
@@ -172,7 +173,9 @@ export async function rewardInventoryRoutes(app: FastifyInstance) {
         if (!definition) throw new InventoryError(404, 'Published special reward not found');
         const existing = await tx.studentSpecialReward.findUnique({ where: { studentId_definitionId: { studentId, definitionId } } });
         if (existing) return existing;
-        return tx.studentSpecialReward.create({ data: { studentId, definitionId, source: 'ADMIN', grantedById: request.user.id, name: definition.name, xp: definition.xp, coins: definition.coins } });
+        const created = await tx.studentSpecialReward.create({ data: { studentId, definitionId, source: 'ADMIN', grantedById: request.user.id, name: definition.name, xp: definition.xp, coins: definition.coins } });
+        await audit(tx, request.user.id, 'ADMIN_SPECIAL_REWARD_GRANTED', created.id, { studentId, definitionId });
+        return created;
       });
       return reply.code(201).send({ data: grant });
     } catch (error) { if (error instanceof InventoryError) return reply.code(error.status).send({ error: error.message }); throw error; }

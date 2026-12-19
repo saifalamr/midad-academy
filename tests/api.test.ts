@@ -131,7 +131,7 @@ before(
                 : {}),
         },
       });
-      if (role === 'TEACHER') {
+      if (role === 'TEACHER' || role === 'ADMIN') {
         const { encryptSecret, newSecret } = await import('../apps/api/src/lib/staff-mfa');
         await prisma.staffMfa.create({ data: { userId: user.id, encryptedSecret: encryptSecret(newSecret()), enabledAt: new Date() } });
       }
@@ -140,7 +140,7 @@ before(
         password: 'TestingPassword2026!',
       });
       assert.equal(login.statusCode, 200, login.body);
-      actors[key] = role === 'TEACHER' ? { id: user.id, token: app.jwt.sign({ id: user.id, email, role, version: 0, mfa: true }), email } : { id: login.json().data.user.id, token: login.json().data.token, email };
+      actors[key] = role === 'TEACHER' || role === 'ADMIN' ? { id: user.id, token: app.jwt.sign({ id: user.id, email, role, version: 0, mfa: true }), email } : { id: login.json().data.user.id, token: login.json().data.token, email };
     }
   },
   { timeout: 30000 }
@@ -3106,11 +3106,11 @@ async function isolatedControlActors() {
           : {}),
       },
     });
-    if (role === 'teacher') { const { encryptSecret, newSecret } = await import('../apps/api/src/lib/staff-mfa'); await prisma.staffMfa.create({ data: { userId: user.id, encryptedSecret: encryptSecret(newSecret()), enabledAt: new Date() } }); }
+    { const { encryptSecret, newSecret } = await import('../apps/api/src/lib/staff-mfa'); await prisma.staffMfa.create({ data: { userId: user.id, encryptedSecret: encryptSecret(newSecret()), enabledAt: new Date() } }); }
     actors[role] = {
       id: user.id,
       email,
-      token: app.jwt.sign({ id: user.id, role: user.role, version: user.tokenVersion, ...(role === 'teacher' ? { mfa: true } : {}) }),
+      token: app.jwt.sign({ id: user.id, role: user.role, version: user.tokenVersion, mfa: true }),
     };
   }
   return () => {
@@ -3500,8 +3500,8 @@ async function operationsFixture(capacity = 1, price = 0) {
     const key = `ops-${name}-${suffix}`;
     const user = await prisma.user.create({ data: { name: `عمليات ${name}`, email: `${key}@midad.test`, role, passwordHash: 'not-a-login-hash', ...(role === 'PARENT' ? { parentProfile: { create: {} } } : role === 'TEACHER' ? { teacherProfile: { create: { bio: '', qualifications: [], hourlyRate: 0 } } } : {}) }, include: { parentProfile: true, teacherProfile: true } });
     keys[name] = key; users[name] = user;
-    if (role === 'TEACHER') { const { encryptSecret, newSecret } = await import('../apps/api/src/lib/staff-mfa'); await prisma.staffMfa.create({ data: { userId: user.id, encryptedSecret: encryptSecret(newSecret()), enabledAt: new Date() } }); }
-    actors[key] = { id: user.id, email: user.email, token: app.jwt.sign({ id: user.id, email: user.email, role, version: 0, ...(role === 'TEACHER' ? { mfa: true } : {}) }) };
+    if (role === 'TEACHER' || role === 'ADMIN') { const { encryptSecret, newSecret } = await import('../apps/api/src/lib/staff-mfa'); await prisma.staffMfa.create({ data: { userId: user.id, encryptedSecret: encryptSecret(newSecret()), enabledAt: new Date() } }); }
+    actors[key] = { id: user.id, email: user.email, token: app.jwt.sign({ id: user.id, email: user.email, role, version: 0, ...(['TEACHER', 'ADMIN'].includes(role) ? { mfa: true } : {}) }) };
   }
   const course = await prisma.course.create({ data: { title: `دورة العمليات ${suffix}`, description: 'دورة لاختبار رحلة الأسرة كاملة', teacherId: users.teacher.teacherProfile.id, ageGroup: '8–10', level: 'beginner', price, maxStudents: capacity, month: new Date().toISOString().slice(0,7), timeZone: 'Europe/Istanbul' } });
   const childRes = await call('POST', '/api/academy/children', keys.parent, { name: 'طفل العمليات', age: 9 });
@@ -3965,8 +3965,8 @@ async function freshStudentExperienceActors() {
   for (const [key, role] of Object.entries({ admin: 'ADMIN', teacher: 'TEACHER', otherTeacher: 'TEACHER', student: 'STUDENT', outsider: 'STUDENT', parent: 'PARENT' }) as [string, 'ADMIN' | 'TEACHER' | 'STUDENT' | 'PARENT'][]) {
     const email = `${key}-${randomUUID()}@midad.test`;
     const user = await prisma.user.create({ data: { name: key, email, role, passwordHash: 'integration-fixture', ...(role === 'TEACHER' ? { teacherProfile: { create: { bio: '', qualifications: [], hourlyRate: 0 } } } : role === 'STUDENT' ? { studentProfile: { create: { age: 10 } } } : role === 'PARENT' ? { parentProfile: { create: {} } } : {}) } });
-    if (role === 'TEACHER') { const { encryptSecret, newSecret } = await import('../apps/api/src/lib/staff-mfa'); await prisma.staffMfa.create({ data: { userId: user.id, encryptedSecret: encryptSecret(newSecret()), enabledAt: new Date() } }); }
-    actors[key] = { id: user.id, email, token: app.jwt.sign({ id: user.id, email, role, version: user.tokenVersion, ...(role === 'TEACHER' ? { mfa: true } : {}) }) };
+    if (role === 'TEACHER' || role === 'ADMIN') { const { encryptSecret, newSecret } = await import('../apps/api/src/lib/staff-mfa'); await prisma.staffMfa.create({ data: { userId: user.id, encryptedSecret: encryptSecret(newSecret()), enabledAt: new Date() } }); }
+    actors[key] = { id: user.id, email, token: app.jwt.sign({ id: user.id, email, role, version: user.tokenVersion, ...(['TEACHER', 'ADMIN'].includes(role) ? { mfa: true } : {}) }) };
   }
 }
 
@@ -5100,4 +5100,50 @@ test('Phase 8 MFA rejects missing and noncanonical encryption keys', async () =>
     Object.assign(config, { STAFF_MFA_ENCRYPTION_KEY: original });
   }
   assert.equal(validStaffMfaKey(original), true);
+});
+
+test('Phase 10 Batch A requires admin MFA and keeps account management audited', async () => {
+  const noMfa = app.jwt.sign({ id: actors.admin.id, role: 'ADMIN', version: 0 });
+  const bare = await app.inject({ method: 'GET', url: '/api/admin/batch-a/dashboard', headers: { authorization: `Bearer ${noMfa}` } });
+  assert.equal(bare.statusCode, 401);
+  assert.equal((await call('GET', '/api/admin/batch-a/people', 'parent')).statusCode, 403);
+  assert.equal((await call('GET', '/api/admin/batch-a/dashboard', 'admin')).statusCode, 200);
+  const exported = await call('GET', '/api/admin/batch-a/students/export', 'admin');
+  assert.equal(exported.statusCode, 200, exported.body);
+  assert.match(exported.headers['content-type'], /text\/csv/);
+  assert.equal((await call('GET', '/api/admin/batch-a/students/export', 'parent')).statusCode, 403);
+  const teacherProfile = await prisma.teacherProfile.findUniqueOrThrow({ where: { userId: actors.teacher.id } });
+  assert.equal((await call('GET', `/api/admin/batch-a/teachers/${teacherProfile.id}`, 'admin')).statusCode, 200);
+  assert.equal((await call('GET', `/api/admin/batch-a/teachers/${teacherProfile.id}`, 'parent')).statusCode, 403);
+  const studentProfile = await prisma.studentProfile.findUniqueOrThrow({ where: { userId: actors.student.id } });
+  assert.equal((await call('POST', `/api/admin/batch-a/students/${studentProfile.id}/notes`, 'parent', { text: 'Tamper' })).statusCode, 403);
+  const note = await call('POST', `/api/admin/batch-a/students/${studentProfile.id}/notes`, 'admin', { text: 'Private admin review' });
+  assert.equal(note.statusCode, 201, note.body);
+  const notes = await call('GET', `/api/admin/batch-a/students/${studentProfile.id}/notes`, 'admin');
+  assert.equal(notes.statusCode, 200, notes.body);
+  assert.equal(notes.json().data[0].details.text, 'Private admin review');
+  const email = `admin-parent-${randomUUID()}@midad.test`;
+  const created = await call('POST', '/api/admin/batch-a/parents', 'admin', { name: 'Parent Batch A', email, password: 'TestingPassword2026!' });
+  assert.equal(created.statusCode, 201, created.body);
+  const parentId = created.json().data.id;
+  assert.equal((await call('GET', '/api/admin/batch-a/people?role=PARENT&search=Parent%20Batch%20A', 'admin')).json().data.users.some((person: any) => person.id === parentId), true);
+  assert.equal((await call('PATCH', `/api/admin/batch-a/users/${parentId}`, 'parent', { name: 'Tamper' })).statusCode, 403);
+  const updated = await call('PATCH', `/api/admin/batch-a/users/${parentId}`, 'admin', { name: 'Updated Parent' });
+  assert.equal(updated.statusCode, 200, updated.body);
+  assert.equal((await prisma.user.findUniqueOrThrow({ where: { id: parentId } })).name, 'Updated Parent');
+  assert.ok(await prisma.auditEvent.findFirst({ where: { actorId: actors.admin.id, action: 'ADMIN_PARENT_CREATED', targetId: parentId } }));
+  assert.ok(await prisma.auditEvent.findFirst({ where: { actorId: actors.admin.id, action: 'ADMIN_USER_UPDATED', targetId: parentId } }));
+  assert.equal((await call('PATCH', `/api/admin/batch-a/users/${actors.admin.id}`, 'admin', { email: 'unsafe@midad.test' })).statusCode, 409);
+});
+
+test('Phase 10 existing administrator can enroll in MFA and cannot use setup ticket for protected APIs', async () => {
+  const bcrypt = (await import('bcryptjs')).default;
+  const email = `admin-setup-${randomUUID()}@midad.test`;
+  await prisma.user.create({ data: { email, name: 'New Administrator', role: 'ADMIN', passwordHash: await bcrypt.hash('TestingPassword2026!', 4) } });
+  const login = await call('POST', '/api/auth/login', undefined, { email, password: 'TestingPassword2026!' });
+  assert.equal(login.statusCode, 200, login.body);
+  assert.equal(login.json().data.mode, 'setup');
+  const ticket = login.json().data.ticket;
+  assert.equal((await app.inject({ method: 'GET', url: '/api/admin/batch-a/security', headers: { authorization: `Bearer ${ticket}` } })).statusCode, 401);
+  assert.equal((await app.inject({ method: 'POST', url: '/api/auth/mfa/enroll', headers: { authorization: `Bearer ${ticket}` }, payload: {} })).statusCode, 200);
 });
