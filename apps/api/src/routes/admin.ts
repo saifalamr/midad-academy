@@ -4,6 +4,7 @@ import { adminSessionRoutes } from './admin-sessions';
 import { adminBatchARoutes } from './admin-batch-a';
 import { adminBatchBRoutes } from './admin-batch-b';
 import { adminBatchCRoutes } from './admin-batch-c';
+import { adminBatchDRoutes } from './admin-batch-d';
 import { adminMaterialRoutes } from './session-materials';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
@@ -91,6 +92,7 @@ export async function adminRoutes(app: FastifyInstance) {
   await adminBatchARoutes(app);
   await adminBatchBRoutes(app);
   await adminBatchCRoutes(app);
+  await adminBatchDRoutes(app);
   app.get('/overview', async () => {
     const [teachers, parents, students, courses] = await Promise.all([
       prisma.teacherProfile.findMany({
@@ -289,6 +291,8 @@ export async function adminRoutes(app: FastifyInstance) {
       )
         throw httpError(409, 'السعة أقل من المقاعد المسجلة والمحجوزة');
       const updated = await tx.course.update({ where: { id: current.id }, data: body });
+      if (['price', 'billingPeriod', 'includedLessons', 'subscriptionEndsAt', 'renewalOpenAt', 'renewalCourseId'].some(key => key in body))
+        await audit(tx, request.user.id, 'ADMIN_SUBSCRIPTION_TERMS_UPDATED', current.id, { previous: { price: current.price, billingPeriod: current.billingPeriod, includedLessons: current.includedLessons, subscriptionEndsAt: current.subscriptionEndsAt, renewalOpenAt: current.renewalOpenAt, renewalCourseId: current.renewalCourseId }, next: body });
       if (body.teacherId)
         await tx.classSession.updateMany({
           where: { courseId: current.id, status: 'SCHEDULED' },

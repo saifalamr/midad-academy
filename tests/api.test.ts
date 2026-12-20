@@ -5385,3 +5385,29 @@ test('Phase 10 Batch C admin game, challenge and reward configuration require ve
   });
   assert.equal(fakeAudioCard.statusCode, 400);
 });
+
+test('Phase 10 Batch D finance is MFA protected, verified, and coupon settings are audited', async () => {
+  const path = '/api/admin/batch-d/overview';
+  assert.equal((await call('GET', path)).statusCode, 401);
+  assert.equal((await call('GET', path, 'parent')).statusCode, 403);
+  assert.equal((await call('GET', path, 'teacher')).statusCode, 403);
+  const admin = actors.batchCAdmin;
+  const noMfa = app.jwt.sign({ id: admin.id, email: admin.email, role: 'ADMIN', version: 0, mfa: false });
+  assert.equal((await app.inject({ method: 'GET', url: path, headers: { authorization: `Bearer ${noMfa}` } })).statusCode, 401);
+  const overview = await call('GET', path, 'batchCAdmin');
+  assert.equal(overview.statusCode, 200, overview.body);
+  const data = overview.json().data;
+  const recomputed: Record<string, number> = {};
+  for (const row of data.verified) recomputed[row.currency] = (recomputed[row.currency] || 0) + row.amount;
+  assert.deepEqual(data.totals, recomputed);
+  const coupon = { code: `TEST_${randomUUID().replace(/-/g, '').slice(0, 12)}`.toUpperCase(), description: 'Controlled offer', kind: 'PERCENT', value: 15, currency: null, courseId: null, startsAt: null, endsAt: null, maxRedemptions: 5, published: false };
+  assert.equal((await call('POST', '/api/admin/batch-d/coupons', 'parent', coupon)).statusCode, 403);
+  assert.equal((await call('POST', '/api/admin/batch-d/coupons', 'batchCAdmin', { ...coupon, value: 101 })).statusCode, 400);
+  const created = await call('POST', '/api/admin/batch-d/coupons', 'batchCAdmin', coupon);
+  assert.equal(created.statusCode, 201, created.body);
+  const id = created.json().data.id;
+  assert.equal((await call('PUT', `/api/admin/batch-d/coupons/${id}`, 'batchCAdmin', { ...coupon, published: true })).statusCode, 200);
+  assert.equal((await prisma.auditEvent.count({ where: { targetId: id, action: { in: ['COUPON_CREATED', 'COUPON_UPDATED'] } } })), 2);
+  assert.equal((await call('GET', '/api/admin/batch-d/invoices/nonexistent/download', 'parent')).statusCode, 403);
+  assert.equal((await call('GET', '/api/admin/batch-d/invoices/nonexistent/download', 'batchCAdmin')).statusCode, 404);
+});

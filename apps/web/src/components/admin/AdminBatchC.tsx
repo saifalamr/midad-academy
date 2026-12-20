@@ -535,7 +535,7 @@ export function AdminBatchC() {
               ['school', 'التعليم', '/admin?screen=curricula'],
               ['calendar_month', 'الجدولة والفصول', '/admin?screen=scheduling'],
               ['sports_esports', 'الألعاب والمكافآت', url('game-city')],
-              ['payments', 'المالية', '/admin'],
+              ['payments', 'المالية', '/admin?screen=finance'],
               ['support_agent', 'التواصل والدعم', '/admin'],
               ['bar_chart', 'التقارير', '/admin'],
               ['settings', 'الإعدادات والأمان', '/admin?screen=security'],
@@ -1086,7 +1086,7 @@ export function AdminBatchC() {
             ['dashboard', 'الرئيسية', '/admin'],
             ['group', 'الحسابات', '/admin?screen=students'],
             ['school', 'التعليم', '/admin?screen=curricula'],
-            ['payments', 'المالية', '/admin'],
+            ['payments', 'المالية', '/admin?screen=finance'],
             ['tune', 'المزيد', url('game-city')],
           ].map(([i, label, href]) => (
             <Link

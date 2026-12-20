@@ -66,7 +66,7 @@ const nav = [
   { icon: 'school', label: 'التعليم', href: '/admin?screen=curricula' },
   { icon: 'calendar_month', label: 'الجدولة والفصول', href: '/admin?screen=scheduling' },
   { icon: 'sports_esports', label: 'الألعاب والمكافآت', href: '/admin?screen=game-city' },
-  { icon: 'payments', label: 'المالية', href: '/academy?view=applications' },
+  { icon: 'payments', label: 'المالية', href: '/admin?screen=finance' },
   { icon: 'support_agent', label: 'التواصل والدعم', href: '/academy?view=requests' },
   { icon: 'bar_chart', label: 'التقارير', href: '/academy?view=audit' },
   { icon: 'settings', label: 'الإعدادات والأمان', href: '/admin?screen=security' },
@@ -1086,7 +1086,7 @@ export function AdminBatchA() {
           { icon: 'dashboard', label: 'الرئيسية', href: '/admin' },
           { icon: 'group', label: 'الحسابات', href: '/admin?screen=people' },
           { icon: 'school', label: 'التعليم', href: '/admin?screen=curricula' },
-          { icon: 'payments', label: 'المالية', href: '/academy?view=applications' },
+          { icon: 'payments', label: 'المالية', href: '/admin?screen=finance' },
           { icon: 'tune', label: 'المزيد', href: '/admin?screen=security' },
         ].map((n) => (
           <Link
