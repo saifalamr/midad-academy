@@ -5147,3 +5147,184 @@ test('Phase 10 existing administrator can enroll in MFA and cannot use setup tic
   assert.equal((await app.inject({ method: 'GET', url: '/api/admin/batch-a/security', headers: { authorization: `Bearer ${ticket}` } })).statusCode, 401);
   assert.equal((await app.inject({ method: 'POST', url: '/api/auth/mfa/enroll', headers: { authorization: `Bearer ${ticket}` }, payload: {} })).statusCode, 200);
 });
+
+test('Phase 10 Batch B curriculum and content authoring require verified administration', async () => {
+  const passwordHash = await (await import('bcryptjs')).default.hash('TestingPassword2026!', 4);
+  const user = await prisma.user.create({data:{name:'batch admin',email:'batch-admin@midad.test',role:'ADMIN',passwordHash}});
+  const {encryptSecret,newSecret}=await import('../apps/api/src/lib/staff-mfa');
+  await prisma.staffMfa.create({data:{userId:user.id,encryptedSecret:encryptSecret(newSecret()),enabledAt:new Date()}});
+  actors.batchAdmin={id:user.id,email:user.email,token:app.jwt.sign({id:user.id,email:user.email,role:'ADMIN',version:0,mfa:true})};
+  const path = '/api/admin/batch-b';
+  assert.equal((await call('GET', `${path}/overview`)).statusCode, 401);
+  for (const role of ['student', 'parent', 'teacher'] as const)
+    assert.equal((await call('GET', `${path}/overview`, role)).statusCode, 403);
+  const forged = await app.inject({
+    method: 'POST',
+    url: `${path}/programs`,
+    headers: {
+      authorization: `Bearer ${app.jwt.sign({ id: actors.batchAdmin.id, email: actors.batchAdmin.email, role: 'ADMIN', version: 0, mfa: false })}`,
+    },
+    payload: { title: 'Test curriculum' },
+  });
+  assert.equal(forged.statusCode, 401);
+  const created = await call('POST', `${path}/programs`, 'batchAdmin', {
+    title: 'Verified curriculum',
+    description: 'Controlled educational content',
+    audience: 'ALL',
+  });
+  assert.equal(created.statusCode, 201, created.body);
+  const programId = created.json().data.id;
+  assert.equal(
+    (await call('PATCH', `${path}/programs/${programId}`, 'batchAdmin', { status: 'PUBLISHED' }))
+      .statusCode,
+    409
+  );
+  const bad = await call('POST', `${path}/programs/${programId}/nodes`, 'batchAdmin', {
+    kind: 'LESSON',
+    title: 'Wrong parent',
+    position: 0,
+  });
+  assert.equal(bad.statusCode, 400);
+  const level = await call('POST', `${path}/programs/${programId}/nodes`, 'batchAdmin', {
+    kind: 'LEVEL',
+    title: 'Starter level',
+    position: 0,
+  });
+  assert.equal(level.statusCode, 201, level.body);
+  const unit = await call('POST', `${path}/programs/${programId}/nodes`, 'batchAdmin', {
+    kind: 'UNIT',
+    title: 'Starter unit',
+    parentId: level.json().data.id,
+    position: 0,
+  });
+  assert.equal(unit.statusCode, 201, unit.body);
+  assert.equal((await call('POST', `${path}/assets`, 'batchAdmin', { title: 'Unsafe link', type: 'PDF', url: 'javascript:alert(1)', approved: true })).statusCode, 400);
+  const asset = await call('POST', `${path}/assets`, 'batchAdmin', {
+    title: 'Approved worksheet',
+    type: 'PDF',
+    url: 'https://example.com/worksheet.pdf',
+    approved: true,
+  });
+  assert.equal(asset.statusCode, 201, asset.body);
+  const lesson = await call('POST', `${path}/programs/${programId}/nodes`, 'batchAdmin', {
+    kind: 'LESSON',
+    title: 'Foundations lesson',
+    parentId: unit.json().data.id,
+    position: 0,
+    assetIds: [asset.json().data.id],
+  });
+  assert.equal(lesson.statusCode, 201, lesson.body);
+  const nextLesson = await call('POST', `${path}/programs/${programId}/nodes`, 'batchAdmin', {kind:'LESSON',title:'Second controlled lesson',parentId:unit.json().data.id,position:1});
+  assert.equal(nextLesson.statusCode,201,nextLesson.body);
+  assert.equal((await call('PATCH',`${path}/nodes/${nextLesson.json().data.id}`,'batchAdmin',{position:0})).statusCode,200);
+  const ordered=(await call('GET',`${path}/overview`,'admin')).json().data.programs.find((row:{id:string})=>row.id===programId).nodes.filter((row:{kind:string})=>row.kind==='LESSON');
+  assert.equal(ordered[0].id,nextLesson.json().data.id);
+  assert.equal(
+    (await call('PATCH', `${path}/programs/${programId}`, 'batchAdmin', { status: 'PUBLISHED' }))
+      .statusCode,
+    200
+  );
+  const teacher = await prisma.teacherProfile.findUniqueOrThrow({
+    where: { userId: actors.teacher.id },
+  });
+  const course = await call('POST', '/api/admin/courses', 'batchAdmin', {
+    title: 'Unpublished Batch B course',
+    description: 'Controlled course draft',
+    teacherId: teacher.id,
+    ageGroup: '8–10',
+    month: new Date(Date.now() + 86400000).toISOString().slice(0, 7),
+    price: 0,
+    maxStudents: 10,
+    curriculumId: programId,
+    publicationStatus: 'DRAFT',
+  });
+  assert.equal(course.statusCode, 201, course.body);
+  const catalog = await call('GET', '/api/courses/catalog');
+  assert.equal(catalog.statusCode, 200);
+  assert.ok(!catalog.json().data.some((row: { id: string }) => row.id === course.json().data.id));
+  const attached = await call('POST', `${path}/courses/${course.json().data.id}/content`, 'batchAdmin', {
+    assetId: asset.json().data.id,
+    order: 0,
+  });
+  assert.equal(attached.statusCode, 201, attached.body);
+  const repeated=await call('POST',`${path}/courses/${course.json().data.id}/content`,'batchAdmin',{assetId:asset.json().data.id,order:0});
+  assert.equal(repeated.json().data.id,attached.json().data.id);
+  assert.equal((await call('PATCH',`${path}/assets/${asset.json().data.id}`,'batchAdmin',{approved:false})).statusCode,409);
+  const unapproved=await call('POST',`${path}/assets`,'batchAdmin',{title:'Unapproved worksheet',type:'PDF',url:'https://example.com/draft.pdf'});
+  assert.equal(unapproved.statusCode,201,unapproved.body);
+  assert.equal((await call('POST',`${path}/courses/${course.json().data.id}/content`,'batchAdmin',{assetId:unapproved.json().data.id,order:1})).statusCode,404);
+  assert.equal(
+    (
+      await call('PATCH', '/api/admin/courses/' + course.json().data.id, 'batchAdmin', {
+        publicationStatus: 'PUBLISHED',
+      })
+    ).statusCode,
+    200
+  );
+  assert.ok(
+    (await call('GET', '/api/courses/catalog'))
+      .json()
+      .data.some((row: { id: string }) => row.id === course.json().data.id)
+  );
+  const auditRows = await prisma.auditEvent.findMany({
+    where: { targetId: { in: [programId, asset.json().data.id, course.json().data.id] } },
+  });
+  assert.ok(auditRows.some((row: { action: string }) => row.action === 'CURRICULUM_CREATED'));
+  assert.ok(auditRows.some((row: { action: string }) => row.action === 'ADMIN_COURSE_CREATED'));
+});
+
+test('Phase 10 Batch B placement rubric rejects invented weights and audits publication', async () => {
+  const path = '/api/admin/batch-b/rubrics';
+  const body = {
+    title: 'Controlled placement rubric',
+    skills: [
+      { key: 'reading', label: 'Reading', options: ['Beginning', 'Confident'], weight: 70 },
+      { key: 'writing', label: 'Writing', options: ['Beginning', 'Confident'], weight: 30 },
+    ],
+    levels: [
+      { name: 'Level A', minimum: 0 },
+      { name: 'Level B', minimum: 75 },
+    ],
+  };
+  assert.equal((await call('POST', path, 'parent', body)).statusCode, 403);
+  assert.equal(
+    (
+      await call('POST', path, 'batchAdmin', {
+        ...body,
+        skills: [
+          { key: 'reading', label: 'Reading', options: ['Beginning', 'Confident'], weight: 10 },
+        ],
+      })
+    ).statusCode,
+    400
+  );
+  const saved = await call('POST', path, 'batchAdmin', body);
+  assert.equal(saved.statusCode, 201, saved.body);
+  assert.equal(saved.json().data.active, false);
+  assert.deepEqual(saved.json().data.levels, ['Level A', 'Level B']);
+  assert.equal(
+    (await call('PATCH', `${path}/${saved.json().data.id}`, 'batchAdmin', { active: true })).statusCode,
+    200
+  );
+  assert.equal(
+    (await call('PATCH', `${path}/${saved.json().data.id}`, 'teacher', { active: false }))
+      .statusCode,
+    403
+  );
+});
+
+test('Phase 10 Batch B substitute teachers require admin MFA and a conflict-free scheduled session', async () => {
+  const teacher=await prisma.teacherProfile.findUniqueOrThrow({where:{userId:actors.teacher.id}});
+  const substitute=await prisma.teacherProfile.findUniqueOrThrow({where:{userId:actors.otherTeacher.id}});
+  const course=await prisma.course.findFirstOrThrow({where:{teacherId:teacher.id}});
+  const time=new Date(Date.now()+10*86400000);
+  const session=await prisma.classSession.create({data:{courseId:course.id,teacherId:teacher.id,title:'Admin substitute check',scheduledAt:time,durationMinutes:45}});
+  const path=`/api/admin/batch-b/sessions/${session.id}/teacher`;
+  assert.equal((await call('PATCH',path,'teacher',{teacherId:substitute.id,reason:'Approved substitute'})).statusCode,403);
+  const overlapping=await prisma.classSession.create({data:{courseId:course.id,teacherId:substitute.id,title:'Existing substitute class',scheduledAt:time,durationMinutes:45}});
+  assert.equal((await call('PATCH',path,'batchAdmin',{teacherId:substitute.id,reason:'Approved substitute'})).statusCode,409);
+  await prisma.classSession.update({where:{id:overlapping.id},data:{status:'CANCELLED'}});
+  assert.equal((await call('PATCH',path,'batchAdmin',{teacherId:substitute.id,reason:'Approved substitute'})).statusCode,200);
+  assert.equal((await prisma.classSession.findUniqueOrThrow({where:{id:session.id}})).teacherId,substitute.id);
+  assert.equal(await prisma.auditEvent.count({where:{targetId:session.id,action:'CLASSROOM_TEACHER_REASSIGNED'}}),1);
+});

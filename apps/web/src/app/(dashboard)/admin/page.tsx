@@ -1,3 +1,11 @@
 import { Suspense } from 'react';
 import { AdminBatchA } from '@/components/admin/AdminBatchA';
-export default function AdminPage() { return <Suspense fallback={null}><AdminBatchA /></Suspense>; }
+import { AdminBatchB } from '@/components/admin/AdminBatchB';
+import { AdminPhaseRouter } from '@/components/admin/AdminPhaseRouter';
+export default function AdminPage() {
+  return (
+    <Suspense fallback={null}>
+      <AdminPhaseRouter BatchA={AdminBatchA} BatchB={AdminBatchB} />
+    </Suspense>
+  );
+}

@@ -514,6 +514,10 @@ model Course {
   bankTransferInstructions String   @default("")
   createdAt                DateTime @default(now())
   updatedAt                DateTime @updatedAt
+  curriculumId             String?
+  publicationStatus        String @default("PUBLISHED")
+  curriculum               CurriculumProgram? @relation(fields: [curriculumId], references: [id], onDelete: SetNull)
+  @@index([curriculumId])
 
   teacher            TeacherProfile          @relation(fields: [teacherId], references: [id])
   lessons            Lesson[]
@@ -545,6 +549,47 @@ model Course {
   renewalConsents   ParentRenewalConsent[]
   parentMessages ParentTeacherMessage[]
   teacherStudentNotes TeacherStudentNote[]
+}
+
+// Admin-authored hierarchy. Existing courses stay published and unlinked until explicitly assigned.
+model CurriculumProgram {
+  id          String @id @default(cuid())
+  title       String
+  description String @default("")
+  audience    String @default("ALL")
+  status      String @default("DRAFT")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  nodes       CurriculumNode[]
+  courses     Course[]
+}
+
+model CurriculumNode {
+  id          String @id @default(cuid())
+  programId   String
+  parentId    String?
+  kind        String
+  title       String
+  description String @default("")
+  position    Int
+  requirements Json @default("{}")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  program     CurriculumProgram @relation(fields: [programId], references: [id], onDelete: Cascade)
+  parent      CurriculumNode? @relation("CurriculumTree", fields: [parentId], references: [id], onDelete: Cascade)
+  children    CurriculumNode[] @relation("CurriculumTree")
+  @@index([programId, parentId, position])
+}
+
+model EducationalAsset {
+  id          String @id @default(cuid())
+  title       String
+  description String @default("")
+  type        ContentType
+  url         String
+  approved    Boolean @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 }
 
 model CourseContent {
@@ -1486,6 +1531,8 @@ model PlacementRubric {
   title String
   skills Json
   levels Json
+  weights Json?
+  thresholds Json?
   active Boolean @default(true)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

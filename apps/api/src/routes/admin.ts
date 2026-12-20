@@ -2,6 +2,7 @@ import { queueFamilyNotification } from '../lib/notifications';
 import type { FastifyInstance } from 'fastify';
 import { adminSessionRoutes } from './admin-sessions';
 import { adminBatchARoutes } from './admin-batch-a';
+import { adminBatchBRoutes } from './admin-batch-b';
 import { adminMaterialRoutes } from './session-materials';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
@@ -48,6 +49,9 @@ const courseSchema = z.object({
   onlinePaymentEnabled: z.boolean().default(false),
   bankTransferEnabled: z.boolean().default(false),
   bankTransferInstructions: z.string().trim().max(3000).default(''),
+  curriculumId: z.string().min(1).nullable().optional(),
+  publicationStatus: z.enum(['DRAFT', 'PUBLISHED']).optional(),
+  level: z.string().trim().min(2).max(100).optional(),
 });
 const sessionSchema = z.object({
   title: z.string().trim().min(2).max(200),
@@ -84,6 +88,7 @@ export async function adminRoutes(app: FastifyInstance) {
   await adminMaterialRoutes(app);
   await adminSessionRoutes(app);
   await adminBatchARoutes(app);
+  await adminBatchBRoutes(app);
   app.get('/overview', async () => {
     const [teachers, parents, students, courses] = await Promise.all([
       prisma.teacherProfile.findMany({
@@ -209,8 +214,11 @@ export async function adminRoutes(app: FastifyInstance) {
     if (body.bankTransferEnabled && !body.bankTransferInstructions) throw httpError(400, 'أضف تعليمات التحويل البنكي قبل تفعيله');
     if (!(await prisma.teacherProfile.findUnique({ where: { id: body.teacherId } })))
       throw httpError(404, 'اختر معلمًا موجودًا');
-    const course = await prisma.course.create({
-      data: { ...body, level: 'beginner' },
+    if (body.curriculumId && !(await prisma.curriculumProgram.findFirst({ where: { id: body.curriculumId, status: 'PUBLISHED' } }))) throw httpError(400, 'اختر منهجًا منشورًا');
+    const course = await prisma.$transaction(async tx => {
+      const saved = await tx.course.create({ data: { ...body, level: body.level ?? 'beginner' } });
+      await audit(tx, request.user.id, 'ADMIN_COURSE_CREATED', saved.id);
+      return saved;
     });
     return reply.status(201).send({ data: course });
   });
@@ -219,6 +227,7 @@ export async function adminRoutes(app: FastifyInstance) {
     const course = await prisma.$transaction(async (tx) => {
       const current = await lockCourse(tx, request.params.id);
       if (body.renewalCourseId === current.id) throw httpError(400, 'دورة التجديد يجب أن تكون مختلفة');
+      if (body.curriculumId && !(await tx.curriculumProgram.findFirst({ where: { id: body.curriculumId, status: 'PUBLISHED' } }))) throw httpError(400, 'اختر منهجًا منشورًا');
       if (body.renewalCourseId && !(await tx.course.findUnique({ where: { id: body.renewalCourseId } }))) throw httpError(404, 'دورة التجديد غير موجودة');
       if ((body.renewalOpenAt ?? current.renewalOpenAt) && (body.subscriptionEndsAt ?? current.subscriptionEndsAt) && (body.renewalOpenAt ?? current.renewalOpenAt)! > (body.subscriptionEndsAt ?? current.subscriptionEndsAt)!) throw httpError(400, 'بداية التجديد بعد نهاية الاشتراك');
       if ((body.bankTransferEnabled ?? current.bankTransferEnabled) && !(body.bankTransferInstructions ?? current.bankTransferInstructions)) throw httpError(400, 'أضف تعليمات التحويل البنكي قبل تفعيله');

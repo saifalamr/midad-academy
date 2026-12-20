@@ -248,6 +248,7 @@ export async function academyRoutes(app: FastifyInstance) {
       .parse(request.body);
     const result = await prisma.$transaction(async (tx) => {
       const course = await lockCourse(tx, body.courseId);
+      if (course.publicationStatus !== 'PUBLISHED') throw httpError(404, 'الدورة غير متاحة للتسجيل');
       if (courseHasEnded(course)) throw httpError(409, 'انتهى شهر الدورة؛ اختر دورة قادمة');
       const child = await tx.studentProfile.findFirst({
         where: { id: body.studentId, parentId: parent.id },

@@ -1,0 +1,679 @@
+{
+  "results": [
+    {
+      "screen": "p11-08",
+      "width": 390,
+      "ref": {
+        "title": "نظام إدارة المناهج الهرمي",
+        "headingY": 89,
+        "mainWidth": 390,
+        "overflow": 0
+      },
+      "implementation": {
+        "title": "نظام إدارة المناهج الهرمي",
+        "headingY": 89,
+        "mainWidth": 390,
+        "overflow": 0
+      },
+      "headingDelta": 0,
+      "mainWidthDelta": 0,
+      "meanAbsoluteDifference": 19.84,
+      "comparisonNote": "Static Stitch sample data differs from browser fixture; pixel value includes content differences."
+    },
+    {
+      "screen": "p11-09",
+      "width": 390,
+      "ref": {
+        "title": "منشئ المناهج",
+        "headingY": 89,
+        "mainWidth": 390,
+        "overflow": 0
+      },
+      "implementation": {
+        "title": "منشئ المناهج",
+        "headingY": 89,
+        "mainWidth": 390,
+        "overflow": 0
+      },
+      "headingDelta": 0,
+      "mainWidthDelta": 0,
+      "meanAbsoluteDifference": 10.68,
+      "comparisonNote": "Static Stitch sample data differs from browser fixture; pixel value includes content differences."
+    },
+    {
+      "screen": "p11-10",
+      "width": 390,
+      "ref": {
+        "title": "مكتبة المحتوى التعليمي للإدارة",
+        "headingY": 89,
+        "mainWidth": 390,
+        "overflow": 0
+      },
+      "implementation": {
+        "title": "مكتبة المحتوى التعليمي للإدارة",
+        "headingY": 89,
+        "mainWidth": 390,
+        "overflow": 0
+      },
+      "headingDelta": 0,
+      "mainWidthDelta": 0,
+      "meanAbsoluteDifference": 12.51,
+      "comparisonNote": "Static Stitch sample data differs from browser fixture; pixel value includes content differences."
+    },
+    {
+      "screen": "p11-11",
+      "width": 390,
+      "ref": {
+        "title": "إدارة الدورات التعليمية",
+        "headingY": 89,
+        "mainWidth": 390,
+        "overflow": 0
+      },
+      "implementation": {
+        "title": "إدارة الدورات التعليمية",
+        "headingY": 89,
+        "mainWidth": 390,
+        "overflow": 0
+      },
+      "headingDelta": 0,
+      "mainWidthDelta": 0,
+      "meanAbsoluteDifference": 4.97,
+      "comparisonNote": "Static Stitch sample data differs from browser fixture; pixel value includes content differences."
+    },
+    {
+      "screen": "p11-12",
+      "width": 390,
+      "ref": {
+        "title": "منشئ الدورات التعليمية",
+        "headingY": 89,
+        "mainWidth": 390,
+        "overflow": 0
+      },
+      "implementation": {
+        "title": "منشئ الدورات التعليمية",
+        "headingY": 89,
+        "mainWidth": 390,
+        "overflow": 0
+      },
+      "headingDelta": 0,
+      "mainWidthDelta": 0,
+      "meanAbsoluteDifference": 7.77,
+      "comparisonNote": "Static Stitch sample data differs from browser fixture; pixel value includes content differences."
+    },
+    {
+      "screen": "p11-13",
+      "width": 390,
+      "ref": {
+        "title": "إدارة طلبات التسجيل",
+        "headingY": 89,
+        "mainWidth": 390,
+        "overflow": 0
+      },
+      "implementation": {
+        "title": "إدارة طلبات التسجيل",
+        "headingY": 89,
+        "mainWidth": 390,
+        "overflow": 0
+      },
+      "headingDelta": 0,
+      "mainWidthDelta": 0,
+      "meanAbsoluteDifference": 9.48,
+      "comparisonNote": "Static Stitch sample data differs from browser fixture; pixel value includes content differences."
+    },
+    {
+      "screen": "p11-14",
+      "width": 390,
+      "ref": {
+        "title": "الجدولة المركزية للأكاديمية",
+        "headingY": 89,
+        "mainWidth": 390,
+        "overflow": 0
+      },
+      "implementation": {
+        "title": "الجدولة المركزية للأكاديمية",
+        "headingY": 89,
+        "mainWidth": 390,
+        "overflow": 0
+      },
+      "headingDelta": 0,
+      "mainWidthDelta": 0,
+      "meanAbsoluteDifference": 12.93,
+      "comparisonNote": "Static Stitch sample data differs from browser fixture; pixel value includes content differences."
+    },
+    {
+      "screen": "p11-15",
+      "width": 390,
+      "ref": {
+        "title": "مراقبة الفصول الافتراضية المباشرة",
+        "headingY": 89,
+        "mainWidth": 390,
+        "overflow": 0
+      },
+      "implementation": {
+        "title": "مراقبة الفصول الافتراضية المباشرة",
+        "headingY": 89,
+        "mainWidth": 390,
+        "overflow": 0
+      },
+      "headingDelta": 0,
+      "mainWidthDelta": 0,
+      "meanAbsoluteDifference": 10.06,
+      "comparisonNote": "Static Stitch sample data differs from browser fixture; pixel value includes content differences."
+    },
+    {
+      "screen": "p11-16",
+      "width": 390,
+      "ref": {
+        "title": "إدارة اختبارات تحديد المستوى",
+        "headingY": 89,
+        "mainWidth": 390,
+        "overflow": 0
+      },
+      "implementation": {
+        "title": "إدارة اختبارات تحديد المستوى",
+        "headingY": 89,
+        "mainWidth": 390,
+        "overflow": 0
+      },
+      "headingDelta": 0,
+      "mainWidthDelta": 0,
+      "meanAbsoluteDifference": 6.52,
+      "comparisonNote": "Static Stitch sample data differs from browser fixture; pixel value includes content differences."
+    },
+    {
+      "screen": "p11-17",
+      "width": 390,
+      "ref": {
+        "title": "بناء اختبار تحديد المستوى",
+        "headingY": 89,
+        "mainWidth": 390,
+        "overflow": 0
+      },
+      "implementation": {
+        "title": "بناء اختبار تحديد المستوى",
+        "headingY": 89,
+        "mainWidth": 390,
+        "overflow": 0
+      },
+      "headingDelta": 0,
+      "mainWidthDelta": 0,
+      "meanAbsoluteDifference": 12.81,
+      "comparisonNote": "Static Stitch sample data differs from browser fixture; pixel value includes content differences."
+    },
+    {
+      "screen": "p11-08",
+      "width": 1024,
+      "ref": {
+        "title": "نظام إدارة المناهج الهرمي",
+        "headingY": 89,
+        "mainWidth": 768,
+        "overflow": 0
+      },
+      "implementation": {
+        "title": "نظام إدارة المناهج الهرمي",
+        "headingY": 89,
+        "mainWidth": 768,
+        "overflow": 0
+      },
+      "headingDelta": 0,
+      "mainWidthDelta": 0,
+      "meanAbsoluteDifference": 4.36,
+      "comparisonNote": "Static Stitch sample data differs from browser fixture; pixel value includes content differences."
+    },
+    {
+      "screen": "p11-09",
+      "width": 1024,
+      "ref": {
+        "title": "منشئ المناهج",
+        "headingY": 89,
+        "mainWidth": 768,
+        "overflow": 0
+      },
+      "implementation": {
+        "title": "منشئ المناهج",
+        "headingY": 89,
+        "mainWidth": 768,
+        "overflow": 0
+      },
+      "headingDelta": 0,
+      "mainWidthDelta": 0,
+      "meanAbsoluteDifference": 5.23,
+      "comparisonNote": "Static Stitch sample data differs from browser fixture; pixel value includes content differences."
+    },
+    {
+      "screen": "p11-10",
+      "width": 1024,
+      "ref": {
+        "title": "مكتبة المحتوى التعليمي للإدارة",
+        "headingY": 89,
+        "mainWidth": 768,
+        "overflow": 0
+      },
+      "implementation": {
+        "title": "مكتبة المحتوى التعليمي للإدارة",
+        "headingY": 89,
+        "mainWidth": 768,
+        "overflow": 0
+      },
+      "headingDelta": 0,
+      "mainWidthDelta": 0,
+      "meanAbsoluteDifference": 7.33,
+      "comparisonNote": "Static Stitch sample data differs from browser fixture; pixel value includes content differences."
+    },
+    {
+      "screen": "p11-11",
+      "width": 1024,
+      "ref": {
+        "title": "إدارة الدورات التعليمية",
+        "headingY": 89,
+        "mainWidth": 768,
+        "overflow": 0
+      },
+      "implementation": {
+        "title": "إدارة الدورات التعليمية",
+        "headingY": 89,
+        "mainWidth": 768,
+        "overflow": 0
+      },
+      "headingDelta": 0,
+      "mainWidthDelta": 0,
+      "meanAbsoluteDifference": 2.97,
+      "comparisonNote": "Static Stitch sample data differs from browser fixture; pixel value includes content differences."
+    },
+    {
+      "screen": "p11-12",
+      "width": 1024,
+      "ref": {
+        "title": "منشئ الدورات التعليمية",
+        "headingY": 89,
+        "mainWidth": 768,
+        "overflow": 0
+      },
+      "implementation": {
+        "title": "منشئ الدورات التعليمية",
+        "headingY": 89,
+        "mainWidth": 768,
+        "overflow": 0
+      },
+      "headingDelta": 0,
+      "mainWidthDelta": 0,
+      "meanAbsoluteDifference": 7.7,
+      "comparisonNote": "Static Stitch sample data differs from browser fixture; pixel value includes content differences."
+    },
+    {
+      "screen": "p11-13",
+      "width": 1024,
+      "ref": {
+        "title": "إدارة طلبات التسجيل",
+        "headingY": 89,
+        "mainWidth": 768,
+        "overflow": 0
+      },
+      "implementation": {
+        "title": "إدارة طلبات التسجيل",
+        "headingY": 89,
+        "mainWidth": 768,
+        "overflow": 0
+      },
+      "headingDelta": 0,
+      "mainWidthDelta": 0,
+      "meanAbsoluteDifference": 7.54,
+      "comparisonNote": "Static Stitch sample data differs from browser fixture; pixel value includes content differences."
+    },
+    {
+      "screen": "p11-14",
+      "width": 1024,
+      "ref": {
+        "title": "الجدولة المركزية للأكاديمية",
+        "headingY": 89,
+        "mainWidth": 768,
+        "overflow": 0
+      },
+      "implementation": {
+        "title": "الجدولة المركزية للأكاديمية",
+        "headingY": 89,
+        "mainWidth": 768,
+        "overflow": 0
+      },
+      "headingDelta": 0,
+      "mainWidthDelta": 0,
+      "meanAbsoluteDifference": 5.32,
+      "comparisonNote": "Static Stitch sample data differs from browser fixture; pixel value includes content differences."
+    },
+    {
+      "screen": "p11-15",
+      "width": 1024,
+      "ref": {
+        "title": "مراقبة الفصول الافتراضية المباشرة",
+        "headingY": 89,
+        "mainWidth": 768,
+        "overflow": 0
+      },
+      "implementation": {
+        "title": "مراقبة الفصول الافتراضية المباشرة",
+        "headingY": 89,
+        "mainWidth": 768,
+        "overflow": 0
+      },
+      "headingDelta": 0,
+      "mainWidthDelta": 0,
+      "meanAbsoluteDifference": 6.94,
+      "comparisonNote": "Static Stitch sample data differs from browser fixture; pixel value includes content differences."
+    },
+    {
+      "screen": "p11-16",
+      "width": 1024,
+      "ref": {
+        "title": "إدارة اختبارات تحديد المستوى",
+        "headingY": 89,
+        "mainWidth": 768,
+        "overflow": 0
+      },
+      "implementation": {
+        "title": "إدارة اختبارات تحديد المستوى",
+        "headingY": 89,
+        "mainWidth": 768,
+        "overflow": 0
+      },
+      "headingDelta": 0,
+      "mainWidthDelta": 0,
+      "meanAbsoluteDifference": 3.48,
+      "comparisonNote": "Static Stitch sample data differs from browser fixture; pixel value includes content differences."
+    },
+    {
+      "screen": "p11-17",
+      "width": 1024,
+      "ref": {
+        "title": "بناء اختبار تحديد المستوى",
+        "headingY": 89,
+        "mainWidth": 768,
+        "overflow": 0
+      },
+      "implementation": {
+        "title": "بناء اختبار تحديد المستوى",
+        "headingY": 89,
+        "mainWidth": 768,
+        "overflow": 0
+      },
+      "headingDelta": 0,
+      "mainWidthDelta": 0,
+      "meanAbsoluteDifference": 9.73,
+      "comparisonNote": "Static Stitch sample data differs from browser fixture; pixel value includes content differences."
+    }
+  ],
+  "responsive": [
+    {
+      "screen": "p11-08",
+      "width": 320,
+      "theme": "light",
+      "overflow": 0
+    },
+    {
+      "screen": "p11-08",
+      "width": 320,
+      "theme": "dark",
+      "overflow": 0
+    },
+    {
+      "screen": "p11-09",
+      "width": 320,
+      "theme": "light",
+      "overflow": 0
+    },
+    {
+      "screen": "p11-09",
+      "width": 320,
+      "theme": "dark",
+      "overflow": 0
+    },
+    {
+      "screen": "p11-10",
+      "width": 320,
+      "theme": "light",
+      "overflow": 0
+    },
+    {
+      "screen": "p11-10",
+      "width": 320,
+      "theme": "dark",
+      "overflow": 0
+    },
+    {
+      "screen": "p11-11",
+      "width": 320,
+      "theme": "light",
+      "overflow": 0
+    },
+    {
+      "screen": "p11-11",
+      "width": 320,
+      "theme": "dark",
+      "overflow": 0
+    },
+    {
+      "screen": "p11-12",
+      "width": 320,
+      "theme": "light",
+      "overflow": 0
+    },
+    {
+      "screen": "p11-12",
+      "width": 320,
+      "theme": "dark",
+      "overflow": 0
+    },
+    {
+      "screen": "p11-13",
+      "width": 320,
+      "theme": "light",
+      "overflow": 0
+    },
+    {
+      "screen": "p11-13",
+      "width": 320,
+      "theme": "dark",
+      "overflow": 0
+    },
+    {
+      "screen": "p11-14",
+      "width": 320,
+      "theme": "light",
+      "overflow": 0
+    },
+    {
+      "screen": "p11-14",
+      "width": 320,
+      "theme": "dark",
+      "overflow": 0
+    },
+    {
+      "screen": "p11-15",
+      "width": 320,
+      "theme": "light",
+      "overflow": 0
+    },
+    {
+      "screen": "p11-15",
+      "width": 320,
+      "theme": "dark",
+      "overflow": 0
+    },
+    {
+      "screen": "p11-16",
+      "width": 320,
+      "theme": "light",
+      "overflow": 0
+    },
+    {
+      "screen": "p11-16",
+      "width": 320,
+      "theme": "dark",
+      "overflow": 0
+    },
+    {
+      "screen": "p11-17",
+      "width": 320,
+      "theme": "light",
+      "overflow": 0
+    },
+    {
+      "screen": "p11-17",
+      "width": 320,
+      "theme": "dark",
+      "overflow": 0
+    },
+    {
+      "screen": "p11-08",
+      "width": 1440,
+      "theme": "light",
+      "overflow": 0
+    },
+    {
+      "screen": "p11-08",
+      "width": 1440,
+      "theme": "dark",
+      "overflow": 0
+    },
+    {
+      "screen": "p11-09",
+      "width": 1440,
+      "theme": "light",
+      "overflow": 0
+    },
+    {
+      "screen": "p11-09",
+      "width": 1440,
+      "theme": "dark",
+      "overflow": 0
+    },
+    {
+      "screen": "p11-10",
+      "width": 1440,
+      "theme": "light",
+      "overflow": 0
+    },
+    {
+      "screen": "p11-10",
+      "width": 1440,
+      "theme": "dark",
+      "overflow": 0
+    },
+    {
+      "screen": "p11-11",
+      "width": 1440,
+      "theme": "light",
+      "overflow": 0
+    },
+    {
+      "screen": "p11-11",
+      "width": 1440,
+      "theme": "dark",
+      "overflow": 0
+    },
+    {
+      "screen": "p11-12",
+      "width": 1440,
+      "theme": "light",
+      "overflow": 0
+    },
+    {
+      "screen": "p11-12",
+      "width": 1440,
+      "theme": "dark",
+      "overflow": 0
+    },
+    {
+      "screen": "p11-13",
+      "width": 1440,
+      "theme": "light",
+      "overflow": 0
+    },
+    {
+      "screen": "p11-13",
+      "width": 1440,
+      "theme": "dark",
+      "overflow": 0
+    },
+    {
+      "screen": "p11-14",
+      "width": 1440,
+      "theme": "light",
+      "overflow": 0
+    },
+    {
+      "screen": "p11-14",
+      "width": 1440,
+      "theme": "dark",
+      "overflow": 0
+    },
+    {
+      "screen": "p11-15",
+      "width": 1440,
+      "theme": "light",
+      "overflow": 0
+    },
+    {
+      "screen": "p11-15",
+      "width": 1440,
+      "theme": "dark",
+      "overflow": 0
+    },
+    {
+      "screen": "p11-16",
+      "width": 1440,
+      "theme": "light",
+      "overflow": 0
+    },
+    {
+      "screen": "p11-16",
+      "width": 1440,
+      "theme": "dark",
+      "overflow": 0
+    },
+    {
+      "screen": "p11-17",
+      "width": 1440,
+      "theme": "light",
+      "overflow": 0
+    },
+    {
+      "screen": "p11-17",
+      "width": 1440,
+      "theme": "dark",
+      "overflow": 0
+    }
+  ],
+  "interactions": [
+    {
+      "screen": "p11-08",
+      "action": "برنامج تعليمي جديد",
+      "opened": true
+    },
+    {
+      "screen": "p11-09",
+      "action": "إضافة عنصر",
+      "opened": true
+    },
+    {
+      "screen": "p11-10",
+      "action": "رفع مادة تعليمية",
+      "opened": true
+    },
+    {
+      "screen": "p11-13",
+      "action": "تسجيل مباشر",
+      "opened": true
+    },
+    {
+      "screen": "p11-14",
+      "action": "جدولة حصة",
+      "opened": true
+    },
+    {
+      "screen": "p11-17",
+      "action": "إضافة قسم",
+      "opened": true
+    }
+  ],
+  "errors": []
+}

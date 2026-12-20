@@ -63,8 +63,8 @@ type Overview = {
 const nav = [
   { icon: 'dashboard', label: 'نظرة عامة', href: '/admin' },
   { icon: 'group', label: 'المستخدمون', href: '/admin?screen=people' },
-  { icon: 'school', label: 'التعليم', href: '/admin/legacy?section=courses' },
-  { icon: 'calendar_month', label: 'الجدولة والفصول', href: '/academy?view=schedule' },
+  { icon: 'school', label: 'التعليم', href: '/admin?screen=curricula' },
+  { icon: 'calendar_month', label: 'الجدولة والفصول', href: '/admin?screen=scheduling' },
   { icon: 'sports_esports', label: 'الألعاب والمكافآت', href: '/admin/game-city' },
   { icon: 'payments', label: 'المالية', href: '/academy?view=applications' },
   { icon: 'support_agent', label: 'التواصل والدعم', href: '/academy?view=requests' },
@@ -1085,7 +1085,7 @@ export function AdminBatchA() {
         {[
           { icon: 'dashboard', label: 'الرئيسية', href: '/admin' },
           { icon: 'group', label: 'الحسابات', href: '/admin?screen=people' },
-          { icon: 'school', label: 'التعليم', href: '/admin/legacy?section=courses' },
+          { icon: 'school', label: 'التعليم', href: '/admin?screen=curricula' },
           { icon: 'payments', label: 'المالية', href: '/academy?view=applications' },
           { icon: 'tune', label: 'المزيد', href: '/admin?screen=security' },
         ].map((n) => (
