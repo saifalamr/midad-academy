@@ -60,6 +60,10 @@ const safeUserSelect = {
 } as const;
 
 export async function authRoutes(app: FastifyInstance) {
+  async function createLoginToken(user: { id: string; email: string; role: string; name: string; tokenVersion: number }, request: FastifyRequest, mfa = false) {
+    const session = await prisma.userSession.create({ data: { userId: user.id, tokenVersion: user.tokenVersion, userAgent: String(request.headers['user-agent'] ?? '').slice(0, 256), expiresAt: new Date(Date.now() + 7 * 86400000) } });
+    return app.jwt.sign({ id: user.id, email: user.email, role: user.role, name: user.name, version: user.tokenVersion, sessionId: session.id, ...(mfa ? { mfa: true } : {}) });
+  }
   app.addHook('onSend', async (_request, reply, payload) => {
     reply.header('Cache-Control', 'no-store');
     return payload;
@@ -99,13 +103,7 @@ export async function authRoutes(app: FastifyInstance) {
     });
     const { tokenVersion, ...publicUser } = user;
     if (browser) {
-      const token = app.jwt.sign({
-        id: user.id,
-        email: user.email,
-        role: user.role,
-        name: user.name,
-        version: tokenVersion,
-      });
+      const token = await createLoginToken({ ...user, tokenVersion }, request);
       setSessionCookie(reply, token, true);
     }
     return reply.status(201).send({ data: publicUser });
@@ -126,6 +124,7 @@ export async function authRoutes(app: FastifyInstance) {
     if (!user || !passwordMatch) {
       return reply.status(401).send({ error: 'Invalid credentials' });
     }
+    if (user.suspendedAt) return reply.status(403).send({ error: 'Account suspended. Contact the academy.' });
 
     if (user.role === 'TEACHER' || user.role === 'ADMIN') {
       const enrolled = !!(await prisma.staffMfa.findFirst({ where: { userId: user.id, enabledAt: { not: null } }, select: { userId: true } }));
@@ -136,16 +135,9 @@ export async function authRoutes(app: FastifyInstance) {
       return reply.send({ data: { mfaRequired: true, mode: enrolled ? 'challenge' : 'setup', ...((request.headers['x-midad-client'] === 'browser') ? {} : { ticket }) } });
     }
 
-    const token = app.jwt.sign({
-      id: user.id,
-      email: user.email,
-      role: user.role,
-      name: user.name,
-      version: user.tokenVersion,
-    });
-
+    if (request.headers['x-midad-client'] === 'browser' && !validBrowserOrigin(request)) return reply.status(403).send({ error: 'Invalid request origin' });
+    const token = await createLoginToken(user, request);
     if (request.headers['x-midad-client'] === 'browser') {
-      if (!validBrowserOrigin(request)) return reply.status(403).send({ error: 'Invalid request origin' });
       const remember = (request.body as { remember?: unknown }).remember !== false;
       setSessionCookie(reply, token, remember);
       return reply.send({ data: { user: { id: user.id, name: user.name, email: user.email, role: user.role } } });
@@ -164,12 +156,12 @@ export async function authRoutes(app: FastifyInstance) {
     if (cookie && !request.headers.authorization) request.headers.authorization = `Bearer ${cookie}`;
     await request.jwtVerify();
     if (!['TEACHER', 'ADMIN'].includes(request.user.role) || !['mfa-setup', 'mfa-challenge'].includes(request.user.purpose ?? '') || (expected && request.user.purpose !== expected)) throw Object.assign(new Error('MFA ticket required'), { statusCode: 401 });
-    const user = await prisma.user.findUnique({ where: { id: request.user.id }, select: { id: true, email: true, role: true, name: true, tokenVersion: true } });
-    if (!user || user.role !== request.user.role || user.tokenVersion !== request.user.version) throw Object.assign(new Error('MFA ticket expired'), { statusCode: 401 });
+    const user = await prisma.user.findUnique({ where: { id: request.user.id }, select: { id: true, email: true, role: true, name: true, tokenVersion: true, suspendedAt: true } });
+    if (!user || user.suspendedAt || user.role !== request.user.role || user.tokenVersion !== request.user.version) throw Object.assign(new Error('MFA ticket expired'), { statusCode: 401 });
     return user;
   }
-  function finishMfa(reply: import('fastify').FastifyReply, user: { id: string; email: string; role: string; name: string; tokenVersion: number }, request: FastifyRequest) {
-    const token = app.jwt.sign({ id: user.id, email: user.email, role: user.role, name: user.name, version: user.tokenVersion, mfa: true });
+  async function finishMfa(reply: import('fastify').FastifyReply, user: { id: string; email: string; role: string; name: string; tokenVersion: number }, request: FastifyRequest) {
+    const token = await createLoginToken(user, request, true);
     if (request.headers['x-midad-client'] === 'browser') {
       setSessionCookie(reply, token, request.user.remember !== false);
       return { data: { user: { id: user.id, name: user.name, email: user.email, role: user.role } } };
@@ -204,7 +196,7 @@ export async function authRoutes(app: FastifyInstance) {
       await tx.staffRecoveryCode.createMany({ data: codes.map((value) => ({ userId: user.id, codeHash: recoveryHash(value) })) });
       await audit(tx, user.id, `${user.role}_MFA_ENABLED`, user.id);
     });
-    return reply.send({ ...finishMfa(reply, user, request), recoveryCodes: codes });
+    return reply.send({ ...await finishMfa(reply, user, request), recoveryCodes: codes });
   });
   app.post('/mfa/verify', { config: { rateLimit: { max: 5, timeWindow: '15 minutes' } } }, async (request, reply) => {
     if (readSessionCookie(request) && !validBrowserOrigin(request)) throw Object.assign(new Error('Invalid origin'), { statusCode: 403 });
@@ -224,7 +216,7 @@ export async function authRoutes(app: FastifyInstance) {
         await audit(tx, user.id, `${user.role}_MFA_RECOVERY_USED`, user.id);
       } else throw Object.assign(new Error('Invalid authenticator code'), { statusCode: 401 });
     });
-    return reply.send(finishMfa(reply, user, request));
+    return reply.send(await finishMfa(reply, user, request));
   });
 
   // One-time exchange for sessions created before the cookie migration. The
@@ -239,6 +231,13 @@ export async function authRoutes(app: FastifyInstance) {
 
   app.post('/logout', async (request, reply) => {
     if (!validBrowserOrigin(request)) return reply.status(403).send({ error: 'Invalid request origin' });
+    const raw = readSessionCookie(request) ?? request.headers.authorization?.replace(/^Bearer /, '');
+    if (raw) {
+      try {
+        const payload = app.jwt.verify<{ id: string; sessionId?: string }>(raw);
+        if (payload.sessionId) await prisma.userSession.updateMany({ where: { id: payload.sessionId, userId: payload.id, revokedAt: null }, data: { revokedAt: new Date() } });
+      } catch { /* Clearing a stale cookie must still succeed. */ }
+    }
     clearSessionCookie(reply);
     reply.header('Set-Cookie', [String(reply.getHeader('Set-Cookie')), `midad_parent_delegation=; Path=/api/parent; HttpOnly; SameSite=Lax${config.NODE_ENV === 'production' ? '; Secure' : ''}; Max-Age=0`]);
     return reply.send({ data: { ok: true } });

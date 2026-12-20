@@ -81,8 +81,10 @@ model User {
   whatsappPhone String?
   passwordHash  String
   tokenVersion  Int                    @default(0)
+  suspendedAt   DateTime?
   staffMfa      StaffMfa?
   staffRecoveryCodes StaffRecoveryCode[]
+  sessions UserSession[]
   name          String
   role          UserRole
   avatarUrl     String?
@@ -1598,6 +1600,19 @@ model StaffRecoveryCode {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
   @@unique([userId, codeHash])
   @@index([userId, usedAt])
+}
+
+model UserSession {
+  id String @id @default(cuid())
+  userId String
+  tokenVersion Int
+  userAgent String @default("")
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+  revokedAt DateTime?
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt, expiresAt])
 }
 
 model TeacherProgressReport {

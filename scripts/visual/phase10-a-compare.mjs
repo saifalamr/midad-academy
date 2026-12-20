@@ -1,4 +1,5 @@
 import { chromium } from '@playwright/test';
+import sharp from 'sharp';
 import { chromiumPath } from '../chromium.mjs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
@@ -117,7 +118,7 @@ const student = {
 };
 const errors = [];
 const metrics = [];
-for (const width of [390, 1024]) {
+for (const width of [320, 390, 1024, 1440]) {
   const context = await browser.newContext({
     viewport: { width, height: 1024 },
     deviceScaleFactor: 1,
@@ -163,6 +164,7 @@ for (const width of [390, 1024]) {
         email: 'admin@example.test',
         mfaEnabledAt: new Date().toISOString(),
         remainingRecoveryCodes: 10,
+        sessions: [{ id: 'current', userAgent: 'Chrome — Riyadh', createdAt: '2026-11-30T18:14:00Z', expiresAt: '2026-12-07T18:14:00Z', current: true }],
       };
     await route.fulfill({
       status: data ? 200 : 404,
@@ -186,7 +188,7 @@ for (const width of [390, 1024]) {
     });
     const implementation = await context.newPage();
     implementation.on('pageerror', (e) => errors.push(`${name} ${width}: ${e.message}`));
-    await implementation.goto(`http://localhost:3005/admin${screen ? '?screen=' + screen : ''}`);
+    await implementation.goto(`http://127.0.0.1:3006/admin${screen ? '?screen=' + screen : ''}`);
     await implementation.waitForFunction(
       () => document.querySelector('nav[aria-label="تنقل الجوال للإدارة"]') !== null,
       { timeout: 20000 }
@@ -207,7 +209,12 @@ for (const width of [390, 1024]) {
       reference.evaluate(measure),
       implementation.evaluate(measure),
     ]);
+    const referencePixels = await sharp(resolve(out, `p11-${number}-reference-${width}.png`)).ensureAlpha().extract({ left: 0, top: 0, width, height: 1024 }).raw().toBuffer();
+    const implementationPixels = await sharp(resolve(out, `p11-${number}-implementation-${width}.png`)).ensureAlpha().extract({ left: 0, top: 0, width, height: 1024 }).raw().toBuffer();
+    let difference = 0;
+    for (let pixel = 0; pixel < referencePixels.length; pixel++) difference += Math.abs(referencePixels[pixel] - implementationPixels[pixel]);
     metrics.push({
+      meanAbsoluteDifference: Number((difference / referencePixels.length).toFixed(2)),
       screen: `p11-${number}`,
       width,
       reference: referenceMeasure,

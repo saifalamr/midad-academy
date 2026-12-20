@@ -5145,7 +5145,24 @@ test('Phase 10 existing administrator can enroll in MFA and cannot use setup tic
   assert.equal(login.json().data.mode, 'setup');
   const ticket = login.json().data.ticket;
   assert.equal((await app.inject({ method: 'GET', url: '/api/admin/batch-a/security', headers: { authorization: `Bearer ${ticket}` } })).statusCode, 401);
-  assert.equal((await app.inject({ method: 'POST', url: '/api/auth/mfa/enroll', headers: { authorization: `Bearer ${ticket}` }, payload: {} })).statusCode, 200);
+  const setup = await app.inject({ method: 'POST', url: '/api/auth/mfa/enroll', headers: { authorization: `Bearer ${ticket}` }, payload: {} });
+  assert.equal(setup.statusCode, 200);
+  const { createHmac } = await import('node:crypto');
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'; let bits = 0, value = 0; const bytes: number[] = [];
+  for (const letter of setup.json().data.secret) { value = (value << 5) | alphabet.indexOf(letter); bits += 5; if (bits >= 8) bytes.push((value >>> (bits -= 8)) & 255); }
+  const counter = Buffer.alloc(8); counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000)));
+  const hash = createHmac('sha1', Buffer.from(bytes)).update(counter).digest();
+  const code = String((hash.readUInt32BE(hash[19] & 15) & 0x7fffffff) % 1000000).padStart(6, '0');
+  const confirmed = await app.inject({ method: 'POST', url: '/api/auth/mfa/confirm', headers: { authorization: `Bearer ${ticket}` }, payload: { code } });
+  assert.equal(confirmed.statusCode, 200, confirmed.body);
+  assert.equal((await app.inject({ method: 'GET', url: '/api/admin/batch-a/security', headers: { authorization: `Bearer ${confirmed.json().data.token}` } })).statusCode, 200);
+  const challenge = await call('POST', '/api/auth/login', undefined, { email, password: 'TestingPassword2026!' });
+  assert.equal(challenge.json().data.mode, 'challenge');
+  const recovery = confirmed.json().recoveryCodes[0];
+  const verified = await app.inject({ method: 'POST', url: '/api/auth/mfa/verify', headers: { authorization: `Bearer ${challenge.json().data.ticket}` }, payload: { code: recovery } });
+  assert.equal(verified.statusCode, 200, verified.body);
+  assert.equal((await app.inject({ method: 'GET', url: '/api/admin/batch-a/security', headers: { authorization: `Bearer ${verified.json().data.token}` } })).statusCode, 200);
+  assert.equal((await app.inject({ method: 'POST', url: '/api/auth/mfa/verify', headers: { authorization: `Bearer ${challenge.json().data.ticket}` }, payload: { code: recovery } })).statusCode, 401);
 });
 
 test('Phase 10 Batch B curriculum and content authoring require verified administration', async () => {
@@ -5443,4 +5460,52 @@ test('Phase 10 Batch E enforces MFA, idempotent in-app publishing, and audited s
   assert.equal((await call('PUT', '/api/admin/batch-e/settings', 'batchCAdmin', settings)).statusCode, 200);
   assert.equal((await call('PUT', '/api/admin/batch-e/settings', 'batchCAdmin', settings)).statusCode, 409);
   assert.ok(await prisma.auditEvent.findFirst({ where: { action: 'ADMIN_ACADEMY_SETTINGS_UPDATED', actorId: admin.id } }));
+});
+
+test('Phase 10 stabilization suspends accounts, revokes device sessions and audits teacher replacement', async () => {
+  const passwordHash = await (await import('bcryptjs')).default.hash('TestingPassword2026!', 4);
+  const adminUserFixture = await prisma.user.create({ data: { name: 'Stabilization Administrator', email: `stabilization-${randomUUID()}@midad.test`, role: 'ADMIN', passwordHash } });
+  const { encryptSecret, newSecret } = await import('../apps/api/src/lib/staff-mfa');
+  await prisma.staffMfa.create({ data: { userId: adminUserFixture.id, encryptedSecret: encryptSecret(newSecret()), enabledAt: new Date() } });
+  actors.batchCAdmin = { id: adminUserFixture.id, email: adminUserFixture.email, token: app.jwt.sign({ id: adminUserFixture.id, email: adminUserFixture.email, role: 'ADMIN', version: 0, mfa: true }) };
+  const admin = actors.batchCAdmin;
+  const email = `suspend-${randomUUID()}@midad.test`;
+  const password = 'SuspensionTest2026!';
+  const created = await call('POST', '/api/admin/batch-a/parents', 'batchCAdmin', { name: 'Suspension Parent', email, password });
+  assert.equal(created.statusCode, 201, created.body);
+  const parentId = created.json().data.id;
+  const login = await call('POST', '/api/auth/login', undefined, { email, password });
+  assert.equal(login.statusCode, 200, login.body);
+  const parentToken = login.json().data.token;
+  const decoded = app.jwt.verify<{ sessionId: string }>(parentToken);
+  assert.ok(decoded.sessionId);
+  assert.equal((await app.inject({ method: 'GET', url: '/api/auth/me', headers: { authorization: `Bearer ${parentToken}` } })).statusCode, 200);
+  const status = `/api/admin/batch-a/users/${parentId}/status`;
+  assert.equal((await call('PATCH', status, 'parent', { suspended: true, reason: 'Administrative account review' })).statusCode, 403);
+  assert.equal((await call('PATCH', `/api/admin/batch-a/users/${admin.id}/status`, 'batchCAdmin', { suspended: true, reason: 'Unsafe self suspension' })).statusCode, 409);
+  assert.equal((await call('PATCH', status, 'batchCAdmin', { suspended: true, reason: 'Administrative account review' })).statusCode, 200);
+  assert.equal((await call('POST', '/api/auth/login', undefined, { email, password })).statusCode, 403);
+  assert.equal((await app.inject({ method: 'GET', url: '/api/auth/me', headers: { authorization: `Bearer ${parentToken}` } })).statusCode, 401);
+  assert.equal((await call('PATCH', status, 'batchCAdmin', { suspended: false, reason: 'Review complete and verified' })).statusCode, 200);
+  assert.equal((await call('POST', '/api/auth/login', undefined, { email, password })).statusCode, 200);
+  assert.equal(await prisma.auditEvent.count({ where: { targetId: parentId, action: { in: ['ADMIN_USER_SUSPENDED', 'ADMIN_USER_RESTORED'] } } }), 2);
+
+  const adminUser = await prisma.user.findUniqueOrThrow({ where: { id: admin.id } });
+  const session = await prisma.userSession.create({ data: { userId: admin.id, tokenVersion: adminUser.tokenVersion, userAgent: 'Local test device', expiresAt: new Date(Date.now() + 86400000) } });
+  const trackedToken = app.jwt.sign({ id: admin.id, email: admin.email, role: 'ADMIN', version: adminUser.tokenVersion, mfa: true, sessionId: session.id });
+  assert.equal((await app.inject({ method: 'GET', url: '/api/admin/batch-a/security', headers: { authorization: `Bearer ${trackedToken}` } })).statusCode, 200);
+  assert.equal((await call('POST', `/api/admin/batch-a/security/sessions/${session.id}/revoke`, 'batchCAdmin')).statusCode, 200);
+  assert.equal((await app.inject({ method: 'GET', url: '/api/admin/batch-a/security', headers: { authorization: `Bearer ${trackedToken}` } })).statusCode, 401);
+  assert.equal((await call('POST', `/api/admin/batch-a/security/sessions/${decoded.sessionId}/revoke`, 'batchCAdmin')).statusCode, 404);
+
+  const teacher = await prisma.teacherProfile.findUniqueOrThrow({ where: { userId: actors.teacher.id } });
+  const replacement = await prisma.teacherProfile.findUniqueOrThrow({ where: { userId: actors.otherTeacher.id } });
+  const course = await createCourse({ title: `Replacement ${randomUUID()}`, description: 'Controlled teacher replacement course', price: 0 });
+  assert.equal(course.statusCode, 201, course.body);
+  const courseId = course.json().data.id;
+  assert.equal((await prisma.course.findUniqueOrThrow({ where: { id: courseId } })).teacherId, teacher.id);
+  assert.equal((await call('PATCH', `/api/admin/courses/${courseId}`, 'parent', { teacherId: replacement.id })).statusCode, 403);
+  assert.equal((await call('PATCH', `/api/admin/courses/${courseId}`, 'batchCAdmin', { teacherId: replacement.id })).statusCode, 200);
+  assert.equal((await prisma.course.findUniqueOrThrow({ where: { id: courseId } })).teacherId, replacement.id);
+  assert.equal(await prisma.auditEvent.count({ where: { targetId: courseId, action: 'ADMIN_COURSE_TEACHER_REASSIGNED' } }), 1);
 });

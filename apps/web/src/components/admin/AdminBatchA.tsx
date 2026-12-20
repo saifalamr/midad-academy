@@ -15,6 +15,7 @@ type Person = {
   whatsappPhone?: string | null;
   role: Role;
   avatarUrl?: string | null;
+  suspendedAt?: string | null;
   payments?: { amount: number; currency: string }[];
   studentProfile?: {
     id: string;
@@ -300,12 +301,14 @@ export function AdminBatchA() {
     email: string;
     mfaEnabledAt: string | null;
     remainingRecoveryCodes: number;
+    sessions: { id: string; userAgent: string; createdAt: string; expiresAt: string; current: boolean }[];
   } | null>(null);
   const [filter, setFilter] = useState<Role>('ALL');
   const [search, setSearch] = useState(params.get('q') || '');
   const [page, setPage] = useState(1);
   const [dialog, setDialog] = useState<'create' | 'edit' | null>(null);
   const [editing, setEditing] = useState<Person | null>(null);
+  const [statusTarget, setStatusTarget] = useState<Person | null>(null);
   const [createRole, setCreateRole] = useState<'PARENT' | 'TEACHER' | 'STUDENT'>('PARENT');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -415,6 +418,7 @@ export function AdminBatchA() {
     setEditing(p);
     setDialog('edit');
   };
+  const statusButton = (p: Person) => <button type="button" className={secondary} disabled={p.id === user?.id} onClick={() => setStatusTarget(p)}>{p.suspendedAt ? 'إعادة التفعيل' : 'تعليق الحساب'}</button>;
   const teacherCourses = overview?.courses.filter((c) => c.teacher.id === id) ?? [];
   const teacher = overview?.teachers.find((t) => t.id === id);
   return (
@@ -708,11 +712,12 @@ export function AdminBatchA() {
                           ))}
                         </div>
                         <Link
-                          className={`${secondary} mt-auto`}
+                          className={`${button} mt-auto`}
                           href={`/admin?screen=teacher-assignment&id=${p.teacherProfile?.id}`}
                         >
                           إدارة الملف والتكليف
                         </Link>
+                        {statusButton(p)}
                       </article>
                     );
                   })}
@@ -724,14 +729,14 @@ export function AdminBatchA() {
                     getName(p),
                     p.studentProfile?.level || 'غير محدد',
                     p.studentProfile?.parent?.user.name || 'غير مرتبط',
-                    'مسجل',
-                    <Link
+                    p.suspendedAt ? 'معلّق' : 'نشط',
+                    <span key={`${p.id}-actions`} className="flex flex-wrap gap-2"><Link
                       key={p.id}
                       className={secondary}
                       href={`/admin?screen=student-profile&id=${p.studentProfile?.id}`}
                     >
                       فتح الملف
-                    </Link>,
+                    </Link>{statusButton(p)}</span>,
                   ])}
                 />
               ) : screen === 'parents' ? (
@@ -752,6 +757,7 @@ export function AdminBatchA() {
                         {p.name}
                       </button>
                       <small className="block">{p.whatsappPhone}</small>
+                      {statusButton(p)}
                     </span>,
                     p.parentProfile?._count.children ?? 0,
                     <span key={`${p.id}-payments`}>
@@ -765,7 +771,7 @@ export function AdminBatchA() {
                       (total, child) => total + child.serviceRequests.length,
                       0
                     ) ?? 0,
-                    'مسجل',
+                    p.suspendedAt ? 'معلّق' : 'نشط',
                   ])}
                 />
               ) : (
@@ -774,10 +780,8 @@ export function AdminBatchA() {
                   rows={users.map((p) => [
                     p.name,
                     roleLabel[p.role],
-                    'مسجل',
-                    <button key={p.id} className={secondary} onClick={() => openEdit(p)}>
-                      تعديل
-                    </button>,
+                    p.suspendedAt ? 'معلّق' : 'نشط',
+                    <span key={p.id} className="flex flex-wrap gap-2"><button className={secondary} onClick={() => openEdit(p)}>تعديل</button>{statusButton(p)}</span>,
                   ])}
                 />
               )}
@@ -981,8 +985,8 @@ export function AdminBatchA() {
                     </p>
                   </div>
                 </div>
-                <Link href="/admin/legacy?section=courses" className={button}>
-                  + إسناد دورة جديدة
+                <Link href="/admin?screen=courses" className={button}>
+                  إدارة الدورات والتكليف
                 </Link>
               </section>
               <section className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-stretch">
@@ -1002,9 +1006,19 @@ export function AdminBatchA() {
                             {c._count.enrollments} طالباً • {c.format}
                           </p>
                         </div>
-                        <Link href="/admin/legacy?section=courses" className={secondary}>
-                          إدارة التكليف
-                        </Link>
+                        <form className="flex flex-wrap gap-2 items-center" onSubmit={async (event) => {
+                          event.preventDefault();
+                          const teacherId = String(new FormData(event.currentTarget).get('teacherId'));
+                          if (!teacherId || !confirm('نقل الدورة والحصص المجدولة إلى المعلم البديل؟')) return;
+                          try { await api(`/courses/${c.id}`, 'PATCH', { teacherId }); setRefresh(value => value + 1); }
+                          catch (error) { setError((error as Error).message); }
+                        }}>
+                          <select name="teacherId" aria-label={`المعلم البديل لدورة ${c.title}`} required className="min-h-10 rounded-xl border border-light-outline-variant bg-light-surface-container-lowest px-2">
+                            <option value="">اختر معلمًا بديلًا</option>
+                            {overview?.teachers.filter(candidate => candidate.id !== teacherDetail?.id && !candidate.user.suspendedAt).map(candidate => <option key={candidate.id} value={candidate.id}>{candidate.user.name}</option>)}
+                          </select>
+                          <button className={secondary}>نقل التكليف</button>
+                        </form>
                       </div>
                     ))
                   ) : (
@@ -1050,10 +1064,11 @@ export function AdminBatchA() {
                     {security?.mfaEnabledAt ? 'مفعّل بواسطة تطبيق المصادقة' : 'إعداد التحقق مطلوب'}
                   </p>
                   <p>رموز الاسترداد المتبقية: {security?.remainingRecoveryCodes ?? '—'}</p>
+                  <Link href="/account" className={`${secondary} mt-gutter-md`}>تحديث كلمة المرور</Link>
                 </div>
                 <div className={`${card} p-gutter-lg`}>
                   <h2 className="font-title text-title-lg text-primary-navy">الجلسات النشطة</h2>
-                  <p className="my-gutter-md">{security?.email}</p>
+                  {security?.sessions?.length ? security.sessions.map(session => <div key={session.id} className="p-gutter-md rounded-xl bg-soft-canvas flex items-center justify-between gap-2 my-gutter-sm"><div className="min-w-0"><p className="font-title text-title-md text-primary-navy break-words">{session.userAgent || 'جهاز غير معروف'}</p><p className="font-body text-body-md text-light-on-surface-variant">{new Date(session.createdAt).toLocaleString('ar')} {session.current ? '• الجلسة الحالية' : ''}</p></div>{session.current ? <span className="text-light-success">نشطة الآن</span> : <button className={secondary} onClick={async () => { try { await api(`/batch-a/security/sessions/${session.id}/revoke`, 'POST'); setRefresh(value => value + 1); } catch (error) { setError((error as Error).message); } }}>إنهاء</button>}</div>) : <p className="my-gutter-md">لا توجد جلسات جديدة مسجلة. يمكن إنهاء الجلسات القديمة من الزر أدناه.</p>}
                   <button
                     className={secondary}
                     onClick={async () => {
@@ -1114,6 +1129,7 @@ export function AdminBatchA() {
           </Link>
         ))}
       </nav>
+      {statusTarget && <Dialog title={statusTarget.suspendedAt ? 'إعادة تفعيل الحساب' : 'تعليق الحساب'} onClose={() => setStatusTarget(null)}><form className="flex flex-col gap-gutter-md" onSubmit={async event => { event.preventDefault(); const reason = String(new FormData(event.currentTarget).get('reason')); try { await api(`/batch-a/users/${statusTarget.id}/status`, 'PATCH', { suspended: !statusTarget.suspendedAt, reason }); setStatusTarget(null); setRefresh(value => value + 1); } catch (error) { setError((error as Error).message); } }}><p>{statusTarget.name}</p><label>سبب الإجراء<textarea name="reason" required minLength={10} maxLength={500} className="w-full min-h-20 rounded-xl border border-light-outline-variant p-2"/></label><button className={button}>تأكيد</button></form></Dialog>}
       {grantOpen && id && (
         <Dialog title="منح مكافأة معتمدة" onClose={() => setGrantOpen(false)}>
           <form

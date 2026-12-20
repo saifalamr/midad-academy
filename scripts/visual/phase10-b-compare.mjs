@@ -282,7 +282,7 @@ for (const width of [390, 1024]) {
     await reference.screenshot({ path: refPath, fullPage: true });
     const impl = await context.newPage();
     impl.on('pageerror', (e) => errors.push(`${name}/${width}: ${e.message}`));
-    await impl.goto(`http://127.0.0.1:3005/admin?screen=${screen}`);
+    await impl.goto(`http://127.0.0.1:3006/admin?screen=${screen}`);
     await impl.waitForSelector('main h1', { timeout: 20000 });
     await impl.waitForTimeout(250);
     await impl.evaluate(() => document.fonts.ready);
@@ -361,7 +361,7 @@ for (const width of [320, 1440]) {
   for (const [number, , screen] of screens) {
     const page = await context.newPage();
     page.on('pageerror', (e) => errors.push(`${number}/${width}: ${e.message}`));
-    await page.goto(`http://127.0.0.1:3005/admin?screen=${screen}`);
+    await page.goto(`http://127.0.0.1:3006/admin?screen=${screen}`);
     await page.waitForSelector('main h1');
     for (const theme of ['light', 'dark']) {
       await page.evaluate(

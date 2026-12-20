@@ -63,7 +63,7 @@
     {
       "screen": "p11-23",
       "width": 1024,
-      "meanAbsoluteDifference": 4.68,
+      "meanAbsoluteDifference": 4.74,
       "reference": {
         "headingY": 89,
         "mainWidth": 768,
@@ -78,7 +78,7 @@
     {
       "screen": "p11-24",
       "width": 1024,
-      "meanAbsoluteDifference": 4.08,
+      "meanAbsoluteDifference": 4.14,
       "reference": {
         "headingY": 89,
         "mainWidth": 768,
@@ -93,7 +93,7 @@
     {
       "screen": "p11-25",
       "width": 1024,
-      "meanAbsoluteDifference": 4.22,
+      "meanAbsoluteDifference": 4.28,
       "reference": {
         "headingY": 89,
         "mainWidth": 768,
@@ -108,7 +108,7 @@
     {
       "screen": "p11-26",
       "width": 1024,
-      "meanAbsoluteDifference": 6.48,
+      "meanAbsoluteDifference": 6.53,
       "reference": {
         "headingY": 89,
         "mainWidth": 768,

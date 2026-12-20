@@ -1,6 +1,175 @@
 {
   "metrics": [
     {
+      "meanAbsoluteDifference": 8.66,
+      "screen": "p11-01",
+      "width": 320,
+      "reference": {
+        "title": "لوحة الإدارة الرئيسية",
+        "mainWidth": 320,
+        "headingY": 89,
+        "overflow": 0,
+        "nav": true
+      },
+      "implementation": {
+        "title": "لوحة الإدارة الرئيسية",
+        "mainWidth": 320,
+        "headingY": 89,
+        "overflow": 0,
+        "nav": true
+      },
+      "headingDelta": 0,
+      "mainWidthDelta": 0
+    },
+    {
+      "meanAbsoluteDifference": 11.66,
+      "screen": "p11-02",
+      "width": 320,
+      "reference": {
+        "title": "دليل المستخدمين الموحد",
+        "mainWidth": 320,
+        "headingY": 89,
+        "overflow": 0,
+        "nav": true
+      },
+      "implementation": {
+        "title": "دليل المستخدمين الموحد",
+        "mainWidth": 320,
+        "headingY": 89,
+        "overflow": 0,
+        "nav": true
+      },
+      "headingDelta": 0,
+      "mainWidthDelta": 0
+    },
+    {
+      "meanAbsoluteDifference": 4.69,
+      "screen": "p11-03",
+      "width": 320,
+      "reference": {
+        "title": "إدارة الطلاب",
+        "mainWidth": 320,
+        "headingY": 89,
+        "overflow": 0,
+        "nav": true
+      },
+      "implementation": {
+        "title": "إدارة الطلاب",
+        "mainWidth": 320,
+        "headingY": 89,
+        "overflow": 0,
+        "nav": true
+      },
+      "headingDelta": 0,
+      "mainWidthDelta": 0
+    },
+    {
+      "meanAbsoluteDifference": 11.06,
+      "screen": "p11-04",
+      "width": 320,
+      "reference": {
+        "title": "زيد بن طارق السالم",
+        "mainWidth": 320,
+        "headingY": 114,
+        "overflow": 0,
+        "nav": true
+      },
+      "implementation": {
+        "title": "زيد بن طارق السالم",
+        "mainWidth": 320,
+        "headingY": 114,
+        "overflow": 0,
+        "nav": true
+      },
+      "headingDelta": 0,
+      "mainWidthDelta": 0
+    },
+    {
+      "meanAbsoluteDifference": 6.75,
+      "screen": "p11-05",
+      "width": 320,
+      "reference": {
+        "title": "دليل أولياء الأمور",
+        "mainWidth": 320,
+        "headingY": 89,
+        "overflow": 0,
+        "nav": true
+      },
+      "implementation": {
+        "title": "دليل أولياء الأمور",
+        "mainWidth": 320,
+        "headingY": 89,
+        "overflow": 0,
+        "nav": true
+      },
+      "headingDelta": 0,
+      "mainWidthDelta": 0
+    },
+    {
+      "meanAbsoluteDifference": 13.38,
+      "screen": "p11-06",
+      "width": 320,
+      "reference": {
+        "title": "دليل المعلمين",
+        "mainWidth": 320,
+        "headingY": 89,
+        "overflow": 0,
+        "nav": true
+      },
+      "implementation": {
+        "title": "دليل المعلمين",
+        "mainWidth": 320,
+        "headingY": 89,
+        "overflow": 0,
+        "nav": true
+      },
+      "headingDelta": 0,
+      "mainWidthDelta": 0
+    },
+    {
+      "meanAbsoluteDifference": 13.57,
+      "screen": "p11-07",
+      "width": 320,
+      "reference": {
+        "title": "أ. سارة المنصور",
+        "mainWidth": 320,
+        "headingY": 114,
+        "overflow": 0,
+        "nav": true
+      },
+      "implementation": {
+        "title": "أ. سارة المنصور",
+        "mainWidth": 320,
+        "headingY": 114,
+        "overflow": 0,
+        "nav": true
+      },
+      "headingDelta": 0,
+      "mainWidthDelta": 0
+    },
+    {
+      "meanAbsoluteDifference": 9.57,
+      "screen": "p11-33",
+      "width": 320,
+      "reference": {
+        "title": "أمان حساب الإدارة",
+        "mainWidth": 320,
+        "headingY": 89,
+        "overflow": 0,
+        "nav": true
+      },
+      "implementation": {
+        "title": "أمان حساب الإدارة",
+        "mainWidth": 320,
+        "headingY": 89,
+        "overflow": 0,
+        "nav": true
+      },
+      "headingDelta": 0,
+      "mainWidthDelta": 0
+    },
+    {
+      "meanAbsoluteDifference": 6.27,
       "screen": "p11-01",
       "width": 390,
       "reference": {
@@ -21,6 +190,7 @@
       "mainWidthDelta": 0
     },
     {
+      "meanAbsoluteDifference": 13.55,
       "screen": "p11-02",
       "width": 390,
       "reference": {
@@ -41,6 +211,7 @@
       "mainWidthDelta": 0
     },
     {
+      "meanAbsoluteDifference": 4.48,
       "screen": "p11-03",
       "width": 390,
       "reference": {
@@ -61,6 +232,7 @@
       "mainWidthDelta": 0
     },
     {
+      "meanAbsoluteDifference": 10.27,
       "screen": "p11-04",
       "width": 390,
       "reference": {
@@ -81,6 +253,7 @@
       "mainWidthDelta": 0
     },
     {
+      "meanAbsoluteDifference": 6.52,
       "screen": "p11-05",
       "width": 390,
       "reference": {
@@ -101,6 +274,7 @@
       "mainWidthDelta": 0
     },
     {
+      "meanAbsoluteDifference": 17.32,
       "screen": "p11-06",
       "width": 390,
       "reference": {
@@ -121,6 +295,7 @@
       "mainWidthDelta": 0
     },
     {
+      "meanAbsoluteDifference": 10.39,
       "screen": "p11-07",
       "width": 390,
       "reference": {
@@ -141,6 +316,7 @@
       "mainWidthDelta": 0
     },
     {
+      "meanAbsoluteDifference": 7.62,
       "screen": "p11-33",
       "width": 390,
       "reference": {
@@ -161,6 +337,7 @@
       "mainWidthDelta": 0
     },
     {
+      "meanAbsoluteDifference": 5.21,
       "screen": "p11-01",
       "width": 1024,
       "reference": {
@@ -181,6 +358,7 @@
       "mainWidthDelta": 0
     },
     {
+      "meanAbsoluteDifference": 4.96,
       "screen": "p11-02",
       "width": 1024,
       "reference": {
@@ -201,6 +379,7 @@
       "mainWidthDelta": 0
     },
     {
+      "meanAbsoluteDifference": 2.57,
       "screen": "p11-03",
       "width": 1024,
       "reference": {
@@ -221,6 +400,7 @@
       "mainWidthDelta": 0
     },
     {
+      "meanAbsoluteDifference": 4.21,
       "screen": "p11-04",
       "width": 1024,
       "reference": {
@@ -241,6 +421,7 @@
       "mainWidthDelta": 0
     },
     {
+      "meanAbsoluteDifference": 2.77,
       "screen": "p11-05",
       "width": 1024,
       "reference": {
@@ -261,6 +442,7 @@
       "mainWidthDelta": 0
     },
     {
+      "meanAbsoluteDifference": 7.3,
       "screen": "p11-06",
       "width": 1024,
       "reference": {
@@ -281,6 +463,7 @@
       "mainWidthDelta": 0
     },
     {
+      "meanAbsoluteDifference": 2.92,
       "screen": "p11-07",
       "width": 1024,
       "reference": {
@@ -301,6 +484,7 @@
       "mainWidthDelta": 0
     },
     {
+      "meanAbsoluteDifference": 3.24,
       "screen": "p11-33",
       "width": 1024,
       "reference": {
@@ -313,6 +497,174 @@
       "implementation": {
         "title": "أمان حساب الإدارة",
         "mainWidth": 768,
+        "headingY": 89,
+        "overflow": 0,
+        "nav": true
+      },
+      "headingDelta": 0,
+      "mainWidthDelta": 0
+    },
+    {
+      "meanAbsoluteDifference": 3.78,
+      "screen": "p11-01",
+      "width": 1440,
+      "reference": {
+        "title": "لوحة الإدارة الرئيسية",
+        "mainWidth": 1184,
+        "headingY": 89,
+        "overflow": 0,
+        "nav": true
+      },
+      "implementation": {
+        "title": "لوحة الإدارة الرئيسية",
+        "mainWidth": 1184,
+        "headingY": 89,
+        "overflow": 0,
+        "nav": true
+      },
+      "headingDelta": 0,
+      "mainWidthDelta": 0
+    },
+    {
+      "meanAbsoluteDifference": 3.97,
+      "screen": "p11-02",
+      "width": 1440,
+      "reference": {
+        "title": "دليل المستخدمين الموحد",
+        "mainWidth": 1184,
+        "headingY": 89,
+        "overflow": 0,
+        "nav": true
+      },
+      "implementation": {
+        "title": "دليل المستخدمين الموحد",
+        "mainWidth": 1184,
+        "headingY": 89,
+        "overflow": 0,
+        "nav": true
+      },
+      "headingDelta": 0,
+      "mainWidthDelta": 0
+    },
+    {
+      "meanAbsoluteDifference": 1.85,
+      "screen": "p11-03",
+      "width": 1440,
+      "reference": {
+        "title": "إدارة الطلاب",
+        "mainWidth": 1184,
+        "headingY": 89,
+        "overflow": 0,
+        "nav": true
+      },
+      "implementation": {
+        "title": "إدارة الطلاب",
+        "mainWidth": 1184,
+        "headingY": 89,
+        "overflow": 0,
+        "nav": true
+      },
+      "headingDelta": 0,
+      "mainWidthDelta": 0
+    },
+    {
+      "meanAbsoluteDifference": 3.04,
+      "screen": "p11-04",
+      "width": 1440,
+      "reference": {
+        "title": "زيد بن طارق السالم",
+        "mainWidth": 1184,
+        "headingY": 114,
+        "overflow": 0,
+        "nav": true
+      },
+      "implementation": {
+        "title": "زيد بن طارق السالم",
+        "mainWidth": 1184,
+        "headingY": 114,
+        "overflow": 0,
+        "nav": true
+      },
+      "headingDelta": 0,
+      "mainWidthDelta": 0
+    },
+    {
+      "meanAbsoluteDifference": 2.11,
+      "screen": "p11-05",
+      "width": 1440,
+      "reference": {
+        "title": "دليل أولياء الأمور",
+        "mainWidth": 1184,
+        "headingY": 89,
+        "overflow": 0,
+        "nav": true
+      },
+      "implementation": {
+        "title": "دليل أولياء الأمور",
+        "mainWidth": 1184,
+        "headingY": 89,
+        "overflow": 0,
+        "nav": true
+      },
+      "headingDelta": 0,
+      "mainWidthDelta": 0
+    },
+    {
+      "meanAbsoluteDifference": 7.69,
+      "screen": "p11-06",
+      "width": 1440,
+      "reference": {
+        "title": "دليل المعلمين",
+        "mainWidth": 1184,
+        "headingY": 89,
+        "overflow": 0,
+        "nav": true
+      },
+      "implementation": {
+        "title": "دليل المعلمين",
+        "mainWidth": 1184,
+        "headingY": 89,
+        "overflow": 0,
+        "nav": true
+      },
+      "headingDelta": 0,
+      "mainWidthDelta": 0
+    },
+    {
+      "meanAbsoluteDifference": 2.11,
+      "screen": "p11-07",
+      "width": 1440,
+      "reference": {
+        "title": "أ. سارة المنصور",
+        "mainWidth": 1184,
+        "headingY": 114,
+        "overflow": 0,
+        "nav": true
+      },
+      "implementation": {
+        "title": "أ. سارة المنصور",
+        "mainWidth": 1184,
+        "headingY": 114,
+        "overflow": 0,
+        "nav": true
+      },
+      "headingDelta": 0,
+      "mainWidthDelta": 0
+    },
+    {
+      "meanAbsoluteDifference": 2.39,
+      "screen": "p11-33",
+      "width": 1440,
+      "reference": {
+        "title": "أمان حساب الإدارة",
+        "mainWidth": 1184,
+        "headingY": 89,
+        "overflow": 0,
+        "nav": true
+      },
+      "implementation": {
+        "title": "أمان حساب الإدارة",
+        "mainWidth": 1184,
         "headingY": 89,
         "overflow": 0,
         "nav": true

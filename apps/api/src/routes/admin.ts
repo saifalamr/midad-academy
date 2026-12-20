@@ -218,8 +218,8 @@ export async function adminRoutes(app: FastifyInstance) {
   app.post('/courses', async (request, reply) => {
     const body = courseSchema.parse(request.body);
     if (body.bankTransferEnabled && !body.bankTransferInstructions) throw httpError(400, 'أضف تعليمات التحويل البنكي قبل تفعيله');
-    if (!(await prisma.teacherProfile.findUnique({ where: { id: body.teacherId } })))
-      throw httpError(404, 'اختر معلمًا موجودًا');
+    if (!(await prisma.teacherProfile.findFirst({ where: { id: body.teacherId, user: { suspendedAt: null } } })))
+      throw httpError(404, 'اختر معلمًا نشطًا');
     if (body.curriculumId && !(await prisma.curriculumProgram.findFirst({ where: { id: body.curriculumId, status: 'PUBLISHED' } }))) throw httpError(400, 'اختر منهجًا منشورًا');
     const course = await prisma.$transaction(async tx => {
       const saved = await tx.course.create({ data: { ...body, level: body.level ?? 'beginner' } });
@@ -241,9 +241,9 @@ export async function adminRoutes(app: FastifyInstance) {
         throw httpError(409, 'أنهِ الحصة المباشرة قبل تعديل الدورة');
       if (
         body.teacherId &&
-        !(await tx.teacherProfile.findUnique({ where: { id: body.teacherId } }))
+        !(await tx.teacherProfile.findFirst({ where: { id: body.teacherId, user: { suspendedAt: null } } }))
       )
-        throw httpError(404, 'المعلم غير موجود');
+        throw httpError(404, 'المعلم غير موجود أو حسابه معلّق');
       if (
         body.maxStudents !== undefined &&
         body.maxStudents <
@@ -293,6 +293,8 @@ export async function adminRoutes(app: FastifyInstance) {
       )
         throw httpError(409, 'السعة أقل من المقاعد المسجلة والمحجوزة');
       const updated = await tx.course.update({ where: { id: current.id }, data: body });
+      if (body.teacherId && body.teacherId !== current.teacherId)
+        await audit(tx, request.user.id, 'ADMIN_COURSE_TEACHER_REASSIGNED', current.id, { previousTeacherId: current.teacherId, teacherId: body.teacherId });
       if (['price', 'billingPeriod', 'includedLessons', 'subscriptionEndsAt', 'renewalOpenAt', 'renewalCourseId'].some(key => key in body))
         await audit(tx, request.user.id, 'ADMIN_SUBSCRIPTION_TERMS_UPDATED', current.id, { previous: { price: current.price, billingPeriod: current.billingPeriod, includedLessons: current.includedLessons, subscriptionEndsAt: current.subscriptionEndsAt, renewalOpenAt: current.renewalOpenAt, renewalCourseId: current.renewalCourseId }, next: body });
       if (body.teacherId)

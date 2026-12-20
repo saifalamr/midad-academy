@@ -117,7 +117,7 @@
       },
       "headingDelta": 0,
       "mainWidthDelta": 0,
-      "meanAbsoluteDifference": 9.48,
+      "meanAbsoluteDifference": 9.46,
       "comparisonNote": "Static Stitch sample data differs from browser fixture; pixel value includes content differences."
     },
     {
@@ -317,7 +317,7 @@
       },
       "headingDelta": 0,
       "mainWidthDelta": 0,
-      "meanAbsoluteDifference": 7.54,
+      "meanAbsoluteDifference": 7.4,
       "comparisonNote": "Static Stitch sample data differs from browser fixture; pixel value includes content differences."
     },
     {

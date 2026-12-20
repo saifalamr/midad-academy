@@ -30,3 +30,7 @@ All 16 main widths match their references; implementation horizontal overflow is
 - Admin screens currently follow the supplied Arabic Stitch references. Full English admin copy requires a dedicated localization pass.
 
 Existing staff MFA uses `STAFF_MFA_ENCRYPTION_KEY`; admins without enrollment are guided through setup on the next login. No new environment variable is required.
+
+## Final stabilization update
+
+The final pass adds durable suspension, audited teacher replacement, and tracked device sessions through `20261223100000_admin_account_controls`. The earlier Batch A gap and no-migration notes above describe the initial Batch A snapshot and are superseded by [final stabilization](../phase10-final-stabilization.md). Updated captures and numerical MAE are in this folder's `measurements.json`.

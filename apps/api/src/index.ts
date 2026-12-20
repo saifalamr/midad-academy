@@ -114,11 +114,17 @@ export async function buildApp() {
     if (
       !user ||
       user.role !== request.user.role ||
-      user.tokenVersion !== (request.user.version ?? 0)
+      user.tokenVersion !== (request.user.version ?? 0) ||
+      user.suspendedAt !== null
     ) {
       return void reply
         .status(401)
         .send({ error: 'Your session has expired. Please log in again.' });
+    }
+    if (request.user.sessionId) {
+      const session = await prisma.userSession.findUnique({ where: { id: request.user.sessionId }, select: { userId: true, revokedAt: true, expiresAt: true } });
+      if (!session || session.userId !== user.id || session.revokedAt || session.expiresAt <= new Date())
+        return void reply.status(401).send({ error: 'Your session has expired. Please log in again.' });
     }
     if (['TEACHER', 'ADMIN'].includes(user.role) && !(await prisma.staffMfa.findFirst({ where: { userId: user.id, enabledAt: { not: null } }, select: { userId: true } })))
       return void reply.status(401).send({ error: 'Staff two-factor enrollment required' });

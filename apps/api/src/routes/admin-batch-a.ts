@@ -148,6 +148,7 @@ export async function adminBatchARoutes(app: FastifyInstance) {
           username: true,
           whatsappPhone: true,
           role: true,
+          suspendedAt: true,
           avatarUrl: true,
           createdAt: true,
           payments: { where: { status: 'COMPLETED' }, select: { amount: true, currency: true } },
@@ -380,6 +381,23 @@ export async function adminBatchARoutes(app: FastifyInstance) {
     };
   });
 
+  app.patch<{ Params: { id: string } }>('/batch-a/users/:id/status', async (request) => {
+    const userId = id.parse(request.params.id);
+    const body = z.object({ suspended: z.boolean(), reason: z.string().trim().min(10).max(500) }).strict().parse(request.body);
+    return { data: await prisma.$transaction(async tx => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(20261223)`;
+      const current = await tx.user.findUnique({ where: { id: userId }, select: { id: true, role: true, suspendedAt: true } });
+      if (!current) throw httpError(404, 'User not found');
+      if (current.id === request.user.id && body.suspended) throw httpError(409, 'Cannot suspend your own administrator account');
+      if (current.role === 'ADMIN' && body.suspended && !current.suspendedAt && await tx.user.count({ where: { role: 'ADMIN', suspendedAt: null } }) <= 1)
+        throw httpError(409, 'Cannot suspend the last active administrator');
+      if (Boolean(current.suspendedAt) === body.suspended) return current;
+      const saved = await tx.user.update({ where: { id: current.id }, data: { suspendedAt: body.suspended ? new Date() : null, tokenVersion: { increment: 1 } }, select: { id: true, role: true, suspendedAt: true } });
+      await audit(tx, request.user.id, body.suspended ? 'ADMIN_USER_SUSPENDED' : 'ADMIN_USER_RESTORED', current.id, { reason: body.reason });
+      return saved;
+    }) };
+  });
+
   app.get('/batch-a/security', async (request) => {
     const [mfa, recoveryCodes, user] = await Promise.all([
       prisma.staffMfa.findUnique({
@@ -389,16 +407,29 @@ export async function adminBatchARoutes(app: FastifyInstance) {
       prisma.staffRecoveryCode.count({ where: { userId: request.user.id, usedAt: null } }),
       prisma.user.findUniqueOrThrow({
         where: { id: request.user.id },
-        select: { name: true, email: true, updatedAt: true },
+        select: { name: true, email: true, updatedAt: true, tokenVersion: true },
       }),
     ]);
+    const sessions = await prisma.userSession.findMany({ where: { userId: request.user.id, tokenVersion: user.tokenVersion, revokedAt: null, expiresAt: { gt: new Date() } }, select: { id: true, userAgent: true, createdAt: true, expiresAt: true }, orderBy: { createdAt: 'desc' }, take: 30 });
     return {
       data: {
         ...user,
         mfaEnabledAt: mfa?.enabledAt ?? null,
         remainingRecoveryCodes: recoveryCodes,
+        sessions: sessions.map(session => ({ ...session, current: session.id === request.user.sessionId })),
       },
     };
+  });
+  app.post<{ Params: { id: string } }>('/batch-a/security/sessions/:id/revoke', async request => {
+    const sessionId = id.parse(request.params.id);
+    if (sessionId === request.user.sessionId) throw httpError(409, 'Use logout to end the current session');
+    const changed = await prisma.$transaction(async tx => {
+      const result = await tx.userSession.updateMany({ where: { id: sessionId, userId: request.user.id, revokedAt: null }, data: { revokedAt: new Date() } });
+      if (result.count) await audit(tx, request.user.id, 'ADMIN_SESSION_REVOKED', sessionId);
+      return result.count;
+    });
+    if (!changed) throw httpError(404, 'Session not found');
+    return { data: { revoked: true } };
   });
   app.post('/batch-a/security/logout-all', async (request) => {
     await prisma.$transaction(async (tx) => {
