@@ -153,7 +153,19 @@ export async function buildApp() {
   app.addHook('onResponse', async (request, reply) => {
     if (
       request.user?.role !== 'ADMIN' ||
-      !request.url.startsWith('/api/admin/') ||
+      !(
+        request.url.startsWith('/api/admin/') ||
+        request.url.startsWith('/api/game-city/worlds') ||
+        request.url.startsWith('/api/game-city/games') ||
+        request.url.startsWith('/api/game-city/audio') ||
+        request.url.startsWith('/api/game-city/challenges') ||
+        request.url.startsWith('/api/game-city/settings') ||
+        request.url.startsWith('/api/reward-store/admin/') ||
+        request.url.startsWith('/api/reward-collection/admin/') ||
+        request.url.startsWith('/api/reward-inventory/admin/') ||
+        request.url.startsWith('/api/pets/admin/') ||
+        request.url.startsWith('/api/student-experience/reward-rules/')
+      ) ||
       ['GET', 'HEAD', 'OPTIONS'].includes(request.method) ||
       reply.statusCode >= 400
     )

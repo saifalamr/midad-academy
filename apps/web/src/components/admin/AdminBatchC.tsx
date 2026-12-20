@@ -1,0 +1,1597 @@
+'use client';
+import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+import { API_URL } from '@/lib/config';
+import './admin-stitch.css';
+
+type Row = Record<string, any>;
+type Overview = {
+  worlds: Row[];
+  courses: Row[];
+  games: Row[];
+  audio: Row[];
+  challenges: Row[];
+  settings: Row | null;
+  rules: Row[];
+  items: Row[];
+  pets: Row[];
+  cards: Row[];
+  ranks: Row[];
+  cosmetics: Row[];
+  badges: Row[];
+};
+const pages = ['game-city', 'game-builder', 'gamification', 'store', 'pets'];
+const titles = [
+  'إدارة مدينة الألعاب التعليمية',
+  'منشئ محتوى الألعاب التعليمية',
+  'إدارة نظام التحفيز والنقاط',
+  'إدارة متجر المكافآت',
+  'إدارة المرافقين الافتراضيين',
+];
+const descriptions = [
+  'تفعيل العوالم التعليمية، ضبط التحديات اليومية، ومراقبة تفاعل الطلاب.',
+  'إعداد قوالب الألعاب التعليمية ونشر الأسئلة والمحتوى المعتمد.',
+  'ضبط المكافآت والرتب التعليمية وفق القواعد المعتمدة.',
+  'تنظيم العناصر الافتراضية وتسعيرها بعملات مداد.',
+  'إدارة المرافقين الافتراضيين ومراحل النمو التعليمية.',
+];
+const types = [
+  'LETTER_RECOGNITION',
+  'LISTENING_SOUND',
+  'WORD_MATCHING',
+  'SENTENCE_BUILDING',
+  'VOWEL_MADD',
+  'MEMORY_MATCHING',
+];
+const kinds = [
+  'AVATAR',
+  'FRAME',
+  'TITLE',
+  'BACKGROUND',
+  'CELEBRATION',
+  'PET',
+  'PET_ACCESSORY',
+  'CARD',
+  'NAME_EFFECT',
+];
+const kindLabels: Record<string, string> = {
+  AVATAR: 'الصور الرمزية',
+  FRAME: 'إطارات الملف',
+  TITLE: 'الألقاب',
+  BACKGROUND: 'خلفيات الملف',
+  CELEBRATION: 'تأثيرات الاحتفال',
+  PET: 'المرافقون',
+  PET_ACCESSORY: 'إكسسوارات المرافق',
+  CARD: 'البطاقات',
+  NAME_EFFECT: 'تأثيرات الاسم',
+};
+const panel =
+  'bg-light-surface-container-lowest dark:bg-dark-surface-container rounded-2xl border border-light-outline-variant/50 dark:border-dark-outline-variant/50';
+const gold =
+  'min-h-10 px-gutter-md rounded-full bg-primary-gold text-deep-navy font-label text-label-sm inline-flex items-center justify-center';
+const outline =
+  'min-h-9 px-gutter-sm rounded-lg border border-light-outline-variant text-primary-navy dark:text-dark-on-surface font-label text-label-sm inline-flex items-center justify-center';
+const field =
+  'min-h-11 w-full rounded-xl border border-light-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container px-gutter-sm font-body text-body-md';
+const url = (page: string, id?: string) =>
+  `/admin?screen=${page}${id ? `&id=${encodeURIComponent(id)}` : ''}`;
+const icon = (v: string) => (
+  <span className="material-symbols-outlined" aria-hidden="true">
+    {v}
+  </span>
+);
+const value = (f: FormData, name: string) => String(f.get(name) ?? '').trim();
+const n = (f: FormData, name: string) => Number(f.get(name) || 0);
+const maybe = (f: FormData, name: string) => (value(f, name) ? n(f, name) : null);
+const list = (v: string) =>
+  v
+    .split(/[,،\n]/)
+    .map((x) => x.trim())
+    .filter(Boolean);
+async function api<T>(base: string, path: string, method = 'GET', body?: unknown): Promise<T> {
+  const res = await fetch(`${API_URL}${base}${path}`, {
+    method,
+    cache: 'no-store',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${localStorage.getItem('token') ?? sessionStorage.getItem('token') ?? ''}`,
+    },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+  const json = await res.json();
+  if (!res.ok) throw new Error(json.issues?.[0]?.message || json.error || 'تعذر إتمام العملية');
+  return json.data as T;
+}
+function Input({
+  name,
+  label,
+  type = 'text',
+  initial,
+  required = true,
+}: {
+  name: string;
+  label: string;
+  type?: string;
+  initial?: string | number | null;
+  required?: boolean;
+}) {
+  return (
+    <label className="font-label text-label-sm text-primary-navy dark:text-dark-on-surface flex flex-col gap-1">
+      {label}
+      <input
+        className={field}
+        name={name}
+        type={type}
+        defaultValue={initial ?? ''}
+        required={required}
+      />
+    </label>
+  );
+}
+function Select({
+  name,
+  label,
+  children,
+  initial,
+  multiple,
+}: {
+  name: string;
+  label: string;
+  children: React.ReactNode;
+  initial?: string | string[] | null;
+  multiple?: boolean;
+}) {
+  return (
+    <label className="font-label text-label-sm text-primary-navy dark:text-dark-on-surface flex flex-col gap-1">
+      {label}
+      <select
+        className={`${field} ${multiple ? 'min-h-28' : ''}`}
+        name={name}
+        defaultValue={initial ?? (multiple ? [] : '')}
+        multiple={multiple}
+      >
+        {children}
+      </select>
+    </label>
+  );
+}
+function Check({ name, label, initial }: { name: string; label: string; initial?: boolean }) {
+  return (
+    <label className="flex items-center gap-2 font-label text-label-sm">
+      <input type="checkbox" name={name} defaultChecked={initial} />
+      {label}
+    </label>
+  );
+}
+function Empty() {
+  return (
+    <div className={`${panel} p-gutter-lg text-center text-light-on-surface-variant`}>
+      لا توجد سجلات بعد.
+    </div>
+  );
+}
+function QuestionEditor({ type, onAdd }: { type: string; onAdd: (entry: Row) => void }) {
+  const choices = !['WORD_MATCHING', 'MEMORY_MATCHING', 'SENTENCE_BUILDING'].includes(type);
+  const sentence = type === 'SENTENCE_BUILDING';
+  const submit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const f = new FormData(event.currentTarget);
+    const basic = { id: value(f, 'id'), prompt: value(f, 'prompt'), points: n(f, 'points') };
+    const rows = value(f, 'rows')
+      .split('\n')
+      .map((x) => x.trim())
+      .filter(Boolean)
+      .map((line) => line.split('|').map((x) => x.trim()));
+    let entry: Row;
+    if (choices)
+      entry = {
+        ...basic,
+        options: rows.map(([id, label, imageUrl, audioUrl]) => ({
+          id,
+          label,
+          ...(imageUrl ? { imageUrl } : {}),
+          ...(audioUrl ? { audioUrl } : {}),
+        })),
+        answerId: value(f, 'answerId'),
+        ...(value(f, 'promptAudioUrl') ? { promptAudioUrl: value(f, 'promptAudioUrl') } : {}),
+      };
+    else if (sentence) {
+      const tokens = rows.map(([id, text]) => ({ id, text }));
+      entry = {
+        ...basic,
+        imageUrl: value(f, 'imageUrl'),
+        tokens,
+        correctOrder: list(value(f, 'correctOrder')),
+        ...(value(f, 'promptAudioUrl') ? { audioUrl: value(f, 'promptAudioUrl') } : {}),
+      };
+    } else if (type === 'WORD_MATCHING')
+      entry = {
+        ...basic,
+        pairs: rows.map(([id, word, imageUrl, audioUrl]) => ({
+          id,
+          word,
+          imageUrl,
+          ...(audioUrl ? { audioUrl } : {}),
+        })),
+      };
+    else
+      entry = {
+        ...basic,
+        pairs: rows.map(([id, front, back, imageUrl]) => ({ id, front, back, imageUrl })),
+      };
+    onAdd(entry);
+    event.currentTarget.reset();
+  };
+  return (
+    <form
+      className="grid grid-cols-1 sm:grid-cols-2 gap-2 rounded-xl bg-soft-canvas dark:bg-dark-surface-container-high p-gutter-md"
+      onSubmit={submit}
+    >
+      <Input name="id" label="معرّف السؤال الفريد" />
+      <Input name="prompt" label="نص السؤال" />
+      <Input name="points" label="نقاط الإجابة الصحيحة" type="number" initial={1} />
+      {(sentence || type === 'WORD_MATCHING' || type === 'MEMORY_MATCHING') && (
+        <Input name="imageUrl" label="رابط الصورة" required={!sentence ? false : true} />
+      )}
+      {(type === 'LISTENING_SOUND' || type === 'VOWEL_MADD' || sentence) && (
+        <Input name="promptAudioUrl" label="رابط تسجيل النطق المعتمد" required={!sentence} />
+      )}
+      <label className="sm:col-span-2 font-label text-label-sm">
+        {choices
+          ? 'الخيارات، سطر لكل خيار: معرّف | النص | رابط الصورة اختياري | رابط الصوت اختياري'
+          : sentence
+            ? 'الكلمات، سطر لكل كلمة: معرّف | نص الكلمة'
+            : type === 'WORD_MATCHING'
+              ? 'الأزواج: معرّف | الكلمة | رابط الصورة | رابط الصوت اختياري'
+              : 'الأزواج: معرّف | الوجه الأمامي | الوجه الخلفي | رابط الصورة'}
+        <textarea className={`${field} min-h-28`} name="rows" required />
+      </label>
+      {choices && <Input name="answerId" label="معرّف الإجابة الصحيحة" />}
+      {sentence && <Input name="correctOrder" label="ترتيب المعرّفات الصحيح، مفصول بفواصل" />}
+      <button className={`${outline} sm:col-span-2`}>إضافة السؤال إلى الإصدار</button>
+    </form>
+  );
+}
+export function AdminBatchC() {
+  const params = useSearchParams();
+  const screen = params.get('screen') || pages[0];
+  const index = Math.max(0, pages.indexOf(screen));
+  const [data, setData] = useState<Overview | null>(null),
+    [error, setError] = useState(''),
+    [message, setMessage] = useState(''),
+    [modal, setModal] = useState(''),
+    [editing, setEditing] = useState(''),
+    [busy, setBusy] = useState(false),
+    [refresh, setRefresh] = useState(0),
+    [filter, setFilter] = useState('');
+  const [gameType, setGameType] = useState(types[0]),
+    [questions, setQuestions] = useState<Row[]>([]),
+    [questionText, setQuestionText] = useState('');
+  const reload = useCallback(() => setRefresh((x) => x + 1), []);
+  useEffect(() => {
+    let live = true;
+    api<Overview>('/api/admin', '/batch-c/overview')
+      .then((x) => {
+        if (live) setData(x);
+      })
+      .catch((e) => {
+        if (live) setError((e as Error).message);
+      });
+    return () => {
+      live = false;
+    };
+  }, [refresh]);
+  const open = (name: string, id = '') => {
+    setModal(name);
+    setEditing(id);
+    setError('');
+  };
+  const run = async (fn: () => Promise<unknown>) => {
+    setBusy(true);
+    setError('');
+    setMessage('');
+    try {
+      await fn();
+      setMessage('تم حفظ التغييرات');
+      setModal('');
+      reload();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const row = (array: Row[] | undefined) => array?.find((x) => x.id === editing);
+  const world = row(data?.worlds),
+    game = row(data?.games),
+    challenge = row(data?.challenges),
+    item = row(data?.items),
+    pet = row(data?.pets),
+    card = row(data?.cards),
+    rank = row(data?.ranks);
+  const rules = data?.rules || [];
+  const selectedGame = data?.games.find((g) => g.type === gameType);
+  const save = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const f = new FormData(event.currentTarget);
+    void run(async () => {
+      if (modal === 'world')
+        await api(
+          '/api/game-city',
+          editing ? `/worlds/${editing}` : '/worlds',
+          editing ? 'PATCH' : 'POST',
+          {
+            slug: value(f, 'slug'),
+            title: value(f, 'title'),
+            description: value(f, 'description'),
+            imageUrl: value(f, 'imageUrl') || null,
+            sortOrder: n(f, 'sortOrder'),
+            allowedLevels: list(value(f, 'allowedLevels')),
+            courseIds: f.getAll('courseIds').map(String),
+          }
+        );
+      if (modal === 'game')
+        await api('/api/game-city', '/games', 'POST', {
+          worldId: value(f, 'worldId'),
+          type: value(f, 'type'),
+          title: value(f, 'title'),
+          description: value(f, 'description'),
+          imageUrl: value(f, 'imageUrl') || null,
+          difficulty: value(f, 'difficulty') || null,
+          instructions: value(f, 'instructions'),
+          instructionAudioUrl: value(f, 'instructionAudioUrl') || null,
+        });
+      if (modal === 'challenge')
+        await api(
+          editing ? '/api/admin' : '/api/game-city',
+          editing ? `/batch-c/challenges/${editing}` : '/challenges',
+          editing ? 'PUT' : 'POST',
+          {
+            title: value(f, 'title'),
+            description: value(f, 'description'),
+            cadence: value(f, 'cadence'),
+            metric: value(f, 'metric'),
+            target: n(f, 'target'),
+            rewardRuleEvent: value(f, 'rewardRuleEvent') || null,
+            worldId: value(f, 'worldId') || null,
+            activeFrom: new Date(value(f, 'activeFrom')).toISOString(),
+            activeUntil: new Date(value(f, 'activeUntil')).toISOString(),
+          }
+        );
+      if (modal === 'timezone')
+        await api('/api/game-city', '/settings', 'PUT', { timeZone: value(f, 'timeZone') });
+      if (modal === 'rule')
+        await api('/api/student-experience', `/reward-rules/${value(f, 'event')}`, 'PUT', {
+          xp: n(f, 'xp'),
+          coins: n(f, 'coins'),
+          coursePoints: n(f, 'coursePoints'),
+          enabled: f.has('enabled'),
+        });
+      if (modal === 'store')
+        await api(
+          '/api/reward-store',
+          editing ? `/admin/items/${editing}` : '/admin/items',
+          editing ? 'PATCH' : 'POST',
+          {
+            kind: value(f, 'kind'),
+            name: value(f, 'name'),
+            description: value(f, 'description'),
+            imageUrl: value(f, 'imageUrl') || null,
+            priceCoins: maybe(f, 'priceCoins'),
+            allowedLevels: list(value(f, 'allowedLevels')),
+            cosmeticItemId: value(f, 'cosmeticItemId') || null,
+            published: f.has('published'),
+          }
+        );
+      if (modal === 'pet')
+        await api(
+          '/api/pets',
+          editing ? `/admin/definitions/${editing}` : '/admin/definitions',
+          editing ? 'PATCH' : 'POST',
+          {
+            name: value(f, 'name'),
+            description: value(f, 'description'),
+            imageUrl: value(f, 'imageUrl'),
+            habitatUrl: value(f, 'habitatUrl') || null,
+            starterEligible: f.has('starterEligible'),
+            published: f.has('published'),
+            storeItemId: value(f, 'storeItemId') || null,
+          }
+        );
+      if (modal === 'stage')
+        await api(
+          '/api/reward-collection',
+          `/admin/pets/${editing}/stages/${n(f, 'stage')}`,
+          'PUT',
+          {
+            title: value(f, 'title'),
+            description: value(f, 'description'),
+            imageUrl: value(f, 'imageUrl'),
+            minimumXp: maybe(f, 'minimumXp'),
+            minimumLessons: maybe(f, 'minimumLessons'),
+            minimumGames: maybe(f, 'minimumGames'),
+            requiredBadgeIds: f.getAll('badgeIds').map(String),
+            rewardCoins: n(f, 'rewardCoins'),
+            rewardCosmeticItemId: value(f, 'rewardCosmeticItemId') || null,
+            published: f.has('published'),
+          }
+        );
+      if (modal === 'card')
+        await api(
+          '/api/reward-collection',
+          editing ? `/admin/cards/${editing}` : '/admin/cards',
+          editing ? 'PUT' : 'POST',
+          {
+            name: value(f, 'name'),
+            category: value(f, 'category'),
+            rarity: value(f, 'rarity'),
+            description: value(f, 'description'),
+            imageUrl: value(f, 'imageUrl'),
+            audioUrl: value(f, 'audioUrl') || null,
+            audioVerified: Boolean(value(f, 'audioUrl')),
+            minimumXp: maybe(f, 'minimumXp'),
+            minimumLessons: maybe(f, 'minimumLessons'),
+            minimumGames: maybe(f, 'minimumGames'),
+            requiredBadgeIds: f.getAll('badgeIds').map(String),
+            published: f.has('published'),
+            storeItemId: value(f, 'storeItemId') || null,
+          }
+        );
+      if (modal === 'assign')
+        await api(
+          '/api/game-city',
+          `/games/${editing}/assignments/${value(f, 'courseId')}`,
+          'POST'
+        );
+      if (modal === 'rank')
+        await api(
+          '/api/reward-inventory',
+          editing ? `/admin/ranks/${editing}` : '/admin/ranks',
+          editing ? 'PUT' : 'POST',
+          {
+            name: value(f, 'name'),
+            description: value(f, 'description'),
+            minimumXp: n(f, 'minimumXp'),
+            published: f.has('published'),
+          }
+        );
+    });
+  };
+  const addQuestion = () => {
+    try {
+      const q = JSON.parse(questionText) as Row;
+      if (!q.id || !q.prompt || !q.points) throw new Error('السؤال يحتاج معرّفًا ونصًا ونقاطًا');
+      setQuestions([...questions, q]);
+      setQuestionText('');
+      setError('');
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  };
+  const publishVersion = () => {
+    if (!questions.length) {
+      setError('أضف سؤالًا على الأقل');
+      return;
+    }
+    void run(async () => {
+      await api('/api/game-city', `/games/${editing}/versions`, 'POST', {
+        content: { type: gameType, items: questions },
+        reward: {
+          xp: Number((document.getElementById('xp') as HTMLInputElement)?.value || 0),
+          coins: Number((document.getElementById('coins') as HTMLInputElement)?.value || 0),
+          coursePoints: Number((document.getElementById('points') as HTMLInputElement)?.value || 0),
+        },
+      });
+      setQuestions([]);
+    });
+  };
+  return (
+    <div
+      className="admin-stitch min-h-screen bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased"
+      dir="rtl"
+    >
+      <div className="min-h-screen flex flex-col">
+        <header className="sticky top-0 z-30 bg-light-surface dark:bg-dark-surface border-b border-light-outline-variant/40">
+          <div className="max-w-[1440px] mx-auto px-page-margin lg:px-gutter-lg h-16 flex items-center justify-between gap-gutter-md">
+            <div className="flex items-center gap-gutter-sm">
+              <Link href="/admin">
+                <img
+                  src="/stitch/midad-logo.png"
+                  alt="أكاديمية مداد"
+                  className="h-9 w-auto object-contain rounded-sm bg-light-surface-container-lowest p-0.5"
+                />
+              </Link>
+              <details className="relative">
+                <summary className="px-gutter-md py-0.5 rounded-full bg-primary-navy text-light-on-primary font-label text-label-sm cursor-pointer list-none">
+                  الإدارة
+                </summary>
+                <div className="absolute top-full right-0 mt-2 z-40 w-64 rounded-xl bg-light-surface-container-lowest dark:bg-dark-surface-container shadow-xl border border-light-outline-variant p-2 flex flex-col">
+                  {pages.map((p, i) => (
+                    <Link
+                      className="p-2 rounded-lg hover:bg-soft-blue font-label text-label-sm"
+                      href={url(p)}
+                      key={p}
+                    >
+                      {titles[i]}
+                    </Link>
+                  ))}
+                </div>
+              </details>
+            </div>
+            <button
+              className={gold}
+              onClick={() => open(['challenge', 'game', 'rule', 'store', 'pet'][index])}
+            >
+              + {['تحدي جديد', 'لعبة جديدة', 'قاعدة مكافأة', 'عنصر جديد', 'مرافق جديد'][index]}
+            </button>
+          </div>
+        </header>
+        <div className="flex-1 max-w-[1440px] w-full mx-auto flex">
+          <aside className="hidden lg:flex w-64 shrink-0 flex-col gap-gutter-xs p-gutter-md border-l border-light-outline-variant/40 bg-light-surface-container-lowest dark:bg-dark-surface-container">
+            {[
+              ['dashboard', 'نظرة عامة', '/admin'],
+              ['group', 'المستخدمون', '/admin?screen=students'],
+              ['school', 'التعليم', '/admin?screen=curricula'],
+              ['calendar_month', 'الجدولة والفصول', '/admin?screen=scheduling'],
+              ['sports_esports', 'الألعاب والمكافآت', url('game-city')],
+              ['payments', 'المالية', '/admin'],
+              ['support_agent', 'التواصل والدعم', '/admin'],
+              ['bar_chart', 'التقارير', '/admin'],
+              ['settings', 'الإعدادات والأمان', '/admin?screen=security'],
+            ].map(([i, label, href]) => (
+              <Link
+                key={label}
+                href={href}
+                className={`flex items-center gap-gutter-sm min-h-11 px-gutter-md rounded-xl font-label text-label-lg ${label === 'الألعاب والمكافآت' ? 'bg-soft-blue text-primary-navy' : 'text-light-on-surface-variant'}`}
+              >
+                {icon(i)}
+                {label}
+              </Link>
+            ))}
+          </aside>
+          <main className="flex-1 px-page-margin lg:px-gutter-xl pt-gutter-lg pb-28 lg:pb-section-sm flex flex-col gap-gutter-lg min-w-0">
+            <div>
+              <h1 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-primary-navy">
+                {titles[index]}
+              </h1>
+              <p className="font-body text-body-md text-light-on-surface-variant">
+                {descriptions[index]}
+              </p>
+            </div>
+            {error && (
+              <div
+                role="alert"
+                className="rounded-xl bg-light-error-container text-light-on-error-container p-gutter-md"
+              >
+                {error}
+              </div>
+            )}
+            {message && (
+              <div
+                role="status"
+                className="rounded-xl bg-light-success-container text-light-on-success-container p-gutter-md"
+              >
+                {message}
+              </div>
+            )}
+            {!data ? (
+              <Empty />
+            ) : screen === 'game-city' ? (
+              <>
+                <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-md">
+                  {data.worlds.length ? (
+                    data.worlds.map((w) => (
+                      <div
+                        className={`${panel} p-gutter-md flex flex-col gap-gutter-sm`}
+                        key={w.id}
+                      >
+                        <div className="flex items-center justify-between">
+                          <h2 className="font-title text-title-md text-primary-navy">{w.title}</h2>
+                          <span className="px-gutter-sm py-0.5 rounded-full bg-light-success-container text-light-on-success-container font-label text-label-sm">
+                            {w.publishedAt ? 'نشط' : 'مسودة'}
+                          </span>
+                        </div>
+                        <p className="font-body text-body-md text-light-on-surface-variant tabular-nums">
+                          {w._count.games} لعبة • {w.courses.length} دورة
+                        </p>
+                        <div className="flex gap-2">
+                          <button className={outline} onClick={() => open('world', w.id)}>
+                            إدارة العالم
+                          </button>
+                          <Link className={outline} href={url('game-builder')}>
+                            إدارة المحتوى
+                          </Link>
+                          {w.publishedAt ? (
+                            <button
+                              className={outline}
+                              onClick={() =>
+                                void run(() =>
+                                  api('/api/admin', `/batch-c/worlds/${w.id}/unpublish`, 'POST')
+                                )
+                              }
+                            >
+                              إيقاف
+                            </button>
+                          ) : (
+                            <button
+                              className={outline}
+                              onClick={() =>
+                                void run(() =>
+                                  api('/api/game-city', `/worlds/${w.id}/publish`, 'POST')
+                                )
+                              }
+                            >
+                              نشر
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    ))
+                  ) : (
+                    <Empty />
+                  )}
+                </section>
+                <section className={`${panel} p-gutter-md flex flex-col gap-gutter-sm`}>
+                  <div className="flex justify-between">
+                    <h2 className="font-title text-title-lg text-primary-navy">
+                      التحديات اليومية والأسبوعية
+                    </h2>
+                    <button className={outline} onClick={() => open('timezone')}>
+                      {data.settings?.timeZone || 'ضبط المنطقة الزمنية'}
+                    </button>
+                  </div>
+                  {data.challenges.map((c) => (
+                    <div
+                      key={c.id}
+                      className="flex flex-wrap items-center justify-between border-t border-light-outline-variant/40 py-2 gap-2"
+                    >
+                      <span>
+                        {c.title} • {c.cadence} • {c.target} {c.metric}
+                      </span>
+                      <div className="flex gap-2">
+                        <button className={outline} onClick={() => open('challenge', c.id)}>
+                          تعديل
+                        </button>
+                        <button
+                          className={outline}
+                          onClick={() =>
+                            void run(() =>
+                              api(
+                                c.publishedAt ? '/api/admin' : '/api/game-city',
+                                c.publishedAt
+                                  ? `/batch-c/challenges/${c.id}/unpublish`
+                                  : `/challenges/${c.id}/publish`,
+                                'POST'
+                              )
+                            )
+                          }
+                        >
+                          {c.publishedAt ? 'إيقاف' : 'نشر'}
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </section>
+                <button className={`${gold} self-start`} onClick={() => open('world')}>
+                  + إضافة عالم تعليمي
+                </button>
+              </>
+            ) : screen === 'game-builder' ? (
+              <>
+                <section className="flex flex-wrap gap-gutter-sm" aria-label="قوالب الألعاب">
+                  {types.map((t) => (
+                    <button
+                      key={t}
+                      className={`${t === gameType ? 'bg-primary-navy text-light-on-primary' : 'text-primary-navy'} min-h-9 px-gutter-sm rounded-full font-label text-label-sm`}
+                      onClick={() => setGameType(t)}
+                    >
+                      {
+                        (
+                          {
+                            LETTER_RECOGNITION: 'تمييز الحرف والصوت',
+                            LISTENING_SOUND: 'الاستماع',
+                            WORD_MATCHING: 'مطابقة الكلمات',
+                            SENTENCE_BUILDING: 'ترتيب الجمل',
+                            VOWEL_MADD: 'الحركات والمدود',
+                            MEMORY_MATCHING: 'ألعاب الذاكرة',
+                          } as Record<string, string>
+                        )[t]
+                      }
+                    </button>
+                  ))}
+                </section>
+                <section className={`${panel} p-gutter-md flex flex-col gap-gutter-md`}>
+                  <h2 className="font-title text-title-lg text-primary-navy">
+                    إعدادات القالب المختار
+                  </h2>
+                  <div className="grid grid-cols-2 gap-gutter-md">
+                    <div className="font-label text-label-sm text-primary-navy">
+                      عنوان اللعبة
+                      <p className="font-title text-title-md">
+                        {selectedGame?.title || 'لا توجد لعبة لهذا القالب'}
+                      </p>
+                    </div>
+                    <div className="font-label text-label-sm text-primary-navy">
+                      العالم المرتبط
+                      <p className="font-title text-title-md">
+                        {data.worlds.find((w) => w.id === selectedGame?.worldId)?.title || '—'}
+                      </p>
+                    </div>
+                    <div className="font-label text-label-sm text-primary-navy">
+                      الصعوبة<p>{selectedGame?.difficulty || '—'}</p>
+                    </div>
+                    <div className="font-label text-label-sm text-primary-navy">
+                      ملفات النطق
+                      <p>
+                        {selectedGame?.instructionAudioUrl
+                          ? `${data.audio.filter((a) => a.verifiedAt).length} ملفات صوتية جاهزة`
+                          : 'لا يوجد'}
+                      </p>
+                    </div>
+                  </div>
+                  {selectedGame && (
+                    <button
+                      className={`${outline} self-start`}
+                      onClick={() => {
+                        setGameType(selectedGame.type);
+                        setQuestions(
+                          Array.isArray(selectedGame.versions[0]?.content?.items)
+                            ? selectedGame.versions[0].content.items
+                            : []
+                        );
+                        open('version', selectedGame.id);
+                      }}
+                    >
+                      إعداد الأسئلة
+                    </button>
+                  )}
+                </section>
+                <section className={`${panel} p-gutter-md flex flex-col gap-gutter-md`}>
+                  <h2 className="font-title text-title-lg text-primary-navy">
+                    مكافآت الإتمام والمعاينة
+                  </h2>
+                  <div className="grid grid-cols-2 gap-gutter-md">
+                    <div className="p-gutter-md rounded-xl bg-soft-canvas">
+                      <span className="font-label text-label-sm text-light-on-surface-variant">
+                        نقاط الخبرة (XP)
+                      </span>
+                      <p className="font-headline text-headline-md text-primary-navy">
+                        {selectedGame?.versions[0]?.rewardXp ?? '—'} XP
+                      </p>
+                    </div>
+                    <div className="p-gutter-md rounded-xl bg-soft-canvas">
+                      <span className="font-label text-label-sm text-light-on-surface-variant">
+                        عملات مداد
+                      </span>
+                      <p className="font-headline text-headline-md text-light-warning">
+                        {selectedGame?.versions[0]?.rewardCoins ?? '—'} عملة
+                      </p>
+                    </div>
+                  </div>
+                  {selectedGame && (
+                    <button className={outline} onClick={() => open('preview', selectedGame.id)}>
+                      معاينة تفاعلية للقالب
+                    </button>
+                  )}
+                </section>
+                <section className={`${panel} p-gutter-md flex flex-col gap-gutter-md`}>
+                  <div className="flex justify-between gap-2">
+                    <select
+                      className={field}
+                      value={filter}
+                      onChange={(e) => setFilter(e.target.value)}
+                      aria-label="العالم"
+                    >
+                      <option value="">كل العوالم</option>
+                      {data.worlds.map((w) => (
+                        <option key={w.id} value={w.id}>
+                          {w.title}
+                        </option>
+                      ))}
+                    </select>
+                    <button className={outline} onClick={() => open('audio')}>
+                      رفع تسجيل نطق
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-md">
+                    {data.games
+                      .filter((g) => !filter || g.worldId === filter)
+                      .map((g) => (
+                        <div
+                          key={g.id}
+                          className={`${panel} p-gutter-md flex flex-col gap-gutter-sm`}
+                        >
+                          <h2 className="font-title text-title-md text-primary-navy">{g.title}</h2>
+                          <p className="font-body text-body-md text-light-on-surface-variant">
+                            {g.type} •{' '}
+                            {g.versions[0] ? `الإصدار ${g.versions[0].version}` : 'بلا إصدار'} •{' '}
+                            {g._count.assignments} تعيين
+                          </p>
+                          <div className="flex gap-2">
+                            <button
+                              className={outline}
+                              onClick={() => {
+                                setGameType(g.type);
+                                setQuestions(
+                                  Array.isArray(g.versions[0]?.content?.items)
+                                    ? g.versions[0].content.items
+                                    : []
+                                );
+                                open('version', g.id);
+                              }}
+                            >
+                              إعداد الأسئلة
+                            </button>
+                            {g.versions[0] && !g.versions[0].publishedAt && (
+                              <button
+                                className={outline}
+                                onClick={() =>
+                                  void run(() =>
+                                    api(
+                                      '/api/game-city',
+                                      `/games/${g.id}/versions/${g.versions[0].version}/publish`,
+                                      'POST'
+                                    )
+                                  )
+                                }
+                              >
+                                نشر
+                              </button>
+                            )}
+                            {g.versions.some((v: Row) => v.publishedAt) && (
+                              <button
+                                className={outline}
+                                onClick={() =>
+                                  void run(() =>
+                                    api('/api/admin', `/batch-c/games/${g.id}/unpublish`, 'POST')
+                                  )
+                                }
+                              >
+                                إيقاف
+                              </button>
+                            )}
+                            <button className={outline} onClick={() => open('assign', g.id)}>
+                              إسناد لدورة
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                  </div>
+                </section>
+                <section className={`${panel} p-gutter-md`}>
+                  <h2 className="font-title text-title-lg text-primary-navy">ملفات النطق العربي</h2>
+                  {data.audio.map((a) => (
+                    <div
+                      key={a.id}
+                      className="flex justify-between border-t border-light-outline-variant/40 py-2"
+                    >
+                      <span>
+                        {a.label} • {a.verifiedAt ? 'معتمد' : 'بانتظار المراجعة'}
+                      </span>
+                      {!a.verifiedAt && (
+                        <button
+                          className={outline}
+                          onClick={() =>
+                            void run(() => api('/api/game-city', `/audio/${a.id}/verify`, 'POST'))
+                          }
+                        >
+                          اعتماد
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </section>
+              </>
+            ) : screen === 'gamification' ? (
+              <>
+                <section className="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
+                  {[
+                    ['نقاط الخبرة (XP)', 'تراكمية مدى الحياة', 'خبرة تعليمية لا تُنفق'],
+                    [
+                      'عملات مداد',
+                      'عملة متجر المكافآت',
+                      rules.find((r) => r.event === 'game_complete')?.enabled
+                        ? `إكمال اللعبة: +${rules.find((r) => r.event === 'game_complete')?.coins} عملة`
+                        : 'رصيد افتراضي للمتجر',
+                    ],
+                    [
+                      'نقاط الدورة',
+                      'تقييم التقدم الأكاديمي',
+                      rules.find((r) => r.event === 'lesson_completed')?.enabled
+                        ? `إكمال الدرس: +${rules.find((r) => r.event === 'lesson_completed')?.coursePoints} نقطة`
+                        : 'ترتيب خاص بالدورة',
+                    ],
+                  ].map(([name, title, description]) => (
+                    <div key={name} className={`${panel} p-gutter-md flex flex-col gap-1`}>
+                      <span className="font-label text-label-sm text-light-on-surface-variant">
+                        {name}
+                      </span>
+                      <h2 className="font-title text-title-lg text-primary-navy">{title}</h2>
+                      <p className="font-body text-body-md text-light-on-surface-variant">
+                        {description}
+                      </p>
+                    </div>
+                  ))}
+                </section>
+                <section className={`${panel} p-gutter-md flex flex-col gap-2`}>
+                  <div className="flex justify-between">
+                    <h2 className="font-title text-title-lg text-primary-navy">
+                      عتبات الرتب التعليمية
+                    </h2>
+                    <button className={outline} onClick={() => open('rank')}>
+                      إضافة رتبة
+                    </button>
+                  </div>
+                  {data.ranks.map((r, i) => (
+                    <button
+                      key={r.id}
+                      className="bg-soft-canvas dark:bg-dark-surface-container-high rounded-xl p-gutter-md text-right flex flex-col gap-0.5"
+                      onClick={() => open('rank', r.id)}
+                    >
+                      <span className="font-title text-title-md text-primary-navy">{r.name}</span>
+                      <span className="font-label text-label-sm text-light-on-surface-variant tabular-nums">
+                        {r.minimumXp.toLocaleString('en')} –{' '}
+                        {data.ranks[i + 1]
+                          ? (data.ranks[i + 1].minimumXp - 1).toLocaleString('en')
+                          : '∞'}{' '}
+                        XP{r.published ? '' : ' • مسودة'}
+                      </span>
+                    </button>
+                  ))}
+                </section>
+                <section className={`${panel} overflow-x-auto`}>
+                  <h2 className="p-gutter-md font-title text-title-lg text-primary-navy">
+                    قواعد المكافآت
+                  </h2>
+                  <table className="w-full text-right">
+                    <thead className="bg-soft-canvas">
+                      <tr>
+                        {['الحدث', 'XP', 'العملات', 'نقاط الدورة', 'الحالة', ''].map((h) => (
+                          <th className="p-gutter-md" key={h}>
+                            {h}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {rules.map((r) => (
+                        <tr key={r.event} className="border-t border-light-outline-variant/40">
+                          <td className="p-gutter-md">{r.event}</td>
+                          <td className="p-gutter-md">{r.xp}</td>
+                          <td className="p-gutter-md">{r.coins}</td>
+                          <td className="p-gutter-md">{r.coursePoints}</td>
+                          <td className="p-gutter-md">{r.enabled ? 'مفعّل' : 'متوقف'}</td>
+                          <td className="p-gutter-md">
+                            <button className={outline} onClick={() => open('rule', r.event)}>
+                              تعديل
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </section>
+              </>
+            ) : screen === 'store' ? (
+              <>
+                <section className={`${panel} overflow-x-auto`}>
+                  <table className="w-full text-right">
+                    <thead className="bg-soft-canvas border-b border-light-outline-variant/40">
+                      <tr>
+                        {[
+                          'العنصر',
+                          'الفئة',
+                          'السعر (عملات مداد)',
+                          'مرات الاستبدال',
+                          'الحالة',
+                          '',
+                        ].map((h) => (
+                          <th
+                            key={h}
+                            className="p-gutter-md font-label text-label-sm whitespace-nowrap"
+                          >
+                            {h}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-light-outline-variant/30">
+                      {data.items.map((x) => (
+                        <tr key={x.id}>
+                          <td className="p-gutter-md font-title text-title-md text-primary-navy">
+                            {x.name}
+                          </td>
+                          <td className="p-gutter-md">{kindLabels[x.kind] || x.kind}</td>
+                          <td className="p-gutter-md tabular-nums text-light-warning">
+                            {x.priceCoins ?? 'غير محدد'}
+                          </td>
+                          <td className="p-gutter-md">{x._count.purchases}</td>
+                          <td className="p-gutter-md">{x.published ? 'متاح' : 'مسودة'}</td>
+                          <td className="p-gutter-md">
+                            <button className={outline} onClick={() => open('store', x.id)}>
+                              تعديل
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  {!data.items.length && <Empty />}
+                </section>
+                <section className={`${panel} p-gutter-md flex flex-col gap-2`}>
+                  <div className="flex justify-between">
+                    <h2 className="font-title text-title-lg text-primary-navy">
+                      البطاقات القابلة للجمع
+                    </h2>
+                    <button className={outline} onClick={() => open('card')}>
+                      إضافة بطاقة
+                    </button>
+                  </div>
+                  {data.cards.map((c) => (
+                    <div
+                      key={c.id}
+                      className="flex justify-between border-t border-light-outline-variant/40 py-2"
+                    >
+                      <span>
+                        {c.name} • {c.category} • {c.rarity}
+                      </span>
+                      <button className={outline} onClick={() => open('card', c.id)}>
+                        تعديل
+                      </button>
+                    </div>
+                  ))}
+                </section>
+              </>
+            ) : (
+              <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-md">
+                {data.pets.length ? (
+                  data.pets.map((p) => (
+                    <div key={p.id} className={`${panel} p-gutter-md flex flex-col gap-gutter-sm`}>
+                      <div className="flex justify-between">
+                        <h2 className="font-title text-title-md text-primary-navy">{p.name}</h2>
+                        <span className="px-gutter-sm py-0.5 rounded-full bg-soft-blue text-primary-navy font-label text-label-sm">
+                          {p.starterEligible
+                            ? 'افتراضي'
+                            : data.items.find((i) => i.id === p.storeItemId)?.priceCoins != null
+                              ? `${data.items.find((i) => i.id === p.storeItemId)?.priceCoins} عملة`
+                              : 'إضافي'}
+                        </span>
+                      </div>
+                      <p className="font-body text-body-md text-light-on-surface-variant">
+                        {p.stages.length} مراحل نمو • {p._count.studentPets} طالب يمتلكونه
+                      </p>
+                      <div className="flex gap-2">
+                        <button className={outline} onClick={() => open('pet', p.id)}>
+                          تعديل
+                        </button>
+                        <button className={outline} onClick={() => open('stage', p.id)}>
+                          مراحل النمو
+                        </button>
+                      </div>
+                    </div>
+                  ))
+                ) : (
+                  <Empty />
+                )}
+              </section>
+            )}
+          </main>
+        </div>
+        <nav
+          className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-light-surface dark:bg-dark-surface border-t border-light-outline-variant/40 px-gutter-sm h-20 grid grid-cols-5 items-center"
+          aria-label="تنقل الجوال للإدارة"
+        >
+          {[
+            ['dashboard', 'الرئيسية', '/admin'],
+            ['group', 'الحسابات', '/admin?screen=students'],
+            ['school', 'التعليم', '/admin?screen=curricula'],
+            ['payments', 'المالية', '/admin'],
+            ['tune', 'المزيد', url('game-city')],
+          ].map(([i, label, href]) => (
+            <Link
+              href={href}
+              key={label}
+              className="flex flex-col items-center justify-center gap-1 min-h-12 text-primary-navy"
+            >
+              {icon(i)}
+              <span className="font-label text-label-sm">{label}</span>
+            </Link>
+          ))}
+        </nav>
+      </div>
+      {modal && (
+        <div
+          className="fixed inset-0 z-50 bg-black/50 grid place-items-center p-3"
+          onClick={() => setModal('')}
+        >
+          <div
+            className="admin-stitch bg-light-surface dark:bg-dark-surface rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-gutter-lg flex flex-col gap-gutter-md"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex justify-between">
+              <h2 className="font-title text-title-lg text-primary-navy">
+                {modal === 'version'
+                  ? 'إعداد أسئلة اللعبة'
+                  : modal === 'audio'
+                    ? 'ملف النطق العربي'
+                    : 'إعدادات ' + modal}
+              </h2>
+              <button onClick={() => setModal('')} aria-label="إغلاق">
+                {icon('close')}
+              </button>
+            </div>
+            {error && (
+              <div role="alert" className="text-light-error">
+                {error}
+              </div>
+            )}
+            {modal === 'preview' ? (
+              <div className="flex flex-col gap-2">
+                <p>
+                  {game?.title} • {game?.type}
+                </p>
+                {(Array.isArray(game?.versions[0]?.content?.items)
+                  ? game.versions[0].content.items
+                  : []
+                ).map((q: Row) => (
+                  <div className={`${panel} p-gutter-sm`} key={q.id}>
+                    <strong>{q.prompt}</strong>
+                    {q.options?.map((o: Row) => (
+                      <p key={o.id}>{o.label}</p>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            ) : modal === 'audio' ? (
+              <form
+                className="flex flex-col gap-3"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const file = new FormData(e.currentTarget).get('file');
+                  if (!(file instanceof File)) return;
+                  void run(async () => {
+                    const f = new FormData();
+                    f.append('file', file);
+                    const r = await fetch(`${API_URL}/api/game-city/audio/upload`, {
+                      method: 'POST',
+                      headers: {
+                        Authorization: `Bearer ${localStorage.getItem('token') ?? sessionStorage.getItem('token') ?? ''}`,
+                      },
+                      body: f,
+                    });
+                    if (!r.ok) throw new Error((await r.json()).error || 'فشل الرفع');
+                  });
+                }}
+              >
+                <p>ارفع تسجيل النطق الأصلي ثم راجعه واعتمده قبل استخدامه.</p>
+                <input
+                  type="file"
+                  name="file"
+                  accept="audio/mpeg,audio/wav,audio/ogg,audio/webm,audio/mp4"
+                  required
+                />
+                <button className={gold}>رفع التسجيل</button>
+              </form>
+            ) : modal === 'version' ? (
+              <div className="flex flex-col gap-3">
+                <p>
+                  نوع القالب: {gameType}. أضف سؤالًا ببيانات القالب المعتمد؛ يتحقق الخادم من
+                  الإجابات والتسجيلات قبل النشر.
+                </p>
+                <QuestionEditor
+                  type={gameType}
+                  onAdd={(entry) => {
+                    setQuestions((q) => [...q, entry]);
+                    setError('');
+                  }}
+                />
+                <details>
+                  <summary>إدخال بيانات سؤال متقدم</summary>
+                  <textarea
+                    className={`${field} min-h-36`}
+                    aria-label="بيانات السؤال"
+                    value={questionText}
+                    onChange={(e) => setQuestionText(e.target.value)}
+                    placeholder='{"id":"q1","prompt":"...","points":10,"options":[...],"answerId":"..."}'
+                  />
+                  <button className={outline} onClick={addQuestion}>
+                    إضافة السؤال المتقدم
+                  </button>
+                </details>
+                <span>{questions.length} سؤال في الإصدار الحالي</span>
+                <label>
+                  XP
+                  <input id="xp" type="number" min="0" defaultValue="0" className={field} />
+                </label>
+                <label>
+                  العملات
+                  <input id="coins" type="number" min="0" defaultValue="0" className={field} />
+                </label>
+                <label>
+                  نقاط الدورة
+                  <input id="points" type="number" min="0" defaultValue="0" className={field} />
+                </label>
+                <button className={gold} onClick={publishVersion} disabled={busy}>
+                  حفظ إصدار اللعبة
+                </button>
+              </div>
+            ) : (
+              <form className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md" onSubmit={save}>
+                {modal === 'world' && (
+                  <>
+                    <Input name="slug" label="المعرّف اللاتيني" initial={world?.slug} />
+                    <Input name="title" label="اسم العالم" initial={world?.title} />
+                    <Input name="description" label="الوصف" initial={world?.description} />
+                    <Input
+                      name="imageUrl"
+                      label="رابط الصورة"
+                      initial={world?.imageUrl}
+                      required={false}
+                    />
+                    <Input
+                      name="sortOrder"
+                      label="الترتيب"
+                      type="number"
+                      initial={world?.sortOrder ?? 0}
+                    />
+                    <Input
+                      name="allowedLevels"
+                      label="المستويات المسموحة"
+                      initial={world?.allowedLevels.join(', ')}
+                    />
+                    <Select
+                      name="courseIds"
+                      label="الدورات المسموحة"
+                      initial={world?.courses.map((c: Row) => c.courseId)}
+                      multiple
+                    >
+                      {data?.courses.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.title}
+                        </option>
+                      ))}
+                    </Select>
+                  </>
+                )}
+                {modal === 'game' && (
+                  <>
+                    <Select name="worldId" label="العالم">
+                      <option value="">اختر العالم</option>
+                      {data?.worlds.map((w) => (
+                        <option key={w.id} value={w.id}>
+                          {w.title}
+                        </option>
+                      ))}
+                    </Select>
+                    <Select name="type" label="القالب">
+                      {types.map((t) => (
+                        <option key={t}>{t}</option>
+                      ))}
+                    </Select>
+                    <Input name="title" label="اسم اللعبة" />
+                    <Input name="description" label="الوصف" />
+                    <Input name="difficulty" label="الصعوبة" required={false} />
+                    <Input name="imageUrl" label="رابط الصورة" required={false} />
+                    <Input name="instructions" label="التعليمات" />
+                    <Select name="instructionAudioUrl" label="تسجيل التعليمات">
+                      <option value="">بدون</option>
+                      {data?.audio
+                        .filter((a) => a.verifiedAt)
+                        .map((a) => (
+                          <option key={a.id} value={a.url}>
+                            {a.label}
+                          </option>
+                        ))}
+                    </Select>
+                  </>
+                )}
+                {modal === 'challenge' && (
+                  <>
+                    <Input name="title" label="اسم التحدي" initial={challenge?.title} />
+                    <Input name="description" label="الوصف" initial={challenge?.description} />
+                    <Select name="cadence" label="التكرار" initial={challenge?.cadence}>
+                      <option value="DAILY">يومي</option>
+                      <option value="WEEKLY">أسبوعي</option>
+                    </Select>
+                    <Select name="metric" label="الهدف" initial={challenge?.metric}>
+                      <option value="GAMES_COMPLETED">ألعاب مكتملة</option>
+                      <option value="EARNED_XP">XP مكتسب</option>
+                    </Select>
+                    <Input
+                      name="target"
+                      label="العدد المستهدف"
+                      type="number"
+                      initial={challenge?.target}
+                    />
+                    <Select name="worldId" label="العالم" initial={challenge?.worldId}>
+                      <option value="">كل الأكاديمية</option>
+                      {data?.worlds
+                        .filter((w) => w.publishedAt)
+                        .map((w) => (
+                          <option key={w.id} value={w.id}>
+                            {w.title}
+                          </option>
+                        ))}
+                    </Select>
+                    <Select
+                      name="rewardRuleEvent"
+                      label="قاعدة المكافأة"
+                      initial={challenge?.rewardRuleEvent}
+                    >
+                      <option value="">بدون</option>
+                      {rules
+                        .filter((r) => r.enabled)
+                        .map((r) => (
+                          <option key={r.event} value={r.event}>
+                            {r.event}
+                          </option>
+                        ))}
+                    </Select>
+                    <Input
+                      name="activeFrom"
+                      label="البداية"
+                      type="datetime-local"
+                      initial={challenge?.activeFrom?.slice(0, 16)}
+                    />
+                    <Input
+                      name="activeUntil"
+                      label="النهاية"
+                      type="datetime-local"
+                      initial={challenge?.activeUntil?.slice(0, 16)}
+                    />
+                  </>
+                )}
+                {modal === 'timezone' && (
+                  <Input
+                    name="timeZone"
+                    label="المنطقة الزمنية للأكاديمية"
+                    initial={data?.settings?.timeZone}
+                  />
+                )}
+                {modal === 'rule' && (
+                  <>
+                    <Input name="event" label="مفتاح الحدث" initial={editing} />
+                    <Input
+                      name="xp"
+                      label="XP"
+                      type="number"
+                      initial={rules.find((r) => r.event === editing)?.xp ?? 0}
+                    />
+                    <Input
+                      name="coins"
+                      label="عملات مداد"
+                      type="number"
+                      initial={rules.find((r) => r.event === editing)?.coins ?? 0}
+                    />
+                    <Input
+                      name="coursePoints"
+                      label="نقاط الدورة"
+                      type="number"
+                      initial={rules.find((r) => r.event === editing)?.coursePoints ?? 0}
+                    />
+                    <Check
+                      name="enabled"
+                      label="مفعّل"
+                      initial={rules.find((r) => r.event === editing)?.enabled}
+                    />
+                  </>
+                )}
+                {modal === 'store' && (
+                  <>
+                    <Select name="kind" label="الفئة" initial={item?.kind}>
+                      {kinds.map((k) => (
+                        <option key={k}>{k}</option>
+                      ))}
+                    </Select>
+                    <Input name="name" label="اسم العنصر" initial={item?.name} />
+                    <Input name="description" label="الوصف" initial={item?.description} />
+                    <Input
+                      name="imageUrl"
+                      label="رابط الصورة"
+                      initial={item?.imageUrl}
+                      required={false}
+                    />
+                    <Input
+                      name="priceCoins"
+                      label="السعر بالعملات"
+                      type="number"
+                      initial={item?.priceCoins}
+                      required={false}
+                    />
+                    <Input
+                      name="allowedLevels"
+                      label="المستويات المتاحة"
+                      initial={item?.allowedLevels.join(', ')}
+                      required={false}
+                    />
+                    <Select
+                      name="cosmeticItemId"
+                      label="عنصر تجميلي معتمد"
+                      initial={item?.cosmeticItemId}
+                    >
+                      <option value="">بدون</option>
+                      {data?.cosmetics.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name} ({c.kind})
+                        </option>
+                      ))}
+                    </Select>
+                    <Check name="published" label="منشور" initial={item?.published} />
+                  </>
+                )}
+                {modal === 'pet' && (
+                  <>
+                    <Input name="name" label="اسم المرافق" initial={pet?.name} />
+                    <Input name="description" label="الوصف" initial={pet?.description} />
+                    <Input name="imageUrl" label="رابط الرسم" initial={pet?.imageUrl} />
+                    <Input
+                      name="habitatUrl"
+                      label="رابط البيئة"
+                      initial={pet?.habitatUrl}
+                      required={false}
+                    />
+                    <Select name="storeItemId" label="عنصر المتجر" initial={pet?.storeItemId}>
+                      <option value="">بدون</option>
+                      {data?.items
+                        .filter((x) => x.kind === 'PET')
+                        .map((x) => (
+                          <option key={x.id} value={x.id}>
+                            {x.name}
+                          </option>
+                        ))}
+                    </Select>
+                    <Check
+                      name="starterEligible"
+                      label="مرافق أولي"
+                      initial={pet?.starterEligible}
+                    />
+                    <Check name="published" label="منشور" initial={pet?.published} />
+                  </>
+                )}
+                {modal === 'stage' && (
+                  <>
+                    <Input
+                      name="stage"
+                      label="رقم المرحلة"
+                      type="number"
+                      initial={(pet?.stages.length || 0) + 2}
+                    />
+                    <Input name="title" label="عنوان المرحلة" />
+                    <Input name="description" label="الوصف" />
+                    <Input name="imageUrl" label="رابط الرسم" />
+                    <Input name="minimumXp" label="حد XP الأدنى" type="number" required={false} />
+                    <Input
+                      name="minimumLessons"
+                      label="الدروس المكتملة"
+                      type="number"
+                      required={false}
+                    />
+                    <Input
+                      name="minimumGames"
+                      label="الألعاب المكتملة"
+                      type="number"
+                      required={false}
+                    />
+                    <Input name="rewardCoins" label="مكافأة العملات" type="number" initial={0} />
+                    <Select name="rewardCosmeticItemId" label="عنصر تجميلي">
+                      <option value="">بدون</option>
+                      {data?.cosmetics.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name}
+                        </option>
+                      ))}
+                    </Select>
+                    <Select name="badgeIds" label="الإنجازات المطلوبة" multiple>
+                      {data?.badges.map((b) => (
+                        <option key={b.id} value={b.id}>
+                          {b.name}
+                        </option>
+                      ))}
+                    </Select>
+                    <Check name="published" label="منشور" />
+                  </>
+                )}
+                {modal === 'card' && (
+                  <>
+                    <Input name="name" label="اسم البطاقة" initial={card?.name} />
+                    <Input name="category" label="الفئة" initial={card?.category} />
+                    <Input name="rarity" label="الندرة المعتمدة" initial={card?.rarity} />
+                    <Input name="description" label="الوصف التعليمي" initial={card?.description} />
+                    <Input name="imageUrl" label="رابط الصورة" initial={card?.imageUrl} />
+                    <Select name="audioUrl" label="تسجيل نطق معتمد" initial={card?.audioUrl}>
+                      <option value="">بدون</option>
+                      {data?.audio
+                        .filter((a) => a.verifiedAt)
+                        .map((a) => (
+                          <option key={a.id} value={a.url}>
+                            {a.label}
+                          </option>
+                        ))}
+                    </Select>
+                    <Select name="storeItemId" label="عنصر المتجر" initial={card?.storeItemId}>
+                      <option value="">بدون</option>
+                      {data?.items
+                        .filter((x) => x.kind === 'CARD')
+                        .map((x) => (
+                          <option key={x.id} value={x.id}>
+                            {x.name}
+                          </option>
+                        ))}
+                    </Select>
+                    <Input
+                      name="minimumXp"
+                      label="حد XP الأدنى"
+                      type="number"
+                      initial={card?.minimumXp}
+                      required={false}
+                    />
+                    <Input
+                      name="minimumLessons"
+                      label="الدروس المكتملة"
+                      type="number"
+                      initial={card?.minimumLessons}
+                      required={false}
+                    />
+                    <Input
+                      name="minimumGames"
+                      label="الألعاب المكتملة"
+                      type="number"
+                      initial={card?.minimumGames}
+                      required={false}
+                    />
+                    <Select
+                      name="badgeIds"
+                      label="الإنجازات المطلوبة"
+                      initial={card?.requiredBadgeIds}
+                      multiple
+                    >
+                      {data?.badges.map((b) => (
+                        <option key={b.id} value={b.id}>
+                          {b.name}
+                        </option>
+                      ))}
+                    </Select>
+                    <Check name="published" label="منشورة" initial={card?.published} />
+                  </>
+                )}
+                {modal === 'assign' && (
+                  <Select name="courseId" label="دورة مرتبطة بالعالم">
+                    <option value="">اختر الدورة</option>
+                    {data?.courses
+                      .filter((c) =>
+                        data.worlds
+                          .find((w) => w.id === game?.worldId)
+                          ?.courses.some((x: Row) => x.courseId === c.id)
+                      )
+                      .map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.title}
+                        </option>
+                      ))}
+                  </Select>
+                )}
+                {modal === 'rank' && (
+                  <>
+                    <Input name="name" label="اسم الرتبة" initial={rank?.name} />
+                    <Input name="description" label="الوصف" initial={rank?.description} />
+                    <Input
+                      name="minimumXp"
+                      label="حد XP الأدنى"
+                      type="number"
+                      initial={rank?.minimumXp}
+                    />
+                    <Check name="published" label="منشورة" initial={rank?.published} />
+                  </>
+                )}
+                <button className={`${gold} sm:col-span-2`} disabled={busy}>
+                  حفظ
+                </button>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

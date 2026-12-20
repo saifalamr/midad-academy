@@ -135,7 +135,7 @@ export async function rewardCollectionRoutes(app: FastifyInstance) {
   app.post('/admin/cards', { preHandler: [app.authenticate] }, async (request, reply) => {
     if (request.user.role !== 'ADMIN') return reply.code(403).send({ error: 'Administrator access required' });
     const body = cardInput.parse(request.body);
-    if (body.audioVerified && !body.audioUrl) return reply.code(400).send({ error: 'Verified audio URL required' });
+    if (body.audioVerified && (!body.audioUrl || !await prisma.educationalGameAudioAsset.findFirst({ where: { url: body.audioUrl, verifiedAt: { not: null } }, select: { id: true } }))) return reply.code(400).send({ error: 'Admin-verified audio asset required' });
     if (body.storeItemId && !await prisma.rewardStoreItem.findFirst({ where: { id: body.storeItemId, kind: 'CARD' } })) return reply.code(400).send({ error: 'CARD store item required' });
     if (body.requiredBadgeIds.length !== await prisma.badge.count({ where: { id: { in: body.requiredBadgeIds } } })) return reply.code(400).send({ error: 'Unknown achievement badge' });
     return reply.code(201).send({ data: await prisma.collectibleCard.create({ data: { ...body, audioUrl: body.audioUrl ?? null, storeItemId: body.storeItemId ?? null, minimumXp: body.minimumXp ?? null, minimumLessons: body.minimumLessons ?? null, minimumGames: body.minimumGames ?? null } }) });
@@ -143,7 +143,7 @@ export async function rewardCollectionRoutes(app: FastifyInstance) {
   app.put<{ Params: { cardId: string } }>('/admin/cards/:cardId', { preHandler: [app.authenticate] }, async (request, reply) => {
     if (request.user.role !== 'ADMIN') return reply.code(403).send({ error: 'Administrator access required' });
     const cardId = id.parse(request.params.cardId); const body = cardInput.parse(request.body);
-    if (body.audioVerified && !body.audioUrl) return reply.code(400).send({ error: 'Verified audio URL required' });
+    if (body.audioVerified && (!body.audioUrl || !await prisma.educationalGameAudioAsset.findFirst({ where: { url: body.audioUrl, verifiedAt: { not: null } }, select: { id: true } }))) return reply.code(400).send({ error: 'Admin-verified audio asset required' });
     if (body.storeItemId && !await prisma.rewardStoreItem.findFirst({ where: { id: body.storeItemId, kind: 'CARD' } })) return reply.code(400).send({ error: 'CARD store item required' });
     if (body.requiredBadgeIds.length !== await prisma.badge.count({ where: { id: { in: body.requiredBadgeIds } } })) return reply.code(400).send({ error: 'Unknown achievement badge' });
     const current = await prisma.collectibleCard.findUnique({ where: { id: cardId }, select: { storeItemId: true } });

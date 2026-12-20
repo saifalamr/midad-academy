@@ -3,6 +3,7 @@ import type { FastifyInstance } from 'fastify';
 import { adminSessionRoutes } from './admin-sessions';
 import { adminBatchARoutes } from './admin-batch-a';
 import { adminBatchBRoutes } from './admin-batch-b';
+import { adminBatchCRoutes } from './admin-batch-c';
 import { adminMaterialRoutes } from './session-materials';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
@@ -89,6 +90,7 @@ export async function adminRoutes(app: FastifyInstance) {
   await adminSessionRoutes(app);
   await adminBatchARoutes(app);
   await adminBatchBRoutes(app);
+  await adminBatchCRoutes(app);
   app.get('/overview', async () => {
     const [teachers, parents, students, courses] = await Promise.all([
       prisma.teacherProfile.findMany({

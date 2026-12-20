@@ -5328,3 +5328,60 @@ test('Phase 10 Batch B substitute teachers require admin MFA and a conflict-free
   assert.equal((await prisma.classSession.findUniqueOrThrow({where:{id:session.id}})).teacherId,substitute.id);
   assert.equal(await prisma.auditEvent.count({where:{targetId:session.id,action:'CLASSROOM_TEACHER_REASSIGNED'}}),1);
 });
+
+test('Phase 10 Batch C admin game, challenge and reward configuration require verified MFA', async () => {
+  const passwordHash = await (await import('bcryptjs')).default.hash('TestingPassword2026!', 4);
+  const user = await prisma.user.create({ data: { name: 'Batch C Administrator', email: `batch-c-${randomUUID()}@midad.test`, role: 'ADMIN', passwordHash } });
+  const { encryptSecret, newSecret } = await import('../apps/api/src/lib/staff-mfa');
+  await prisma.staffMfa.create({ data: { userId: user.id, encryptedSecret: encryptSecret(newSecret()), enabledAt: new Date() } });
+  actors.batchCAdmin = { id: user.id, email: user.email, token: app.jwt.sign({ id: user.id, email: user.email, role: 'ADMIN', version: 0, mfa: true }) };
+  const overview = '/api/admin/batch-c/overview';
+  assert.equal((await call('GET', overview)).statusCode, 401);
+  assert.equal((await call('GET', overview, 'parent')).statusCode, 403);
+  assert.equal((await call('GET', overview, 'teacher')).statusCode, 403);
+  const withoutMfa = app.jwt.sign({ id: actors.batchCAdmin.id, email: actors.batchCAdmin.email, role: 'ADMIN', version: 0, mfa: false });
+  assert.equal((await app.inject({ method: 'GET', url: overview, headers: { authorization: `Bearer ${withoutMfa}` } })).statusCode, 401);
+  assert.equal((await call('GET', overview, 'batchCAdmin')).statusCode, 200);
+
+  const createdCourse = await createCourse({ title: `Batch C ${randomUUID()}`, description: 'Configured game access test course', price: 0 });
+  assert.equal(createdCourse.statusCode, 201, createdCourse.body);
+  const course = await prisma.course.findUniqueOrThrow({ where: { id: createdCourse.json().data.id } });
+  const world = await call('POST', '/api/game-city/worlds', 'batchCAdmin', { slug: `test-${randomUUID()}`, title: 'Configured test world', description: 'Authorization fixture', allowedLevels: [course.level], courseIds: [course.id] });
+  assert.equal(world.statusCode, 201, world.body);
+  const worldId = world.json().data.id;
+  assert.equal((await call('POST', `/api/game-city/worlds/${worldId}/publish`, 'parent')).statusCode, 403);
+  assert.equal((await call('POST', `/api/game-city/worlds/${worldId}/publish`, 'batchCAdmin')).statusCode, 200);
+
+  const game = await call('POST', '/api/game-city/games', 'batchCAdmin', { worldId, type: 'LETTER_RECOGNITION', title: 'Verified authored game', description: 'A game with configured content', instructions: 'Choose the letter', imageUrl: null, difficulty: null, instructionAudioUrl: null });
+  assert.equal(game.statusCode, 201, game.body);
+  const gameId = game.json().data.id;
+  assert.equal((await call('GET', `/api/admin/batch-c/games/${gameId}`, 'student')).statusCode, 403);
+  const version = await call('POST', `/api/game-city/games/${gameId}/versions`, 'batchCAdmin', { content: { type: 'LETTER_RECOGNITION', items: [{ id: 'q1', prompt: 'Which letter?', points: 1, options: [{ id: 'a', label: 'أ' }, { id: 'b', label: 'ب' }], answerId: 'a' }] }, reward: { xp: 0, coins: 0, coursePoints: 0 } });
+  assert.equal(version.statusCode, 201, version.body);
+  assert.equal((await call('POST', `/api/game-city/games/${gameId}/versions/1/publish`, 'batchCAdmin')).statusCode, 200);
+  const rule = await call('PUT', '/api/student-experience/reward-rules/game_complete', 'batchCAdmin', { xp: 0, coins: 0, coursePoints: 0, enabled: false });
+  assert.equal(rule.statusCode, 200, rule.body);
+
+  await call('PUT', '/api/game-city/settings', 'batchCAdmin', { timeZone: 'Etc/UTC' });
+  const now = Date.now();
+  const challenge = await call('POST', '/api/game-city/challenges', 'batchCAdmin', { title: 'Configured challenge', description: 'Controlled test challenge', cadence: 'DAILY', metric: 'GAMES_COMPLETED', target: 3, rewardRuleEvent: null, worldId, activeFrom: new Date(now - 60_000).toISOString(), activeUntil: new Date(now + 86_400_000).toISOString() });
+  assert.equal(challenge.statusCode, 201, challenge.body);
+  const challengeId = challenge.json().data.id;
+  assert.equal((await call('PUT', `/api/admin/batch-c/challenges/${challengeId}`, 'teacher', { title: 'Tamper' })).statusCode, 403);
+  const updated = await call('PUT', `/api/admin/batch-c/challenges/${challengeId}`, 'batchCAdmin', { title: 'Updated challenge', description: 'Controlled test challenge', cadence: 'DAILY', metric: 'GAMES_COMPLETED', target: 4, rewardRuleEvent: null, worldId, activeFrom: new Date(now - 60_000).toISOString(), activeUntil: new Date(now + 86_400_000).toISOString() });
+  assert.equal(updated.statusCode, 200, updated.body);
+  assert.equal((await call('POST', `/api/game-city/challenges/${challengeId}/publish`, 'batchCAdmin')).statusCode, 200);
+  assert.equal((await call('PUT', `/api/admin/batch-c/challenges/${challengeId}`, 'batchCAdmin', { title: 'Illegal' })).statusCode, 400);
+  assert.equal((await call('POST', `/api/admin/batch-c/challenges/${challengeId}/unpublish`, 'batchCAdmin')).statusCode, 200);
+  assert.ok(await prisma.auditEvent.findFirst({ where: { actorId: actors.batchCAdmin.id, action: 'CHALLENGE_UNPUBLISHED', targetId: challengeId } }));
+  assert.equal((await call('POST', `/api/admin/batch-c/games/${gameId}/unpublish`, 'parent')).statusCode, 403);
+  assert.equal((await call('POST', `/api/admin/batch-c/games/${gameId}/unpublish`, 'batchCAdmin')).statusCode, 200);
+  assert.equal((await call('POST', `/api/admin/batch-c/worlds/${worldId}/unpublish`, 'batchCAdmin')).statusCode, 200);
+  assert.ok(await prisma.auditEvent.findFirst({ where: { actorId: actors.batchCAdmin.id, action: 'GAME_WORLD_UNPUBLISHED', targetId: worldId } }));
+  const fakeAudioCard = await call('POST', '/api/reward-collection/admin/cards', 'batchCAdmin', {
+    name: 'Controlled collectible', category: 'Letters', rarity: 'Common', description: 'Educational example',
+    imageUrl: 'https://example.com/card.png', audioUrl: 'https://example.com/unverified.wav',
+    audioVerified: true, published: false, storeItemId: null,
+  });
+  assert.equal(fakeAudioCard.statusCode, 400);
+});

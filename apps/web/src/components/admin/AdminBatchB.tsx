@@ -517,7 +517,7 @@ export function AdminBatchB() {
     ['group', 'المستخدمون', url('people')],
     ['school', 'التعليم', url('curricula')],
     ['calendar_month', 'الجدولة والفصول', url('scheduling')],
-    ['sports_esports', 'الألعاب والمكافآت', '/admin/game-city'],
+    ['sports_esports', 'الألعاب والمكافآت', url('game-city')],
     ['payments', 'المالية', url('applications')],
     ['support_agent', 'التواصل والدعم', '/academy?view=requests'],
     ['bar_chart', 'التقارير', '/academy?view=audit'],

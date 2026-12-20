@@ -204,7 +204,12 @@ export async function gameCityRoutes(app: FastifyInstance) {
   });
   app.post<{ Params: { id: string } }>('/challenges/:id/publish', { preHandler: [app.authenticate] }, async (request, reply) => {
     if (!admin(request.user.role)) return reply.code(403).send({ error: 'Administrator access required' });
-    return { data: await prisma.educationalGameChallenge.update({ where: { id: request.params.id }, data: { publishedAt: new Date() } }) };
+    const challenge = await prisma.educationalGameChallenge.findUnique({ where: { id: id.parse(request.params.id) } });
+    if (!challenge) return reply.code(404).send({ error: 'Challenge not found' });
+    if (!await prisma.gameCitySettings.findFirst({ where: { id: 'academy', timeZone: { not: null } }, select: { id: true } })) return reply.code(400).send({ error: 'Configure academy timezone first' });
+    if (challenge.worldId && !await prisma.educationalGameWorld.findFirst({ where: { id: challenge.worldId, publishedAt: { not: null } }, select: { id: true } })) return reply.code(400).send({ error: 'Published world required' });
+    if (challenge.rewardRuleEvent && !await prisma.rewardRule.findFirst({ where: { event: challenge.rewardRuleEvent, enabled: true }, select: { event: true } })) return reply.code(400).send({ error: 'Enabled reward rule required' });
+    return { data: await prisma.educationalGameChallenge.update({ where: { id: challenge.id }, data: { publishedAt: challenge.publishedAt ?? new Date() } }) };
   });
   app.put<{ Params: { studentId: string } }>('/leaderboard-consent/:studentId', { preHandler: [app.authenticate], config: { rateLimit: { max: 5, timeWindow: '15 minutes' } } }, async (request, reply) => {
     if (request.user.role !== 'PARENT') return reply.code(403).send({ error: 'Parent access required' });

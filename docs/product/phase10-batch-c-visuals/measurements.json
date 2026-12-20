@@ -1,0 +1,269 @@
+{
+  "results": [
+    {
+      "screen": "p11-18",
+      "width": 390,
+      "reference": {
+        "headingY": 89,
+        "mainWidth": 390,
+        "overflow": 0
+      },
+      "implementation": {
+        "headingY": 89,
+        "mainWidth": 390,
+        "overflow": 0
+      },
+      "meanAbsoluteDifference": 7.03,
+      "note": "Static Stitch sample records and controlled API fixture are not identical."
+    },
+    {
+      "screen": "p11-19",
+      "width": 390,
+      "reference": {
+        "headingY": 89,
+        "mainWidth": 390,
+        "overflow": 0
+      },
+      "implementation": {
+        "headingY": 89,
+        "mainWidth": 390,
+        "overflow": 0
+      },
+      "meanAbsoluteDifference": 13.91,
+      "note": "Static Stitch sample records and controlled API fixture are not identical."
+    },
+    {
+      "screen": "p11-20",
+      "width": 390,
+      "reference": {
+        "headingY": 89,
+        "mainWidth": 390,
+        "overflow": 0
+      },
+      "implementation": {
+        "headingY": 89,
+        "mainWidth": 390,
+        "overflow": 0
+      },
+      "meanAbsoluteDifference": 12.34,
+      "note": "Static Stitch sample records and controlled API fixture are not identical."
+    },
+    {
+      "screen": "p11-21",
+      "width": 390,
+      "reference": {
+        "headingY": 89,
+        "mainWidth": 390,
+        "overflow": 0
+      },
+      "implementation": {
+        "headingY": 89,
+        "mainWidth": 390,
+        "overflow": 0
+      },
+      "meanAbsoluteDifference": 8.27,
+      "note": "Static Stitch sample records and controlled API fixture are not identical."
+    },
+    {
+      "screen": "p11-22",
+      "width": 390,
+      "reference": {
+        "headingY": 89,
+        "mainWidth": 390,
+        "overflow": 0
+      },
+      "implementation": {
+        "headingY": 89,
+        "mainWidth": 390,
+        "overflow": 0
+      },
+      "meanAbsoluteDifference": 8.2,
+      "note": "Static Stitch sample records and controlled API fixture are not identical."
+    },
+    {
+      "screen": "p11-18",
+      "width": 1024,
+      "reference": {
+        "headingY": 89,
+        "mainWidth": 768,
+        "overflow": 0
+      },
+      "implementation": {
+        "headingY": 89,
+        "mainWidth": 768,
+        "overflow": 0
+      },
+      "meanAbsoluteDifference": 6.16,
+      "note": "Static Stitch sample records and controlled API fixture are not identical."
+    },
+    {
+      "screen": "p11-19",
+      "width": 1024,
+      "reference": {
+        "headingY": 89,
+        "mainWidth": 768,
+        "overflow": 0
+      },
+      "implementation": {
+        "headingY": 89,
+        "mainWidth": 768,
+        "overflow": 0
+      },
+      "meanAbsoluteDifference": 8.07,
+      "note": "Static Stitch sample records and controlled API fixture are not identical."
+    },
+    {
+      "screen": "p11-20",
+      "width": 1024,
+      "reference": {
+        "headingY": 89,
+        "mainWidth": 768,
+        "overflow": 0
+      },
+      "implementation": {
+        "headingY": 89,
+        "mainWidth": 768,
+        "overflow": 0
+      },
+      "meanAbsoluteDifference": 6.82,
+      "note": "Static Stitch sample records and controlled API fixture are not identical."
+    },
+    {
+      "screen": "p11-21",
+      "width": 1024,
+      "reference": {
+        "headingY": 89,
+        "mainWidth": 768,
+        "overflow": 0
+      },
+      "implementation": {
+        "headingY": 89,
+        "mainWidth": 768,
+        "overflow": 0
+      },
+      "meanAbsoluteDifference": 4.09,
+      "note": "Static Stitch sample records and controlled API fixture are not identical."
+    },
+    {
+      "screen": "p11-22",
+      "width": 1024,
+      "reference": {
+        "headingY": 89,
+        "mainWidth": 768,
+        "overflow": 0
+      },
+      "implementation": {
+        "headingY": 89,
+        "mainWidth": 768,
+        "overflow": 0
+      },
+      "meanAbsoluteDifference": 3.33,
+      "note": "Static Stitch sample records and controlled API fixture are not identical."
+    }
+  ],
+  "responsive": [
+    {
+      "screen": "p11-18",
+      "width": 320,
+      "overflow": 0
+    },
+    {
+      "screen": "p11-19",
+      "width": 320,
+      "overflow": 0
+    },
+    {
+      "screen": "p11-20",
+      "width": 320,
+      "overflow": 0
+    },
+    {
+      "screen": "p11-21",
+      "width": 320,
+      "overflow": 0
+    },
+    {
+      "screen": "p11-22",
+      "width": 320,
+      "overflow": 0
+    },
+    {
+      "screen": "p11-18",
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "screen": "p11-19",
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "screen": "p11-20",
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "screen": "p11-21",
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "screen": "p11-22",
+      "width": 1440,
+      "overflow": 0
+    }
+  ],
+  "interactions": [
+    {
+      "screen": "p11-18",
+      "width": 390,
+      "createDialogOpened": true
+    },
+    {
+      "screen": "p11-19",
+      "width": 390,
+      "createDialogOpened": true
+    },
+    {
+      "screen": "p11-20",
+      "width": 390,
+      "createDialogOpened": true
+    },
+    {
+      "screen": "p11-21",
+      "width": 390,
+      "createDialogOpened": true
+    },
+    {
+      "screen": "p11-22",
+      "width": 390,
+      "createDialogOpened": true
+    },
+    {
+      "screen": "p11-18",
+      "width": 1024,
+      "createDialogOpened": true
+    },
+    {
+      "screen": "p11-19",
+      "width": 1024,
+      "createDialogOpened": true
+    },
+    {
+      "screen": "p11-20",
+      "width": 1024,
+      "createDialogOpened": true
+    },
+    {
+      "screen": "p11-21",
+      "width": 1024,
+      "createDialogOpened": true
+    },
+    {
+      "screen": "p11-22",
+      "width": 1024,
+      "createDialogOpened": true
+    }
+  ],
+  "errors": []
+}

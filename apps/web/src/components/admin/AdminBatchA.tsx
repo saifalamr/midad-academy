@@ -65,7 +65,7 @@ const nav = [
   { icon: 'group', label: 'المستخدمون', href: '/admin?screen=people' },
   { icon: 'school', label: 'التعليم', href: '/admin?screen=curricula' },
   { icon: 'calendar_month', label: 'الجدولة والفصول', href: '/admin?screen=scheduling' },
-  { icon: 'sports_esports', label: 'الألعاب والمكافآت', href: '/admin/game-city' },
+  { icon: 'sports_esports', label: 'الألعاب والمكافآت', href: '/admin?screen=game-city' },
   { icon: 'payments', label: 'المالية', href: '/academy?view=applications' },
   { icon: 'support_agent', label: 'التواصل والدعم', href: '/academy?view=requests' },
   { icon: 'bar_chart', label: 'التقارير', href: '/academy?view=audit' },
