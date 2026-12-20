@@ -6,9 +6,10 @@ import {
 } from '@/components/teacher/TeacherBatchB';
 export default function Page() {
   const sessionId = useSearchParams().get('sessionId');
+  const courseId = useSearchParams().get('courseId');
   return sessionId ? (
     <EducationalContentLibrary sessionId={sessionId} />
   ) : (
-    <TeacherSessionPicker kind="library" />
+    <TeacherSessionPicker kind="library" courseId={courseId} />
   );
 }

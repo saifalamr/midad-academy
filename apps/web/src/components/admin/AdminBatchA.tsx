@@ -254,7 +254,7 @@ function Input({
         type={type}
         required={required}
         defaultValue={defaultValue}
-        minLength={type === 'password' ? 10 : undefined}
+        minLength={type === 'password' ? (name === 'currentPassword' ? 1 : 10) : undefined}
         className="min-h-11 w-full rounded-xl border border-light-outline-variant bg-light-surface-container-lowest px-gutter-sm font-body text-body-md"
       />
     </label>
@@ -309,14 +309,13 @@ export function AdminBatchA() {
   const [dialog, setDialog] = useState<'create' | 'edit' | null>(null);
   const [editing, setEditing] = useState<Person | null>(null);
   const [statusTarget, setStatusTarget] = useState<Person | null>(null);
+  const [familyLinkOpen, setFamilyLinkOpen] = useState(false);
+  const [passwordOpen, setPasswordOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
   const [createRole, setCreateRole] = useState<'PARENT' | 'TEACHER' | 'STUDENT'>('PARENT');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [refresh, setRefresh] = useState(0);
-  useEffect(() => {
-    if (params.get('section') === 'courses')
-      window.location.replace('/admin/legacy?section=courses');
-  }, [params]);
   const load = useCallback(() => {
     let mounted = true;
     setError('');
@@ -341,6 +340,9 @@ export function AdminBatchA() {
         .catch((e) => mounted && setError(e.message));
     }
     if (screen === 'student-profile' && id) {
+      api<Overview>('/overview')
+        .then((v) => mounted && setOverview(v))
+        .catch((e) => mounted && setError(e.message));
       api<Record<string, unknown>>(`/batch-a/students/${id}`)
         .then((v) => mounted && setDetail(v))
         .catch((e) => mounted && setError(e.message));
@@ -505,7 +507,7 @@ export function AdminBatchA() {
                 action={
                   <div className="flex flex-wrap gap-gutter-xs">
                     <Link
-                      href="/admin/legacy?section=courses"
+                      href="/admin?screen=course-builder"
                       className={`${button} !px-gutter-md !text-label-sm`}
                     >
                       + إنشاء دورة
@@ -516,7 +518,7 @@ export function AdminBatchA() {
                     >
                       + إضافة مستخدم
                     </Link>
-                    <Link href="/academy?view=schedule" className={secondary}>
+                    <Link href="/admin?screen=scheduling" className={secondary}>
                       جدولة حصة
                     </Link>
                   </div>
@@ -569,8 +571,8 @@ export function AdminBatchA() {
                     قوائم بانتظار الإجراء
                   </h2>
                   {[
-                    ['طلبات التسجيل', dashboard?.applications, '/academy?view=applications'],
-                    ['تقييمات تحديد المستوى', dashboard?.placements, '/academy?view=skills'],
+                    ['طلبات التسجيل', dashboard?.applications, '/admin?screen=applications'],
+                    ['تقييمات تحديد المستوى', dashboard?.placements, '/admin?screen=placement'],
                     ['طلبات الخدمة والدعم', dashboard?.requests, '/admin?screen=requests'],
                   ].map(([label, value, href], i) => (
                     <Link
@@ -838,9 +840,9 @@ export function AdminBatchA() {
                       >
                         تعديل البيانات
                       </button>
-                      <Link href="/admin/legacy?section=students" className={secondary}>
+                      <button type="button" onClick={() => { setError(''); setFamilyLinkOpen(true); }} className={secondary}>
                         إدارة ارتباط الأسرة
-                      </Link>
+                      </button>
                       <button
                         className="min-h-10 px-gutter-md rounded-full bg-primary-gold text-deep-navy font-label text-label-sm"
                         onClick={() => setGrantOpen(true)}
@@ -1064,7 +1066,7 @@ export function AdminBatchA() {
                     {security?.mfaEnabledAt ? 'مفعّل بواسطة تطبيق المصادقة' : 'إعداد التحقق مطلوب'}
                   </p>
                   <p>رموز الاسترداد المتبقية: {security?.remainingRecoveryCodes ?? '—'}</p>
-                  <Link href="/account" className={`${secondary} mt-gutter-md`}>تحديث كلمة المرور</Link>
+                  <button type="button" onClick={() => { setError(''); setPasswordOpen(true); }} className={`${secondary} mt-gutter-md`}>تحديث كلمة المرور</button>
                 </div>
                 <div className={`${card} p-gutter-lg`}>
                   <h2 className="font-title text-title-lg text-primary-navy">الجلسات النشطة</h2>
@@ -1086,9 +1088,9 @@ export function AdminBatchA() {
                   </button>
                 </div>
               </section>
-              <Link href="/account" className={secondary}>
+              <button type="button" onClick={() => { setError(''); setAccountOpen(true); }} className={secondary}>
                 إعدادات الحساب
-              </Link>
+              </button>
             </>
           )}
         </main>
@@ -1129,6 +1131,61 @@ export function AdminBatchA() {
           </Link>
         ))}
       </nav>
+      {familyLinkOpen && detail && <Dialog title="ارتباط الطالب بولي الأمر" onClose={() => setFamilyLinkOpen(false)}>
+        {error && <p role="alert" className="text-red-700">{error}</p>}
+        <form className="flex flex-col gap-gutter-md" onSubmit={async event => {
+          event.preventDefault();
+          const parentId = String(new FormData(event.currentTarget).get('parentId'));
+          try {
+            await api(`/students/${String(detail.id)}/parent`, 'PATCH', { parentId });
+            setFamilyLinkOpen(false);
+            setRefresh(value => value + 1);
+          } catch (cause) { setError((cause as Error).message); }
+        }}>
+          <label className="font-label text-label-sm text-primary-navy">ولي الأمر المعتمد
+            <select name="parentId" required defaultValue={(detail.parent as { id?: string } | null)?.id || ''} className="w-full min-h-11 rounded-xl border border-light-outline-variant bg-light-surface-container-lowest px-gutter-sm">
+              <option value="" disabled>اختر ولي الأمر</option>
+              {overview?.parents.map(parent => <option key={parent.id} value={parent.id}>{parent.user.name}</option>)}
+            </select>
+          </label>
+          <button className={button}>حفظ الارتباط</button>
+        </form>
+      </Dialog>}
+      {passwordOpen && <Dialog title="تغيير كلمة مرور الإدارة" onClose={() => setPasswordOpen(false)}>
+        {error && <p role="alert" className="text-red-700">{error}</p>}
+        <form className="flex flex-col gap-gutter-md" onSubmit={async event => {
+          event.preventDefault();
+          const values = new FormData(event.currentTarget);
+          const password = String(values.get('password'));
+          if (password !== String(values.get('confirmPassword'))) { setError('كلمتا المرور غير متطابقتين'); return; }
+          try {
+            await api('/change-password', 'POST', { currentPassword: String(values.get('currentPassword')), password }, '/api/auth');
+            window.location.replace('/login');
+          } catch (cause) { setError((cause as Error).message); }
+        }}>
+          <Input label="كلمة المرور الحالية" name="currentPassword" type="password" required />
+          <Input label="كلمة المرور الجديدة" name="password" type="password" required />
+          <Input label="تأكيد كلمة المرور" name="confirmPassword" type="password" required />
+          <p className="font-body text-body-md">سيُطلب تسجيل الدخول مجددًا بعد التغيير.</p>
+          <button className={button}>تغيير كلمة المرور</button>
+        </form>
+      </Dialog>}
+      {accountOpen && <Dialog title="إعدادات حساب الإدارة" onClose={() => setAccountOpen(false)}>
+        {error && <p role="alert" className="text-red-700">{error}</p>}
+        <form className="flex flex-col gap-gutter-md" onSubmit={async event => {
+          event.preventDefault();
+          try {
+            await api('/profile', 'PATCH', { name: String(new FormData(event.currentTarget).get('name')).trim() }, '/api/account');
+            window.dispatchEvent(new Event('midad-auth'));
+            setAccountOpen(false);
+          } catch (cause) { setError((cause as Error).message); }
+        }}>
+          <Input label="الاسم" name="name" defaultValue={user?.name || ''} required />
+          <p className="font-body text-body-md text-light-on-surface-variant">{security?.email}</p>
+          <button className={button}>حفظ الاسم</button>
+        </form>
+        <button type="button" className={secondary} onClick={() => { setAccountOpen(false); setPasswordOpen(true); }}>تغيير كلمة المرور</button>
+      </Dialog>}
       {statusTarget && <Dialog title={statusTarget.suspendedAt ? 'إعادة تفعيل الحساب' : 'تعليق الحساب'} onClose={() => setStatusTarget(null)}><form className="flex flex-col gap-gutter-md" onSubmit={async event => { event.preventDefault(); const reason = String(new FormData(event.currentTarget).get('reason')); try { await api(`/batch-a/users/${statusTarget.id}/status`, 'PATCH', { suspended: !statusTarget.suspendedAt, reason }); setStatusTarget(null); setRefresh(value => value + 1); } catch (error) { setError((error as Error).message); } }}><p>{statusTarget.name}</p><label>سبب الإجراء<textarea name="reason" required minLength={10} maxLength={500} className="w-full min-h-20 rounded-xl border border-light-outline-variant p-2"/></label><button className={button}>تأكيد</button></form></Dialog>}
       {grantOpen && id && (
         <Dialog title="منح مكافأة معتمدة" onClose={() => setGrantOpen(false)}>

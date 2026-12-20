@@ -208,8 +208,10 @@ export default function WritingExercise({ params }: { params: Promise<{ id: stri
       <Link
         href={
           data
-            ? '/sessions/' + data.task.sessionId + '/writing' + (embedded ? '?embedded=1' : '')
-            : '/academy'
+            ? user?.role === 'TEACHER'
+              ? `/teacher/sessions/${data.task.sessionId}/writing?embedded=1`
+              : user?.role === 'PARENT' ? '/parent/homework' : '/student/homework'
+            : user?.role === 'TEACHER' ? '/teacher/homework' : user?.role === 'PARENT' ? '/parent/homework' : '/student/homework'
         }
       >
         العودة إلى أنشطة الحصة

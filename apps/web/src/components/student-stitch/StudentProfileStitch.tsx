@@ -2,6 +2,7 @@
 import React, { useEffect, useState } from 'react';
 import { API_URL } from '@/lib/config';
 import { StudentChrome } from './StudentChrome';
+import { StudentAccountSettings } from './StudentAccountSettings';
 import { studentFetch, useStudentOverview } from './data';
 import { localizeStudent, useStudentLanguage } from './localization';
 import './student-stitch.css';
@@ -23,6 +24,7 @@ export default function StudentProfileStitch() {
   const [busy, setBusy] = useState(false);
   const [showAvatars, setShowAvatars] = useState(false);
   const [showTitles, setShowTitles] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const [currentPet, setCurrentPet] = useState<{ name: string | null; definition: { name: string; imageUrl: string } } | null>(null);
   const [parentDelegation, setParentDelegation] = useState(false);
   const english = useStudentLanguage();
@@ -89,13 +91,14 @@ export default function StudentProfileStitch() {
         {showAvatars && <div className="flex flex-wrap gap-gutter-sm"><button type="button" disabled={busy} onClick={() => select('AVATAR', null)} className="min-h-10 px-gutter-md rounded-full bg-soft-blue text-primary-navy font-label text-label-sm">الصورة الافتراضية</button>{items('AVATAR').map((item) => <button key={item.id} type="button" disabled={busy} onClick={() => select('AVATAR', item.id)} aria-pressed={profile.selections.AVATAR === item.id} className="p-1 rounded-full border-2 border-primary-gold"><img src={item.imageUrl || '/stitch/student_avatar_zaid.png'} alt={item.name} className="w-12 h-12 rounded-full object-cover" /></button>)}{!items('AVATAR').length && <p>لا توجد صور معتمدة ومملوكة بعد.</p>}</div>}
         {profile.cosmetics.length === 0 && <p className="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">ستظهر العناصر المعتمدة والمملوكة هنا عند توفرها.</p>}
       </div>
-      <div className="lg:col-span-6 bg-light-surface-container-lowest dark:bg-dark-surface-container rounded-2xl p-gutter-lg border border-light-outline-variant/50 flex flex-col gap-gutter-md"><div className="relative"><h2 className="font-title text-title-lg text-primary-navy dark:text-dark-on-surface">اللغة وسهولة الاستخدام</h2><a href="/account" aria-label="إعدادات الحساب" title="إعدادات الحساب" className="absolute left-0 top-0 w-8 h-8 flex items-center justify-center rounded-full text-primary-navy dark:text-dark-on-surface"><span className="material-symbols-outlined text-[20px]" aria-hidden="true">settings</span></a></div><div className="flex flex-col gap-gutter-sm">
+      <div className="lg:col-span-6 bg-light-surface-container-lowest dark:bg-dark-surface-container rounded-2xl p-gutter-lg border border-light-outline-variant/50 flex flex-col gap-gutter-md"><div className="relative"><h2 className="font-title text-title-lg text-primary-navy dark:text-dark-on-surface">اللغة وسهولة الاستخدام</h2><button type="button" onClick={() => setShowPassword(true)} aria-label="إعدادات الحساب" title="إعدادات الحساب" className="absolute left-0 top-0 w-8 h-8 flex items-center justify-center rounded-full text-primary-navy dark:text-dark-on-surface"><span className="material-symbols-outlined text-[20px]" aria-hidden="true">settings</span></button></div><div className="flex flex-col gap-gutter-sm">
         <div className="p-gutter-md rounded-xl bg-light-surface-container-low flex items-center justify-between gap-gutter-md"><span className="font-label text-label-lg text-primary-navy">لغة الواجهة</span><div className="inline-flex p-1 rounded-full bg-soft-blue"><button type="button" disabled={busy} onClick={() => updatePreference('language', 'ar')} aria-pressed={profile.preferences.language === 'ar'} className={`min-h-10 px-gutter-md rounded-full font-label text-label-sm ${profile.preferences.language === 'ar' ? 'bg-light-surface-container-lowest text-primary-navy' : 'text-light-on-surface-variant'}`}>العربية</button><button type="button" disabled={busy} onClick={() => updatePreference('language', 'en')} aria-pressed={profile.preferences.language === 'en'} className={`min-h-10 px-gutter-md rounded-full font-label text-label-sm ${profile.preferences.language === 'en' ? 'bg-light-surface-container-lowest text-primary-navy' : 'text-light-on-surface-variant'}`}>English</button></div></div>
         <div className="p-gutter-md rounded-xl bg-light-surface-container-low flex items-center justify-between gap-gutter-md"><span className="font-label text-label-lg text-primary-navy">نطق التعليمات تلقائياً</span><button type="button" disabled={busy} onClick={() => updatePreference('autoSpeak', !profile.preferences.autoSpeak)} aria-pressed={profile.preferences.autoSpeak} className={`px-gutter-md py-1 rounded-full font-label text-label-sm ${profile.preferences.autoSpeak ? 'bg-light-success-container text-light-on-success-container' : 'bg-soft-blue text-primary-navy'}`}>{profile.preferences.autoSpeak ? 'مفعّل' : 'معطّل'}</button></div>
         <div className="p-gutter-md rounded-xl bg-light-surface-container-low flex items-center justify-between gap-gutter-md"><span className="font-label text-label-lg text-primary-navy">المظهر الليلي المريح</span><button type="button" disabled={busy} onClick={() => updatePreference('theme', profile.preferences.theme === 'dark' ? 'light' : 'dark')} aria-pressed={profile.preferences.theme === 'dark'} className="px-gutter-md py-1 rounded-full bg-soft-blue text-primary-navy font-label text-label-sm">{profile.preferences.theme === 'dark' ? 'ليلي' : 'نهاري'}</button></div>
       </div></div>
     </section>
     {parentDelegation && <a href="/student/parent-return" className="inline-flex items-center justify-center min-h-11 px-gutter-lg rounded-full bg-primary-navy text-light-on-primary font-label text-label-sm self-start">{english?'Return to parent portal':'العودة إلى حساب ولي الأمر'}</a>}
+    {showPassword && <StudentAccountSettings name={profile.student.name} onClose={() => setShowPassword(false)} onSaved={load} />}
   </main></StudentChrome>;
   return localizeStudent(ui, english) as React.ReactElement;
 }

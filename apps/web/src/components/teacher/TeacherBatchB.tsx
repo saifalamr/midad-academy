@@ -152,13 +152,13 @@ function TeacherLoading({ busy, error }: { busy: boolean; error: string }) {
   const english = useStudentLanguage();
   return busy ? <p role="status">{english ? 'Loading data…' : 'جارٍ تحميل البيانات…'}</p> : error ? <Notice error={error} /> : null;
 }
-export function TeacherSessionPicker({ kind }: { kind: 'library' | 'games' }) {
+export function TeacherSessionPicker({ kind, courseId }: { kind: 'library' | 'games'; courseId?: string | null }) {
   const {
     data,
     error,
     loading: busy,
   } = useData<{
-    sessions: { id: string; title: string; status: string; course: { title: string } }[];
+    sessions: { id: string; courseId: string; title: string; status: string; course: { title: string } }[];
   }>('/api/teacher/experience');
   return (
     <Shell active="content">
@@ -170,7 +170,7 @@ export function TeacherSessionPicker({ kind }: { kind: 'library' | 'games' }) {
         {loading(error, busy)}
         <section className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
           {data?.sessions
-            .filter((row) => row.status === 'SCHEDULED')
+            .filter((row) => row.status === 'SCHEDULED' && (!courseId || row.courseId === courseId))
             .map((row) => (
               <Link key={row.id} href={`/teacher/${kind}?sessionId=${row.id}`} className={card}>
                 <h2 className="font-title text-title-md text-primary-navy">{row.title}</h2>
@@ -178,7 +178,7 @@ export function TeacherSessionPicker({ kind }: { kind: 'library' | 'games' }) {
               </Link>
             ))}
         </section>
-        {!busy && !data?.sessions.some((row) => row.status === 'SCHEDULED') && (
+        {!busy && !data?.sessions.some((row) => row.status === 'SCHEDULED' && (!courseId || row.courseId === courseId)) && (
           <p>لا توجد حصص قادمة لإعدادها.</p>
         )}
       </main>
@@ -989,7 +989,7 @@ export function HomeworkCreation({ initialSessionId }: { initialSessionId?: stri
               className={soft}
               onClick={() =>
                 selected
-                  ? router.push(`/sessions/${selected}/writing`)
+                  ? router.push(`/teacher/sessions/${selected}/writing?embedded=1`)
                   : setError('اختر الحصة أولًا')
               }
             >

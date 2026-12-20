@@ -102,6 +102,21 @@ export default function InteractiveLessonStitch() {
       setBusy(false);
     }
   }
+  async function completeMaterial() {
+    if (!lesson || lesson.quiz || busy) return;
+    setBusy(true);
+    try {
+      const token = localStorage.getItem('token') || sessionStorage.getItem('token');
+      const response = await fetch(`/api/learning/lessons/${contentId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ completed: true }),
+      });
+      if (!response.ok) throw new Error((await response.json()).error || 'تعذر حفظ تقدم الدرس');
+      router.push(`/student/celebration/${contentId}`);
+    } catch (cause) { setError((cause as Error).message); }
+    finally { setBusy(false); }
+  }
   const ui = (
     <div
       className="student-stitch bg-soft-blue dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased"
@@ -173,9 +188,9 @@ export default function InteractiveLessonStitch() {
               />
               <div className="bg-soft-blue/70 dark:bg-dark-surface-container-high rounded-xl p-gutter-md flex flex-col gap-gutter-sm">
                 <p className="font-title text-title-md text-primary-navy dark:text-dark-on-surface">
-                  {q?.text || 'لا توجد أسئلة منشورة لهذا الدرس.'}
+                  {q?.text || lesson?.description || 'مواد الدرس'}
                 </p>
-                {q?.questionType === 'WRITTEN' ? (
+                {!lesson?.quiz && lesson?.contentUrl ? <a href={lesson.contentUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center justify-center rounded-full bg-primary-navy text-light-on-primary px-gutter-lg font-label text-label-sm">فتح مواد الدرس</a> : q?.questionType === 'WRITTEN' ? (
                   <textarea
                     aria-label={q.text}
                     value={answers[q.id] || ''}
@@ -228,7 +243,7 @@ export default function InteractiveLessonStitch() {
               >
                 <span className="material-symbols-outlined text-[20px]">arrow_forward</span>السابق
               </button>
-              {quiz && index < quiz.questions.length - 1 ? (
+              {!lesson?.quiz && lesson ? <button type="button" onClick={completeMaterial} disabled={busy} className="inline-flex items-center justify-center gap-gutter-xs min-h-12 px-gutter-xl rounded-full bg-primary-gold text-deep-navy font-label text-label-lg shadow-[0_4px_0_#C9810B]">{busy ? 'جارٍ الحفظ…' : 'إكمال الدرس'}</button> : quiz && index < quiz.questions.length - 1 ? (
                 <button
                   type="button"
                   onClick={() => setIndex(index + 1)}

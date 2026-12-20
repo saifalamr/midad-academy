@@ -301,7 +301,7 @@ function parseLines(
 export function AdminBatchB() {
   const params = useSearchParams(),
     router = useRouter(),
-    screen = params.get('screen') || 'curricula',
+    screen = params.get('screen') || (params.get('section') === 'courses' ? 'courses' : 'curricula'),
     id = params.get('id');
   const index = paths.indexOf(screen);
   const { user, logout } = useAuth();
@@ -312,8 +312,10 @@ export function AdminBatchB() {
     [refresh, setRefresh] = useState(0),
     [modal, setModal] = useState(''),
     [filter, setFilter] = useState(''),
-    [selected, setSelected] = useState('');
+    [selected, setSelected] = useState(params.get('sessionId') || '');
   const [preview, setPreview] = useState<Record<string, string> | null>(null);
+  const requestedSessionId = params.get('sessionId');
+  useEffect(() => { if (requestedSessionId) setSelected(requestedSessionId); }, [requestedSessionId]);
   const reload = useCallback(() => setRefresh((v) => v + 1), []);
   useEffect(() => {
     let active = true;
@@ -1321,7 +1323,7 @@ export function AdminBatchB() {
                             )}
                             <Link
                               className="font-label text-label-sm text-primary-navy"
-                              href={`/admin/sessions/${s.id}/details`}
+                              href={`/admin?screen=scheduling&sessionId=${encodeURIComponent(s.id)}`}
                             >
                               التفاصيل
                             </Link>
@@ -1354,6 +1356,17 @@ export function AdminBatchB() {
                 ) : (
                   <Blank />
                 )}
+                {data?.sessions.find(session => session.id === selected) && <section className={`${panel} flex flex-col gap-gutter-sm`} id="selected-session" aria-label="تفاصيل الحصة المحددة">
+                  {(() => { const session = data.sessions.find(item => item.id === selected)!; return <>
+                    <h2 className="font-title text-title-lg text-primary-navy">{session.title}</h2>
+                    <p>{session.course.title} • {session.teacher.user.name}</p>
+                    <p>{new Date(session.scheduledAt).toLocaleString('ar')} • {session.durationMinutes} دقيقة • {session.status}</p>
+                    <div className="flex flex-wrap gap-gutter-sm">
+                      {session.status === 'SCHEDULED' && <button type="button" className={soft} onClick={() => setModal('reschedule')}>تعديل الموعد</button>}
+                      <Link href="/admin?screen=classrooms" className={soft}>إدارة الفصل</Link>
+                    </div>
+                  </>; })()}
+                </section>}
               </>
             )}
             {screen === 'classrooms' && (
@@ -1398,7 +1411,7 @@ export function AdminBatchB() {
                           <Link className={gold} href={`/classroom/${s.courseId}`}>
                             دخول كمراقب
                           </Link>
-                          <Link className={soft} href={`/admin/sessions/${s.id}/details`}>
+                          <Link className={soft} href={`/admin?screen=scheduling&sessionId=${encodeURIComponent(s.id)}`}>
                             دعم فني
                           </Link>
                         </div>,

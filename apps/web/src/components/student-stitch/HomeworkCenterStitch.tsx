@@ -215,7 +215,7 @@ export default function HomeworkCenterStitch() {
           </section>
         )}
         {writingCount > 0 && (
-          <a href="/student/homework/legacy" className="inline-flex items-center justify-center self-start min-h-11 px-gutter-lg rounded-full border border-primary-navy text-primary-navy dark:text-dark-on-surface dark:border-dark-on-surface font-label text-label-sm">
+          <a href="/student/homework" className="inline-flex items-center justify-center self-start min-h-11 px-gutter-lg rounded-full border border-primary-navy text-primary-navy dark:text-dark-on-surface dark:border-dark-on-surface font-label text-label-sm">
             واجبات الكتابة ({writingCount})
           </a>
         )}

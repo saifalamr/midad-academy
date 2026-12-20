@@ -263,13 +263,13 @@ export default function ParentMonitoringStitch({ screen }: { screen: Screen }) {
           {screen === 'attendance' && (
             <div className="flex flex-wrap gap-gutter-sm">
               <Link
-                href="/academy?view=requests"
+                href="/parent/support"
                 className={`${pill} bg-soft-blue dark:bg-dark-primary-container text-primary-navy dark:text-dark-on-primary-container`}
               >
                 {en ? 'Report absence' : 'إبلاغ عن غياب'}
               </Link>
               <Link
-                href="/academy?view=requests"
+                href="/parent/support"
                 className={`${pill} bg-primary-gold text-deep-navy shadow-[0_3px_0_#C9810B]`}
               >
                 {en ? 'Request makeup lesson' : 'طلب حصة تعويضية'}
@@ -814,7 +814,7 @@ export default function ParentMonitoringStitch({ screen }: { screen: Screen }) {
                         {en ? 'Teacher feedback' : 'ملاحظة المعلم'}: {item.feedback || '—'}
                       </p>
                       <Link
-                        href="/parent/workspace/homework"
+                        href="/parent/homework"
                         className="font-label text-label-sm text-primary-navy dark:text-dark-primary"
                       >
                         {en ? 'Open existing homework record' : 'عرض سجل الواجبات الكامل'}

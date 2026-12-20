@@ -75,7 +75,7 @@ export default function LearningJourneyStitch({ data }: { data: StudentOverview 
             {course ? `أتممت ${course.completed} من ${course.total} دروس في ${course.title}.` : "ستظهر رحلتك بعد التسجيل في دورة."}
           </p>
           <div className="flex flex-wrap items-center gap-gutter-md pt-gutter-xs">
-            <button type="button" onClick={() => window.location.href = current ? `/courses/${course.id}/lessons#lesson-${current.id}` : "/student/courses"} className="inline-flex items-center justify-center gap-gutter-sm min-h-12 px-gutter-xl rounded-full bg-primary-gold text-deep-navy font-label text-label-lg shadow-[0_4px_0_#C9810B] hover:bg-bright-gold">
+            <button type="button" onClick={() => window.location.href = current ? `/student/lessons/${current.id}` : "/student/courses"} className="inline-flex items-center justify-center gap-gutter-sm min-h-12 px-gutter-xl rounded-full bg-primary-gold text-deep-navy font-label text-label-lg shadow-[0_4px_0_#C9810B] hover:bg-bright-gold">
               <span className="material-symbols-outlined text-[22px]" style={{ fontVariationSettings: "'FILL' 1" }} aria-hidden="true">play_arrow</span>
               <span>{current ? "ابدأ المحطة الحالية" : "استعرض دوراتي"}</span>
             </button>
@@ -115,7 +115,7 @@ export default function LearningJourneyStitch({ data }: { data: StudentOverview 
                   <h3 data-design-text-token="title-md" className={`font-title ${lesson.unlocked && !lesson.completed ? 'text-title-lg' : 'text-title-md'} ${lesson.unlocked ? 'text-primary-navy dark:text-dark-on-surface' : 'text-light-on-surface-variant'}`}>{lesson.title}</h3>
                   <p className={`font-body ${lesson.unlocked && !lesson.completed ? 'text-body-md' : 'text-label-sm'} text-light-on-surface-variant`}>{lesson.description || `${lesson.duration} دقائق`}{lesson.unlocked && !lesson.completed ? ` • ${lesson.duration} دقائق` : ''}</p>
                 </div>
-                {lesson.unlocked && <a href={`/courses/${course.id}/lessons#lesson-${lesson.id}`} className={`inline-flex items-center justify-center rounded-full font-label shrink-0 ${lesson.completed ? 'min-h-11 px-gutter-md text-label-sm bg-soft-blue text-primary-navy' : 'min-h-12 px-gutter-lg text-label-lg bg-primary-gold text-deep-navy shadow-[0_4px_0_#C9810B]'}`}>{lesson.completed ? "مراجعة" : "ابدأ الآن"}</a>}
+                {lesson.unlocked && <a href={`/student/lessons/${lesson.id}`} className={`inline-flex items-center justify-center rounded-full font-label shrink-0 ${lesson.completed ? 'min-h-11 px-gutter-md text-label-sm bg-soft-blue text-primary-navy' : 'min-h-12 px-gutter-lg text-label-lg bg-primary-gold text-deep-navy shadow-[0_4px_0_#C9810B]'}`}>{lesson.completed ? "مراجعة" : "ابدأ الآن"}</a>}
               </div>
             )) : <p className="font-body text-body-md">لا توجد دروس متاحة بعد.</p>}
           </div>

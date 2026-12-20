@@ -635,7 +635,7 @@ export function TeacherCalendar() {
         title: `تقييم الطالب ${p.student?.user.name ?? ''}`,
         detail: `تحديد مستوى • ${p.durationMinutes} د`,
         status: 'PLACEMENT',
-        href: '/placement/manage',
+        href: '/teacher/placement',
       })),
       ...(data?.proposals ?? []).map((p) => ({
         id: p.id,
@@ -913,7 +913,7 @@ export function TeacherCourseWorkspace({ courseId }: { courseId: string }) {
                   {data.course.content.map((item, index) => (
                     <Link
                       key={item.id}
-                      href={nextSession && !item.taught && index === data.course.content.findIndex((x) => !x.taught) ? `/teacher/lessons/${nextSession.id}/prepare` : `/courses/${courseId}/content`}
+                      href={nextSession && !item.taught && index === data.course.content.findIndex((x) => !x.taught) ? `/teacher/lessons/${nextSession.id}/prepare` : `/teacher/library?courseId=${encodeURIComponent(courseId)}`}
                       className={`p-gutter-md rounded-xl flex ${item.taught || index !== data.course.content.findIndex((x) => !x.taught) ? 'items-center' : 'flex-col sm:flex-row sm:items-center'} justify-between gap-gutter-sm ${item.taught ? 'bg-pastel-mint text-on-pastel-mint' : index === data.course.content.findIndex((x) => !x.taught) ? 'bg-warm-cream border border-primary-gold/40' : 'bg-soft-canvas'}`}
                     >
                       <div>

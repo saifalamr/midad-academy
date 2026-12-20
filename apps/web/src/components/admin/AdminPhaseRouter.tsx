@@ -28,6 +28,7 @@ export function AdminPhaseRouter({
   BatchD: React.ComponentType;
   BatchE: React.ComponentType;
 }) {
-  const screen = useSearchParams().get('screen') || '';
+  const params = useSearchParams();
+  const screen = params.get('screen') || (params.get('section') === 'courses' ? 'courses' : '');
   return batchE.has(screen) ? <BatchE /> : batchD.has(screen) ? <BatchD /> : batchC.has(screen) ? <BatchC /> : batchB.has(screen) ? <BatchB /> : <BatchA />;
 }
