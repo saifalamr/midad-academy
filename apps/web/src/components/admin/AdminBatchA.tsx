@@ -67,8 +67,8 @@ const nav = [
   { icon: 'calendar_month', label: 'الجدولة والفصول', href: '/admin?screen=scheduling' },
   { icon: 'sports_esports', label: 'الألعاب والمكافآت', href: '/admin?screen=game-city' },
   { icon: 'payments', label: 'المالية', href: '/admin?screen=finance' },
-  { icon: 'support_agent', label: 'التواصل والدعم', href: '/academy?view=requests' },
-  { icon: 'bar_chart', label: 'التقارير', href: '/academy?view=audit' },
+  { icon: 'support_agent', label: 'التواصل والدعم', href: '/admin?screen=requests' },
+  { icon: 'bar_chart', label: 'التقارير', href: '/admin?screen=reports' },
   { icon: 'settings', label: 'الإعدادات والأمان', href: '/admin?screen=security' },
 ];
 const roleLabel: Record<Role, string> = {
@@ -567,7 +567,7 @@ export function AdminBatchA() {
                   {[
                     ['طلبات التسجيل', dashboard?.applications, '/academy?view=applications'],
                     ['تقييمات تحديد المستوى', dashboard?.placements, '/academy?view=skills'],
-                    ['طلبات الخدمة والدعم', dashboard?.requests, '/academy?view=requests'],
+                    ['طلبات الخدمة والدعم', dashboard?.requests, '/admin?screen=requests'],
                   ].map(([label, value, href], i) => (
                     <Link
                       key={label}

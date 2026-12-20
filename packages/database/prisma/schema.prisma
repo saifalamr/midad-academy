@@ -115,6 +115,7 @@ model User {
   supportTickets ParentSupportTicket[]
   teacherStudentNotes TeacherStudentNote[]
   attendanceReviews TeacherAttendanceReview[]
+  authoredAnnouncements AdminAnnouncement[]
 
   @@index([email])
 }
@@ -1793,6 +1794,41 @@ model AcademyPolicy {
   content   String   @default("")
   published Boolean  @default(false)
   version   Int      @default(1)
+  updatedAt DateTime @updatedAt
+}
+
+model AcademySettings {
+  id String @id @default("academy")
+  nameArabic String @default("أكاديمية مداد لتعليم العربية")
+  timeZone String @default("Asia/Riyadh")
+  defaultLanguage String @default("ar")
+  version Int @default(1)
+  updatedAt DateTime @updatedAt
+}
+
+model AdminAnnouncement {
+  id String @id @default(cuid())
+  audience String
+  title String
+  body String
+  href String @default("")
+  status String @default("DRAFT")
+  recipientCount Int @default(0)
+  createdById String
+  createdBy User @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  createdAt DateTime @default(now())
+  publishedAt DateTime?
+  @@index([createdAt])
+}
+
+model AdminNotificationTemplate {
+  id String @id @default(cuid())
+  key String @unique
+  title String
+  body String
+  channel String @default("IN_APP")
+  active Boolean @default(false)
+  createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
 

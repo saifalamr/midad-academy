@@ -519,8 +519,8 @@ export function AdminBatchB() {
     ['calendar_month', 'الجدولة والفصول', url('scheduling')],
     ['sports_esports', 'الألعاب والمكافآت', url('game-city')],
     ['payments', 'المالية', url('finance')],
-    ['support_agent', 'التواصل والدعم', '/academy?view=requests'],
-    ['bar_chart', 'التقارير', '/academy?view=audit'],
+    ['support_agent', 'التواصل والدعم', '/admin?screen=communication'],
+    ['bar_chart', 'التقارير', '/admin?screen=reports'],
     ['settings', 'الإعدادات والأمان', url('security')],
   ];
   const exportApplications = () => {

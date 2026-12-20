@@ -536,8 +536,8 @@ export function AdminBatchC() {
               ['calendar_month', 'الجدولة والفصول', '/admin?screen=scheduling'],
               ['sports_esports', 'الألعاب والمكافآت', url('game-city')],
               ['payments', 'المالية', '/admin?screen=finance'],
-              ['support_agent', 'التواصل والدعم', '/admin'],
-              ['bar_chart', 'التقارير', '/admin'],
+              ['support_agent', 'التواصل والدعم', '/admin?screen=communication'],
+              ['bar_chart', 'التقارير', '/admin?screen=reports'],
               ['settings', 'الإعدادات والأمان', '/admin?screen=security'],
             ].map(([i, label, href]) => (
               <Link

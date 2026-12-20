@@ -5411,3 +5411,36 @@ test('Phase 10 Batch D finance is MFA protected, verified, and coupon settings a
   assert.equal((await call('GET', '/api/admin/batch-d/invoices/nonexistent/download', 'parent')).statusCode, 403);
   assert.equal((await call('GET', '/api/admin/batch-d/invoices/nonexistent/download', 'batchCAdmin')).statusCode, 404);
 });
+
+test('Phase 10 Batch E enforces MFA, idempotent in-app publishing, and audited settings', async () => {
+  const path = '/api/admin/batch-e/overview';
+  assert.equal((await call('GET', path)).statusCode, 401);
+  assert.equal((await call('GET', path, 'parent')).statusCode, 403);
+  const admin = actors.batchCAdmin;
+  const noMfa = app.jwt.sign({ id: admin.id, email: admin.email, role: 'ADMIN', version: 0, mfa: false });
+  assert.equal((await app.inject({ method: 'GET', url: path, headers: { authorization: `Bearer ${noMfa}` } })).statusCode, 401);
+  const overview = await call('GET', path, 'batchCAdmin');
+  assert.equal(overview.statusCode, 200, overview.body);
+  assert.equal(overview.json().data.metrics.completedSessions, await prisma.classSession.count({ where: { status: 'COMPLETED' } }));
+  const title = `Local notice ${randomUUID()}`;
+  const draft = await call('POST', '/api/admin/batch-e/announcements', 'batchCAdmin', { audience: 'TEACHERS', title, body: 'This notice stays inside the isolated test database.', href: '/teacher/notifications' });
+  assert.equal(draft.statusCode, 201, draft.body);
+  const id = draft.json().data.id;
+  assert.equal((await call('POST', `/api/admin/batch-e/announcements/${id}/publish`, 'parent')).statusCode, 403);
+  const first = await call('POST', `/api/admin/batch-e/announcements/${id}/publish`, 'batchCAdmin');
+  assert.equal(first.statusCode, 200, first.body);
+  assert.equal((await call('POST', `/api/admin/batch-e/announcements/${id}/publish`, 'batchCAdmin')).statusCode, 200);
+  assert.equal(await prisma.academyNotice.count({ where: { title } }), first.json().data.recipientCount);
+  assert.equal(await prisma.auditEvent.count({ where: { targetId: id, action: 'ADMIN_ANNOUNCEMENT_PUBLISHED' } }), 1);
+  const template = { key: `LOCAL_${randomUUID().replace(/-/g,'').slice(0,12)}`.toUpperCase(), title: 'Local template', body: 'Used for an isolated in-app test only.', channel: 'IN_APP', active: false };
+  assert.equal((await call('POST', '/api/admin/batch-e/templates', 'parent', template)).statusCode, 403);
+  assert.equal((await call('POST', '/api/admin/batch-e/templates', 'batchCAdmin', { ...template, channel: 'WHATSAPP' })).statusCode, 400);
+  assert.equal((await call('POST', '/api/admin/batch-e/templates', 'batchCAdmin', template)).statusCode, 201);
+  const version = overview.json().data.settings.version;
+  const settings = { nameArabic: 'أكاديمية مداد لتعليم العربية', timeZone: 'Asia/Riyadh', defaultLanguage: 'ar', version };
+  assert.equal((await call('PUT', '/api/admin/batch-e/settings', 'parent', settings)).statusCode, 403);
+  assert.equal((await call('PUT', '/api/admin/batch-e/settings', 'batchCAdmin', { ...settings, timeZone: 'Invalid/Zone' })).statusCode, 400);
+  assert.equal((await call('PUT', '/api/admin/batch-e/settings', 'batchCAdmin', settings)).statusCode, 200);
+  assert.equal((await call('PUT', '/api/admin/batch-e/settings', 'batchCAdmin', settings)).statusCode, 409);
+  assert.ok(await prisma.auditEvent.findFirst({ where: { action: 'ADMIN_ACADEMY_SETTINGS_UPDATED', actorId: admin.id } }));
+});
