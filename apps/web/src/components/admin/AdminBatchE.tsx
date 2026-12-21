@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { API_URL } from '@/lib/config';
+import { useFeedback } from '@/components/FeedbackProvider';
 import './admin-stitch.css';
 type Row = Record<string, any>;
 type Data = {
@@ -82,6 +83,7 @@ function downloadCsv(
   URL.revokeObjectURL(href);
 }
 export function AdminBatchE() {
+  const { confirm } = useFeedback();
   const screen = useSearchParams().get('screen') || 'requests';
   const index = Math.max(0, pages.indexOf(screen));
   const [data, setData] = useState<Data | null>(null);
@@ -429,16 +431,14 @@ export function AdminBatchE() {
                           type="button"
                           className="underline text-primary-navy self-start"
                           onClick={() => {
-                            if (
-                              window.confirm(
-                                'إرسال إشعار داخل التطبيق إلى جميع المستلمين المؤهلين؟'
-                              )
-                            )
+                            void confirm('إرسال إشعار داخل التطبيق إلى جميع المستلمين المؤهلين؟').then((approved) => {
+                              if (!approved) return;
                               void action(
                                 () =>
                                   api(`/api/admin/batch-e/announcements/${a.id}/publish`, 'POST'),
                                 'تم نشر الإعلان'
                               );
+                            });
                           }}
                         >
                           إرسال الآن
@@ -681,9 +681,16 @@ export function AdminBatchE() {
                   <span>وضع الصيانة</span>
                   <div className="min-h-11 px-gutter-md rounded-xl bg-soft-canvas flex items-center justify-between">
                     <span>إيقاف الوصول المؤقت للصيانة</span>
-                    <span className="px-gutter-sm py-0.5 rounded-full bg-light-success-container">
-                      معطل
-                    </span>
+                    <button type="button" className="min-h-10 px-gutter-md rounded-full bg-primary-navy text-white font-label text-label-sm"
+                      onClick={() => {
+                        const enabling = !data.settings.maintenanceEnabled;
+                        void confirm(enabling ? 'تفعيل الصيانة سيوقف وصول الطلاب والأسر والمعلمين مؤقتًا. هل تتابع؟' : 'إيقاف وضع الصيانة وإعادة الوصول؟').then((approved) => {
+                          if (!approved) return;
+                          void action(() => api('/api/admin/batch-e/maintenance', 'PUT', { enabled: enabling, version: data.settings.version }), enabling ? 'تم تفعيل الصيانة' : 'تم إيقاف الصيانة');
+                        });
+                      }}>
+                      {data.settings.maintenanceEnabled ? 'مفعّل — إيقاف' : 'معطل — تفعيل'}
+                    </button>
                   </div>
                 </div>
               </form>

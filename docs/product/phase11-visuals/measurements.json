@@ -1,0 +1,152 @@
+[
+  {
+    "id": "p12-01",
+    "width": 390,
+    "reference": {
+      "overflow": 0,
+      "sectionWidth": 350
+    },
+    "implementation": {
+      "overflow": 0,
+      "cardWidth": 350,
+      "language": "ar",
+      "direction": "rtl",
+      "theme": "light"
+    }
+  },
+  {
+    "id": "p12-02",
+    "width": 390,
+    "reference": {
+      "overflow": 101,
+      "sectionWidth": 350
+    },
+    "implementation": {
+      "overflow": 0,
+      "cardWidth": 350,
+      "language": "ar",
+      "direction": "rtl",
+      "theme": "light"
+    }
+  },
+  {
+    "id": "p12-03",
+    "width": 390,
+    "reference": {
+      "overflow": 0,
+      "sectionWidth": 350
+    },
+    "implementation": {
+      "overflow": 0,
+      "cardWidth": 350,
+      "language": "ar",
+      "direction": "rtl",
+      "theme": "light"
+    }
+  },
+  {
+    "id": "p12-04",
+    "width": 390,
+    "reference": {
+      "overflow": 0,
+      "sectionWidth": 350
+    },
+    "implementation": {
+      "overflow": 0,
+      "cardWidth": 350,
+      "language": "ar",
+      "direction": "rtl",
+      "theme": "light"
+    }
+  },
+  {
+    "id": "p12-05",
+    "width": 390,
+    "reference": {
+      "overflow": 0,
+      "sectionWidth": 350
+    },
+    "implementation": {
+      "overflow": 0,
+      "cardWidth": 350,
+      "language": "en",
+      "direction": "ltr",
+      "theme": "dark"
+    }
+  },
+  {
+    "id": "p12-01",
+    "width": 1024,
+    "reference": {
+      "overflow": 0,
+      "sectionWidth": 304
+    },
+    "implementation": {
+      "overflow": 0,
+      "cardWidth": 390,
+      "language": "ar",
+      "direction": "rtl",
+      "theme": "light"
+    }
+  },
+  {
+    "id": "p12-02",
+    "width": 1024,
+    "reference": {
+      "overflow": 0,
+      "sectionWidth": 468
+    },
+    "implementation": {
+      "overflow": 0,
+      "cardWidth": 440,
+      "language": "ar",
+      "direction": "rtl",
+      "theme": "light"
+    }
+  },
+  {
+    "id": "p12-03",
+    "width": 1024,
+    "reference": {
+      "overflow": 0,
+      "sectionWidth": 960
+    },
+    "implementation": {
+      "overflow": 0,
+      "cardWidth": 440,
+      "language": "ar",
+      "direction": "rtl",
+      "theme": "light"
+    }
+  },
+  {
+    "id": "p12-04",
+    "width": 1024,
+    "reference": {
+      "overflow": 0,
+      "sectionWidth": 304
+    },
+    "implementation": {
+      "overflow": 0,
+      "cardWidth": 440,
+      "language": "ar",
+      "direction": "rtl",
+      "theme": "light"
+    }
+  },
+  {
+    "id": "p12-05",
+    "width": 1024,
+    "reference": {
+      "overflow": 0,
+      "sectionWidth": 468
+    },
+    "implementation": {
+      "overflow": 0,
+      "cardWidth": 440,
+      "language": "en",
+      "direction": "ltr",
+      "theme": "dark"
+    }
+  }
+]

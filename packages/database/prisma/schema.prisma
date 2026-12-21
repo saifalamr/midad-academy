@@ -1817,6 +1817,7 @@ model AcademySettings {
   nameArabic String @default("أكاديمية مداد لتعليم العربية")
   timeZone String @default("Asia/Riyadh")
   defaultLanguage String @default("ar")
+  maintenanceEnabled Boolean @default(false)
   version Int @default(1)
   updatedAt DateTime @updatedAt
 }

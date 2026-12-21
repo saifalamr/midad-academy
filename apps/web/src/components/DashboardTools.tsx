@@ -4,6 +4,8 @@ import { usePathname, useRouter } from 'next/navigation';
 import { dashboardPath, useAuth } from './AuthProvider';
 import WorkspaceShell from './WorkspaceShell';
 import AcademyLoading from './AcademyLoading';
+import SystemState from './shared/SystemState';
+import { SharedFeedback } from './shared/SharedFeedback';
 export default function DashboardTools({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const path = usePathname();
@@ -20,14 +22,11 @@ export default function DashboardTools({ children }: { children: React.ReactNode
       router.replace('/login');
     } else if (wrongRole && user) router.replace(dashboardPath(user.role));
   }, [user, status, wrongRole, router, path]);
+  if (status === 'maintenance') return <SystemState kind="maintenance" />;
   if (status === 'error' && !user)
     return (
       <main className="midad wrap connection-state">
-        <h1>تعذر الاتصال بالأكاديمية</h1>
-        <p>حسابك محفوظ. أعد المحاولة للمتابعة.</p>
-        <button className="btn btn-gold" onClick={() => void refresh()}>
-          إعادة المحاولة
-        </button>
+        <SharedFeedback kind="error" title="تعذر الاتصال بالأكاديمية" description="حسابك محفوظ. أعد المحاولة للمتابعة." action="إعادة المحاولة" translations={{ title: 'Could not connect to the academy', description: 'Your account is safe. Please retry.', action: 'Retry' }} onAction={() => void refresh()} />
       </main>
     );
   if (status === 'loading' || !user || wrongRole)

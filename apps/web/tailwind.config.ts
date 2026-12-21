@@ -143,6 +143,7 @@ const config: Config = {
         title: ['IBM Plex Sans Arabic', 'sans-serif'],
         body: ['IBM Plex Sans Arabic', 'sans-serif'],
         label: ['IBM Plex Sans Arabic', 'sans-serif'],
+        'en-display': ['Outfit', 'sans-serif'],
         arabic: ['var(--font-ibm-plex-arabic)', '"Noto Naskh Arabic"', 'serif'],
         sans: ['var(--font-inter)', 'var(--font-ibm-plex-arabic)', 'sans-serif'],
       },

@@ -36,6 +36,12 @@ function arabicValidationMessage(
   return `راجع قيمة ${label} ثم حاول مرة أخرى`;
 }
 export function FeedbackProvider({ children }: { children: ReactNode }) {
+  const [english, setEnglish] = useState(false);
+  useEffect(() => {
+    const sync = () => setEnglish(localStorage.getItem('midad-auth-language') === 'en');
+    sync(); window.addEventListener('midad-student-preferences', sync);
+    return () => window.removeEventListener('midad-student-preferences', sync);
+  }, []);
   const [queue, setQueue] = useState<Entry[]>([]);
   const queueRef = useRef(queue);
   queueRef.current = queue;
@@ -43,12 +49,13 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
   const cancel = useRef<HTMLButtonElement>(null);
   const path = usePathname();
   const notice = useCallback((id: string, content: ReactNode, title = 'تنبيه') => {
+    const shownTitle = english && title === 'تنبيه' ? 'Notice' : title;
     setQueue((q) =>
       q.some((e) => e.id === id)
-        ? q.map((e) => (e.id === id ? { ...e, content, title } : e))
-        : [...q, { id, content, title }]
+        ? q.map((e) => (e.id === id ? { ...e, content, title: shownTitle } : e))
+        : [...q, { id, content, title: shownTitle }]
     );
-  }, []);
+  }, [english]);
   const remove = useCallback((id: string) => setQueue((q) => q.filter((e) => e.id !== id)), []);
   const confirm = useCallback(
     (message: string, options: ConfirmOptions = {}) =>
@@ -56,16 +63,16 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
         setQueue((q) => [
           {
             id: 'confirm-' + Date.now(),
-            title: options.title ?? 'تأكيد الإجراء',
-            confirmLabel: options.confirmLabel ?? 'تأكيد',
-            cancelLabel: options.cancelLabel ?? 'إلغاء',
+            title: options.title ?? (english ? 'Confirm action' : 'تأكيد الإجراء'),
+            confirmLabel: options.confirmLabel ?? (english ? 'Confirm' : 'تأكيد'),
+            cancelLabel: options.cancelLabel ?? (english ? 'Cancel' : 'إلغاء'),
             content: message,
             confirm: resolve,
           },
           ...q,
         ]);
       }),
-    []
+    [english]
   );
   const finish = useCallback((answer: boolean) => {
     const current = queueRef.current[0];
@@ -100,11 +107,9 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
       field.focus();
       const label =
         field.labels?.[0]?.textContent?.trim() || field.getAttribute('aria-label') || 'هذا الحقل';
-      notice(
-        'form-validation',
-        <p>{arabicValidationMessage(field, label)}</p>,
-        'راجع البيانات'
-      );
+      notice('form-validation',
+        <p>{english ? field.validationMessage : arabicValidationMessage(field, label)}</p>,
+        english ? 'Check your details' : 'راجع البيانات');
     };
     const external = (event: Event) =>
       notice('external-notice', (event as CustomEvent<string>).detail);
@@ -114,7 +119,7 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
       document.removeEventListener('invalid', invalid, true);
       window.removeEventListener('midad-notice', external);
     };
-  }, [notice]);
+  }, [notice, english]);
   const current = queue[0];
   useEffect(() => {
     const node = dialog.current;
@@ -129,7 +134,7 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
       <dialog
         className="feedback-dialog midad"
         ref={dialog}
-        dir="rtl"
+        dir={english ? 'ltr' : 'rtl'}
         role="alertdialog"
         aria-labelledby="feedback-title"
         aria-describedby="feedback-description"
@@ -147,7 +152,7 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
               <h2 id="feedback-title">{current.title}</h2>
               <button
                 className="feedback-close"
-                aria-label="إغلاق التنبيه"
+                aria-label={english ? 'Close alert' : 'إغلاق التنبيه'}
                 onClick={() => finish(false)}
               >
                 <Icon name="close" />
@@ -172,7 +177,7 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
                 </>
               ) : (
                 <button className="btn btn-gold" onClick={() => finish(false)}>
-                  حسنًا
+                  {english ? 'OK' : 'حسنًا'}
                 </button>
               )}
             </div>

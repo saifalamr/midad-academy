@@ -5509,3 +5509,44 @@ test('Phase 10 stabilization suspends accounts, revokes device sessions and audi
   assert.equal((await prisma.course.findUniqueOrThrow({ where: { id: courseId } })).teacherId, replacement.id);
   assert.equal(await prisma.auditEvent.count({ where: { targetId: courseId, action: 'ADMIN_COURSE_TEACHER_REASSIGNED' } }), 1);
 });
+
+test('maintenance is default off, blocks protected roles, and remains recoverable by MFA-verified admins', async () => {
+  const status = '/api/system/status';
+  const settings = '/api/admin/batch-e/maintenance';
+  const password = 'MaintenanceTest2026!';
+  const admin = await prisma.user.create({ data: { name: 'Maintenance administrator', email: `maintenance-${randomUUID()}@midad.test`, role: 'ADMIN', passwordHash: await (await import('bcryptjs')).default.hash(password, 4) } });
+  const { encryptSecret, newSecret } = await import('../apps/api/src/lib/staff-mfa');
+  await prisma.staffMfa.create({ data: { userId: admin.id, encryptedSecret: encryptSecret(newSecret()), enabledAt: new Date() } });
+  actors.maintenanceAdmin = { id: admin.id, email: admin.email, token: app.jwt.sign({ id: admin.id, email: admin.email, role: 'ADMIN', version: admin.tokenVersion, mfa: true }) };
+  const original = await prisma.academySettings.findUnique({ where: { id: 'academy' } });
+  assert.equal((await call('GET', status)).json().data.maintenance, false);
+  try {
+    let result = await call('PUT', settings, 'maintenanceAdmin', { enabled: true, version: original?.version ?? 0 });
+    assert.equal(result.statusCode, 200, result.body);
+    assert.equal((await call('GET', status)).json().data.maintenance, true);
+    for (const role of ['student', 'parent', 'teacher']) {
+      result = await call('GET', '/api/students/me', role);
+      assert.equal(result.statusCode, 503, `${role}: ${result.body}`);
+      assert.equal(result.json().code, 'MAINTENANCE_MODE');
+    }
+    assert.equal((await call('GET', '/api/health')).statusCode, 200);
+    assert.equal((await call('GET', '/api/courses/browse', 'student')).statusCode, 503);
+    assert.equal((await call('GET', '/api/courses/catalog')).statusCode, 200);
+    assert.equal((await call('POST', '/api/auth/login', undefined, { email: admin.email, password })).statusCode, 200);
+    assert.notEqual((await call('POST', '/api/auth/reset-password', undefined, { token: '0'.repeat(64), password: 'NewPassword2026!' })).statusCode, 503);
+    const unverified = app.jwt.sign({ id: admin.id, role: 'ADMIN', version: admin.tokenVersion });
+    result = await app.inject({ method: 'GET', url: '/api/admin/batch-e/overview', headers: { authorization: `Bearer ${unverified}` } });
+    assert.notEqual(result.statusCode, 200);
+    assert.equal((await call('PUT', settings, 'parent', { enabled: false, version: original?.version ?? 0 })).statusCode, 503);
+    assert.equal((await call('GET', '/api/admin/batch-e/overview', 'maintenanceAdmin')).statusCode, 200);
+    const version = (await prisma.academySettings.findUniqueOrThrow({ where: { id: 'academy' } })).version;
+    result = await call('PUT', settings, 'maintenanceAdmin', { enabled: false, version });
+    assert.equal(result.statusCode, 200, result.body);
+    assert.equal((await call('GET', status)).json().data.maintenance, false);
+    assert.equal((await call('GET', '/api/students/me', 'student')).statusCode, 200);
+    assert.equal(await prisma.auditEvent.count({ where: { action: { in: ['ADMIN_MAINTENANCE_ENABLED', 'ADMIN_MAINTENANCE_DISABLED'] } } }), 2);
+  } finally {
+    const current = await prisma.academySettings.findUnique({ where: { id: 'academy' } });
+    if (current?.maintenanceEnabled) await prisma.academySettings.update({ where: { id: 'academy' }, data: { maintenanceEnabled: false } });
+  }
+});

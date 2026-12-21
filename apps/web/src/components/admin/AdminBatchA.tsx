@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { API_URL } from '@/lib/config';
 import { useAuth } from '@/components/AuthProvider';
+import { SharedPagination, SharedSearchFilters } from '@/components/shared/SharedControls';
 import './admin-stitch.css';
 
 type Role = 'ALL' | 'STUDENT' | 'PARENT' | 'TEACHER' | 'ADMIN';
@@ -645,7 +646,9 @@ export function AdminBatchA() {
                   )
                 }
               />
-              <div className="flex flex-wrap items-center gap-gutter-xs">
+              {screen === 'people' ? <SharedSearchFilters query={search} onQuery={(value) => { setSearch(value); setPage(1); }}
+                filters={(['ALL', 'STUDENT', 'PARENT', 'TEACHER', 'ADMIN'] as Role[]).map((key) => ({ key, label: roleLabel[key], englishLabel: ({ ALL: 'All', STUDENT: 'Students', PARENT: 'Parents', TEACHER: 'Teachers', ADMIN: 'Admins' } as Record<Role, string>)[key] }))}
+                selected={filter} onSelect={(key) => { setFilter(key as Role); setPage(1); }} placeholder="بحث بالاسم أو البريد" placeholderEnglish="Search by name or email" /> : <div className="flex flex-wrap items-center gap-gutter-xs">
                 <input
                   aria-label="بحث"
                   placeholder="بحث بالاسم أو البريد"
@@ -656,23 +659,7 @@ export function AdminBatchA() {
                   }}
                   className="min-h-10 px-gutter-md rounded-full border border-light-outline-variant bg-light-surface-container-lowest"
                 />
-              </div>
-              {screen === 'people' && (
-                <div className="flex flex-wrap gap-gutter-xs">
-                  {(['ALL', 'STUDENT', 'PARENT', 'TEACHER', 'ADMIN'] as Role[]).map((r) => (
-                    <button
-                      key={r}
-                      onClick={() => {
-                        setFilter(r);
-                        setPage(1);
-                      }}
-                      className={`min-h-10 px-gutter-md rounded-full font-label text-label-sm ${r === filter ? 'bg-primary-navy text-light-on-primary' : 'bg-soft-blue text-primary-navy'}`}
-                    >
-                      {roleLabel[r]}
-                    </button>
-                  ))}
-                </div>
-              )}
+              </div>}
               {screen === 'teachers' ? (
                 <section className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md items-stretch">
                   {users.map((p) => {
@@ -787,23 +774,7 @@ export function AdminBatchA() {
                   ])}
                 />
               )}
-              <div className="flex gap-gutter-sm items-center justify-center">
-                <button
-                  className={secondary}
-                  disabled={page <= 1}
-                  onClick={() => setPage((v) => v - 1)}
-                >
-                  السابق
-                </button>
-                <span>{page}</span>
-                <button
-                  className={secondary}
-                  disabled={!people || people.total <= page * 30}
-                  onClick={() => setPage((v) => v + 1)}
-                >
-                  التالي
-                </button>
-              </div>
+              <SharedPagination page={page} pageSize={30} total={people?.total ?? 0} onPageChange={setPage} />
             </>
           )}
           {screen === 'student-profile' && (

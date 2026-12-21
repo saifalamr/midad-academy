@@ -5,6 +5,9 @@ import '@fontsource/inter/600.css';
 import '@fontsource/inter/700.css';
 import '@fontsource/inter/800.css';
 import '@fontsource/inter/900.css';
+import '@fontsource/outfit/500.css';
+import '@fontsource/outfit/600.css';
+import '@fontsource/outfit/700.css';
 import '@fontsource/ibm-plex-sans-arabic/400.css';
 import '@fontsource/ibm-plex-sans-arabic/500.css';
 import '@fontsource/ibm-plex-sans-arabic/600.css';
@@ -13,6 +16,7 @@ import './globals.css';
 import './theme.css';
 import { FeedbackProvider } from '@/components/FeedbackProvider';
 import { AuthProvider } from '@/components/AuthProvider';
+import DocumentPreferences from '@/components/shared/DocumentPreferences';
 
 export const metadata: Metadata = {
   title: 'Midad Academy — مداد',
@@ -36,11 +40,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `try{var t=localStorage.getItem('midad-home-theme');document.documentElement.dataset.midadTheme=t==='light'||t==='dark'?t:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}catch(e){document.documentElement.dataset.midadTheme='light'}`,
+            __html: `try{var t=localStorage.getItem('midad-home-theme');document.documentElement.dataset.midadTheme=t==='light'||t==='dark'?t:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';var l=localStorage.getItem('midad-auth-language')==='en'?'en':'ar';document.documentElement.lang=l;document.documentElement.dir=l==='en'?'ltr':'rtl'}catch(e){document.documentElement.dataset.midadTheme='light';document.documentElement.lang='ar';document.documentElement.dir='rtl'}`,
           }}
         />
       </head>
       <body className="antialiased">
+        <DocumentPreferences />
         <FeedbackProvider>
           <AuthProvider>{children}</AuthProvider>
         </FeedbackProvider>

@@ -130,6 +130,49 @@ export async function buildApp() {
       return void reply.status(401).send({ error: 'Staff two-factor enrollment required' });
   });
 
+  // Gate protected traffic at the API boundary, including routes whose UI is
+  // still cached in an open browser. Read the persisted switch on every request
+  // so disabling maintenance takes effect without restarting any instance.
+  app.addHook('onRequest', async (request, reply) => {
+    if (request.method === 'OPTIONS' || !request.url.startsWith('/api/')) return;
+    const path = request.url.split('?')[0];
+    const publicPaths = new Set([
+      '/api/health', '/api/ready', '/api/system/status', '/api/academy/policy',
+      '/api/auth/login', '/api/auth/logout', '/api/auth/me', '/api/auth/session',
+      '/api/auth/forgot-password', '/api/auth/reset-password',
+      '/api/auth/mfa/enroll', '/api/auth/mfa/confirm', '/api/auth/mfa/verify',
+    ]);
+    if (publicPaths.has(path) || (request.method === 'GET' && path === '/api/courses/catalog')) return;
+    // Provider callbacks must keep processing verified payments and session
+    // events during a web maintenance window.
+    if (path === '/api/payments/webhook' || path === '/api/sessions/webhook') return;
+    const settings = await prisma.academySettings.findUnique({
+      where: { id: 'academy' }, select: { maintenanceEnabled: true },
+    });
+    if (!settings?.maintenanceEnabled) return;
+    const token = readSessionCookie(request) || request.headers.authorization?.replace(/^Bearer /, '');
+    if (token) {
+      try {
+        const claims = app.jwt.verify<{ role?: string; mfa?: boolean; purpose?: string }>(token);
+        if (claims.role === 'ADMIN' && claims.mfa === true && !claims.purpose) {
+          await app.authenticate(request, reply);
+          if (!reply.sent && request.user.role === 'ADMIN') return;
+          if (reply.sent) return;
+        }
+      } catch { /* A bad token cannot bypass maintenance. */ }
+    }
+    return reply.status(503).header('Retry-After', '60').header('Cache-Control', 'no-store').send({
+      code: 'MAINTENANCE_MODE', error: 'The academy is temporarily unavailable',
+    });
+  });
+
+  app.get('/api/system/status', async (_request, reply) => {
+    reply.header('Cache-Control', 'no-store');
+    return { data: { maintenance: (await prisma.academySettings.findUnique({
+      where: { id: 'academy' }, select: { maintenanceEnabled: true },
+    }))?.maintenanceEnabled ?? false } };
+  });
+
   // ── Global error handler ────────────────────────────────────────────────
   // Turns Zod validation failures into 400 responses with field-level detail.
   app.setErrorHandler((error, _request, reply) => {

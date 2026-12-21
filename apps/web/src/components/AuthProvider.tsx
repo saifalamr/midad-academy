@@ -11,7 +11,7 @@ export type Account = {
 export const dashboardPath = (role: Account['role']) => `/${role.toLowerCase()}`;
 type Auth = {
   user: Account | null;
-  status: 'loading' | 'ready' | 'error';
+  status: 'loading' | 'ready' | 'error' | 'maintenance';
   refresh: () => Promise<void>;
   logout: () => Promise<boolean>;
 };
@@ -47,9 +47,27 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setStatus('ready');
         return;
       }
+      if (res.status === 503) {
+        setUser(null);
+        setStatus('maintenance');
+        return;
+      }
       if (!res.ok) throw new Error('Connection failed');
       const { data } = await res.json();
       if (revision !== sequence.current) return;
+      // Older clients and browser fixtures may not have this informational
+      // endpoint; protected API requests remain gated on the server.
+      let maintenance = false;
+      try {
+        const maintenanceResponse = await fetch(`${API_URL}/api/system/status`, { cache: 'no-store' });
+        maintenance = maintenanceResponse.ok && Boolean((await maintenanceResponse.json()).data?.maintenance);
+      } catch { /* Authentication remains usable during a status check outage. */ }
+      if (revision !== sequence.current) return;
+      if (maintenance && data.role !== 'ADMIN') {
+        setUser(data);
+        setStatus('maintenance');
+        return;
+      }
       if (!localStorage.getItem('token') && !sessionStorage.getItem('token'))
         sessionStorage.setItem('token', 'cookie');
       setUser(data);

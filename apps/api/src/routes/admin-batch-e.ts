@@ -126,6 +126,7 @@ export async function adminBatchERoutes(app: FastifyInstance) {
           nameArabic: 'أكاديمية مداد لتعليم العربية',
           timeZone: 'Asia/Riyadh',
           defaultLanguage: 'ar',
+          maintenanceEnabled: false,
           version: 0,
         },
         auditRows,
@@ -257,5 +258,20 @@ export async function adminBatchERoutes(app: FastifyInstance) {
         return saved;
       }),
     };
+  });
+  app.put('/batch-e/maintenance', async (request) => {
+    const body = z.object({ enabled: z.boolean(), version: z.number().int().min(0) }).strict().parse(request.body);
+    return { data: await prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(20261222)`;
+      const current = await tx.academySettings.findUnique({ where: { id: 'academy' } });
+      if ((current?.version ?? 0) !== body.version) throw httpError(409, 'Settings changed; reload');
+      const saved = await tx.academySettings.upsert({
+        where: { id: 'academy' },
+        create: { maintenanceEnabled: body.enabled },
+        update: { maintenanceEnabled: body.enabled, version: { increment: 1 } },
+      });
+      await audit(tx, request.user.id, body.enabled ? 'ADMIN_MAINTENANCE_ENABLED' : 'ADMIN_MAINTENANCE_DISABLED', saved.id, { previous: current?.maintenanceEnabled ?? false });
+      return saved;
+    }) };
   });
 }
