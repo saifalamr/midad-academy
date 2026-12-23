@@ -11,12 +11,12 @@ test('academy opening keeps the Midad theme and respects reduced motion', async 
   });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
-  const loading = page.getByRole('status', { name: /جارٍ فتح الأكاديمية/ });
+  const loading = page.getByRole('status', { name: /نجهّز عالم الحروف/ });
   await expect(loading).toBeVisible();
   await expect(loading.locator('img')).toBeVisible();
   expect(
     await loading
-      .locator('.academy-loading-orbit')
+      .locator('.shared-loading-track span')
       .evaluate((el) => getComputedStyle(el).animationName)
   ).toBe('none');
   for (const width of [320, 820, 1440]) {
