@@ -1,5 +1,5 @@
+import { previewLogin } from './fixtures/preview-auth';
 import { test, expect, type Page } from '@playwright/test';
-import { createHmac } from 'node:crypto';
 import { resolve } from 'node:path';
 import { RoomServiceClient } from 'livekit-server-sdk';
 
@@ -15,36 +15,7 @@ test('teacher and student exchange real media, synchronized ink, permissions and
   request,
 }) => {
   test.setTimeout(300000);
-  const login = async (email: string) => {
-    const res = await request.post('http://127.0.0.1:4000/api/auth/login', {
-      data: { email, password: 'MidadPreview2026!' },
-    });
-    expect(res.ok()).toBeTruthy();
-    const data = (await res.json()).data;
-    if (!data.mfaRequired) return data.token as string;
-    expect(data.mode).toBe('setup');
-    const enrolled = await request.post('http://127.0.0.1:4000/api/auth/mfa/enroll', {
-      headers: { Authorization: `Bearer ${data.ticket}` },
-    });
-    expect(enrolled.ok(), await enrolled.text()).toBeTruthy();
-    const secret = (await enrolled.json()).data.secret as string;
-    const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
-    let bits = 0, value = 0; const bytes: number[] = [];
-    for (const char of secret) {
-      value = (value << 5) | alphabet.indexOf(char); bits += 5;
-      if (bits >= 8) { bytes.push((value >>> (bits -= 8)) & 255); }
-    }
-    const counter = Buffer.alloc(8);
-    counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000)));
-    const digest = createHmac('sha1', Buffer.from(bytes)).update(counter).digest();
-    const offset = digest[digest.length - 1] & 15;
-    const code = String((digest.readUInt32BE(offset) & 0x7fffffff) % 1_000_000).padStart(6, '0');
-    const confirmed = await request.post('http://127.0.0.1:4000/api/auth/mfa/confirm', {
-      headers: { Authorization: `Bearer ${data.ticket}` }, data: { code },
-    });
-    expect(confirmed.ok(), await confirmed.text()).toBeTruthy();
-    return (await confirmed.json()).data.token as string;
-  };
+  const login = async (email: string) => (await previewLogin(request, email)).token;
   const teacherToken = await login('teacher@preview.midad.test');
   const studentToken = await login('student@preview.midad.test');
   const api = async (method: 'post' | 'patch', path: string, token: string, data: unknown) => {

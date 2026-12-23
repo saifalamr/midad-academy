@@ -1,12 +1,9 @@
+import { previewLogin } from './fixtures/preview-auth';
 import { test, expect } from '@playwright/test';
 
 test('placement ownership, teacher review, booking, and verified bank enrollment', async ({ request, page }) => {
   const base = 'http://127.0.0.1:4000/api';
-  const login = async (email: string) => {
-    const response = await request.post(`${base}/auth/login`, { data: { email, password: 'MidadPreview2026!' } });
-    expect(response.ok()).toBeTruthy();
-    return { Authorization: `Bearer ${(await response.json()).data.token}` };
-  };
+  const login = async (email: string) => ({ Authorization: `Bearer ${(await previewLogin(request, email)).token}` });
   const admin = await login('admin@preview.midad.test');
   const parent = await login('parent@preview.midad.test');
   const teacher = await login('teacher@preview.midad.test');
@@ -24,7 +21,7 @@ test('placement ownership, teacher review, booking, and verified bank enrollment
   await page.getByRole('button', { name: 'تسجيل الدخول', exact: true }).click();
   await expect(page).toHaveURL(/\/parent$/);
   await page.goto(`/placement/test?child=${encodeURIComponent(child.id)}`);
-  await expect(page.getByRole('heading', { name: /استمع للكلمة/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /اختر الكلمة التي تبدأ بحرف أ/ })).toBeVisible();
   for (let index = 0; index < questions.length; index++) {
     await page.locator('.placement-test-cards button').first().click();
     if (index < questions.length - 1) await page.getByRole('button', { name: 'التالي' }).click();
