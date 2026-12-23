@@ -1,5 +1,7 @@
 import { spawn } from 'node:child_process';
-import { readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 const raw = await readFile('.env.preview', 'utf8');
 for (const line of raw.split('\n')) { if (!line || line.startsWith('#')) continue; const i = line.indexOf('='); if (i > 0) process.env[line.slice(0, i)] ??= line.slice(i + 1); }
 const children = [];
@@ -42,5 +44,18 @@ try {
   }
   console.log('Preview ready: http://127.0.0.1:3000 (local only)');
   if (hostedWriting) { await finished(run(['scripts/hosted-writing-smoke.mjs'], { HOSTED_TEST_MODE: 'local', API_URL: 'http://127.0.0.1:4000', WEB_URL: 'http://127.0.0.1:3000' })); await stop(); }
-  else if (process.argv.includes('--test') || classroom) { const executablePath = await (await import('./chromium.mjs')).chromiumPath(); await finished(run(['node_modules/@playwright/test/cli.js', 'test', ...(classroom ? ['classroom.spec.ts'] : process.argv.filter((arg) => arg.endsWith('.spec.ts')))], { PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH: executablePath })); await stop(); }
+  else if (process.argv.includes('--test') || classroom) {
+    const executablePath = await (await import('./chromium.mjs')).chromiumPath();
+    const authDir = await mkdtemp(join(tmpdir(), 'midad-preview-auth-'));
+    try {
+      const specs = classroom ? ['classroom.spec.ts'] : process.argv.filter((arg) => arg.endsWith('.spec.ts'));
+      await finished(run(['node_modules/@playwright/test/cli.js', 'test', ...specs], {
+        PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH: executablePath,
+        PREVIEW_AUTH_DIR: authDir,
+      }));
+    } finally {
+      await rm(authDir, { recursive: true, force: true });
+    }
+    await stop();
+  }
 } catch (error) { console.error(error.message); await stop(); process.exitCode = 1; }

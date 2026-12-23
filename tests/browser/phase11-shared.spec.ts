@@ -27,3 +27,17 @@ test('maintenance view replaces protected dashboards for each non-admin role', a
   await page.goto('/admin');
   await expect(page.getByRole('heading', { name: 'نطوّر المنصة لأجلكم' })).toHaveCount(0);
 });
+
+test('an upstream 503 preserves the session and offers retry, while explicit maintenance blocks access', async ({ page }) => {
+  await page.addInitScript(() => sessionStorage.setItem('token', 'cookie'));
+  let unavailable = true;
+  await page.route('**/api/auth/me', route => route.fulfill({
+    status: 503, json: unavailable ? { error: 'Offline' } : { code: 'MAINTENANCE_MODE' },
+  }));
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'تعذر تحميل حسابك' })).toBeVisible();
+  expect(await page.evaluate(() => sessionStorage.getItem('token'))).toBe('cookie');
+  unavailable = false;
+  await page.getByRole('button', { name: 'إعادة المحاولة', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'نطوّر المنصة لأجلكم' })).toBeVisible();
+});

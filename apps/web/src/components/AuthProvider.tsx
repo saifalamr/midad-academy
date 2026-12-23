@@ -48,6 +48,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return;
       }
       if (res.status === 503) {
+        const body = await res.json().catch(() => null);
+        if (revision !== sequence.current) return;
+        if (body?.code !== 'MAINTENANCE_MODE') throw new Error('Connection failed');
         setUser(null);
         setStatus('maintenance');
         return;
