@@ -1,3 +1,4 @@
+import { previewLogin, completeStaffMfa } from './fixtures/preview-auth';
 import { test, expect } from '@playwright/test';
 
 test('lesson loading failure offers a retry without showing an empty course', async ({ page }) => {
@@ -24,13 +25,13 @@ test('lesson loading failure offers a retry without showing an empty course', as
   expect(attempts).toBe(2);
 });
 
-test('mobile student login, enrollment, quiz and account linking code', async ({ page }) => {
+test('mobile student login, enrollment, quiz and account linking code', async ({ page, request }) => {
   await page.goto('/login');
   await page.locator('#email').fill('student@preview.midad.test');
   await page.locator('#password').fill('MidadPreview2026!');
   await page.getByRole('button', { name: 'تسجيل الدخول', exact: true }).click();
   await expect(page).toHaveURL(/\/student$/);
-  await expect(page.locator('main').getByText('Preview Student', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /أهلاً يا Preview Student!/ })).toBeVisible();
   await page.goto('/courses');
   await expect(
     page.getByText('Arabic Foundations · أساسيات العربية', { exact: true })
@@ -46,7 +47,35 @@ test('mobile student login, enrollment, quiz and account linking code', async ({
   await page.getByLabel('ملاحظتك الخاصة لهذا الدرس').fill('تعلمت أن مرحباً تعني Hello');
   await page.getByRole('button', { name: 'حفظ الملاحظة', exact: true }).click();
   await expect(page.getByRole('status')).toContainText('تم حفظ الملاحظة');
+  // Completion is gated on a passing activity, including the manual grade.
   await page.getByRole('button', { name: 'تحديد كمكتمل', exact: true }).click();
+  const denied = page.getByRole('alertdialog');
+  await expect(denied).toContainText('Pass the lesson activity');
+  await denied.getByRole('button', { name: 'إغلاق التنبيه' }).click();
+  await page.getByRole('button', { name: 'بدء الاختبار' }).click();
+  await page.getByLabel('Hello', { exact: true }).check();
+  await page.getByPlaceholder('اكتب إجابتك…').fill('مرحباً');
+  await page.getByRole('button', { name: 'تسليم الاختبار' }).click();
+  await expect(page.getByText('بانتظار تصحيح المعلم', { exact: true })).toBeVisible();
+  const teacher = await previewLogin(request, 'teacher@preview.midad.test');
+  const headers = { Authorization: `Bearer ${teacher.token}` };
+  const reviews = await request.get('http://127.0.0.1:4000/api/teacher/pending-reviews', { headers });
+  expect(reviews.status()).toBe(200);
+  const answer = (await reviews.json()).data.find(
+    (row: { quizTitle: string; studentName: string }) =>
+      row.quizTitle === 'First words' && row.studentName === 'Preview Student'
+  );
+  expect(answer.answerText).toBe('مرحباً');
+  const graded = await request.patch(`http://127.0.0.1:4000/api/teacher/answers/${answer.id}/grade`, {
+    headers, data: { pointsAwarded: answer.points },
+  });
+  expect(graded.status()).toBe(200);
+  expect((await graded.json()).data.passed).toBe(true);
+  await page.goto('/courses/preview-arabic/lessons');
+  await page.getByRole('button', { name: 'تحديد كمكتمل', exact: true }).click();
+  await expect(page).toHaveURL(/\/student\/celebration\//);
+  await expect(page.getByText('تم إتمام الدرس بنجاح!', { exact: true })).toBeVisible();
+  await page.goto('/courses/preview-arabic/lessons');
   await expect(page.getByRole('button', { name: 'مكتمل · إلغاء الإنجاز' })).toBeVisible();
   await page.reload();
   await expect(page.getByRole('button', { name: 'مكتمل · إلغاء الإنجاز' })).toBeVisible();
@@ -61,6 +90,8 @@ test('mobile student login, enrollment, quiz and account linking code', async ({
   await expect(page.getByText('لا توجد دروس تطابق البحث أو الفلتر.')).toBeVisible();
   await page.getByLabel('ابحث عن درس').fill('');
   await page.getByRole('button', { name: 'مكتمل · إلغاء الإنجاز' }).click();
+  await expect(page.getByRole('button', { name: 'تحديد كمكتمل', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'ملاحظاتي', exact: true }).click();
   await page.getByLabel('ملاحظتك الخاصة لهذا الدرس').fill('ملاحظة تبقى هنا عند تعذر الحفظ');
   await page.route('**/api/learning/lessons/*', (route) =>
     route.fulfill({
@@ -86,11 +117,6 @@ test('mobile student login, enrollment, quiz and account linking code', async ({
   await page.locator('textarea').blur();
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: 'test-results/learning-workspace-mobile.png', fullPage: true });
-  await page.getByRole('button', { name: 'بدء الاختبار' }).click();
-  await page.getByLabel('Hello', { exact: true }).check();
-  await page.getByPlaceholder('اكتب إجابتك…').fill('مرحباً');
-  await page.getByRole('button', { name: 'تسليم الاختبار' }).click();
-  await expect(page.getByText('بانتظار تصحيح المعلم', { exact: true })).toBeVisible();
   await page.goto('/account');
   await expect(page.getByRole('heading', { name: 'حساب الأسرة' })).toBeVisible();
   expect(
@@ -106,20 +132,24 @@ test('teacher creates a course and sees students; logout protects the dashboard'
   await page.locator('#email').fill('teacher@preview.midad.test');
   await page.locator('#password').fill('MidadPreview2026!');
   await page.getByRole('button', { name: 'تسجيل الدخول', exact: true }).click();
+  await completeStaffMfa(page, 'teacher@preview.midad.test');
   await expect(page).toHaveURL(/\/teacher$/);
-  await expect(page.getByRole('link', { name: 'عرض المنهج' }).first()).toBeVisible();
+  await page.goto('/teacher/courses');
+  await page.getByRole('link', { name: 'فتح مساحة الدورة' }).first().click();
+  await expect(page).toHaveURL(/\/teacher\/courses\/preview-arabic$/);
   await expect(page.getByRole('button', { name: /Create.*Class/ })).toHaveCount(0);
   await page.goto('/teacher/students');
   await expect(
-    page.getByRole('cell', { name: 'Preview Student', exact: true }).first()
+    page.getByRole('heading', { name: 'Preview Student', exact: true }).first()
   ).toBeVisible();
-  await page.getByLabel('البحث عن طالب').fill('nobody-with-this-name');
-  await expect(page.getByText('لا يوجد طلاب يطابقون البحث.')).toBeVisible();
-  await page.getByLabel('البحث عن طالب').fill('Preview Student');
+  await page.getByLabel('ابحث باسم الطالب').fill('nobody-with-this-name');
+  await expect(page.getByText('لا يوجد طلاب مطابقون.')).toBeVisible();
+  await page.getByLabel('ابحث باسم الطالب').fill('Preview Student');
   await expect(
-    page.getByRole('cell', { name: 'Preview Student', exact: true }).first()
+    page.getByRole('heading', { name: 'Preview Student', exact: true }).first()
   ).toBeVisible();
-  await page.getByRole('button', { name: /Log out/ }).click();
+  await page.goto('/teacher/security');
+  await page.getByRole('button', { name: 'تسجيل الخروج', exact: true }).click();
   await page
     .getByRole('alertdialog')
     .getByRole('button', { name: 'تسجيل الخروج', exact: true })
@@ -135,6 +165,9 @@ test('parent dashboard and report navigation work on mobile', async ({ page }) =
   await page.getByRole('button', { name: 'تسجيل الدخول', exact: true }).click();
   await expect(page).toHaveURL(/\/parent$/);
   await expect(page.getByRole('button', { name: '+ Add Child' })).toHaveCount(0);
+  await page.goto('/parent/attendance');
+  await expect(page.getByRole('heading', { name: 'سجل الحضور والغياب' })).toBeVisible();
+  await page.goto('/parent/workspace');
   await expect(page.getByRole('button', { name: 'تحميل سجل الحضور الأخير' })).toBeVisible();
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)
@@ -159,19 +192,9 @@ test('public pages and password recovery are reachable', async ({ page }) => {
 });
 
 test('student downloads a real scheduled class as a calendar event', async ({ page, request }) => {
-  const login = async (email: string) =>
-    (
-      await (
-        await request.post('http://127.0.0.1:4000/api/auth/login', {
-          data: { email, password: 'MidadPreview2026!' },
-        })
-      ).json()
-    ).data;
+  const login = (email: string) => previewLogin(request, email);
   const student = await login('student@preview.midad.test');
-  const adminLogin = await request.post('http://127.0.0.1:4000/api/auth/login', {
-    data: { email: 'admin@preview.midad.test', password: 'MidadPreview2026!' },
-  });
-  const adminToken = (await adminLogin.json()).data.token;
+  const adminToken = (await previewLogin(request, 'admin@preview.midad.test')).token;
   const schedule = await request.post(
     'http://127.0.0.1:4000/api/admin/courses/preview-arabic/sessions',
     {
@@ -187,6 +210,8 @@ test('student downloads a real scheduled class as a calendar event', async ({ pa
   expect(schedule.ok(), await schedule.text()).toBeTruthy();
   await page.addInitScript((token) => localStorage.setItem('token', token), student.token);
   await page.goto('/student');
+  await page.getByRole('button', { name: 'عرض الجدول' }).click();
+  await expect(page).toHaveURL(/\/student\/schedule$/);
   const downloaded = page.waitForEvent('download');
   await page
     .getByRole('button', { name: 'إضافة حصة التقويم التجريبية للتقويم', exact: true })
@@ -223,25 +248,18 @@ test('a student can retry joining after a connection failure without leaving the
   const token = (await login.json()).data.token;
   await page.addInitScript((value) => localStorage.setItem('token', value), token);
   let attempts = 0;
-  await page.route('**/api/sessions/join', (route) => {
+  await page.route('**/api/sessions/join', route => {
     attempts++;
-    return route.fulfill({
-      status: 409,
-      contentType: 'application/json',
-      body: JSON.stringify({ error: 'This class is not live' }),
-    });
+    return route.fulfill({ status: 503, json: { error: 'Unavailable' } });
   });
   await page.goto('/classroom/preview-arabic');
-  await page.getByRole('button', { name: 'دخول الحصة', exact: true }).click();
-  await expect(page.getByRole('alertdialog').getByRole('alert')).toContainText(
-    'الحصة غير مباشرة الآن'
-  );
-  await page.getByRole('alertdialog').getByRole('button', { name: 'إغلاق التنبيه' }).click();
+  await page.getByRole('button', { name: 'انضم إلى الفصل الآن', exact: true }).click();
+  const error = page.locator('main [role=alert]');
+  await expect(error).toContainText('الحصة غير متاحة مؤقتًا');
   expect(attempts).toBe(1);
   await page.getByRole('button', { name: 'إعادة دخول الحصة', exact: true }).click();
   await expect.poll(() => attempts).toBe(2);
-  await expect(page.getByRole('alertdialog').getByRole('alert')).toBeVisible();
-  await page.getByRole('alertdialog').getByRole('button', { name: 'إغلاق التنبيه' }).click();
+  await expect(error).toContainText('الحصة غير متاحة مؤقتًا');
   await expect(page).toHaveURL(/classroom\/preview-arabic/);
   await page.getByRole('button', { name: 'الرجوع للوحة التحكم', exact: true }).click();
   await expect(page).toHaveURL(/student/);
@@ -251,14 +269,7 @@ test('mobile quiz delivery retries one saved attempt, teacher feedback and final
   browser,
   request,
 }) => {
-  const login = async (email: string) =>
-    (
-      await (
-        await request.post('http://127.0.0.1:4000/api/auth/login', {
-          data: { email, password: 'MidadPreview2026!' },
-        })
-      ).json()
-    ).data;
+  const login = (email: string) => previewLogin(request, email);
   const admin = await login('admin@preview.midad.test');
   const teacher = await login('teacher@preview.midad.test');
   const student = await login('student@preview.midad.test');
@@ -346,7 +357,7 @@ test('mobile quiz delivery retries one saved attempt, teacher feedback and final
   const parentResponse = parentPage.waitForResponse((response) =>
     response.url().includes('/api/parent/overview')
   );
-  await parentPage.goto(`/parent?verification=${quiz.id}`);
+  await parentPage.goto(`/parent/workspace?verification=${quiz.id}`);
   const parentData = await (await parentResponse).json();
   expect(parentData.data.children[0].quizResults, JSON.stringify(parentData)).toEqual(
     expect.arrayContaining([expect.objectContaining({ quizTitle: 'Mobile feedback quiz' })])
@@ -374,7 +385,7 @@ test('mobile quiz delivery retries one saved attempt, teacher feedback and final
   await answerCard.getByRole('button', { name: 'حفظ التصحيح', exact: true }).click();
   await expect(answerCard).toHaveCount(0);
   await expect(teacherPage.getByRole('status')).toContainText('حُفظ تصحيح إجابة');
-  await studentPage.goto('/student');
+  await studentPage.goto('/student/overview');
   const ownResult = studentPage
     .locator('li')
     .filter({ has: studentPage.getByText('Mobile feedback quiz', { exact: true }) });
@@ -382,7 +393,10 @@ test('mobile quiz delivery retries one saved attempt, teacher feedback and final
   await expect(ownResult).toContainText('أحسنت، جملة واضحة');
   await parentPage.reload();
   await familyResults.getByText(/تمارين الدورة والدرجات/).click();
-  await expect(familyResults.getByText('الدرجة النهائية: 100%')).toBeVisible();
+  const gradedQuiz = familyResults.getByRole('listitem').filter({
+    has: parentPage.getByText('Mobile feedback quiz', { exact: true }),
+  });
+  await expect(gradedQuiz.getByText('الدرجة النهائية: 100%')).toBeVisible();
   expect(
     await teacherPage.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)
   ).toBeTruthy();
@@ -398,13 +412,14 @@ test('signed-in home stays a workspace across navigation, reloads and connection
   await page.locator('#email').fill('teacher@preview.midad.test');
   await page.locator('#password').fill('MidadPreview2026!');
   await page.getByRole('button', { name: 'تسجيل الدخول', exact: true }).click();
+  await completeStaffMfa(page, 'teacher@preview.midad.test');
   await expect(page).toHaveURL(/\/teacher$/);
-  await page.getByRole('link', { name: /شعار مداد/ }).click();
-  await expect(page.getByRole('heading', { name: 'أهلاً، Preview Teacher' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'إنشاء حساب ولي أمر', exact: true })).toHaveCount(0);
-  await expect(page.getByRole('link', { name: 'فتح صفوفي وحصصي', exact: true })).toBeVisible();
+  await page.goto('/');
+  await expect(page.getByText('مرحباً، Preview Teacher', { exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'ابدأ رحلة طفلك', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'عرض الجدول الكامل', exact: true })).toBeVisible();
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'أهلاً، Preview Teacher' })).toBeVisible();
+  await expect(page.getByText('مرحباً، Preview Teacher', { exact: true })).toBeVisible();
   for (const [label, width, height] of [
     ['desktop', 1440, 900],
     ['tablet', 1024, 768],
@@ -419,14 +434,15 @@ test('signed-in home stays a workspace across navigation, reloads and connection
   await page.route('**/api/auth/me', (route) =>
     route.fulfill({ status: 503, contentType: 'application/json', body: '{"error":"Offline"}' })
   );
-  await page.reload();
+  await page.goto('/');
   await expect(page.getByRole('heading', { name: 'تعذر تحميل حسابك' })).toBeVisible();
   expect(await page.evaluate(() => !!localStorage.getItem('token'))).toBeTruthy();
-  await expect(page.getByRole('link', { name: 'إنشاء حساب ولي أمر', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'ابدأ رحلة طفلك', exact: true })).toHaveCount(0);
   await page.unroute('**/api/auth/me');
   await page.getByRole('button', { name: 'إعادة المحاولة', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'أهلاً، Preview Teacher' })).toBeVisible();
-  await page.getByRole('button', { name: 'Log out · خروج', exact: true }).click();
+  await expect(page.getByText('مرحباً، Preview Teacher', { exact: true })).toBeVisible();
+  await page.goto('/teacher/security');
+  await page.getByRole('button', { name: 'تسجيل الخروج', exact: true }).click();
   await page
     .getByRole('alertdialog')
     .getByRole('button', { name: 'تسجيل الخروج', exact: true })
@@ -434,7 +450,7 @@ test('signed-in home stays a workspace across navigation, reloads and connection
   await expect(page).toHaveURL(/\/login$/);
   await page.goto('/');
   await expect(
-    page.getByRole('link', { name: 'أنشئ حساب ولي أمر', exact: true }).first()
+    page.getByRole('link', { name: 'ابدأ رحلة طفلك', exact: true }).first()
   ).toBeVisible();
 });
 
@@ -444,13 +460,13 @@ test('session-only login survives home reload and expires on a confirmed unautho
   await page.goto('/login');
   await page.locator('#email').fill('student@preview.midad.test');
   await page.locator('#password').fill('MidadPreview2026!');
-  await page.getByLabel('تذكّرني', { exact: true }).uncheck();
+  await page.getByLabel('تذكرني على هذا الجهاز', { exact: true }).uncheck();
   await page.getByRole('button', { name: 'تسجيل الدخول', exact: true }).click();
   await expect(page).toHaveURL(/\/student$/);
-  await page.getByRole('link', { name: /شعار مداد/ }).click();
-  await expect(page.getByRole('heading', { name: 'أهلاً، Preview Student' })).toBeVisible();
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: /أهلاً يا Preview Student!/ })).toBeVisible();
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'أهلاً، Preview Student' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /أهلاً يا Preview Student!/ })).toBeVisible();
   expect(
     await page.evaluate(() => !localStorage.getItem('token') && !!sessionStorage.getItem('token'))
   ).toBeTruthy();
@@ -458,6 +474,7 @@ test('session-only login survives home reload and expires on a confirmed unautho
     route.fulfill({ status: 401, contentType: 'application/json', body: '{}' })
   );
   await page.reload();
-  await expect(page.getByRole('link', { name: 'تسجيل الدخول', exact: true }).first()).toBeVisible();
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByRole('button', { name: 'تسجيل الدخول', exact: true })).toBeVisible();
   expect(await page.evaluate(() => sessionStorage.getItem('token'))).toBeNull();
 });

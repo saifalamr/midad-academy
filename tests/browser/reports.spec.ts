@@ -1,3 +1,4 @@
+import { previewLogin } from './fixtures/preview-auth';
 import { test, expect } from '@playwright/test';
 import { PrismaClient } from '@prisma/client';
 
@@ -55,13 +56,7 @@ test('teacher saves and reloads private drafts, publishes a report once, and the
     },
   });
   await prisma.sessionAttendance.create({ data: { sessionId: session.id, studentId: student.id } });
-  const login = async (email: string) => {
-    const response = await request.post('http://127.0.0.1:4000/api/auth/login', {
-      data: { email, password: 'MidadPreview2026!' },
-    });
-    expect(response.ok()).toBeTruthy();
-    return (await response.json()).data.token as string;
-  };
+  const login = async (email: string) => (await previewLogin(request, email)).token;
   const parentContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
   try {
     await page.addInitScript(
@@ -102,7 +97,7 @@ test('teacher saves and reloads private drafts, publishes a report once, and the
     await expect(editor.getByRole('status')).toContainText('حُفظت المسودة');
     await page.reload();
     await expect(editor.getByRole('textbox')).toHaveValue(note);
-    await parentPage.goto('http://127.0.0.1:3000/parent');
+    await parentPage.goto('http://127.0.0.1:3000/parent/workspace');
     await expect(parentPage.getByRole('region', { name: 'تقارير المعلم' })).not.toContainText(note);
     for (const width of [320, 390, 820, 1440]) {
       await page.setViewportSize({ width, height: 1000 });

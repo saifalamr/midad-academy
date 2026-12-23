@@ -1,3 +1,4 @@
+import { previewLogin } from './fixtures/preview-auth';
 import { test, expect } from '@playwright/test';
 
 test('family and administration see a distinguishable request conversation and unread updates', async ({
@@ -5,13 +6,7 @@ test('family and administration see a distinguishable request conversation and u
   request,
   browser,
 }) => {
-  const login = async (email: string) => {
-    const response = await request.post('http://127.0.0.1:4000/api/auth/login', {
-      data: { email, password: 'MidadPreview2026!' },
-    });
-    expect(response.ok()).toBeTruthy();
-    return (await response.json()).data.token as string;
-  };
+  const login = async (email: string) => (await previewLogin(request, email)).token;
   const parentToken = await login('parent@preview.midad.test');
   const adminToken = await login('admin@preview.midad.test');
   const parentHeaders = { Authorization: `Bearer ${parentToken}` };

@@ -1,3 +1,4 @@
+import { previewLogin, completeStaffMfa } from './fixtures/preview-auth';
 import { test, expect } from '@playwright/test';
 
 test('parent registration, admin child account, monthly course, enrollment and scheduling form a complete journey', async ({
@@ -6,7 +7,7 @@ test('parent registration, admin child account, monthly course, enrollment and s
   browser,
 }) => {
   await page.goto('/register');
-  await expect(page.getByRole('heading', { name: 'إنشاء حساب ولي الأمر' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'أنشئ حسابك وابدأ رحلة طفلك' })).toBeVisible();
   await expect(page.locator('#role')).toHaveCount(0);
   await page.locator('#name').fill('Browser parent');
   await page.locator('#email').fill('browser-parent@midad.test');
@@ -35,7 +36,10 @@ test('parent registration, admin child account, monthly course, enrollment and s
   await page.locator('#email').fill('admin@preview.midad.test');
   await page.locator('#password').fill('MidadPreview2026!');
   await page.getByRole('button', { name: 'تسجيل الدخول', exact: true }).click();
+  await completeStaffMfa(page, 'admin@preview.midad.test');
   await expect(page).toHaveURL(/admin$/);
+  await expect(page.getByRole('heading', { name: 'لوحة الإدارة الرئيسية' })).toBeVisible();
+  await page.goto('/admin/legacy');
   await expect(page.getByRole('heading', { name: 'إدارة الأكاديمية', exact: true })).toBeVisible();
   await page.locator('.admin-quick-links button').filter({ hasText: 'الطلاب' }).click();
   await page.getByText('إنشاء حساب طالب', { exact: true }).click();
@@ -45,7 +49,7 @@ test('parent registration, admin child account, monthly course, enrollment and s
   const overview = await (
     await request.get('http://127.0.0.1:4000/api/admin/overview', {
       headers: {
-        Authorization: `Bearer ${(await (await request.post('http://127.0.0.1:4000/api/auth/login', { data: { email: 'admin@preview.midad.test', password: 'MidadPreview2026!' } })).json()).data.token}`,
+        Authorization: `Bearer ${(await previewLogin(request, 'admin@preview.midad.test')).token}`,
       },
     })
   ).json();

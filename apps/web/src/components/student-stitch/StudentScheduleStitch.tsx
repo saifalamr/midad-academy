@@ -1,4 +1,5 @@
 'use client';
+import AddToCalendar from '../AddToCalendar';
 import React, { useEffect, useState } from 'react';
 import { StudentChrome } from './StudentChrome';
 import { studentFetch, useStudentOverview } from './data';
@@ -165,6 +166,11 @@ export default function StudentScheduleStitch() {
                     >
                       {s.teacher.user.name} • {s.course.title}
                     </p>
+                    {s.status === 'SCHEDULED' && (
+                      <AddToCalendar english={english} session={{
+                        ...s, course: { id: s.courseId, title: s.course.title }, teacherName: s.teacher.user.name,
+                      }} />
+                    )}
                   </div>
                 </div>
                 {join ? (

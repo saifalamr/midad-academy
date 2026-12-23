@@ -1363,6 +1363,7 @@ export function AdminBatchB() {
                     <p>{new Date(session.scheduledAt).toLocaleString('ar')} • {session.durationMinutes} دقيقة • {session.status}</p>
                     <div className="flex flex-wrap gap-gutter-sm">
                       {session.status === 'SCHEDULED' && <button type="button" className={soft} onClick={() => setModal('reschedule')}>تعديل الموعد</button>}
+                      <Link href={`/admin/sessions/${encodeURIComponent(session.id)}/details`} className={soft}>تفاصيل الحصة والحضور</Link>
                       <Link href="/admin?screen=classrooms" className={soft}>إدارة الفصل</Link>
                     </div>
                   </>; })()}

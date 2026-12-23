@@ -3,7 +3,7 @@ import { PopupNotice } from '@/components/FeedbackProvider';
 import { useState } from 'react';
 import { sessionCalendar, type CalendarSession } from '@/lib/calendar';
 
-export default function AddToCalendar({ session }: { session: CalendarSession }) {
+export default function AddToCalendar({ session, english = false }: { session: CalendarSession; english?: boolean }) {
   const [error, setError] = useState('');
   function download() {
     try {
@@ -12,7 +12,7 @@ export default function AddToCalendar({ session }: { session: CalendarSession })
       const anchor = document.createElement('a'); anchor.href = url; anchor.download = 'midad-class.ics';
       document.body.appendChild(anchor); anchor.click(); anchor.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000); setError('');
-    } catch { setError('تعذر إضافة الموعد. تحقق من تاريخ الحصة.'); }
+    } catch { setError(english ? 'Could not add this class. Check the date.' : 'تعذر إضافة الموعد. تحقق من تاريخ الحصة.'); }
   }
-  return <div><button className="btn btn-sm btn-outline" type="button" onClick={download} aria-label={`إضافة ${session.title} للتقويم`}>إضافة للتقويم</button>{error && <PopupNotice role="alert">{error}</PopupNotice>}</div>;
+  return <div><button className="btn btn-sm btn-outline" type="button" onClick={download} aria-label={english ? `Add ${session.title} to calendar` : `إضافة ${session.title} للتقويم`}>{english ? 'Add to calendar' : 'إضافة للتقويم'}</button>{error && <PopupNotice role="alert">{error}</PopupNotice>}</div>;
 }

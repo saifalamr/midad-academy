@@ -242,7 +242,7 @@ test('parent live class links open a device-free observation lobby and use the p
   await expect(page.getByText('الحصة غير مباشرة الآن.', { exact: false })).toBeVisible();
   expect(observerCalls).toBe(1);
   expect(await page.evaluate(() => (window as any).captureRequests)).toBe(0);
-  await page.getByRole('alertdialog').getByRole('button', { name: 'إغلاق التنبيه' }).click();
+  await expect(page.locator('main [role=alert]')).toContainText('الحصة غير مباشرة الآن');
   await page.getByRole('button', { name: 'الرجوع للوحة التحكم' }).click();
   await expect(page).toHaveURL(/\/parent$/);
 });

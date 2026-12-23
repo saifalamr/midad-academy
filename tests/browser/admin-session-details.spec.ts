@@ -1,3 +1,4 @@
+import { previewLogin } from './fixtures/preview-auth';
 import { test, expect } from '@playwright/test';
 import { PrismaClient } from '@prisma/client';
 test('administration opens class details from the course and sees historical teacher, students and connection times on all screens', async ({
@@ -84,18 +85,18 @@ test('administration opens class details from the course and sees historical tea
     ],
   });
   try {
-    const login = await request.post('http://127.0.0.1:4000/api/auth/login', {
-      data: { email: 'admin@preview.midad.test', password: 'MidadPreview2026!' },
-    });
-    expect(login.ok()).toBeTruthy();
+    const login = await previewLogin(request, 'admin@preview.midad.test');
     await page.addInitScript(
       (token) => localStorage.setItem('token', token),
-      (await login.json()).data.token
+      login.token
     );
-    await page.goto('/admin?section=courses');
-    await page.getByRole('button', { name: /دورة متابعة الحضور/ }).click();
-    const row = page.locator('.admin-session').filter({ hasText: 'حصة متابعة الحضور' });
+    await page.goto('/admin?screen=scheduling');
+    await page.locator(`a[href="/admin?screen=scheduling&sessionId=${session.id}"]`).click();
+    const row = page.getByRole('region', { name: 'تفاصيل الحصة المحددة' });
+    await expect(row).toContainText('دورة متابعة الحضور');
+    await expect(row).toContainText('حصة متابعة الحضور');
     await row.getByRole('link', { name: 'تفاصيل الحصة والحضور' }).click();
+    await expect(page).toHaveURL(`/admin/sessions/${session.id}/details`);
     await expect(
       page.getByRole('heading', { name: 'حصة متابعة الحضور', exact: true })
     ).toBeVisible();

@@ -234,3 +234,10 @@
     transition: none;
   }
 }
+
+@media (max-width: 359px) {
+  .workspace-shell--organized .workspace-topbar { padding-inline: 6px; gap: 4px; }
+  .workspace-shell--organized .workspace-brand { gap: 0; }
+  .workspace-shell--organized .workspace-brand img { height: 32px; }
+  .workspace-shell--organized .workspace-account { gap: 3px; }
+}
