@@ -12,7 +12,7 @@ test.beforeEach(async ({ page }) => {
 test('Phase 7 Batch A navigation and child management submit real API requests', async ({ page }) => {
   await page.goto('http://localhost:3000/parent');
   await expect(page.getByRole('heading', { name: 'متابعة هادئة لتقدم أبنائك' })).toBeVisible();
-  await page.getByRole('link', { name: 'إدارة الأبناء' }).click();
+  await page.getByRole('link', { name: 'إدارة ملفات الأطفال' }).click();
   await expect(page.getByRole('heading', { name: 'أطفالي', exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'عرض النظرة العامة' }).click();
   await expect(page.getByText('30 XP')).toBeVisible();
