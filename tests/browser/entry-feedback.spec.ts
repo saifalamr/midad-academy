@@ -1,3 +1,4 @@
+import { completeStaffMfa } from './fixtures/preview-auth';
 import { test, expect } from '@playwright/test';
 
 test('security policy restricts remote scripts and external framing while keeping own writing iframe available', async ({ page }) => {
@@ -232,12 +233,14 @@ test('logout cancel and Escape preserve the account; confirmation clears both to
   await page.locator('#email').fill('teacher@preview.midad.test');
   await page.locator('#password').fill('MidadPreview2026!');
   await page.getByRole('button', { name: 'تسجيل الدخول', exact: true }).click();
+  await completeStaffMfa(page, 'teacher@preview.midad.test');
   await expect(page).toHaveURL(/\/teacher$/);
-  const logout = page.getByRole('button', { name: /Log out/ });
+  await page.goto('/teacher/security');
+  const logout = page.getByRole('button', { name: 'تسجيل الخروج', exact: true });
   await logout.click();
   await expect(page.getByRole('alertdialog')).toContainText('هل تريد تسجيل الخروج');
   await page.getByRole('button', { name: 'إلغاء', exact: true }).click();
-  await expect(page).toHaveURL(/\/teacher$/);
+  await expect(page).toHaveURL(/\/teacher\/security$/);
   expect(await page.evaluate(() => !!localStorage.getItem('token'))).toBe(true);
   await logout.click();
   await page.keyboard.press('Escape');

@@ -1,3 +1,4 @@
+import { previewLogin } from './fixtures/preview-auth';
 import { test, expect } from '@playwright/test';
 import { PrismaClient } from '@prisma/client';
 
@@ -67,10 +68,7 @@ test('admin prepares homework, pupil recovers a draft and retries one submission
   });
   const contexts = [];
   const as = async (email: string) => {
-    const res = await request.post('http://127.0.0.1:4000/api/auth/login', {
-      data: { email, password: 'MidadPreview2026!' },
-    });
-    expect(res.ok()).toBeTruthy();
+    const user = await previewLogin(request, email);
     const context = await browser.newContext({
       viewport: { width: 390, height: 844 },
       hasTouch: email === 'student@preview.midad.test',
@@ -78,17 +76,15 @@ test('admin prepares homework, pupil recovers a draft and retries one submission
     contexts.push(context);
     await context.addInitScript(
       (token) => localStorage.setItem('token', token),
-      (await res.json()).data.token
+      user.token
     );
     return context.newPage();
   };
   try {
-    const login = await request.post('http://127.0.0.1:4000/api/auth/login', {
-      data: { email: 'admin@preview.midad.test', password: 'MidadPreview2026!' },
-    });
+    const login = await previewLogin(request, 'admin@preview.midad.test');
     await page.addInitScript(
       (token) => localStorage.setItem('token', token),
-      (await login.json()).data.token
+      login.token
     );
     await page.goto(`/admin/sessions/${session.id}/homework`);
     const editor = page.getByRole('region', { name: 'إعداد واجب الحصة' });
@@ -131,6 +127,13 @@ test('admin prepares homework, pupil recovers a draft and retries one submission
     });
     const pupil = await as('student@preview.midad.test');
     await pupil.goto(`/student/homework/${session.id}`);
+    const choice = pupil.getByRole('button', { name: 'ألف', exact: true });
+    await choice.click();
+    await expect(choice).toHaveAttribute('aria-pressed', 'true');
+    await pupil.reload();
+    await expect(choice).toHaveAttribute('aria-pressed', 'true');
+    // Exercise the full matching, keyboard and audio editor too.
+    await pupil.goto(`/student/homework/${session.id}/legacy`);
     const solver = pupil.getByRole('region', { name: 'حل واجب الحصة' });
     await solver.getByRole('radio', { name: 'ألف', exact: true }).check();
     await expect
@@ -215,7 +218,7 @@ test('admin prepares homework, pupil recovers a draft and retries one submission
     await pupil.reload();
     await expect(solver.getByRole('radio', { name: 'ألف', exact: true })).toBeDisabled();
     const family = await as('parent@preview.midad.test');
-    await family.goto('/parent/homework');
+    await family.goto('/parent/workspace/homework');
     const familyCard = family.getByRole('article').filter({ hasText: 'واجب الحروف' });
     await expect(familyCard).toContainText('بانتظار مراجعة المعلم');
     await expect(familyCard).not.toContainText('الدرجة:');

@@ -410,6 +410,21 @@ export function EducationalContentLibrary({ sessionId }: { sessionId: string }) 
         </Intro>
         <Notice error={actionError || error} message={message} />
         {loading('', busy)}
+        {data && (
+          <section className={card} aria-label="مواد الحصة المرتبة">
+            <h2 className="font-title text-title-lg text-primary-navy">{data.session.title}</h2>
+            <ol className="flex flex-col gap-gutter-sm">
+              {data.session.materials.map((item) => (
+                <li key={item.id} className="flex flex-wrap items-center justify-between gap-gutter-sm">
+                  <span>{item.title}</span>
+                  <a href={item.contentUrl} target="_blank" rel="noopener noreferrer" className={soft}>
+                    فتح المادة
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
         <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-md items-stretch">
           {visible.map((row) => (
             <article key={row.id} className={`${card} h-full`}>

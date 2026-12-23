@@ -1,3 +1,4 @@
+import { previewLogin } from './fixtures/preview-auth';
 import { test, expect } from '@playwright/test';
 import { PrismaClient } from '@prisma/client';
 
@@ -54,13 +55,7 @@ test('admin orders class materials, retries safely, teacher reads frozen curricu
       scheduledAt: new Date('2099-01-05T10:00:00Z'),
     },
   });
-  const login = async (email: string) => {
-    const res = await request.post('http://127.0.0.1:4000/api/auth/login', {
-      data: { email, password: 'MidadPreview2026!' },
-    });
-    expect(res.ok()).toBeTruthy();
-    return (await res.json()).data.token as string;
-  };
+  const login = async (email: string) => (await previewLogin(request, email)).token;
   const context = await browser.newContext();
   try {
     await page.addInitScript(
