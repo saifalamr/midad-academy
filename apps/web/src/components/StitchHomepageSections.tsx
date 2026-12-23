@@ -1,6 +1,6 @@
 'use client';
 
-import { useSyncExternalStore } from 'react';
+import { useMobileHomepage } from './useMobileHomepage';
 import MonthlyCatalog from './MonthlyCatalog';
 import StitchIcon from './StitchIcon';
 
@@ -771,14 +771,6 @@ function MobileHomepage() {
 }
 
 export default function StitchHomepageSections() {
-  const mobile = useSyncExternalStore(
-    (change) => {
-      const media = window.matchMedia('(max-width: 767px)');
-      media.addEventListener('change', change);
-      return () => media.removeEventListener('change', change);
-    },
-    () => window.matchMedia('(max-width: 767px)').matches,
-    () => false,
-  );
+  const mobile = useMobileHomepage();
   return mobile ? <div className="stitch-mobile-shell"><MobileHomepage /></div> : <div className="stitch-desktop-shell"><DesktopHomepage /></div>;
 }

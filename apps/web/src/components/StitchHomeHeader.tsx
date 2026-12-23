@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useMobileHomepage } from './useMobileHomepage';
 import Link from 'next/link';
 
 const links = [
@@ -12,6 +13,7 @@ const links = [
 ];
 
 export default function StitchHomeHeader() {
+  const mobile = useMobileHomepage();
   const [open, setOpen] = useState(false);
   const [dark, setDark] = useState(false);
   function toggleTheme() {
@@ -39,7 +41,7 @@ export default function StitchHomeHeader() {
         </div>
       </div>
       {open && <nav className="stitch-mobile-nav" aria-label="التنقل الرئيسي للجوال">
-        {links.map(([href, label]) => <a key={href} href={`${href}-mobile`} onClick={() => setOpen(false)}>{label}</a>)}
+        {links.map(([href, label]) => <a key={href} href={mobile ? `${href}-mobile` : href} onClick={() => setOpen(false)}>{label}</a>)}
         <button type="button" onClick={toggleTheme}>تبديل المظهر</button>
       </nav>}
     </header>

@@ -63,38 +63,45 @@ test('login keeps the session secret in an HttpOnly cookie and blocks cross-site
 
 test('public home explains the lesson and exposes working entry links across widths', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: /العربية، عالمٌ يكتشفه طفلك/ })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'حصة فيها تفاعل' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'تقدّم تراه بنفسك' })).toBeVisible();
+  const menu = page.getByRole('button', { name: 'فتح القائمة' });
+  const register = page.locator('main section').first().getByRole('link', { name: 'ابدأ رحلة طفلك' });
+  await expect(page.getByRole('heading', { name: 'تعلّم العربية بمتعة اللعب' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'حصص مباشرة فردية وجماعية' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'اطمئن على تقدّم طفلك بوضوح' })).toBeVisible();
   for (const width of [280, 320, 390, 430, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 900 });
-    await expect(
-      page.locator('.welcome-actions').getByRole('link', { name: 'اكتشف الدورات' })
-    ).toBeVisible();
-    await expect(
-      page.locator('.welcome-actions').getByRole('link', { name: 'أنشئ حساب ولي أمر' })
-    ).toBeVisible();
+    await expect(register).toBeVisible();
+    if (width < 1024) await menu.click();
+    const nav = page.locator('header nav:visible');
+    await expect(nav.getByRole('link', { name: 'الدورات' })).toBeVisible();
+    await expect(nav.getByRole('link')).toHaveCount(5);
+    for (const href of await nav.getByRole('link').evaluateAll(links => links.map(link => (link as HTMLAnchorElement).hash))) {
+      await expect(page.locator(href), href + ' at ' + width).toBeVisible();
+    }
+    if (width < 1024) await menu.click();
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)
     ).toBe(true);
     const links = await page
-      .locator('.public-home a')
+      .locator('.stitch-home a')
       .evaluateAll((nodes) => nodes.map((n) => (n as HTMLAnchorElement).getAttribute('href')));
     expect(links.every((href) => href && href !== '#')).toBe(true);
     await page.screenshot({ path: `test-results/compact-home-${width}.png`, fullPage: true });
   }
-  await page.getByRole('button', { name: 'تفعيل الوضع الداكن' }).click();
-  await expect(page.locator('.public-home')).toHaveAttribute('data-home-theme', 'dark');
+  await page.getByRole('button', { name: 'تبديل المظهر' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-midad-theme', 'dark');
   await page.screenshot({ path: 'test-results/glass-home-dark-1440.png', fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({ path: 'test-results/glass-home-dark-390.png', fullPage: true });
   await page.reload();
-  await expect(page.locator('.public-home')).toHaveAttribute('data-home-theme', 'dark');
-  await page.getByRole('button', { name: 'تفعيل الوضع الفاتح' }).click();
-  await expect(page.locator('.public-home')).toHaveAttribute('data-home-theme', 'light');
-  await page.locator('.welcome-actions').getByRole('link', { name: 'اكتشف الدورات' }).click();
-  await expect(page).toHaveURL(/#monthly-courses$/);
-  await page.locator('.welcome-actions').getByRole('link', { name: 'أنشئ حساب ولي أمر' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-midad-theme', 'dark');
+  await menu.click();
+  await page.getByRole('button', { name: 'تبديل المظهر' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-midad-theme', 'light');
+  await page.locator('.stitch-mobile-nav').getByRole('link', { name: 'الدورات' }).click();
+  await expect(page).toHaveURL(/#courses-mobile$/);
+  await expect(page.locator('#monthly-courses')).toBeInViewport();
+  await register.click();
   await expect(page).toHaveURL(/\/register$/);
   await page.goto('/contact');
   await expect(page.locator('h1')).toBeVisible();
@@ -129,9 +136,9 @@ test('public home keeps a long full course compact and readable in both themes',
     })
   );
   await page.goto('/');
-  await expect(page.getByText('مثال توضيحي للحصة')).toBeVisible();
+  await expect(page.getByText('مثال توضيحي لتقرير أسبوعي')).toBeVisible();
   await expect(page.getByText('حصة مباشرة', { exact: true })).toHaveCount(0);
-  await expect(page.getByText('أيّ كلمة تبدأ بحرف «أ»؟')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'جزيرة صيد الحروف' })).toBeVisible();
   const card = page.locator('.catalog-card');
   await expect(card.getByText('الدورة مكتملة')).toBeVisible();
   await expect(card).not.toContainText('$0.00');
@@ -142,13 +149,16 @@ test('public home keeps a long full course compact and readable in both themes',
   );
   for (const width of [280, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
+    const visibleCard = page.locator(width < 768 ? '.stitch-mobile-shell .catalog-card' : '.stitch-desktop-shell .catalog-card');
+    await expect(visibleCard).toBeVisible();
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)
     ).toBe(true);
-    expect((await card.boundingBox())?.height).toBeLessThan(width < 390 ? 560 : 400);
+    expect((await visibleCard.boundingBox())?.height).toBeLessThan(width < 390 ? 560 : 400);
   }
-  await page.getByRole('button', { name: 'تفعيل الوضع الداكن' }).click();
-  await expect(page.locator('.nav .brand')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await page.getByRole('button', { name: 'تبديل المظهر' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-midad-theme', 'dark');
+  await expect(page.locator('.stitch-brand')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   await expect(card.getByText('الدورة مكتملة')).toBeVisible();
 });
 
