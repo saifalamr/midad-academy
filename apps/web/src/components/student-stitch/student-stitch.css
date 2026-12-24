@@ -40,6 +40,14 @@
   }
 }
 @media (min-width: 1024px) and (max-width: 1279px) {
+  .student-stitch[data-batch-a][dir="rtl"] header > div {
+    padding-inline: 12px;
+    gap: 8px;
+  }
+  .student-stitch[data-batch-a][dir="rtl"] header nav a {
+    padding-inline: 6px;
+    gap: 4px;
+  }
   .student-stitch[data-batch-a][dir="ltr"] header nav {
     display: none;
   }

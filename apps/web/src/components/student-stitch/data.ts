@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { API_URL } from '@/lib/config';
 
 export type StudentContent = { id: string; title: string; description: string; order: number; type: 'VIDEO' | 'PDF' | 'IMAGE' | 'EXERCISE'; duration: number; completed: boolean; unlocked: boolean; contentUrl?: string | null; quiz?: { id: string; title: string } | null };
@@ -22,16 +22,34 @@ export function useStudentOverview() {
   const [data, setData] = useState<StudentOverview | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
+  const pending = useRef<AbortController | null>(null);
   const reload = () => {
+    pending.current?.abort();
+    const controller = new AbortController();
+    pending.current = controller;
+    const { signal } = controller;
     setLoading(true);
-    studentFetch('/overview').then(async res => { const body = await res.json(); if (!res.ok) throw new Error(body.error || 'تعذر تحميل البيانات');
+    studentFetch('/overview', { signal }).then(async res => {
+      const body = await res.json();
+      // A late response must not overwrite a choice on the next page.
+      if (signal.aborted) return;
+      if (!res.ok) throw new Error(body.error || 'تعذر تحميل البيانات');
       const student = body.data.student as StudentOverview['student'];
       if (student.uiLanguage) localStorage.setItem('midad-auth-language', student.uiLanguage);
       if (student.uiTheme) { localStorage.setItem('midad-home-theme', student.uiTheme); document.documentElement.dataset.midadTheme = student.uiTheme; }
       if (student.autoSpeak !== undefined) localStorage.setItem('midad-student-auto-speak', String(student.autoSpeak));
       if (student.uiLanguage) window.dispatchEvent(new Event('midad-student-preferences'));
-      setData(body.data); setError(''); }).catch(err => setError(err.message)).finally(() => setLoading(false));
+      setData(body.data);
+      setError('');
+    }).catch(err => {
+      if (!signal.aborted) setError(err.message);
+    }).finally(() => {
+      if (!signal.aborted) setLoading(false);
+    });
   };
-  useEffect(() => { reload(); }, []);
+  useEffect(() => {
+    reload();
+    return () => pending.current?.abort();
+  }, []);
   return { data, error, loading, reload };
 }
