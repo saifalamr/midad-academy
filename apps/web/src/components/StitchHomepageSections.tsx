@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useMobileHomepage } from './useMobileHomepage';
 import MonthlyCatalog from './MonthlyCatalog';
 import StitchIcon from './StitchIcon';
@@ -26,18 +27,18 @@ function DesktopHomepage() {
               منصة تعليمية متكاملة تجمع بين الحصص المباشرة، والألعاب التفاعلية، والحيوانات الأليفة الافتراضية، مع تقارير واضحة تمنح الأهل راحة البال.
             </p>
             <div className="flex flex-wrap items-center gap-gutter-md pt-gutter-xs">
-              <a data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" className="inline-flex items-center justify-center gap-gutter-sm min-h-14 px-gutter-xl py-gutter-md rounded-full bg-primary-gold text-deep-navy font-label shadow-[0_4px_0_#C9810B] hover:bg-bright-gold active:translate-y-[2px] active:shadow-[0_2px_0_#C9810B] transition-transform duration-button-press ease-button-press whitespace-nowrap" href="/register">
+              <Link prefetch={false} data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" className="inline-flex items-center justify-center gap-gutter-sm min-h-14 px-gutter-xl py-gutter-md rounded-full bg-primary-gold text-deep-navy font-label shadow-[0_4px_0_#C9810B] hover:bg-bright-gold active:translate-y-[2px] active:shadow-[0_2px_0_#C9810B] transition-transform duration-button-press ease-button-press whitespace-nowrap" href="/register">
                 <StitchIcon name="rocket_launch" className="text-[22px]" />
                 <span data-design-text-token="label-lg" className="font-label text-label-lg">
                   ابدأ رحلة طفلك
                 </span>
-              </a>
-              <a data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" className="inline-flex items-center justify-center gap-gutter-sm min-h-14 px-gutter-xl py-gutter-md rounded-full bg-light-surface-container-lowest text-primary-navy border-2 border-primary-navy/15 font-label hover:border-primary-navy/35 transition-colors duration-button-press whitespace-nowrap" href="/contact">
+              </Link>
+              <Link prefetch={false} data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" className="inline-flex items-center justify-center gap-gutter-sm min-h-14 px-gutter-xl py-gutter-md rounded-full bg-light-surface-container-lowest text-primary-navy border-2 border-primary-navy/15 font-label hover:border-primary-navy/35 transition-colors duration-button-press whitespace-nowrap" href="/contact">
                 <StitchIcon name="quiz" className="text-[20px] text-primary-navy" />
                 <span data-design-text-token="label-lg" className="font-label text-label-lg">
                   استفسر عن تحديد المستوى
                 </span>
-              </a>
+              </Link>
             </div>
             <div className="grid grid-cols-3 gap-gutter-md lg:gap-gutter-lg pt-gutter-md border-t border-primary-navy/10">
               <div>
@@ -394,12 +395,12 @@ function DesktopHomepage() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-gutter-md shrink-0">
-            <a type="button" className="min-h-14 px-gutter-xl rounded-full bg-primary-gold text-deep-navy font-label text-label-lg shadow-[0_4px_0_#C9810B] hover:bg-bright-gold transition-colors whitespace-nowrap" href="/register">
+            <Link prefetch={false} type="button" className="min-h-14 px-gutter-xl rounded-full bg-primary-gold text-deep-navy font-label text-label-lg shadow-[0_4px_0_#C9810B] hover:bg-bright-gold transition-colors whitespace-nowrap" href="/register">
               ابدأ رحلة طفلك
-            </a>
-            <a type="button" className="min-h-14 px-gutter-xl rounded-full bg-deep-navy text-light-on-primary border border-soft-blue/30 font-label text-label-lg hover:bg-primary-navy transition-colors whitespace-nowrap" href="/contact">
+            </Link>
+            <Link prefetch={false} type="button" className="min-h-14 px-gutter-xl rounded-full bg-deep-navy text-light-on-primary border border-soft-blue/30 font-label text-label-lg hover:bg-primary-navy transition-colors whitespace-nowrap" href="/contact">
               استفسر عن تحديد المستوى
-            </a>
+            </Link>
           </div>
         </div>
       </section>
@@ -434,18 +435,18 @@ function MobileHomepage() {
             <img src="/stitch/hero_mascot_art.png" alt="شخصية الطفل العربي مع رفيقه الثعلب البرتقالي في عالم مداد" className="w-full max-w-[320px] h-auto object-contain" />
           </div>
           <div className="flex flex-col gap-gutter-md">
-            <a data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" className="w-full inline-flex items-center justify-center gap-gutter-sm min-h-14 px-gutter-xl py-gutter-md rounded-full bg-primary-gold text-deep-navy font-label shadow-[0_4px_0_#C9810B] active:translate-y-[2px] active:shadow-[0_2px_0_#C9810B] transition-transform duration-button-press ease-button-press" href="/register">
+            <Link prefetch={false} data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" className="w-full inline-flex items-center justify-center gap-gutter-sm min-h-14 px-gutter-xl py-gutter-md rounded-full bg-primary-gold text-deep-navy font-label shadow-[0_4px_0_#C9810B] active:translate-y-[2px] active:shadow-[0_2px_0_#C9810B] transition-transform duration-button-press ease-button-press" href="/register">
               <StitchIcon name="rocket_launch" className="text-[22px]" />
               <span data-design-text-token="label-lg" className="font-label text-label-lg">
                 ابدأ رحلة طفلك
               </span>
-            </a>
-            <a data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" className="w-full inline-flex items-center justify-center gap-gutter-sm min-h-14 px-gutter-xl py-gutter-md rounded-full bg-light-surface-container-lowest text-primary-navy border-2 border-primary-navy/15 font-label" href="/contact">
+            </Link>
+            <Link prefetch={false} data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" className="w-full inline-flex items-center justify-center gap-gutter-sm min-h-14 px-gutter-xl py-gutter-md rounded-full bg-light-surface-container-lowest text-primary-navy border-2 border-primary-navy/15 font-label" href="/contact">
               <StitchIcon name="quiz" className="text-[20px] text-primary-navy" />
               <span data-design-text-token="label-lg" className="font-label text-label-lg">
                 استفسر عن تحديد المستوى
               </span>
-            </a>
+            </Link>
           </div>
           <div className="grid grid-cols-3 gap-gutter-sm pt-gutter-sm">
             <div className="bg-light-surface-container-lowest rounded-md p-gutter-sm text-center">
@@ -756,12 +757,12 @@ function MobileHomepage() {
             ابدأ باختبار تحديد المستوى المجاني واكتشف المسار الأنسب لطفلك في دقائق.
           </p>
           <div className="w-full flex flex-col gap-gutter-sm pt-gutter-xs">
-            <a type="button" className="w-full min-h-14 rounded-full bg-primary-gold text-deep-navy font-label text-label-lg shadow-[0_4px_0_#C9810B]" href="/register">
+            <Link prefetch={false} type="button" className="w-full min-h-14 rounded-full bg-primary-gold text-deep-navy font-label text-label-lg shadow-[0_4px_0_#C9810B]" href="/register">
               ابدأ رحلة طفلك
-            </a>
-            <a type="button" className="w-full min-h-12 rounded-full bg-deep-navy text-light-on-primary border border-soft-blue/25 font-label text-label-lg" href="/contact">
+            </Link>
+            <Link prefetch={false} type="button" className="w-full min-h-12 rounded-full bg-deep-navy text-light-on-primary border border-soft-blue/25 font-label text-label-lg" href="/contact">
               استفسر عن تحديد المستوى
-            </a>
+            </Link>
           </div>
         </div>
       </section>

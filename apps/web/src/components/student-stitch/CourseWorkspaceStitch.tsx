@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import './student-stitch.css';
 import React from 'react';
 import type { StudentOverview, StudentCourse } from './data';
@@ -13,10 +14,10 @@ export default function CourseWorkspaceStitch({ data, course }: { data: StudentO
     <header className="sticky top-0 z-30 bg-light-surface dark:bg-dark-surface border-b border-light-outline-variant/40 dark:border-dark-outline-variant/40">
       <div className="max-w-[1240px] mx-auto px-gutter-lg lg:px-gutter-xl h-20 flex items-center justify-between gap-gutter-md">
         <div className="flex items-center gap-gutter-md">
-          <a href="/student/courses" className="inline-flex items-center gap-gutter-xs min-h-11 px-gutter-md rounded-full bg-soft-blue text-primary-navy font-label text-label-sm hover:bg-light-surface-container-high">
+          <Link prefetch={false} href="/student/courses" className="inline-flex items-center gap-gutter-xs min-h-11 px-gutter-md rounded-full bg-soft-blue text-primary-navy font-label text-label-sm hover:bg-light-surface-container-high">
             <span className="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
             <span>دوراتي</span>
-          </a>
+          </Link>
           <span className="font-title text-title-md text-primary-navy dark:text-dark-on-surface hidden sm:inline">{course.title}</span>
         </div>
 
@@ -25,9 +26,9 @@ export default function CourseWorkspaceStitch({ data, course }: { data: StudentO
             <span className="material-symbols-outlined text-[18px] text-light-secondary" style={{ fontVariationSettings: "'FILL' 1" }} aria-hidden="true">star</span>
             {course.total ? Math.round(course.completed / course.total * 100) : 0}% مكتمل
           </span>
-          <a href="/student/profile" className="inline-flex items-center p-1 rounded-full bg-light-surface-container-lowest border border-light-outline-variant/50">
+          <Link prefetch={false} href="/student/profile" className="inline-flex items-center p-1 rounded-full bg-light-surface-container-lowest border border-light-outline-variant/50">
             {data.student.user.avatarUrl ? <img src={data.student.user.avatarUrl} alt={data.student.user.name} className="w-9 h-9 rounded-full object-cover" /> : <span className="w-9 h-9 rounded-full bg-soft-blue text-primary-navy flex items-center justify-center font-label">{data.student.user.name.slice(0, 1)}</span>}
-          </a>
+          </Link>
         </div>
       </div>
     </header>
@@ -111,14 +112,14 @@ export default function CourseWorkspaceStitch({ data, course }: { data: StudentO
           <div className="bg-pastel-mint text-on-pastel-mint rounded-xl p-gutter-lg border border-on-pastel-mint/10 flex flex-col gap-gutter-sm">
             <h3 data-design-text-token="title-md" className="font-title text-title-md">أنشطة تفاعلية</h3>
             <p className="font-body text-label-sm">اعرض أنشطة الكتابة المرتبطة بواجباتك الحالية.</p>
-            <a href="/student/homework" className="inline-flex items-center justify-center min-h-11 px-gutter-md rounded-full bg-light-surface-container-lowest text-primary-navy font-label text-label-sm self-start mt-1">افتح تدريب الكتابة</a>
+            <Link prefetch={false} href="/student/homework" className="inline-flex items-center justify-center min-h-11 px-gutter-md rounded-full bg-light-surface-container-lowest text-primary-navy font-label text-label-sm self-start mt-1">افتح تدريب الكتابة</Link>
           </div>
 
 
           <div className="bg-pastel-peach text-on-pastel-peach rounded-xl p-gutter-lg border border-on-pastel-peach/10 flex flex-col gap-gutter-sm">
             <h3 data-design-text-token="title-md" className="font-title text-title-md">واجب الوحدة</h3>
             <p className="font-body text-label-sm">اعرض الواجبات المنشورة لهذه الدورة.</p>
-            <a href="/student/homework" className="inline-flex items-center justify-center min-h-11 px-gutter-md rounded-full bg-light-surface-container-lowest text-primary-navy font-label text-label-sm self-start mt-1">حل الواجب الآن</a>
+            <Link prefetch={false} href="/student/homework" className="inline-flex items-center justify-center min-h-11 px-gutter-md rounded-full bg-light-surface-container-lowest text-primary-navy font-label text-label-sm self-start mt-1">حل الواجب الآن</Link>
           </div>
         </aside>
       </section>
@@ -127,26 +128,26 @@ export default function CourseWorkspaceStitch({ data, course }: { data: StudentO
 
     <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-light-surface-container-lowest dark:bg-dark-surface-container border-t border-light-outline-variant/50 px-gutter-sm py-gutter-xs" aria-label="التنقل السفلي للطالب">
       <div className="grid grid-cols-5 gap-gutter-xs items-center">
-        <a href="/student" className="flex flex-col items-center justify-center min-h-12 rounded-md text-light-on-surface-variant py-1">
+        <Link prefetch={false} href="/student" className="flex flex-col items-center justify-center min-h-12 rounded-md text-light-on-surface-variant py-1">
           <span className="material-symbols-outlined text-[22px]" aria-hidden="true">home</span>
           <span className="font-label text-label-sm">الرئيسية</span>
-        </a>
-        <a href="/student/journey" aria-current="page" className="flex flex-col items-center justify-center min-h-12 rounded-md bg-soft-blue text-primary-navy py-1">
+        </Link>
+        <Link prefetch={false} href="/student/journey" aria-current="page" className="flex flex-col items-center justify-center min-h-12 rounded-md bg-soft-blue text-primary-navy py-1">
           <span className="material-symbols-outlined text-[22px]" style={{ fontVariationSettings: "'FILL' 1" }} aria-hidden="true">map</span>
           <span className="font-label text-label-sm">رحلتي</span>
-        </a>
-        <a href="/student/games" className="flex flex-col items-center justify-center min-h-12 rounded-md text-light-on-surface-variant py-1">
+        </Link>
+        <Link prefetch={false} href="/student/games" className="flex flex-col items-center justify-center min-h-12 rounded-md text-light-on-surface-variant py-1">
           <span className="material-symbols-outlined text-[22px]" aria-hidden="true">sports_esports</span>
           <span className="font-label text-label-sm">الألعاب</span>
-        </a>
-        <a href="/student/store" className="flex flex-col items-center justify-center min-h-12 rounded-md text-light-on-surface-variant py-1">
+        </Link>
+        <Link prefetch={false} href="/student/store" className="flex flex-col items-center justify-center min-h-12 rounded-md text-light-on-surface-variant py-1">
           <span className="material-symbols-outlined text-[22px]" aria-hidden="true">storefront</span>
           <span className="font-label text-label-sm">المتجر</span>
-        </a>
-        <a href="/student/profile" className="flex flex-col items-center justify-center min-h-12 rounded-md text-light-on-surface-variant py-1">
+        </Link>
+        <Link prefetch={false} href="/student/profile" className="flex flex-col items-center justify-center min-h-12 rounded-md text-light-on-surface-variant py-1">
           <span className="material-symbols-outlined text-[22px]" aria-hidden="true">face</span>
           <span className="font-label text-label-sm">ملفي</span>
-        </a>
+        </Link>
       </div>
     </nav>
 

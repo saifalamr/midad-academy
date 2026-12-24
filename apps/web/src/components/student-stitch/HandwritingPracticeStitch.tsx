@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import React, { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { useAuth } from '@/components/AuthProvider';
 import { academyApi } from '@/lib/academy-workflow';
@@ -121,7 +122,7 @@ export default function HandwritingPracticeStitch({ taskId }: { taskId: string }
     <div className="min-h-[1024px] flex flex-col">
       <header className="bg-light-surface-container-lowest dark:bg-dark-surface-container border-b border-light-outline-variant/40">
         <div className="max-w-[1140px] mx-auto px-gutter-lg h-20 flex items-center justify-between gap-gutter-md">
-          <a href="/student/homework" className="inline-flex items-center gap-gutter-xs min-h-11 px-gutter-md rounded-full bg-soft-blue text-primary-navy font-label text-label-sm"><span className="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span><span>العودة</span></a>
+          <Link prefetch={false} href="/student/homework" className="inline-flex items-center gap-gutter-xs min-h-11 px-gutter-md rounded-full bg-soft-blue text-primary-navy font-label text-label-sm"><span className="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span><span>العودة</span></Link>
           <h1 className="font-title text-title-lg text-primary-navy dark:text-dark-on-surface text-center">{task?.title || 'تدريب الكتابة والخط'}</h1>
           <span className="px-gutter-md py-gutter-xs rounded-full bg-pastel-butter text-on-pastel-butter font-label text-label-sm tabular-nums shrink-0">1 / 1</span>
         </div>

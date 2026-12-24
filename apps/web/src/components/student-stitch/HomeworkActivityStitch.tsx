@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import React, { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import AudioAnswer from '@/components/AudioAnswer';
@@ -106,13 +107,13 @@ export default function HomeworkActivityStitch() {
       <div className="min-h-[1024px] flex flex-col">
         <header className="bg-light-surface-container-lowest dark:bg-dark-surface-container border-b border-light-outline-variant/40">
           <div className="max-w-[1040px] mx-auto px-gutter-lg h-20 flex items-center justify-between gap-gutter-md">
-            <a
+            <Link prefetch={false}
               href="/student/homework"
               aria-label="العودة إلى الواجبات"
               className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-soft-blue text-primary-navy"
             >
               <span className="material-symbols-outlined text-[24px]">arrow_forward</span>
-            </a>
+            </Link>
             <div className="flex-1 max-w-md flex items-center gap-gutter-md">
               <div className="flex-1 h-4 rounded-full bg-soft-blue overflow-hidden">
                 <div

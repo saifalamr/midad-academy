@@ -25,11 +25,11 @@ export default function StitchHomeHeader() {
   return (
     <header className="stitch-header">
       <div className="stitch-header-inner">
-        <a className="stitch-brand" href="/" aria-label="أكاديمية مداد">
+        <Link prefetch={false} className="stitch-brand" href="/" aria-label="أكاديمية مداد">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/stitch/midad-logo.png" alt="" />
           <span><strong>أكاديمية مداد</strong><small>MIDAD Academy</small></span>
-        </a>
+        </Link>
         <nav className="stitch-nav" aria-label="التنقل الرئيسي">
           {links.map(([href, label]) => <a key={href} href={href}>{label}</a>)}
         </nav>
