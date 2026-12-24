@@ -243,9 +243,9 @@ export async function adminBatchERoutes(app: FastifyInstance) {
       data: await prisma.$transaction(async (tx) => {
         await tx.$executeRaw`SELECT pg_advisory_xact_lock(20261222)`;
         const current = await tx.academySettings.findUnique({ where: { id: 'academy' } });
-        if ((current?.version ?? 0) !== body.version)
-          throw httpError(409, 'Settings changed; reload');
         const { version, ...values } = body;
+        if ((current?.version ?? 0) !== version)
+          throw httpError(409, 'Settings changed; reload');
         const saved = await tx.academySettings.upsert({
           where: { id: 'academy' },
           create: values,

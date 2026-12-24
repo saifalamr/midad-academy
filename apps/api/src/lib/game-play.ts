@@ -1,6 +1,6 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import { z } from 'zod';
-import { parseGameContent, scoreGameAnswer, type EducationalGameContent } from './educational-games';
+import { scoreGameAnswer, type EducationalGameContent } from './educational-games';
 
 type ChoicePresentation = { kind: 'choice'; options: { token: string; optionId: string }[] };
 type MatchPresentation = { kind: 'match'; pairs: { wordToken: string; imageToken: string; pairId: string }[]; wordOrder: string[]; imageOrder: string[]; cardOrder?: string[]; openTokens?: string[] };

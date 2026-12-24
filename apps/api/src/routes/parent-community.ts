@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { prisma } from '../lib/prisma';
 import { audit, childFor, parentFor, notice, requireAdmin } from '../lib/academy-operations';
 import { httpError } from '../lib/access';
-import { readSessionCookie, setSessionCookie, validBrowserOrigin } from '../lib/session-cookie';
+import { setSessionCookie, validBrowserOrigin } from '../lib/session-cookie';
 import { uploadToCloudinary } from './upload';
 import { config } from '../config';
 import { independentGameUsage } from '../lib/parent-game-time';

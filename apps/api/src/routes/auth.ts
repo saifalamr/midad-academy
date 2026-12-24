@@ -1,4 +1,4 @@
-import type { FastifyInstance, FastifyRequest } from 'fastify';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma';
@@ -160,7 +160,7 @@ export async function authRoutes(app: FastifyInstance) {
     if (!user || user.suspendedAt || user.role !== request.user.role || user.tokenVersion !== request.user.version) throw Object.assign(new Error('MFA ticket expired'), { statusCode: 401 });
     return user;
   }
-  async function finishMfa(reply: import('fastify').FastifyReply, user: { id: string; email: string; role: string; name: string; tokenVersion: number }, request: FastifyRequest) {
+  async function finishMfa(reply: FastifyReply, user: { id: string; email: string; role: string; name: string; tokenVersion: number }, request: FastifyRequest) {
     const token = await createLoginToken(user, request, true);
     if (request.headers['x-midad-client'] === 'browser') {
       setSessionCookie(reply, token, request.user.remember !== false);
