@@ -120,7 +120,7 @@ export default function MonthlyCatalog() {
             </button>
           </PopupNotice>
         ) : !courses.length ? (
-          <p>سيتم الإعلان عن الدورات الشهرية هنا قريبًا.</p>
+          <p>لا توجد دورات شهرية معروضة حاليًا.</p>
         ) : (
           <div className="catalog-grid">
             {courses.map((c) => (
@@ -154,7 +154,7 @@ export default function MonthlyCatalog() {
                       ))}
                     </ul>
                   ) : (
-                    <p>تحدد الأكاديمية المواعيد قريبًا.</p>
+                    <p>لا توجد مواعيد قادمة معروضة.</p>
                   )}
                   {c.sessions.length > 0 && <small>بتوقيت {courseTimeZone(c.timeZone)}</small>}
                 </div>

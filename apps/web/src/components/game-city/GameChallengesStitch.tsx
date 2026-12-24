@@ -2,11 +2,10 @@
 import { useEffect, useState } from 'react';
 import { useStudentLanguage } from '../student-stitch/localization';
 import { GameCityShell } from './GameCityShell';
-import { gameFetch, type Catalog } from './data';
-type Challenge = { id: string; title: string; description: string; cadence: 'DAILY' | 'WEEKLY'; metric: 'GAMES_COMPLETED' | 'EARNED_XP'; worldId: string | null; eligibleCourseIds: string[]; target: number; progress: number; claimed: boolean; claimable: boolean; reward: { xp: number; coins: number; coursePoints: number } | null; endsAt: string };
+import { activeChallenges, gameFetch, type Catalog, type Challenge } from './data';
 export default function GameChallengesStitch({ catalog }: { catalog: Catalog }) {
   const english = useStudentLanguage(); const [data, setData] = useState<{ timeZone: string | null; challenges: Challenge[] } | null>(null); const [error, setError] = useState(''); const [busy, setBusy] = useState(''); const [now, setNow] = useState(Date.now()); const [courseByChallenge, setCourseByChallenge] = useState<Record<string, string>>({});
-  const refresh = () => gameFetch('/challenges/active').then(async (response) => { const json = await response.json(); if (!response.ok) throw new Error(json.error); setData(json.data); }).catch((cause) => setError(String(cause)));
+  const refresh = () => activeChallenges().then(setData).catch((cause) => setError(String(cause)));
   useEffect(() => { void refresh(); const timer = window.setInterval(() => setNow(Date.now()), 1000); return () => window.clearInterval(timer); }, []);
   const claim = async (challenge: Challenge) => { setBusy(challenge.id); setError(''); try { const response = await gameFetch(`/challenges/${challenge.id}/claim`, { method: 'POST', body: JSON.stringify({ ...(challenge.reward?.coursePoints ? { courseId: courseByChallenge[challenge.id] || challenge.eligibleCourseIds[0] } : {}) }) }); const json = await response.json(); if (!response.ok) throw new Error(json.error); await refresh(); } catch (cause) { setError(String(cause)); } finally { setBusy(''); } };
   const remaining = (endsAt: string) => { const ms = Math.max(0, new Date(endsAt).getTime() - now); const days = Math.floor(ms / 86400000); const hours = Math.floor(ms / 3600000) % 24; const minutes = Math.floor(ms / 60000) % 60; const seconds = Math.floor(ms / 1000) % 60; return days ? (english ? `${days}d ${hours}h` : `${days} يوم ${hours} ساعة`) : `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`; };

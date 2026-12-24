@@ -573,7 +573,7 @@ export function AdminBatchC() {
               </div>
             )}
             {!data ? (
-              <Empty />
+              !error && <p role="status">جارٍ تحميل البيانات…</p>
             ) : screen === 'game-city' ? (
               <>
                 <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-md">
@@ -1004,7 +1004,7 @@ export function AdminBatchC() {
                             {x.priceCoins ?? 'غير محدد'}
                           </td>
                           <td className="p-gutter-md">{x._count.purchases}</td>
-                          <td className="p-gutter-md">{x.published ? 'متاح' : 'مسودة'}</td>
+                          <td className="p-gutter-md">{x.published ? 'منشور' : 'مسودة'}</td>
                           <td className="p-gutter-md">
                             <button className={outline} onClick={() => open('store', x.id)}>
                               تعديل

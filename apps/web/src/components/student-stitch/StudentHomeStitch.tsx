@@ -4,6 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import './student-stitch.css';
 import React from 'react';
+import DashboardChallenge from './DashboardChallenge';
 import { useRouter } from 'next/navigation';
 import type { StudentOverview } from './data';
 import { localizeStudent, useStudentLanguage } from './localization';
@@ -157,32 +158,7 @@ export default function StudentHomeStitch({ data }: { data: StudentOverview }){
         </article>
 
 
-        <article className="lg:col-span-5 bg-pastel-lavender text-on-pastel-lavender rounded-xl p-gutter-lg border border-on-pastel-lavender/10 flex flex-col justify-between gap-gutter-md h-full">
-          <div className="flex items-start justify-between gap-gutter-md">
-            <div>
-              <span className="inline-block px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-lowest text-on-pastel-lavender font-label text-label-sm mb-2">تحدي اليوم</span>
-              <h2 data-design-text-token="title-lg" className="font-title text-title-lg text-on-pastel-lavender">مدينة الألعاب قريباً</h2>
-            </div>
-            <div className="w-12 h-12 rounded-md bg-light-surface-container-lowest text-on-pastel-lavender flex items-center justify-center shrink-0">
-              <span className="material-symbols-outlined text-[28px]" style={{ fontVariationSettings: "'FILL' 1" }} aria-hidden="true">emoji_events</span>
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-gutter-xs">
-            <div className="flex items-center justify-between text-label-sm tabular-nums">
-              <span>تابع رحلتك التعليمية</span>
-              <span>قريباً</span>
-            </div>
-            <div className="w-full h-3 rounded-full bg-light-surface-container-lowest/80 overflow-hidden">
-              <div className="h-full w-0 rounded-full bg-on-pastel-lavender"></div>
-            </div>
-          </div>
-
-          <button type="button" onClick={() => router.push("/student/games")} className="inline-flex items-center justify-center gap-gutter-xs min-h-12 px-gutter-lg rounded-full bg-light-surface-container-lowest text-primary-navy font-label text-label-lg self-start hover:bg-warm-cream">
-            <span>استكشف قريباً</span>
-            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
-          </button>
-        </article>
+        <DashboardChallenge key={data.student.id} english={english} />
       </section>
 
 
@@ -192,10 +168,10 @@ export default function StudentHomeStitch({ data }: { data: StudentOverview }){
           <div className="flex flex-col gap-gutter-sm">
             <Image width={1200} height={896} sizes="(max-width: 768px) 100vw, 50vw" loading="eager" src="/stitch/game_world_letters.png" alt="مدينة الألعاب التعليمية" className="w-full h-36 object-cover rounded-md" />
             <h3 data-design-text-token="title-lg" className="font-title text-title-lg text-on-pastel-mint">مدينة الألعاب</h3>
-            <p data-design-text-token="body-md" className="font-body text-body-md text-on-pastel-mint/85">مغامرة صيد الحروف وقصر القصص بانتظارك!</p>
+            <p data-design-text-token="body-md" className="font-body text-body-md text-on-pastel-mint/85">استكشف العوالم وشروط فتح الألعاب.</p>
           </div>
           <Link prefetch={false} href="/student/games" className="inline-flex items-center justify-center gap-gutter-xs min-h-12 px-gutter-lg rounded-full bg-light-surface-container-lowest text-primary-navy font-label text-label-lg self-start">
-            <span>العب الآن</span>
+            <span>استكشف مدينة الألعاب</span>
             <span className="material-symbols-outlined text-[18px]" aria-hidden="true">sports_esports</span>
           </Link>
         </article>

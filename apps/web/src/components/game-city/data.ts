@@ -26,3 +26,14 @@ export function useGameDetail(id: string) {
   useEffect(() => { gameFetch(`/games/${encodeURIComponent(id)}`).then(async (response) => { const json = await response.json(); if (!response.ok) throw new Error(json.error || 'تعذر تحميل اللعبة'); setData(json.data); }).catch((reason) => setError(reason.message)); }, [id]);
   return { data, error };
 }
+
+export type Challenge = { id: string; title: string; description: string; cadence: 'DAILY' | 'WEEKLY'; metric: 'GAMES_COMPLETED' | 'EARNED_XP'; worldId: string | null; eligibleCourseIds: string[]; target: number; progress: number; claimed: boolean; claimable: boolean; reward: { xp: number; coins: number; coursePoints: number } | null; endsAt: string };
+export async function activeChallenges(signal?: AbortSignal): Promise<{
+  timeZone: string | null;
+  challenges: Challenge[];
+}> {
+  const response = await gameFetch('/challenges/active', { signal, cache: 'no-store' });
+  const body = await response.json();
+  if (!response.ok) throw new Error(body.error || 'تعذر تحميل التحديات');
+  return body.data;
+}

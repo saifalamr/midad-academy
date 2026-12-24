@@ -124,7 +124,7 @@ function DesktopHomepage() {
               رفيق افتراضي ومكافآت
             </h3>
             <p data-design-text-token="body-md" className="font-body text-body-md text-light-on-surface-variant">
-              يجمع الطفل النجوم والمقتنيات ليعتني برفيقه الثعلب اللطيف.
+              يتابع الطفل نمو رفيقه الافتراضي مع تقدّمه في التعلّم.
             </p>
           </article>
         </div>
@@ -136,7 +136,7 @@ function DesktopHomepage() {
             عوالم الألعاب التفاعلية
           </h2>
           <p data-design-text-token="body-lg" className="font-body text-body-md lg:text-body-lg text-light-on-surface-variant">
-            كل مهارة لغوية تتحول إلى مغامرة ممتعة يجمع فيها الطفل النجوم والمقتنيات.
+            تختلف الألعاب المتاحة للطفل حسب دورته ومستواه التعليمي.
           </p>
         </div>
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-gutter-lg items-stretch">
@@ -151,13 +151,13 @@ function DesktopHomepage() {
                   جزيرة صيد الحروف
                 </h3>
                 <p data-design-text-token="body-md" className="font-body text-body-md text-on-pastel-mint/85">
-                  تحدٍّ صوتي سريع يميز فيه الطفل الحرف الصحيح ويكسب نجوماً فورية.
+                  يتدرّب الطفل على تمييز الحروف باختيار الحرف المطابق للصوت.
                 </p>
               </div>
             </div>
-            <button type="button" className="self-start inline-flex items-center gap-gutter-xs min-h-12 px-gutter-lg rounded-full bg-light-surface-container-lowest text-primary-navy font-label text-label-lg hover:bg-warm-cream transition-colors whitespace-nowrap" disabled={true}>
-              معاينة قريباً
-            </button>
+            <Link prefetch={false} href="/catalog" className="self-start inline-flex items-center gap-gutter-xs min-h-12 px-gutter-lg rounded-full bg-light-surface-container-lowest text-primary-navy font-label text-label-lg hover:bg-warm-cream transition-colors whitespace-nowrap">
+              استعرض الدورات
+            </Link>
           </article>
           <article data-component-id="card-game-peach" data-component-type="card" data-component-variant="action" className="bg-pastel-peach text-on-pastel-peach rounded-xl p-gutter-lg flex flex-col justify-between gap-gutter-md h-full">
             <div className="flex flex-col gap-gutter-md">
@@ -170,13 +170,13 @@ function DesktopHomepage() {
                   غابة القصص التفاعلية
                 </h3>
                 <p data-design-text-token="body-md" className="font-body text-body-md text-on-pastel-peach/85">
-                  يرتّب الطفل الكلمات ليكمل القصة ويفتح مشاهد ومكافآت جديدة.
+                  يتدرّب الطفل على بناء جملة مفيدة بترتيب الكلمات.
                 </p>
               </div>
             </div>
-            <button type="button" className="self-start inline-flex items-center gap-gutter-xs min-h-12 px-gutter-lg rounded-full bg-light-surface-container-lowest text-primary-navy font-label text-label-lg hover:bg-warm-cream transition-colors whitespace-nowrap" disabled={true}>
-              معاينة قريباً
-            </button>
+            <Link prefetch={false} href="/catalog" className="self-start inline-flex items-center gap-gutter-xs min-h-12 px-gutter-lg rounded-full bg-light-surface-container-lowest text-primary-navy font-label text-label-lg hover:bg-warm-cream transition-colors whitespace-nowrap">
+              استعرض الدورات
+            </Link>
           </article>
           <article data-component-id="card-game-lavender" data-component-type="card" data-component-variant="action" className="bg-pastel-lavender text-on-pastel-lavender rounded-xl p-gutter-lg flex flex-col justify-between gap-gutter-md h-full">
             <div className="flex flex-col gap-gutter-md">
@@ -189,13 +189,13 @@ function DesktopHomepage() {
                   بيت الثعلب والمكافآت
                 </h3>
                 <p data-design-text-token="body-md" className="font-body text-body-md text-on-pastel-lavender/85">
-                  يستخدم الطفل نجومه لتجهيز رفيقه الثعلب وجمع الأوسمة القابلة للاقتناء.
+                  يتابع الطفل نمو رفيقه ويستكشف المكافآت المتاحة له.
                 </p>
               </div>
             </div>
-            <button type="button" className="self-start inline-flex items-center gap-gutter-xs min-h-12 px-gutter-lg rounded-full bg-light-surface-container-lowest text-primary-navy font-label text-label-lg hover:bg-warm-cream transition-colors whitespace-nowrap" disabled={true}>
-              معاينة قريباً
-            </button>
+            <Link prefetch={false} href="/catalog" className="self-start inline-flex items-center gap-gutter-xs min-h-12 px-gutter-lg rounded-full bg-light-surface-container-lowest text-primary-navy font-label text-label-lg hover:bg-warm-cream transition-colors whitespace-nowrap">
+              استعرض الدورات
+            </Link>
           </article>
         </div>
       </section>
@@ -243,7 +243,7 @@ function DesktopHomepage() {
                 </div>
                 <div>
                   <h3 data-design-text-token="title-md" className="font-title text-title-md text-primary-navy">
-                    حصص مباشرة وتحديات يومية
+                    حصص مباشرة وتحديات تعليمية
                   </h3>
                   <p data-design-text-token="body-md" className="font-body text-body-md text-light-on-surface-variant">
                     ممارسة مستمرة تحافظ على شغف الطفل.
@@ -506,10 +506,10 @@ function MobileHomepage() {
             </div>
             <div className="flex flex-col gap-gutter-xs">
               <h3 data-design-text-token="title-md" className="font-title text-title-md text-primary-navy">
-                ألعاب تعليمية ومكافآت يومية
+                ألعاب تعليمية ومكافآت
               </h3>
               <p data-design-text-token="body-md" className="font-body text-body-md text-light-on-surface-variant">
-                تحديات قصيرة تمنح الطفل نجوماً ومقتنيات لرعاية رفيقه الافتراضي.
+                تختلف الألعاب والتحديات المتاحة حسب الدورة والمستوى.
               </p>
             </div>
           </article>
@@ -549,7 +549,7 @@ function MobileHomepage() {
                 جزيرة صيد الحروف
               </h3>
               <p data-design-text-token="body-md" className="font-body text-body-md text-on-pastel-mint/85">
-                يستمع الطفل لصوت الحرف ويلتقطه قبل انتهاء الوقت ليربح نجوماً ذهبية.
+                يستمع الطفل لصوت الحرف ويختار الحرف المطابق له.
               </p>
             </div>
           </article>
@@ -563,7 +563,7 @@ function MobileHomepage() {
                 غابة القصص التفاعلية
               </h3>
               <p data-design-text-token="body-md" className="font-body text-body-md text-on-pastel-peach/85">
-                يرتّب الطفل الكلمات ليكمل أحداث القصة ويفتح فصلاً جديداً.
+                يرتّب الطفل الكلمات ليكوّن جملة مفيدة.
               </p>
             </div>
           </article>
@@ -577,7 +577,7 @@ function MobileHomepage() {
                 بيت الثعلب والمكافآت
               </h3>
               <p data-design-text-token="body-md" className="font-body text-body-md text-on-pastel-lavender/85">
-                يستخدم الطفل نقاطه لتطوير رفيقه الافتراضي وجمع الأوسمة النادرة.
+                يتابع الطفل نمو رفيقه ويستكشف المكافآت المتاحة له.
               </p>
             </div>
           </article>

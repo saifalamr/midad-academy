@@ -179,7 +179,7 @@ export function TeacherSessionPicker({ kind, courseId }: { kind: 'library' | 'ga
               </Link>
             ))}
         </section>
-        {!busy && !data?.sessions.some((row) => row.status === 'SCHEDULED' && (!courseId || row.courseId === courseId)) && (
+        {!busy && data && !error && !data.sessions.some((row) => row.status === 'SCHEDULED' && (!courseId || row.courseId === courseId)) && (
           <p>لا توجد حصص قادمة لإعدادها.</p>
         )}
       </main>
@@ -465,7 +465,7 @@ export function EducationalContentLibrary({ sessionId }: { sessionId: string }) 
             </article>
           ))}
         </section>
-        {!busy && !visible.length && <p>لا توجد مواد معتمدة في هذا القسم.</p>}
+        {!busy && data && !error && !visible.length && <p>لا توجد مواد معتمدة في هذا القسم.</p>}
       </main>
     </Shell>
   );
@@ -556,7 +556,7 @@ export function EducationalGameLibrary({ sessionId }: { sessionId: string }) {
             </article>
           ))}
         </section>
-        {!busy && !data?.games.length && <p>لا توجد ألعاب منشورة ومعتمدة لهذه الدورة بعد.</p>}
+        {!busy && data && !error && !data.games.length && <p>لا توجد ألعاب منشورة ومعتمدة لهذه الدورة بعد.</p>}
         {pending && (
           <div
             role="dialog"

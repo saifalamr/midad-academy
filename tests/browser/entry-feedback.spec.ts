@@ -91,6 +91,7 @@ test('public home explains the lesson and exposes working entry links across wid
   }
   await page.getByRole('button', { name: 'تبديل المظهر' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-midad-theme', 'dark');
+  await expect(page.locator('#games a[href="/catalog"]')).toHaveCount(3);
   await page.screenshot({ path: 'test-results/glass-home-dark-1440.png', fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({ path: 'test-results/glass-home-dark-390.png', fullPage: true });
@@ -223,7 +224,7 @@ test('validation and login failures use dismissible popups; retry remains availa
   failed = false;
   await page.getByRole('alertdialog').getByRole('button', { name: 'إعادة المحاولة' }).click();
   await expect(page.getByRole('alertdialog')).not.toBeVisible();
-  await expect(page.getByText('سيتم الإعلان عن الدورات الشهرية هنا قريبًا.')).toBeVisible();
+  await expect(page.getByText('لا توجد دورات شهرية معروضة حاليًا.')).toBeVisible();
 });
 
 test('logout cancel and Escape preserve the account; confirmation clears both token stores', async ({

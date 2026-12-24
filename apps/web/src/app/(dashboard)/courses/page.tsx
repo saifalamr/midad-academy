@@ -126,7 +126,7 @@ export default function CoursesPage() {
                         ))}
                       </ul>
                     ) : (
-                      <p>تحدد الأكاديمية المواعيد قريبًا.</p>
+                      <p>لا توجد مواعيد قادمة معروضة.</p>
                     )}
                     <small>توقيت {c.timeZone}</small>
                   </div>
