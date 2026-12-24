@@ -1,3 +1,4 @@
+import { previewLogin } from './fixtures/preview-auth';
 import { test, expect } from '@playwright/test';
 
 test('academy keeps usable sections when one dashboard request fails and recovers on refresh', async ({
@@ -54,10 +55,7 @@ test('family chooses a course before login, adds a child and requests in one for
     },
   });
   expect(registration.ok()).toBeTruthy();
-  const adminLogin = await request.post('http://127.0.0.1:4000/api/auth/login', {
-    data: { email: 'admin@preview.midad.test', password },
-  });
-  const adminToken = (await adminLogin.json()).data.token;
+  const adminToken = (await previewLogin(request, 'admin@preview.midad.test')).token;
   const headers = { Authorization: `Bearer ${adminToken}` };
   const teacherRes = await request.post('http://127.0.0.1:4000/api/admin/teachers', {
     headers,
@@ -94,7 +92,7 @@ test('family chooses a course before login, adds a child and requests in one for
   await page.goto(`/academy?course=${course.id}`);
   await expect(page).toHaveURL(/\/login$/);
   await page.getByLabel('البريد الإلكتروني أو اسم المستخدم', { exact: true }).fill(parentEmail);
-  await page.getByLabel('كلمة المرور', { exact: true }).fill(password);
+  await page.locator('#password').fill(password);
   await page.getByRole('button', { name: 'تسجيل الدخول', exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/academy\\?course=${course.id}`));
   // A slow initial catalog must not switch the parent out of the enrollment form.
@@ -112,6 +110,8 @@ test('family chooses a course before login, adds a child and requests in one for
   await page.getByRole('button', { name: 'حسنًا', exact: true }).click();
   await expect(page.getByText('قيد مراجعة الإدارة', { exact: true })).toBeVisible();
   await page.goto('/parent');
+  await expect(page.getByRole('heading', { name: 'نور رحلة التسجيل' })).toBeVisible();
+  await page.goto('/parent/workspace');
   await expect(
     page.getByText('وصل طلب التسجيل للإدارة. انتظر تأكيد المقعد قبل الدفع.')
   ).toBeVisible();

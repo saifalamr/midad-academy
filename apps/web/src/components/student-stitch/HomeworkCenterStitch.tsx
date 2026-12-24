@@ -3,7 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { StudentChrome } from './StudentChrome';
 import { useStudentOverview } from './data';
 import { homeworkApi } from '@/lib/homework';
-import { academyApi } from '@/lib/academy-workflow';
+import WritingHomework from '../WritingHomework';
 import { localizeStudent, useStudentLanguage } from './localization';
 import './student-stitch.css';
 type Item = {
@@ -27,13 +27,9 @@ export default function HomeworkCenterStitch() {
   const [items, setItems] = useState<Item[]>([]);
   const [error, setError] = useState('');
   const [drafts, setDrafts] = useState<Record<string, number>>({});
-  const [writingCount, setWritingCount] = useState(0);
   const [filter, setFilter] = useState<'all' | 'pending' | 'completed'>('all');
   const english = useStudentLanguage();
   useEffect(() => {
-    academyApi<Array<{ id: string }>>('/writing/homework')
-      .then((loaded) => setWritingCount(loaded.length))
-      .catch(() => {});
     homeworkApi('')
       .then((loaded: Item[]) => {
         setItems(loaded);
@@ -214,11 +210,7 @@ export default function HomeworkCenterStitch() {
             )}
           </section>
         )}
-        {writingCount > 0 && (
-          <a href="/student/homework" className="inline-flex items-center justify-center self-start min-h-11 px-gutter-lg rounded-full border border-primary-navy text-primary-navy dark:text-dark-on-surface dark:border-dark-on-surface font-label text-label-sm">
-            واجبات الكتابة ({writingCount})
-          </a>
-        )}
+        <WritingHomework />
       </main>
     </StudentChrome>
   );

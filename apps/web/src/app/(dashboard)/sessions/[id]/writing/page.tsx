@@ -381,7 +381,7 @@ export default function WritingSession({ params }: { params: Promise<{ id: strin
                 <div className="writing-row">
                   <Link
                     className="btn btn-gold"
-                    href={(user?.role === 'STUDENT' ? '/student/handwriting/' : '/teacher/writing/') + t.id + (embedded && user?.role !== 'STUDENT' ? '?embedded=1' : '')}
+                    href={(embedded || user?.role === 'PARENT' ? '/writing/' : user?.role === 'STUDENT' ? '/student/handwriting/' : '/teacher/writing/') + t.id + (embedded ? '?embedded=1' : '')}
                   >
                     {data.staff
                       ? 'معاينة ومراجعة المحاولات'

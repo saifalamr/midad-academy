@@ -1,3 +1,4 @@
+import { previewLogin } from './fixtures/preview-auth';
 import { test, expect, type Page, type Locator } from '@playwright/test';
 import { PrismaClient } from '@prisma/client';
 
@@ -110,13 +111,7 @@ test('teacher creates a custom guided word, pupil draws a recoverable draft, ret
   });
   const contexts: Awaited<ReturnType<typeof browser.newContext>>[] = [];
   let templateId = '';
-  const login = async (email: string) => {
-    const r = await request.post('http://127.0.0.1:4000/api/auth/login', {
-      data: { email, password: 'MidadPreview2026!' },
-    });
-    expect(r.ok()).toBeTruthy();
-    return (await r.json()).data.token;
-  };
+  const login = async (email: string) => (await previewLogin(request, email)).token;
   try {
     await page.addInitScript(
       (token) => localStorage.setItem('token', token),
@@ -213,6 +208,10 @@ test('teacher creates a custom guided word, pupil draws a recoverable draft, ret
       .getByRole('region', { name: 'واجبات الكتابة' })
       .getByRole('link', { name: 'فتح واجب الكتابة' })
       .click();
+    await expect(pupil).toHaveURL('/student/handwriting/' + task.id);
+    await expect(pupil.getByLabel('لوحة تتبع الحرف')).toBeVisible();
+    // The standalone SVG editor also supports pointer, touch and guided replay.
+    await pupil.goto('/writing/' + task.id);
     await expect(pupil).toHaveURL(new RegExp('/writing/' + task.id + '$'));
     const board = pupil.getByRole('img', { name: 'لوحة تتبّع الكلمة', exact: true });
     await draw(pupil, board, [guides[0]], 'pen');
@@ -280,7 +279,7 @@ test('teacher creates a custom guided word, pupil draws a recoverable draft, ret
       await login('parent@preview.midad.test')
     );
     const family = await familyContext.newPage();
-    await family.goto('/parent');
+    await family.goto('/parent/workspace');
     const writingProgress = family.getByRole('region', { name: 'تدريبات الكتابة للطفل Preview Student' });
     await expect(writingProgress.getByText('كتابة في نافذة الحصة', { exact: true })).toBeVisible();
     await expect(writingProgress.getByText('بانتظار مراجعة المعلم', { exact: true })).toBeVisible();

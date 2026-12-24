@@ -1,9 +1,12 @@
+import { PrismaClient } from '@prisma/client';
+import { previewLogin } from './fixtures/preview-auth';
 import { test, expect, type Page } from '@playwright/test';
 test('two participants keep concurrent drawings, undo only their edits, erase and restore a saved board', async ({
   browser,
   request,
 }) => {
   const login = async (email: string) => {
+    if (email === 'teacher@preview.midad.test') return previewLogin(request, email);
     let response = await request.post('http://127.0.0.1:4000/api/auth/login', {
       data: { email, password: 'MidadPreview2026!' },
     });
@@ -25,6 +28,29 @@ test('two participants keep concurrent drawings, undo only their edits, erase an
   };
   const teacherAuth = await login('teacher@preview.midad.test');
   const studentAuth = await login('student@preview.midad.test');
+  const admin = await previewLogin(request, 'admin@preview.midad.test');
+  const sessions = 'http://127.0.0.1:4000/api/sessions';
+  const studentHeaders = { Authorization: 'Bearer ' + studentAuth.token };
+  expect((await request.get(sessions + '/state/preview-arabic', { headers: studentHeaders })).status()).toBe(403);
+  const scheduled = await request.post('http://127.0.0.1:4000/api/admin/courses/preview-arabic/sessions', {
+    headers: { Authorization: 'Bearer ' + admin.token },
+    data: { title: 'حصة السبورة', scheduledAt: new Date(Date.now() + 60000).toISOString(), durationMinutes: 30 },
+  });
+  expect(scheduled.ok()).toBeTruthy();
+  const sessionId = (await scheduled.json()).data.id;
+  // Only the separate media suite runs LiveKit. Use the local session lifecycle
+  // fixture here, keeping the actual enrollment and drawing checks in the API.
+  const database = new URL(process.env.DATABASE_URL!);
+  expect(database.hostname).toBe('127.0.0.1');
+  expect(database.port).toBe('5433');
+  const prisma = new PrismaClient();
+  try {
+    await prisma.classSession.update({
+      where: { id: sessionId }, data: { status: 'LIVE', startedAt: new Date() },
+    });
+  } finally {
+    await prisma.$disconnect();
+  }
   const grant = await request.post('http://127.0.0.1:4000/api/sessions/drawing-permission', {
     headers: { Authorization: `Bearer ${teacherAuth.token}` },
     data: { roomName: 'preview-arabic', studentId: studentAuth.user.id, canDraw: true },
