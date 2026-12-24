@@ -68,3 +68,30 @@ The test runner uses separate in-memory PGlite previews for groups of staff jour
 - API **95/95**, navigation, writing, calendar and deployment checks **11/11**, TypeScript **8/8 tasks**, both production builds and native Prisma 5.22 generation and schema validation passed. Maintenance blocked the student with a non-cacheable 503 and retry guidance. An administrator signed back in with MFA, disabled maintenance from settings and restored the same student's access.
 - Web application revision `b63f5a3`. The API, database packages and design references remained unchanged from `389986ee`. All 166 mapped HTML references exist and the set of 140 Next.js page paths is unchanged. This inventory check does not certify visual parity for every viewport. All data fixtures were local. No hosted migrations, deployments or merges were performed.
 - Separate repository lint remains red. The unchanged API has six errors. Web lint reports 158 errors and 154 warnings, compared with 160 errors and 154 warnings in the original checkout. Comparing file paths, rules and diagnostic messages found no new web findings. Existing lint failures can still block CI.
+
+### Code quality follow-up to `05051ab`
+
+The previous lint debt is resolved. The initial scan found 164 errors and 154 warnings. The existing four lint tasks and direct ESLint checks with `--max-warnings=0` passed. The rules, file coverage, tests, dependencies and lockfile were unchanged.
+
+| Batch | Initial diagnostics | Correction |
+| --- | ---: | --- |
+| API · `58106be` | 6 errors | Use type-only imports for Fastify and Prisma, remove unused imports and use the submitted version in optimistic locking. Keep private student IDs out of public leaderboard entries. |
+| Web hooks and unused code · `fa37057` | 12 errors, 7 warnings | Remove unused bindings. Stabilize application, placement and game callbacks, keep explicit admin refreshes on the effect, and track the active child by ID for parent controls. |
+| Internal navigation · `38fdb69` | 146 errors | Replace 111 distinct internal anchors reported by the route rule with Next.js links. Keep destinations and accessible labels, with speculative prefetching off. |
+| Images · `c292435` | 147 warnings | Use Next.js Image for 58 local image references and 89 expression-based sources. Supply dimensions and retain eager loading. Load dynamic and protected sources directly, including MFA setup QR codes and classroom resources. |
+
+A syntax-tree comparison with the starting commit checked image sources, link destinations, classes, accessible labels and event handlers across 77 changed web files. All 166 mapped Stitch HTML references were present and the design tree was unchanged. This was an inventory and behavior check, not a new visual approval of every screen.
+
+#### Acceptance results
+
+| Check | Result |
+| --- | --- |
+| Repository ESLint and zero-warning checks | 0 errors, 0 warnings |
+| Integrated browser suite on `c292435` | 77/77 passed in one run, 0 skipped, including real local LiveKit, MFA and maintenance recovery |
+| Isolated API suite on the corrected API source | 95/95 passed, 0 skipped |
+| Navigation, writing, calendar and deployment regression tests | 11/11 passed |
+| Full TypeScript checks | 8/8 tasks passed |
+| Pinned Prisma 5.22.0 | Client generation and schema validation passed |
+| Production web and API builds | Both passed |
+
+The API source stayed unchanged after `58106be`. The final application revision was `c292435`. This verification used local PGlite, Playwright Chromium and LiveKit. It did not exercise hosted provider credentials or change hosted data. No outstanding acceptance blockers.
