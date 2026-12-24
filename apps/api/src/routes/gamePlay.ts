@@ -1,3 +1,4 @@
+import { gameHomeworkRoutes, matchesHomework } from './gameHomework';
 import type { FastifyInstance } from 'fastify';
 import type { Prisma } from '@prisma/client';
 import { z } from 'zod';
@@ -8,11 +9,12 @@ import { assertIndependentGameTime, recordIndependentGameActivity } from '../lib
 import { completeGameAttempt } from '../lib/complete-game-attempt';
 
 const params = z.object({ id: z.string().cuid() });
-const startBody = z.object({ courseId: z.string().cuid().optional() }).strict();
+const startBody = z.object({ courseId: z.string().cuid().optional(), assignmentId: z.string().cuid().optional() }).strict();
 const answerBody = z.object({ itemId: z.string().min(1).max(80), response: z.unknown() }).strict();
 const playableTypes = new Set(['LETTER_RECOGNITION', 'LISTENING_SOUND', 'WORD_MATCHING', 'SENTENCE_BUILDING', 'VOWEL_MADD', 'MEMORY_MATCHING']);
 
 export async function gamePlayRoutes(app: FastifyInstance) {
+  await gameHomeworkRoutes(app);
   async function studentId(userId: string) {
     return (await prisma.studentProfile.findUnique({ where: { userId }, select: { id: true, level: true } })) ?? null;
   }
@@ -20,7 +22,9 @@ export async function gamePlayRoutes(app: FastifyInstance) {
     const student = await studentId(userId);
     if (!student) return null;
     const attempt = await prisma.educationalGameAttempt.findFirst({ where: { id, studentId: student.id }, include: { version: { include: { game: { include: { world: { include: { courses: true } }, assignments: true, teacherAssignments: { include: { session: { select: { courseId: true, individualStudentId: true } } } } } } } }, answers: true } });
-    if (!attempt || attempt.classroomAssignmentId) return null;
+    if (!attempt) return null;
+    if (attempt.classroomAssignmentId && !attempt.version.game.teacherAssignments.some(link =>
+      link.id === attempt.classroomAssignmentId && matchesHomework(link, student.id, attempt.courseId))) return null;
     const eligible = await prisma.enrollment.findFirst({ where: { studentId: student.id, courseId: attempt.courseId, status: 'ACTIVE' }, select: { id: true } });
     if (!eligible || !attempt.version.publishedAt || !attempt.version.game.world.publishedAt || !attempt.version.game.world.allowedLevels.includes(student.level) || !attempt.version.game.world.courses.some((link) => link.courseId === attempt.courseId) || !(attempt.version.game.assignments.some((link) => link.courseId === attempt.courseId) || attempt.version.game.teacherAssignments.some((link) => (link.studentId === student.id || (!link.studentId && !link.session.individualStudentId)) && link.session.courseId === attempt.courseId && (!link.session.individualStudentId || link.session.individualStudentId === student.id)))) return null;
     return attempt;
@@ -28,7 +32,7 @@ export async function gamePlayRoutes(app: FastifyInstance) {
   app.post<{ Params: { id: string } }>('/games/:id/attempts', { preHandler: [app.authenticate] }, async (request, reply) => {
     if (request.user.role !== 'STUDENT') return reply.code(403).send({ error: 'Student access required' });
     const { id } = params.parse(request.params);
-    const { courseId } = startBody.parse(request.body ?? {});
+    const { courseId, assignmentId } = startBody.parse(request.body ?? {});
     const student = await studentId(request.user.id);
     if (!student) return reply.code(404).send({ error: 'Student profile not found' });
     await assertIndependentGameTime(student.id);
@@ -39,13 +43,29 @@ export async function gamePlayRoutes(app: FastifyInstance) {
     const allowedCourses = new Set(enrollments.map((row) => row.courseId));
     const eligibleCourses = [...new Set([...game.assignments.map((row) => row.courseId), ...game.teacherAssignments.filter((row) => (row.studentId === student.id || (!row.studentId && !row.session.individualStudentId)) && (!row.session.individualStudentId || row.session.individualStudentId === student.id)).map((row) => row.session.courseId)])].filter((assigned) => allowedCourses.has(assigned) && game.world.courses.some((link) => link.courseId === assigned));
     if (!game.world.allowedLevels.includes(student.level) || !eligibleCourses.length || (courseId && !eligibleCourses.includes(courseId))) return reply.code(403).send({ error: 'Game access requires an eligible level and active course' });
+    const homework = game.teacherAssignments.find(link => link.id === assignmentId);
+    if (assignmentId && (!homework || !matchesHomework(homework, student.id, courseId ?? homework.session.courseId) || !eligibleCourses.includes(homework.session.courseId)))
+      return reply.code(404).send({ error: 'Homework not found' });
     const content = parseGameContent(game.versions[0].content, game.type);
     const presentation = createPresentation(content);
     const attempt = await prisma.$transaction(async (tx) => {
-      const created = await tx.educationalGameAttempt.create({ data: { studentId: student.id, courseId: courseId ?? eligibleCourses[0], versionId: game.versions[0].id, maxScore: maxGameScore(content), presentation: presentation as unknown as Prisma.InputJsonValue } });
+      if (assignmentId) {
+        // Serialize launches across tabs using the assignment/student unique relation.
+        await tx.$queryRaw`SELECT id FROM "TeacherGameAssignment" WHERE id = ${assignmentId} FOR UPDATE`;
+        const saved = await tx.educationalGameAttempt.findUnique({
+          where: { classroomAssignmentId_studentId: { classroomAssignmentId: assignmentId, studentId: student.id } }
+        });
+        if (saved) return saved;
+      }
+      const created = await tx.educationalGameAttempt.create({ data: { studentId: student.id, classroomAssignmentId: assignmentId, courseId: homework?.session.courseId ?? courseId ?? eligibleCourses[0], versionId: game.versions[0].id, maxScore: maxGameScore(content), presentation: presentation as unknown as Prisma.InputJsonValue } });
       await tx.studentGameTimeInterval.create({ data: { attemptId: created.id, startedAt: created.startedAt } });
       return created;
     });
+    if (assignmentId) {
+      const saved = await loadAttempt(attempt.id, request.user.id);
+      if (!saved) return reply.code(404).send({ error: 'Homework unavailable' });
+      return reply.code(201).send(attemptView(saved));
+    }
     return reply.code(201).send({ data: { attemptId: attempt.id, status: attempt.status, gameId: game.id, gameTitle: game.title, gameType: game.type, score: 0, maxScore: attempt.maxScore, content: presentGame(content, presentation), answers: [] } });
   });
   app.get<{ Params: { id: string } }>('/attempts/:id', { preHandler: [app.authenticate] }, async (request, reply) => {
@@ -53,10 +73,13 @@ export async function gamePlayRoutes(app: FastifyInstance) {
     const { id } = params.parse(request.params);
     const attempt = await loadAttempt(id, request.user.id);
     if (!attempt) return reply.code(404).send({ error: 'Attempt not found' });
+    return attemptView(attempt);
+  });
+  function attemptView(attempt: NonNullable<Awaited<ReturnType<typeof loadAttempt>>>) {
     const content = parseGameContent(attempt.version.content, attempt.version.game.type);
     const matched = new Set(attempt.answers.filter((answer) => answer.correct).flatMap((answer) => { const response = answer.response as { wordToken?: string; imageToken?: string }; return [response.wordToken, response.imageToken].filter((token): token is string => Boolean(token)); }));
-    return { data: { attemptId: attempt.id, status: attempt.status, pausedAt: attempt.pausedAt, gameId: attempt.version.gameId, gameTitle: attempt.version.game.title, gameType: attempt.version.game.type, score: attempt.score, maxScore: attempt.maxScore, content: presentGame(content, parsePresentation(attempt.presentation), matched), answers: attempt.answers.map((answer) => ({ itemId: answer.itemId, response: answer.response, correct: answer.correct, points: answer.points })) } };
-  });
+    return { data: { attemptId: attempt.id, assignmentId: attempt.classroomAssignmentId, status: attempt.status, pausedAt: attempt.pausedAt, gameId: attempt.version.gameId, gameTitle: attempt.version.game.title, gameType: attempt.version.game.type, score: attempt.score, maxScore: attempt.maxScore, content: presentGame(content, parsePresentation(attempt.presentation), matched), answers: attempt.answers.map((answer) => ({ itemId: answer.itemId, response: answer.response, correct: answer.correct, points: answer.points })) } };
+  }
   app.get<{ Params: { id: string } }>('/attempts/:id/result', { preHandler: [app.authenticate] }, async (request, reply) => {
     if (request.user.role !== 'STUDENT') return reply.code(403).send({ error: 'Student access required' });
     const { id } = params.parse(request.params);
@@ -68,7 +91,7 @@ export async function gamePlayRoutes(app: FastifyInstance) {
     const total = expectedAnswerCount(content);
     const correct = attempt.answers.filter((answer) => answer.correct).length;
     const next = await prisma.educationalGame.findFirst({ where: { worldId: attempt.version.game.worldId, id: { not: attempt.version.gameId }, assignments: { some: { courseId: attempt.courseId } }, versions: { some: { publishedAt: { not: null } } } }, orderBy: { createdAt: 'asc' }, select: { id: true } });
-    return { data: { attemptId: id, gameId: attempt.version.gameId, gameTitle: attempt.version.game.title, score: attempt.score, maxScore: attempt.maxScore, correct, total, accuracy: total ? Math.round(correct / total * 100) : 0, earned: { xp: attempt.earnedXp, coins: attempt.earnedCoins, coursePoints: attempt.earnedCoursePoints }, nextGameId: next?.id ?? null, completedAt: attempt.completedAt } };
+    return { data: { attemptId: id, assignmentId: attempt.classroomAssignmentId, gameId: attempt.version.gameId, gameTitle: attempt.version.game.title, score: attempt.score, maxScore: attempt.maxScore, correct, total, accuracy: total ? Math.round(correct / total * 100) : 0, earned: { xp: attempt.earnedXp, coins: attempt.earnedCoins, coursePoints: attempt.earnedCoursePoints }, nextGameId: next?.id ?? null, completedAt: attempt.completedAt } };
   });
   for (const action of ['pause', 'resume'] as const) app.post<{ Params: { id: string } }>(`/attempts/:id/${action}`, { preHandler: [app.authenticate] }, async (request, reply) => {
     if (request.user.role !== 'STUDENT') return reply.code(403).send({ error: 'Student access required' });
@@ -136,6 +159,7 @@ export async function gamePlayRoutes(app: FastifyInstance) {
   app.post<{ Params: { id: string } }>('/attempts/:id/complete', { preHandler: [app.authenticate] }, async (request, reply) => {
     if (request.user.role !== 'STUDENT') return reply.code(403).send({ error: 'Student access required' });
     const { id } = params.parse(request.params);
+    z.object({}).strict().parse(request.body ?? {});
     const attempt = await loadAttempt(id, request.user.id);
     if (!attempt) return reply.code(404).send({ error: 'Attempt not found' });
     const content = parseGameContent(attempt.version.content, attempt.version.game.type);

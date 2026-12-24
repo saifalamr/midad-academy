@@ -1,0 +1,147 @@
+import type { FastifyInstance } from 'fastify';
+import { z } from 'zod';
+import { prisma } from '../lib/prisma';
+
+export function matchesHomework(
+  link: {
+    mode: string;
+    studentId: string | null;
+    session: { individualStudentId: string | null; courseId: string };
+  },
+  studentId: string,
+  courseId: string
+) {
+  return (
+    link.mode === 'HOMEWORK' &&
+    link.session.courseId === courseId &&
+    (!link.session.individualStudentId || link.session.individualStudentId === studentId) &&
+    (link.studentId === studentId || (!link.studentId && !link.session.individualStudentId))
+  );
+}
+
+export async function gameHomeworkRoutes(app: FastifyInstance) {
+  app.get('/homework', { preHandler: [app.authenticate] }, async (request, reply) => {
+    const { role, id } = request.user;
+    const { studentId, courseId, sessionId } = z
+      .object({
+        studentId: z.string().min(1).max(100).optional(),
+        courseId: z.string().min(1).max(100).optional(),
+        sessionId: z.string().min(1).max(100).optional(),
+      })
+      .strict()
+      .parse(request.query);
+    if (!['TEACHER', 'PARENT', 'STUDENT'].includes(role) || (role === 'PARENT' && !studentId))
+      return reply.code(403).send({ error: 'Access denied' });
+    const studentScope = {
+      id: studentId,
+      ...(role === 'PARENT'
+        ? { parent: { userId: id } }
+        : role === 'STUDENT'
+          ? { userId: id }
+          : {}),
+    };
+    const roster = { status: 'ACTIVE' as const, student: studentScope };
+    const rows = await prisma.teacherGameAssignment.findMany({
+      where: {
+        mode: 'HOMEWORK',
+        session: {
+          id: sessionId,
+          courseId,
+          ...(role === 'TEACHER' ? { teacher: { userId: id } } : {}),
+          course: { enrollments: { some: roster } },
+        },
+      },
+      select: {
+        id: true,
+        studentId: true,
+        mode: true,
+        gameId: true,
+        game: {
+          select: {
+            title: true,
+            world: {
+              select: {
+                allowedLevels: true,
+                publishedAt: true,
+                courses: { select: { courseId: true } },
+              },
+            },
+            versions: { where: { publishedAt: { not: null } }, select: { id: true } },
+          },
+        },
+        session: {
+          select: {
+            courseId: true,
+            individualStudentId: true,
+            title: true,
+            course: {
+              select: {
+                title: true,
+                enrollments: {
+                  where: roster,
+                  select: {
+                    student: {
+                      select: { id: true, level: true, user: { select: { name: true } } },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        attempts: {
+          where: { student: studentScope },
+          select: {
+            id: true,
+            studentId: true,
+            versionId: true,
+            status: true,
+            score: true,
+            maxScore: true,
+            completedAt: true,
+            pausedAt: true,
+          },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+    return {
+      data: rows.flatMap((row) =>
+        row.session.course.enrollments.flatMap(({ student }) => {
+          if (!matchesHomework(row, student.id, row.session.courseId)) return [];
+          const attempt = row.attempts.find((a) => a.studentId === student.id);
+          const { world, versions } = row.game;
+          const complete = attempt?.status === 'COMPLETE';
+          if (
+            !complete &&
+            (!world.publishedAt ||
+              !world.allowedLevels.includes(student.level) ||
+              !world.courses.some((link) => link.courseId === row.session.courseId) ||
+              !versions.some((v) => !attempt || v.id === attempt.versionId))
+          )
+            return [];
+          return [
+            {
+              assignmentId: row.id,
+              gameId: row.gameId,
+              title: row.game.title,
+              course: row.session.course.title,
+              session: row.session.title,
+              studentId: student.id,
+              studentName: student.user.name,
+              attemptId: attempt?.id ?? null,
+              status: attempt?.pausedAt ? 'PAUSED' : (attempt?.status ?? 'PENDING'),
+              result: complete
+                ? {
+                    score: attempt.score,
+                    maxScore: attempt.maxScore,
+                    completedAt: attempt.completedAt,
+                  }
+                : null,
+            },
+          ];
+        })
+      ),
+    };
+  });
+}

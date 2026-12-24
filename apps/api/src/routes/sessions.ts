@@ -46,7 +46,7 @@ export async function sessionRoutes(app: FastifyInstance) {
     if (!session) return reply.status(404).send({ error: 'Live classroom unavailable' });
     const [participants, completedActivities] = await Promise.all([
       prisma.sessionAttendance.count({ where: { sessionId: session.id } }),
-      prisma.teacherGameAssignment.count({ where: { sessionId: session.id, attempts: { some: { status: 'COMPLETE' } } } }),
+      prisma.teacherGameAssignment.count({ where: { sessionId: session.id, mode: { not: 'HOMEWORK' }, attempts: { some: { status: 'COMPLETE' } } } }),
     ]);
     return { data: { startedAt: session.startedAt, participants, completedActivities, serverTime: new Date().toISOString() } };
   });
