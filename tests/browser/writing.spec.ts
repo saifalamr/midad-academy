@@ -190,7 +190,15 @@ test('teacher creates a custom guided word, pupil draws a recoverable draft, ret
     await pupil.goto('/embedded-writing-check');
     const embeddedBoard = pupil.frameLocator('iframe[title="كتابة داخل الحصة"]');
     await expect(embeddedBoard.locator('article').filter({ hasText: 'كتابة في نافذة الحصة' })).toContainText('لم تسلّم محاولة بعد');
-    await embeddedBoard.locator('a[href="/writing/' + embeddedTask.id + '?embedded=1"]').click();
+    const open = embeddedBoard.locator('article').filter({ hasText: 'كتابة في نافذة الحصة' }).getByRole('link', { name: 'ابدأ الكتابة', exact: true });
+    await expect(open).toHaveAttribute('href', '/student/handwriting/' + embeddedTask.id + '?embedded=1');
+    await open.click();
+    await expect(embeddedBoard.getByRole('heading', { name: 'كتابة في نافذة الحصة', exact: true })).toBeVisible();
+    await expect(embeddedBoard.locator('canvas[aria-label="لوحة تتبع الحرف"]')).toBeVisible();
+    // Exercise the standalone editor's embedded mode in the same classroom frame.
+    const frame = pupil.frames().find((item) => item.url().includes('/student/handwriting/' + embeddedTask.id));
+    expect(frame).toBeDefined();
+    await frame!.goto('/writing/' + embeddedTask.id + '?embedded=1');
     try {
       await expect(
         embeddedBoard.getByRole('heading', { name: 'كتابة في نافذة الحصة', exact: true })
