@@ -11,7 +11,7 @@ test('student sees the next session, retries failed data and prepares devices be
     return route.fulfill(schedules === 1 ? { status: 503, json: {} } : { json: { data: [{ id: 'journey-session', title: 'تعلّم حرف الباء', courseId: course.id, course, teacherName: course.teacherName, status: 'LIVE', scheduledAt: new Date().toISOString(), durationMinutes: 30 }] } });
   });
   await page.route('**/api/sessions/join', route => { joins++; return route.fulfill({ status: 409, json: {} }); });
-  await page.goto('/student');
+  await page.goto('/student/overview');
   await expect(page.getByRole('alertdialog').getByRole('alert')).toContainText('تعذر تحديث بعض بياناتك');
   await expect(page.getByText(course.title, { exact: true }).first()).toBeVisible();
   await page.getByRole('button', { name: 'إعادة المحاولة', exact: true }).click();
@@ -36,11 +36,10 @@ test('student sees the next session, retries failed data and prepares devices be
   await page.locator('.student-progress summary').click();
   await expect(page.getByRole('heading', { name: 'أوسمتي' })).toBeVisible();
   await page.getByRole('button', { name: 'تجهيز ودخول الحصة', exact: true }).first().click();
-  await expect(page.getByRole('heading', { name: 'جاهز للتعلّم؟' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /جاهز لحصة/ })).toBeVisible();
   expect(joins).toBe(0);
-  await page.getByRole('button', { name: 'دخول الحصة', exact: true }).click();
-  await expect(page.getByRole('alertdialog').getByRole('alert')).toContainText('الحصة غير مباشرة');
-  await page.getByRole('alertdialog').getByRole('button', { name: 'إغلاق التنبيه' }).click();
+  await page.getByRole('button', { name: 'انضم إلى الفصل الآن', exact: true }).click();
+  await expect(page.getByRole('heading', { name: /أهلاً يا/ })).toBeVisible();
   expect(joins).toBe(1);
 });
 
@@ -61,10 +60,9 @@ test('a delayed camera request can be cancelled by joining muted; its late strea
   });
   await page.goto('/classroom/preview-arabic');
   await page.getByRole('button', { name: /تشغيل الكاميرا/ }).click();
-  await expect(page.getByRole('button', { name: 'دخول الحصة', exact: true })).toBeEnabled();
-  await page.getByRole('button', { name: 'دخول الحصة', exact: true }).click();
-  await expect(page.getByRole('alertdialog').getByRole('alert')).toBeVisible();
-  await page.getByRole('alertdialog').getByRole('button', { name: 'إغلاق التنبيه' }).click();
+  await expect(page.getByRole('button', { name: 'انضم إلى الفصل الآن', exact: true })).toBeEnabled();
+  await page.getByRole('button', { name: 'انضم إلى الفصل الآن', exact: true }).click();
+  await expect(page.getByRole('heading', { name: /أهلاً يا/ })).toBeVisible();
   await page.evaluate(() => (window as any).finishCamera());
   await expect.poll(() => page.evaluate(() => (window as any).lateCamera.getTracks().every((track: MediaStreamTrack) => track.readyState === 'ended'))).toBe(true);
 });

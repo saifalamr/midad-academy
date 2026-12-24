@@ -54,9 +54,9 @@ export default function WorkspaceShell({ children }: { children: React.ReactNode
           {
             title: 'الأشخاص والدورات',
             links: [
-              { href: '/admin?section=students', label: 'الطلاب', icon: 'graduate' },
-              { href: '/admin?section=parents', label: 'أولياء الأمور', icon: 'family' },
-              { href: '/admin?section=teachers', label: 'المعلمون', icon: 'edit' },
+              { href: '/admin?screen=students', label: 'الطلاب', icon: 'graduate' },
+              { href: '/admin?screen=parents', label: 'أولياء الأمور', icon: 'family' },
+              { href: '/admin?screen=teachers', label: 'المعلمون', icon: 'edit' },
               { href: '/admin/legacy?section=courses', label: 'الدورات والمواعيد', icon: 'book' },
               { href: '/courses', label: 'المنهج والمحتوى', icon: 'book' },
               { href: '/admin/game-city', label: 'تأليف الألعاب', icon: 'book' },
@@ -126,7 +126,7 @@ export default function WorkspaceShell({ children }: { children: React.ReactNode
   const linkCurrent = (href: string) => {
     const current = adminLocation || path;
     const [targetPath, query] = href.split('?');
-    if (admin && current.startsWith('/admin/sessions/')) return href === '/admin?section=courses';
+    if (admin && current.startsWith('/admin/sessions/')) return href === '/admin/legacy?section=courses';
     if (current.startsWith('/courses/')) return href === '/courses';
     if (current.startsWith('/classroom/')) return href === dashboardPath(user.role);
     if (

@@ -1,3 +1,4 @@
+import { completeStaffMfa } from './fixtures/preview-auth';
 import { expect, test } from '@playwright/test';
 
 test('admin work areas remain reachable, readable, and free of horizontal overflow', async ({
@@ -8,14 +9,15 @@ test('admin work areas remain reachable, readable, and free of horizontal overfl
   await page.locator('#email').fill('admin@preview.midad.test');
   await page.locator('#password').fill('MidadPreview2026!');
   await page.getByRole('button', { name: 'تسجيل الدخول', exact: true }).click();
+  await completeStaffMfa(page, 'admin@preview.midad.test');
   await expect(page).toHaveURL(/\/admin$/);
 
   const areas = [
-    { name: 'overview', url: '/admin', ready: '.admin-quick-links' },
-    { name: 'students', url: '/admin?section=students', ready: '.admin-student-list' },
-    { name: 'parents', url: '/admin?section=parents', ready: '.admin-section-tools' },
-    { name: 'teachers', url: '/admin?section=teachers', ready: '.admin-section-tools' },
-    { name: 'courses', url: '/admin?section=courses', ready: '.admin-course-list' },
+    { name: 'overview', url: '/admin/legacy', ready: '.admin-quick-links' },
+    { name: 'students', url: '/admin/legacy?section=students', ready: '.admin-student-list' },
+    { name: 'parents', url: '/admin/legacy?section=parents', ready: '.admin-section-tools' },
+    { name: 'teachers', url: '/admin/legacy?section=teachers', ready: '.admin-section-tools' },
+    { name: 'courses', url: '/admin/legacy?section=courses', ready: '.admin-course-list' },
     { name: 'enrollment', url: '/academy?view=applications', ready: '.flow-body' },
     { name: 'requests', url: '/academy?view=requests', ready: '.flow-body' },
     { name: 'schedule', url: '/academy?view=schedule', ready: '.flow-body' },
@@ -56,7 +58,7 @@ test('admin work areas remain reachable, readable, and free of horizontal overfl
       }
     }
   }
-  await page.goto('/admin?section=courses');
+  await page.goto('/admin/legacy?section=courses');
   await page.locator('.admin-course-list button').first().click();
   await page.getByRole('link', { name: 'إدارة المنهج والمواد' }).click();
   await expect(page.getByRole('heading', { name: 'إدارة المنهج والمواد' })).toBeVisible();
@@ -73,7 +75,7 @@ test('admin work areas remain reachable, readable, and free of horizontal overfl
   await expect(page.getByRole('dialog', { name: 'إضافة مادة للمنهج' })).toHaveCount(0);
 
   await page.evaluate(() => localStorage.setItem('midad-home-theme', 'dark'));
-  await page.goto('/admin');
+  await page.goto('/admin/legacy');
   await page.setViewportSize({ width: 390, height: 900 });
   await expect(page.locator('html')).toHaveAttribute('data-midad-theme', 'dark');
   await expect(page.locator('.admin-quick-links button').first()).toBeVisible();

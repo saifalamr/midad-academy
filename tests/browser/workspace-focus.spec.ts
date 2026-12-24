@@ -1,3 +1,4 @@
+import { completeStaffMfa } from './fixtures/preview-auth';
 import { expect, test } from '@playwright/test';
 
 test('academy opening keeps the Midad theme and respects reduced motion', async ({ page }) => {
@@ -34,6 +35,7 @@ async function signIn(page: import('@playwright/test').Page, email: string) {
   await page.locator('#email').fill(email);
   await page.locator('#password').fill('MidadPreview2026!');
   await page.getByRole('button', { name: 'تسجيل الدخول', exact: true }).click();
+  if (/^(teacher|admin)@/.test(email)) await completeStaffMfa(page, email);
 }
 
 test('each role can reach grouped destinations from the RTL drawer', async ({ page }) => {
@@ -45,6 +47,8 @@ test('each role can reach grouped destinations from the RTL drawer', async ({ pa
   ]) {
     await signIn(page, email);
     await expect(page).toHaveURL(new RegExp(`${destination}$`));
+    await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
+    await page.goto('/account');
     const nav = page.getByRole('navigation', { name: navName });
     const toggle = page.getByRole('button', { name: /فتح قائمة (الصفحات|الإدارة)/ });
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
@@ -59,8 +63,15 @@ test('each role can reach grouped destinations from the RTL drawer', async ({ pa
         await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)
       ).toBeTruthy();
     }
-    await nav.getByRole('link', { name: secondary, exact: true }).click();
-    await expect(page).toHaveURL(/\//);
+    const link = nav.getByRole('link', { name: secondary, exact: true });
+    const target = await link.getAttribute('href');
+    await link.click();
+    await expect(page).toHaveURL(target!);
+    if (destination === '/student' || destination === '/parent') {
+      await expect(page.locator('.student-stitch').first()).toBeVisible();
+      await page.goBack();
+      await expect(page).toHaveURL('/account');
+    }
     await expect(nav.getByRole('link', { name: secondary, exact: true })).toBeHidden();
     await page.setViewportSize({ width: 1440, height: 900 });
     await expect(nav.getByRole('link', { name: secondary, exact: true })).toBeVisible();
@@ -82,6 +93,9 @@ test('each role can reach grouped destinations from the RTL drawer', async ({ pa
 
 test('student, teacher and admin home screens lead with the next action', async ({ page }) => {
   await signIn(page, 'student@preview.midad.test');
+  await expect(page.getByRole('button', { name: /واصل التعلم|استعرض دوراتي/ })).toBeVisible();
+  await expect(page.locator('a[href="/student/progress"]').first()).toBeVisible();
+  await page.goto('/student/overview');
   await expect(page.getByRole('heading', { name: 'خطوتك التالية' })).toBeVisible();
   await expect(page.locator('main').getByText('إنجازاتي بالأرقام')).toBeVisible();
   await page.getByRole('button', { name: 'Log out · خروج' }).click();
@@ -91,12 +105,9 @@ test('student, teacher and admin home screens lead with the next action', async 
     .click();
 
   await signIn(page, 'teacher@preview.midad.test');
-  await expect(page.getByRole('heading', { name: 'ما التالي في حصصك؟' })).toBeVisible();
-  await expect(
-    page
-      .getByRole('navigation', { name: 'أدوات المعلم' })
-      .getByRole('link', { name: 'تقارير الحصص' })
-  ).toBeVisible();
+  await expect(page.getByRole('link', { name: 'عرض الجدول الكامل' })).toHaveAttribute('href', '/teacher/calendar');
+  await page.goto('/account');
+  await expect(page.locator('#workspace-navigation a[href="/teacher/reports"]')).toHaveText(/تقارير الحصص/);
   await page.getByRole('button', { name: 'Log out · خروج' }).click();
   await page
     .getByRole('alertdialog')
@@ -104,5 +115,6 @@ test('student, teacher and admin home screens lead with the next action', async 
     .click();
 
   await signIn(page, 'admin@preview.midad.test');
-  await expect(page.getByRole('region', { name: 'الخطوة التالية للإدارة' })).toBeVisible();
+  for (const action of ['إنشاء دورة', 'إضافة مستخدم', 'جدولة حصة'])
+    await expect(page.getByRole('link', { name: action }).first()).toBeVisible();
 });

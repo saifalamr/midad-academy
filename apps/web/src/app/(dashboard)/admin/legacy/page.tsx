@@ -237,7 +237,7 @@ export default function AdminPage() {
     const params = new URLSearchParams();
     if (section !== 'overview') params.set('section', section);
     if (courseId) params.set('course', courseId);
-    const next = `/admin${params.size ? `?${params}` : ''}`;
+    const next = `/admin/legacy${params.size ? `?${params}` : ''}`;
     window.history.pushState(null, '', next);
     window.dispatchEvent(new Event('midad-admin-location'));
     setTab(section);

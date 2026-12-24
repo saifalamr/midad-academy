@@ -1,3 +1,4 @@
+import { completeStaffMfa } from './fixtures/preview-auth';
 import { expect, test } from '@playwright/test';
 
 test('admin navigation follows work groups, keeps actions accessible, and stays RTL at every target width', async ({
@@ -7,7 +8,10 @@ test('admin navigation follows work groups, keeps actions accessible, and stays 
   await page.locator('#email').fill('admin@preview.midad.test');
   await page.locator('#password').fill('MidadPreview2026!');
   await page.getByRole('button', { name: 'تسجيل الدخول', exact: true }).click();
+  await completeStaffMfa(page, 'admin@preview.midad.test');
   await expect(page).toHaveURL(/\/admin$/);
+  await expect(page.getByRole('heading', { name: 'لوحة الإدارة الرئيسية' })).toBeVisible();
+  await page.goto('/admin/legacy');
   await expect(page.locator('.admin-overview .admin-metric')).toHaveCount(5);
 
   const nav = page.locator('.workspace-nav');
