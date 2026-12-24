@@ -72,3 +72,39 @@
   .stitch-header-inner, .stitch-nav, .stitch-header-actions { gap: 10px; }
   .stitch-header-inner { padding: 0 12px; }
 }
+
+.stitch-language {
+  min-width: 42px;
+  min-height: 40px;
+  border: 1px solid #8296a1;
+  border-radius: 999px;
+  background: transparent;
+  color: #093b54;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+[data-midad-theme='dark'] .stitch-language { color: #faf9f6; }
+.stitch-footer-language {
+  color: white;
+  background: transparent;
+  border: 0;
+  padding: 8px 0;
+  cursor: pointer;
+  text-decoration: underline;
+}
+@media (max-width: 480px) {
+  .stitch-header-inner { padding-inline: 10px; gap: 6px; }
+  .stitch-header-actions { gap: 4px; }
+  .stitch-header-actions a { padding-inline: 10px; }
+  .stitch-brand { gap: 4px; }
+  .stitch-brand strong { font-size: 15px; }
+}
+@media (max-width: 410px) {
+  .stitch-brand span { display: none; }
+}
+@media (min-width: 1024px) and (max-width: 1250px) {
+  .stitch-header-inner, .stitch-nav, .stitch-header-actions { gap: 8px; }
+  .stitch-header-inner { padding-inline: 12px; }
+  .stitch-header-actions a { padding-inline: 12px; }
+}

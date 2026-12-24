@@ -12,6 +12,8 @@ test('guest choice follows registration routes and synchronizes between tabs', a
   await context.route('**/api/system/status', (route) =>
     route.fulfill({ json: { data: { defaultLanguage: 'en' } } })
   );
+  // Earlier versions also wrote the signed-in student's language here.
+  await context.addInitScript(() => localStorage.setItem('midad-auth-language', 'ar'));
   const other = await context.newPage();
   await page.goto('/login');
   await other.goto('/register');
@@ -48,7 +50,7 @@ test('verified identities restore parent and child choices without leaking to an
   await expect
     .poll(() => page.evaluate(() => localStorage.getItem('midad-language:user:p1')))
     .toBe('en');
-  expect(await page.evaluate(() => localStorage.getItem('midad-auth-language'))).toBeNull();
+  expect(await page.evaluate(() => localStorage.getItem('midad-language:guest'))).toBeNull();
   const other = await context.newPage();
   await other.goto('/forbidden');
   await check(other, 'en');

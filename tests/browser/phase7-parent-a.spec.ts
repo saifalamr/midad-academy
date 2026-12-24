@@ -37,7 +37,7 @@ test('Phase 7 Batch A navigation and child management submit real API requests',
 });
 
 test('Phase 7 Batch A layouts support RTL, LTR, dark mode and five widths', async ({ page }) => {
-  await page.addInitScript(() => { localStorage.setItem('midad-auth-language', 'en'); localStorage.setItem('midad-home-theme', 'dark'); });
+  await page.addInitScript(() => { localStorage.setItem('midad-language:guest', 'en'); localStorage.setItem('midad-home-theme', 'dark'); });
   for (const path of ['/parent', '/parent/children', '/parent/children/zaid', '/parent/children/zaid/edit']) for (const width of [320, 390, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(`http://localhost:3000${path}`);

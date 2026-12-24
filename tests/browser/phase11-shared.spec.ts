@@ -4,7 +4,7 @@ test('shared system states honor language, theme, and mobile width', async ({ pa
   await page.goto('/a-page-that-does-not-exist');
   await expect(page.getByRole('heading', { name: 'الصفحة غير موجودة' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await page.evaluate(() => { localStorage.setItem('midad-auth-language','en'); localStorage.setItem('midad-home-theme','dark'); });
+  await page.evaluate(() => { localStorage.setItem('midad-language:guest','en'); localStorage.setItem('midad-home-theme','dark'); });
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
   expect(await page.evaluate(() => [document.documentElement.dir,document.documentElement.dataset.midadTheme])).toEqual(['ltr','dark']);

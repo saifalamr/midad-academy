@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { direction, languageOf, type Language } from './locale';
 
-const guestKey = 'midad-auth-language';
+const guestKey = 'midad-language:guest';
 const accountKey = (id: string) => 'midad-language:user:' + id;
 type Owner = { id: string; studentProfile?: { uiLanguage?: string } | null };
 type Preferences = {

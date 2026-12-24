@@ -135,7 +135,7 @@ test('Phase 7 Batch B reads each monitoring screen and filters data', async ({ p
 });
 test('Phase 7 Batch B responsive RTL, LTR and dark mode', async ({ page }) => {
   await page.addInitScript(() => {
-    localStorage.setItem('midad-auth-language', 'en');
+    localStorage.setItem('midad-language:guest', 'en');
     localStorage.setItem('midad-home-theme', 'dark');
   });
   for (const route of ['progress', 'reports', 'attendance', 'homework'])

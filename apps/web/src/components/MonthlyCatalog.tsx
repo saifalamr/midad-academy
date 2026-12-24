@@ -1,4 +1,7 @@
 'use client';
+import { useLanguage } from '@/components/shared/LanguageProvider';
+import { formatDate, formatNumber, type Language } from './shared/locale';
+import { homeMessages } from '@/components/homeMessages';
 import '@/components/course-times.css';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -19,7 +22,6 @@ type Course = {
   sessions: { scheduledAt: string; durationMinutes: number }[];
 };
 
-const arabicDigits = new Intl.NumberFormat('ar-EG-u-nu-arab', { useGrouping: false });
 const currencyNames: Record<string, string> = {
   USD: 'دولار أمريكي',
   SAR: 'ريال سعودي',
@@ -33,48 +35,72 @@ const cityNames: Record<string, string> = {
   UTC: 'التوقيت العالمي',
 };
 
-function courseMonth(value: string) {
-  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(value)) return 'دورة شهرية';
-  return new Intl.DateTimeFormat('ar-EG-u-nu-arab', {
+function courseMonth(value: string, language: Language) {
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(value)) return homeMessages[language].monthFallback;
+  return formatDate(language, new Date(`${value}-01T12:00:00Z`), {
     month: 'long',
     year: 'numeric',
     timeZone: 'UTC',
-  }).format(new Date(`${value}-01T12:00:00Z`));
+  });
 }
 
-function courseTitle(value: string) {
-  return value.split('·').map((part) => part.trim()).find((part) => /[\u0600-\u06ff]/.test(part)) || value;
+function courseTitle(value: string, language: Language) {
+  if (language === 'en')
+    return (
+      value
+        .split('·')
+        .map((part) => part.trim())
+        .find((part) => /^[A-Za-z]/.test(part)) || value
+    );
+  return (
+    value
+      .split('·')
+      .map((part) => part.trim())
+      .find((part) => /[\u0600-\u06ff]/.test(part)) || value
+  );
 }
 
-function courseDescription(value: string) {
+function courseDescription(value: string, language: Language) {
+  if (language === 'en') return value || homeMessages.en.aboutCourse;
   if (/[\u0600-\u06ff]/.test(value)) return value;
   if (value.trim() === 'Practice Arabic letters, words and simple sentences with your teacher.')
     return 'يتدرّب طفلك على الحروف والكلمات والجمل العربية البسيطة مع المعلّم.';
-  return 'اسأل الأكاديمية عن أهداف الدورة ومحتواها قبل التسجيل.';
+  return homeMessages.ar.aboutCourse;
 }
 
-function coursePrice(price: number, currency: string) {
-  if (price === 0) return 'تؤكّدها الأكاديمية قبل التسجيل';
+function coursePrice(price: number, currency: string, language: Language) {
+  if (price === 0) return homeMessages[language].priceFallback;
+  if (language === 'en') return formatNumber(language, price, { style: 'currency', currency });
   const amount = new Intl.NumberFormat('ar-EG-u-nu-arab', {
     maximumFractionDigits: 2,
   }).format(price);
-  const unit = currencyNames[currency] || new Intl.DisplayNames(['ar'], { type: 'currency' }).of(currency);
+  const unit =
+    currencyNames[currency] || new Intl.DisplayNames(['ar'], { type: 'currency' }).of(currency);
   return `${amount} ${unit}`;
 }
 
-function courseTimeZone(timeZone: string) {
+function courseTimeZone(timeZone: string, language: Language) {
+  if (language === 'en')
+    return timeZone.split('/').pop()?.replaceAll('_', ' ') || homeMessages.en.localZone;
   if (cityNames[timeZone]) return cityNames[timeZone];
   try {
-    return new Intl.DateTimeFormat('ar-EG', {
-      timeZone,
-      timeZoneName: 'longGeneric',
-    }).formatToParts(new Date()).find((part) => part.type === 'timeZoneName')?.value || 'المنطقة المحلية';
+    return (
+      new Intl.DateTimeFormat('ar-EG', {
+        timeZone,
+        timeZoneName: 'longGeneric',
+      })
+        .formatToParts(new Date())
+        .find((part) => part.type === 'timeZoneName')?.value || homeMessages.ar.localZone
+    );
   } catch {
-    return 'المنطقة المحلية';
+    return homeMessages.ar.localZone;
   }
 }
 
 export default function MonthlyCatalog() {
+  const { language, dir } = useLanguage();
+  const copy = homeMessages[language];
+  const number = (value: number) => formatNumber(language, value, { useGrouping: false });
   const [courses, setCourses] = useState<Course[]>([]);
   const [state, setState] = useState('loading');
   const [attempt, setAttempt] = useState(0);
@@ -100,83 +126,90 @@ export default function MonthlyCatalog() {
     };
   }, [attempt]);
   return (
-    <section className="wrap sec" id="monthly-courses" dir="rtl">
+    <section className="wrap sec" id="monthly-courses" dir={dir}>
       <div className="catalog-intro">
-        <span className="eyebrow">الدورات الشهرية</span>
-        <h2 className="sec-h2">اختر بداية تناسب طفلك.</h2>
-        <p className="sec-sub">
-          تصفّح الدورات، ثم أرسل طلب تسجيل طفلك من حساب ولي الأمر. تؤكد الأكاديمية التسجيل بعد
-          المراجعة.
-        </p>
+        <span className="eyebrow">{copy.monthly}</span>
+        <h2 className="sec-h2">{copy.monthlyTitle}</h2>
+        <p className="sec-sub">{copy.monthlyBody}</p>
       </div>
       <div className="catalog-results">
         {state === 'loading' ? (
-          <p role="status">جارٍ عرض الدورات…</p>
+          <p role="status">{copy.loading}</p>
         ) : state === 'error' ? (
           <PopupNotice>
-            تعذر تحميل الدورات الآن.
+            {copy.error}
             <button className="btn btn-outline" onClick={() => setAttempt((a) => a + 1)}>
-              إعادة المحاولة
+              {copy.retry}
             </button>
           </PopupNotice>
         ) : !courses.length ? (
-          <p>لا توجد دورات شهرية معروضة حاليًا.</p>
+          <p>{copy.empty}</p>
         ) : (
           <div className="catalog-grid">
             {courses.map((c) => (
               <article key={c.id} className="card pad catalog-card">
                 <span className="tag">
-                  {courseMonth(c.month)} · الأعمار{' '}
-                  {c.ageGroup.replace(/\d+/g, (age) => arabicDigits.format(Number(age)))} سنوات
+                  {courseMonth(c.month, language)} · {copy.ages}{' '}
+                  {c.ageGroup.replace(/\d+/g, (age) => number(Number(age)))} {copy.years}
                 </span>
-                <h3 dir="auto">{courseTitle(c.title)}</h3>
-                <p>{courseDescription(c.description)}</p>
+                <h3 dir="auto">{courseTitle(c.title, language)}</h3>
+                <p dir="auto">{courseDescription(c.description, language)}</p>
                 <div className="catalog-meta">
-                  <span>المعلّم: {c.teacherName}</span>
+                  <span>
+                    {copy.teacher} <bdi>{c.teacherName}</bdi>
+                  </span>
                   <span>
                     {c.availableSeats > 0
-                      ? `المقاعد المتاحة: ${arabicDigits.format(c.availableSeats)}`
-                      : 'الدورة مكتملة'}
+                      ? `${copy.seats}: ${number(c.availableSeats)}`
+                      : copy.full}
                   </span>
                 </div>
                 <p className="catalog-price">
-                  <span>الرسوم الشهرية</span>
-                  <strong>{coursePrice(c.price, c.currency)}</strong>
+                  <span>{copy.fee}</span>
+                  <strong>{coursePrice(c.price, c.currency, language)}</strong>
                 </p>
                 <div className="course-times">
-                  <strong>المواعيد القادمة</strong>
+                  <strong>{copy.upcoming}</strong>
                   {c.sessions.length ? (
                     <ul>
                       {c.sessions.map((s) => (
                         <li key={s.scheduledAt}>
-                          {sessionDate(s.scheduledAt, c.timeZone)} · {s.durationMinutes} دقيقة
+                          {sessionDate(s.scheduledAt, c.timeZone, language)} ·{' '}
+                          {number(s.durationMinutes)} {copy.minutes}
                         </li>
                       ))}
                     </ul>
                   ) : (
-                    <p>لا توجد مواعيد قادمة معروضة.</p>
+                    <p>{copy.noSchedule}</p>
                   )}
-                  {c.sessions.length > 0 && <small>بتوقيت {courseTimeZone(c.timeZone)}</small>}
+                  {c.sessions.length > 0 && (
+                    <small>
+                      {copy.zone} {courseTimeZone(c.timeZone, language)}
+                    </small>
+                  )}
                 </div>
                 <div className="catalog-actions">
                   <Link
                     className="btn btn-gold"
                     href={`/academy?course=${encodeURIComponent(c.id)}`}
                   >
-                    {c.availableSeats > 0 ? 'سجّل طفلك' : 'انضم لقائمة الانتظار'}
+                    {c.availableSeats > 0 ? copy.enroll : copy.waitlist}
                   </Link>
                   <a
                     className="catalog-question"
-                    href={courseInquiryUrl({
-                      ...c,
-                      title: courseTitle(c.title),
-                      monthDisplayName: courseMonth(c.month),
-                      timeZoneDisplayName: courseTimeZone(c.timeZone),
-                    })}
+                    href={courseInquiryUrl(
+                      {
+                        ...c,
+                        title: courseTitle(c.title, language),
+                        monthDisplayName: courseMonth(c.month, language),
+                        timeZoneDisplayName: courseTimeZone(c.timeZone, language),
+                      },
+                      language
+                    )}
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    استفسار عن الدورة
+                    {copy.inquire}
                   </a>
                 </div>
               </article>

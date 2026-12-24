@@ -205,6 +205,7 @@ export function PopupNotice({
 }) {
   const { notice, remove } = useFeedback();
   const id = useId();
+  const english = useSharedLanguage();
   const key = textOf(children);
   const content = useRef(children);
   content.current = children;
@@ -218,7 +219,7 @@ export function PopupNotice({
       className="feedback-reopen"
       onClick={() => notice(id, content.current, title)}
     >
-      <Icon name="warning" size={16} /> عرض التنبيه
+      <Icon name="warning" size={16} /> {english ? 'Show alert' : 'عرض التنبيه'}
     </button>
   );
 }

@@ -79,7 +79,7 @@ test('public home explains the lesson and exposes working entry links across wid
     for (const href of await nav.getByRole('link').evaluateAll(links => links.map(link => (link as HTMLAnchorElement).hash))) {
       await expect(page.locator(href), href + ' at ' + width).toBeVisible();
     }
-    if (width < 1024) await menu.click();
+    if (width < 1024) await page.getByRole('button', { name: 'إغلاق القائمة' }).click();
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)
     ).toBe(true);

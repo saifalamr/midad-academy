@@ -40,7 +40,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `try{var t=localStorage.getItem('midad-home-theme');document.documentElement.dataset.midadTheme=t==='light'||t==='dark'?t:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';var l=localStorage.getItem('midad-auth-language')==='en'?'en':'ar';document.documentElement.lang=l;document.documentElement.dir=l==='en'?'ltr':'rtl'}catch(e){document.documentElement.dataset.midadTheme='light';document.documentElement.lang='ar';document.documentElement.dir='rtl'}`,
+            __html: `try{var t=localStorage.getItem('midad-home-theme');document.documentElement.dataset.midadTheme=t==='light'||t==='dark'?t:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';var l=localStorage.getItem('midad-language:guest')==='en'?'en':'ar';document.documentElement.lang=l;document.documentElement.dir=l==='en'?'ltr':'rtl'}catch(e){document.documentElement.dataset.midadTheme='light';document.documentElement.lang='ar';document.documentElement.dir='rtl'}`,
           }}
         />
       </head>

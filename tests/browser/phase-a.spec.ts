@@ -227,7 +227,7 @@ test('admin store distinguishes publication from availability and handles failed
 
 test('weekly XP challenge keeps authored title and displays English progress', async ({ page }) => {
   await studentPage(page);
-  await page.addInitScript(() => localStorage.setItem('midad-auth-language', 'en'));
+  await page.addInitScript(() => localStorage.setItem('midad-language:guest', 'en'));
   await page.route('**/api/game-city/challenges/active', (route) =>
     route.fulfill({
       json: {
