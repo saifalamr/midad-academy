@@ -76,9 +76,9 @@ Current purchase model is **one-time course enrollment**, not recurring monthly 
 
 ### Classroom and collaborative board verification
 
-The course lessons page now links to `/courses/<courseId>/board`, an authenticated board that works outside a call. Teacher and authorized students share independent drawing objects, so concurrent additions survive. Undo affects the participant's own edits; erasing supports whole objects and transparent partial erasure; the board can be exported as PNG. Drawing pauses while disconnected. Legacy saved boards migrate on the teacher's next connection.
+The course lessons page now links to `/courses/<courseId>/board`, an authenticated board. Teachers can prepare the board outside a call. Student access requires a live class and drawing requires permission. Teacher and authorized students share independent drawing objects, so concurrent additions survive. Undo affects the participant's own edits; erasing supports whole objects and transparent partial erasure; the board can be exported as PNG. Drawing pauses while disconnected. Legacy saved boards migrate on the teacher's next connection.
 
-`npm run test:e2e` includes a two-browser board test (desktop teacher, mobile student). A separate real-media test is available with an official local LiveKit server:
+`npm run test:e2e` includes a two-browser board test (desktop teacher, mobile student). The full runner starts fresh local previews for staff-heavy groups so production MFA rate limits remain unchanged. Set `LIVEKIT_SERVER_BINARY` on the full run to include the real-media journey. CI runs that journey separately with an official local LiveKit server.
 
 ```bash
 LIVEKIT_URL=ws://127.0.0.1:7880 NEXT_PUBLIC_API_URL=http://127.0.0.1:4000 npm run build:web
