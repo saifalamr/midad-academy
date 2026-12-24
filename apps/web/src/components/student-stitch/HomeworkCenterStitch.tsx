@@ -1,4 +1,5 @@
 'use client';
+import { GameHomework, useGameHomework } from '../game-city/GameHomework';
 import Image from 'next/image';
 import React, { useEffect, useState } from 'react';
 import { StudentChrome } from './StudentChrome';
@@ -29,6 +30,9 @@ export default function HomeworkCenterStitch() {
   const [error, setError] = useState('');
   const [drafts, setDrafts] = useState<Record<string, number>>({});
   const [filter, setFilter] = useState<'all' | 'pending' | 'completed'>('all');
+  const games = useGameHomework();
+  const pendingGames = games.rows.filter(row => !row.result);
+  const completedGames = games.rows.filter(row => row.result);
   const english = useStudentLanguage();
   useEffect(() => {
     homeworkApi('')
@@ -93,7 +97,7 @@ export default function HomeworkCenterStitch() {
               aria-pressed={filter === 'pending' || filter === 'all'}
               className={`min-h-10 px-gutter-lg rounded-full font-label text-label-sm ${filter === 'pending' || filter === 'all' ? 'bg-light-surface-container-lowest text-primary-navy shadow-sm' : 'text-light-on-surface-variant dark:text-dark-on-surface-variant'}`}
             >
-              قيد الانتظار ({pending.length})
+              قيد الانتظار ({pending.length + pendingGames.length})
             </button>
             <button
               type="button"
@@ -101,7 +105,7 @@ export default function HomeworkCenterStitch() {
               aria-pressed={filter === 'completed'}
               className={`min-h-10 px-gutter-lg rounded-full font-label text-label-sm ${filter === 'completed' ? 'bg-light-surface-container-lowest text-primary-navy shadow-sm' : 'text-light-on-surface-variant dark:text-dark-on-surface-variant'}`}
             >
-              المكتملة ({completed.length})
+              المكتملة ({completed.length + completedGames.length})
             </button>
           </div>
         </section>
@@ -159,7 +163,7 @@ export default function HomeworkCenterStitch() {
                   </a>
                 </article>
               ))}
-              {!pending.length && !error && (
+              {!pending.length && !pendingGames.length && !error && (
                 <p className="font-body text-body-md">لا توجد واجبات بانتظارك حالياً.</p>
               )}
             </div>
@@ -206,11 +210,12 @@ export default function HomeworkCenterStitch() {
                 </a>
               </article>
             ))}
-            {!completed.length && !error && (
+            {!completed.length && !completedGames.length && !error && (
               <p className="font-body text-body-md">لم تسلم واجبات بعد.</p>
             )}
           </section>
         )}
+        <GameHomework {...games} student rows={filter === 'all' ? games.rows : filter === 'pending' ? pendingGames : completedGames} />
         <WritingHomework />
       </main>
     </StudentChrome>

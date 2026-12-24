@@ -1,4 +1,5 @@
 'use client';
+import { GameHomeworkReport } from '../game-city/GameHomework';
 import Image from 'next/image';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -494,7 +495,7 @@ export function EducationalGameLibrary({ sessionId }: { sessionId: string }) {
         body: JSON.stringify({ gameId, mode, studentId: studentId || null }),
       });
       setData({ ...data, session: result });
-      setMessage('أُسندت اللعبة للحصة');
+      setMessage(mode === 'HOMEWORK' ? 'أُسندت اللعبة كواجب' : 'أُسندت اللعبة للحصة');
     } catch (e) {
       setActionError((e as Error).message);
     } finally {
@@ -545,7 +546,7 @@ export function EducationalGameLibrary({ sessionId }: { sessionId: string }) {
                   </button>
                   <button
                     type="button"
-                    disabled={!!saving}
+                    disabled={!!saving || data.session.status !== 'SCHEDULED'}
                     className={soft}
                     onClick={() => setPending({ gameId: game.id, mode: 'HOMEWORK' })}
                   >
@@ -653,6 +654,7 @@ export function HomeworkManagement() {
           ))}
         </div>
         {loading(error, busy)}
+        <GameHomeworkReport params={{}} />
         <section className="flex flex-col gap-gutter-sm">
           {rows
             .filter((row) => status(row) === tab)

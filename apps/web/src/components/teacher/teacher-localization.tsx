@@ -27,6 +27,7 @@ const labels: Record<string, string> = {
   'أُرسل الوقت المقترح للموافقة الإدارية.': 'The proposed time was sent for approval.',
   'حُفظت الملاحظة.': 'Note saved.',
   'أضيفت المادة إلى الدرس': 'Material added to the lesson',
+  'أُسندت اللعبة كواجب': 'Game assigned as homework',
   'أُسندت اللعبة للحصة': 'Game assigned to the lesson',
   'نُشر الواجب وأُسند للطلاب': 'Homework published and assigned to students',
   'نُشرت النتيجة للطالب وولي الأمر': 'The result was published for the student and parent',

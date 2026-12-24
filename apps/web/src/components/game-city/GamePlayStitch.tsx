@@ -37,15 +37,16 @@ export default function GamePlayStitch({ gameId }: { gameId: string }) {
     let alive = true;
     (async () => {
       try {
-        const saved = sessionStorage.getItem(storageKey);
+        const assignmentId = new URLSearchParams(window.location.search).get('assignmentId');
+        const saved = assignmentId === null ? sessionStorage.getItem(storageKey) : null;
         let data: GameAttempt | null = null;
         if (saved) try { data = await request(`/attempts/${saved}`); } catch { sessionStorage.removeItem(storageKey); }
-        if (!data) data = await request(`/games/${gameId}/attempts`, { method: 'POST', body: '{}' });
-        if (!data) throw new Error('Game attempt is unavailable');
+        if (!data) data = await request(`/games/${gameId}/attempts`, { method: 'POST', body: JSON.stringify(assignmentId === null ? {} : { assignmentId }) });
+        if (!data || data.gameId !== gameId || (data.assignmentId ?? null) !== assignmentId) throw new Error('Game attempt is unavailable');
         if (!alive) return;
         if (data.pausedAt) { window.location.replace(`/student/games/attempts/${data.attemptId}/pause`); return; }
         if (data.status === 'COMPLETE') { window.location.replace(`/student/games/attempts/${data.attemptId}/result`); return; }
-        sessionStorage.setItem(storageKey, data.attemptId);
+        if (!assignmentId) sessionStorage.setItem(storageKey, data.attemptId);
         setAttempt(data);
         const first = data.content.items.findIndex((item) => !itemDone(item, data.answers));
         setActiveIndex(first < 0 ? data.content.items.length : first);

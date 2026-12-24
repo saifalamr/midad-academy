@@ -1,4 +1,5 @@
 'use client';
+import { GameHomeworkReport } from '../game-city/GameHomework';
 import Image from 'next/image';
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -325,6 +326,9 @@ export default function ParentMonitoringStitch({ screen }: { screen: Screen }) {
             </Link>
           ))}
         </nav>
+        {childId && data && (screen === 'progress' || screen === 'homework') && (
+          <GameHomeworkReport params={{ studentId: childId, ...(courseId ? { courseId } : {}) }} />
+        )}
         {(error || familyError) && (
           <p role="alert" className="text-light-error">
             {error || familyError}

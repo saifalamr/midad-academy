@@ -1,4 +1,5 @@
 'use client';
+import { GameHomeworkReport } from '../game-city/GameHomework';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -1015,6 +1016,7 @@ export function LessonReport({ sessionId, studentId }: { sessionId: string; stud
         <State loading={loading} error={error} />
         {data && (
           <>
+            <GameHomeworkReport params={{ sessionId, studentId }} />
             <section className="bg-light-surface-container-lowest rounded-2xl p-gutter-lg border border-light-outline-variant/40 grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
               <div className="p-gutter-md rounded-xl bg-soft-canvas">
                 <span className={small}>الأنشطة المكتملة</span>
