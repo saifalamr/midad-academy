@@ -39,6 +39,7 @@ function courseMonth(value: string, language: Language) {
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(value)) return homeMessages[language].monthFallback;
   return formatDate(language, new Date(`${value}-01T12:00:00Z`), {
     month: 'long',
+    numberingSystem: language === 'ar' ? 'arab' : 'latn',
     year: 'numeric',
     timeZone: 'UTC',
   });

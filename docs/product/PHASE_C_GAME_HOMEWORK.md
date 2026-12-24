@@ -16,3 +16,9 @@ There is no approved conversion from a game score to a homework grade, passing t
 ## Verification
 
 Use the isolated preview and tests/browser/game-homework.spec.ts for a course assignment, mobile pause and resume, completion and role reports. The Phase C case in tests/api.test.ts covers individual targeting, authorization, answer and completion forgery, replay, family unlinking and publication changes. The fixture is test-only. No schema migration is required.
+
+Local results on the feature branch
+
+- All 96 API cases passed, including the independent timer boundary. Prisma validation and generation, both production builds, TypeScript and ESLint passed.
+- 90 distinct browser cases passed across the suite and reruns. The first run included the game homework case twice due to filename matching. The academy loading timeout passed unchanged in isolation. A separate correction restored Arabic numerals in the public course inquiry month. Parent and home localization checks passed after rebuilding.
+- The browser game journey exercised letter recognition. API coverage includes all six templates. The LiveKit classroom test used a local server.
