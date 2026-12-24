@@ -48,7 +48,6 @@
 }
 .midad.auth-page .auth-side .logo-full {
   height: 68px;
-  filter: brightness(1.5) drop-shadow(0 0 1px rgba(255, 255, 255, 0.7));
 }
 .midad.auth-page .auth-side-body {
   position: relative;
@@ -301,9 +300,6 @@
   box-shadow:
     0 26px 70px rgba(0, 0, 0, 0.25),
     inset 0 1px rgba(255, 255, 255, 0.09);
-}
-.midad:is(.auth-page[data-home-theme='dark'],[data-midad-theme='dark'] .auth-page) .auth-identity .auth-logo {
-  filter: brightness(1.5) drop-shadow(0 0 1px rgba(255, 255, 255, 0.7));
 }
 .midad:is(.auth-page[data-home-theme='dark'],[data-midad-theme='dark'] .auth-page) .auth-role-note {
   background: rgba(130, 160, 200, 0.08);

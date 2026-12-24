@@ -1,5 +1,6 @@
 'use client';
 
+import MidadLogo from '@/components/MidadLogo';
 import Icon from '@/components/Icon';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -51,8 +52,7 @@ export default function Navbar({ homeThemeControl }: { homeThemeControl?: ReactN
     <header className="midad nav">
       <div className="nav-inner">
         <Link className="brand" href="/">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/midad-logo-transparent.png" alt="Midad Academy" className="logo-full" />
+          <MidadLogo className="logo-full" alt="Midad Academy" />
         </Link>
 
         <nav className="nav-links">

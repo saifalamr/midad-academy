@@ -31,7 +31,7 @@
 .course-discovery:has(.flow-main) .course-discovery-header nav,
 .course-discovery:has(.course-details) .course-discovery-header nav,
 .course-discovery:has(.child-selection) .course-discovery-header nav{display:none}
-.course-discovery-header a[aria-label='MIDAD Academy']{display:grid;place-items:center;flex:none;width:48px;height:48px;border-radius:14px;background:#fff}
+.course-discovery-header a[aria-label='MIDAD Academy']{display:grid;place-items:center;flex:none;width:48px;height:48px}
 .catalog-heading+.course-filters{margin-top:0}
 .course-placement-banner{background:var(--c-soft)}
 .course-placement-banner .course-primary{background:var(--c-ink);color:var(--c-paper);box-shadow:none}

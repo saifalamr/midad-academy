@@ -1,4 +1,5 @@
 'use client';
+import MidadLogo from '@/components/MidadLogo';
 import Image from 'next/image';
 import Link from 'next/link';
 import './student-stitch.css';
@@ -16,7 +17,7 @@ export default function MyCoursesStitch({ data }: { data: StudentOverview }){
       <div className="max-w-[1240px] mx-auto px-gutter-lg lg:px-gutter-xl h-20 flex items-center justify-between gap-gutter-md">
         <div className="flex items-center gap-gutter-sm shrink-0">
           <Link prefetch={false} href="/student" className="flex items-center gap-gutter-sm">
-            <Image width={1049} height={667} sizes="96px" loading="eager" src="/stitch/midad-logo.png" alt="أكاديمية مداد" className="h-11 w-auto object-contain rounded-sm bg-light-surface-container-lowest p-1" />
+            <MidadLogo className="h-11 w-auto" />
           </Link>
           <span className="hidden sm:inline-flex items-center px-gutter-md py-gutter-xs rounded-full bg-pastel-butter text-on-pastel-butter font-label text-label-sm">واحة الطالب</span>
         </div>

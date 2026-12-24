@@ -1,5 +1,5 @@
 'use client';
-import Image from 'next/image';
+import MidadLogo from '@/components/MidadLogo';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -556,11 +556,7 @@ export function AdminBatchB() {
           <div className="max-w-[1440px] mx-auto px-page-margin lg:px-gutter-lg h-16 flex items-center justify-between gap-gutter-md">
             <div className="flex items-center gap-gutter-sm">
               <Link href="/admin">
-                <Image width={1049} height={667} sizes="96px" loading="eager"
-                  src="/stitch/midad-logo.png"
-                  alt="أكاديمية مداد"
-                  className="h-9 w-auto object-contain rounded-sm bg-light-surface-container-lowest p-0.5"
-                />
+                <MidadLogo className="h-9 w-auto" />
               </Link>
               <details className="relative">
                 <summary className="px-gutter-md py-0.5 rounded-full bg-primary-navy text-light-on-primary font-label text-label-sm cursor-pointer list-none">

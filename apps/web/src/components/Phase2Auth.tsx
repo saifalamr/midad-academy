@@ -1,5 +1,6 @@
 'use client';
 
+import MidadLogo from '@/components/MidadLogo';
 import Image from 'next/image';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -25,7 +26,7 @@ export function useAuthLanguage() {
 }
 
 export function AuthLogo({ className = '' }: { className?: string }) {
-  return <Image width={1049} height={667} sizes="96px" loading="eager" className={`phase2-logo ${className}`} src="/stitch/midad-logo.png" alt="MIDAD Academy — أكاديمية مداد" />;
+  return <MidadLogo className={`phase2-logo ${className}`} alt="MIDAD Academy — أكاديمية مداد" />;
 }
 
 export function AuthSplash() {

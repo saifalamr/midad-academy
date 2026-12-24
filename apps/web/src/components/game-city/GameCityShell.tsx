@@ -1,4 +1,5 @@
 'use client';
+import MidadLogo from '@/components/MidadLogo';
 import Image from 'next/image';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
@@ -20,7 +21,7 @@ export function GameCityShell({ catalog, children }: { catalog: Catalog; childre
     <header className="sticky top-0 z-30 bg-light-surface dark:bg-dark-surface border-b border-light-outline-variant/40 dark:border-dark-outline-variant/40">
       <div className="max-w-[1240px] mx-auto px-gutter-lg lg:px-gutter-xl h-20 flex items-center justify-between gap-gutter-md">
         <div className="flex items-center gap-gutter-sm shrink-0">
-          <Link prefetch={false} href="/student" className="flex items-center gap-gutter-sm"><Image width={1049} height={667} sizes="44px" loading="eager" src="/stitch/midad-logo.png" alt="أكاديمية مداد" className="h-11 w-11 object-contain rounded-sm bg-light-surface-container-lowest p-2" /></Link>
+          <Link prefetch={false} href="/student" className="flex items-center gap-gutter-sm"><MidadLogo className="h-11 w-11" /></Link>
           <span className="hidden sm:inline-flex items-center px-gutter-md py-gutter-xs rounded-full bg-pastel-mint text-on-pastel-mint font-label text-label-sm">{english ? 'Game City' : 'مدينة الألعاب'}</span>
         </div>
         <nav className="hidden lg:flex items-center gap-gutter-xs" aria-label={english ? 'Student navigation' : 'تنقل الطالب'}>{nav.map((item) => <a key={item.href} href={item.href} aria-current={item.href === '/student/games' ? 'page' : undefined} className={`inline-flex items-center gap-gutter-xs min-h-11 px-gutter-md rounded-full font-label text-label-lg whitespace-nowrap ${item.href === '/student/games' ? 'bg-soft-blue text-primary-navy' : 'text-primary-navy dark:text-dark-on-surface hover:bg-soft-blue/60'}`}><span className="material-symbols-outlined text-[20px]" aria-hidden="true">{item.icon}</span><span>{english ? item.en : item.ar}</span></a>)}</nav>

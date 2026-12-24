@@ -1,5 +1,6 @@
 'use client';
 
+import MidadLogo from '@/components/MidadLogo';
 import { useState } from 'react';
 import { useMobileHomepage } from './useMobileHomepage';
 import Link from 'next/link';
@@ -26,8 +27,7 @@ export default function StitchHomeHeader() {
     <header className="stitch-header">
       <div className="stitch-header-inner">
         <Link prefetch={false} className="stitch-brand" href="/" aria-label="أكاديمية مداد">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/stitch/midad-logo.png" alt="" />
+          <MidadLogo alt="" />
           <span><strong>أكاديمية مداد</strong><small>MIDAD Academy</small></span>
         </Link>
         <nav className="stitch-nav" aria-label="التنقل الرئيسي">

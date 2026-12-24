@@ -1,11 +1,10 @@
+import MidadLogo from '@/components/MidadLogo';
 import Link from 'next/link';
 
 export function AuthIdentity() {
   return (
     <Link href="/" className="auth-identity" aria-label="مداد أكاديمي — الرئيسية">
-      <svg className="auth-logo" viewBox="0 0 510 420" role="img" aria-label="مداد أكاديمي">
-        <image href="/midad-logo-transparent.png" width="729" height="477" />
-      </svg>
+      <MidadLogo className="auth-logo" alt="مداد أكاديمي" />
       <span>رحلة صغيرة، معرفة كبيرة</span>
     </Link>
   );

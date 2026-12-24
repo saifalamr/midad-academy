@@ -1,4 +1,5 @@
 'use client';
+import MidadLogo from '@/components/MidadLogo';
 import Image from 'next/image';
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -275,11 +276,7 @@ export function Shell({
           <div className="max-w-[1240px] mx-auto px-gutter-lg lg:px-gutter-xl h-20 flex items-center justify-between gap-gutter-md">
             <div className="flex items-center gap-gutter-sm shrink-0">
               <Link href="/teacher" className="flex items-center gap-gutter-sm">
-                <Image width={1049} height={667} sizes="44px" loading="eager"
-                  src="/stitch/midad-logo.png"
-                  alt="أكاديمية مداد"
-                  className="h-11 w-11 object-contain rounded-sm bg-light-surface-container-lowest p-2.5"
-                />
+                <MidadLogo className="h-11 w-11" />
               </Link>
               <span className="hidden sm:inline-flex items-center px-gutter-md py-gutter-xs rounded-full bg-pastel-mint text-on-pastel-mint font-label text-label-sm">
                 بوابة المعلم

@@ -1,7 +1,7 @@
 'use client';
+import MidadLogo from '@/components/MidadLogo';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
 import Icon, { type IconName } from './Icon';
 import { dashboardPath, useAuth } from './AuthProvider';
@@ -163,7 +163,7 @@ export default function WorkspaceShell({ children }: { children: React.ReactNode
           <Icon name={navOpen ? 'close' : 'menu'} />
         </button>
         <Link href="/" className="workspace-brand">
-          <Image src="/midad-logo-transparent.png" width={52} height={42} alt="شعار مداد" />
+          <MidadLogo alt="شعار مداد" />
           <b>
             Midad <span>مداد</span>
           </b>

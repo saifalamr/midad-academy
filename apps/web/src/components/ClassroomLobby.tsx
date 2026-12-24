@@ -1,5 +1,6 @@
 'use client';
 
+import MidadLogo from '@/components/MidadLogo';
 import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
 import type { LocalUserChoices } from '@livekit/components-react';
@@ -85,7 +86,7 @@ export default function ClassroomLobby({ name, lesson, onJoin, onBack }: { name:
     <div className="min-h-screen flex flex-col">
       <header className="bg-light-surface dark:bg-dark-surface border-b border-light-outline-variant/40 dark:border-dark-outline-variant/40">
         <div className="max-w-[1240px] mx-auto px-page-margin lg:px-gutter-xl h-20 flex items-center justify-between gap-gutter-md">
-          <div className="flex items-center gap-gutter-sm"><Image width={729} height={477} sizes="96px" loading="eager" src="/midad-logo-transparent.png" alt="أكاديمية مداد" className="h-11 w-auto object-contain rounded-sm bg-light-surface-container-lowest p-1" /><span className="px-gutter-md py-1 rounded-full bg-soft-blue dark:bg-dark-primary-container text-primary-navy dark:text-dark-on-primary-container font-label text-label-sm">فحص الجاهزية</span></div>
+          <div className="flex items-center gap-gutter-sm"><MidadLogo className="h-11 w-auto" /><span className="px-gutter-md py-1 rounded-full bg-soft-blue dark:bg-dark-primary-container text-primary-navy dark:text-dark-on-primary-container font-label text-label-sm">فحص الجاهزية</span></div>
           <div className="flex items-center gap-gutter-sm"><span className="inline-flex items-center gap-gutter-xs px-gutter-md py-1.5 rounded-full bg-light-success-container text-light-on-success-container font-label text-label-sm">{symbol(online ? 'wifi' : 'wifi_off', 18)}<span>{online ? 'متصل بالإنترنت' : 'لا يوجد اتصال'}</span></span><button type="button" onClick={onBack} className="inline-flex items-center gap-gutter-xs min-h-11 px-gutter-md rounded-full bg-soft-blue dark:bg-dark-surface-container-high text-primary-navy dark:text-dark-on-surface font-label text-label-sm">عودة</button></div>
         </div>
       </header>

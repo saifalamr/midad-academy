@@ -22,6 +22,10 @@ test('role workspaces preserve actions and fit phone, tablet, and desktop', asyn
     await expect(page).toHaveURL(new RegExp(`${role.home}$`));
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await expect(page.locator('.student-stitch').first()).toBeVisible();
+    const logo = page.locator('header img.midad-logo:visible').first();
+    await expect(logo).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await expect(logo).toHaveCSS('padding', '0px');
+    await expect(logo).toHaveCSS('object-fit', 'contain');
     for (const width of widths) {
       await page.setViewportSize({ width, height: width < 800 ? 844 : 900 });
       await expect.poll(
