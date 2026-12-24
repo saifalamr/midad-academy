@@ -1,4 +1,5 @@
 'use client';
+import Image from 'next/image';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -515,7 +516,7 @@ export function EducationalGameLibrary({ sessionId }: { sessionId: string }) {
               key={game.id}
               className="bg-light-surface-container-lowest dark:bg-dark-surface-container rounded-2xl overflow-hidden border border-light-outline-variant/40 flex flex-col h-full"
             >
-              <img
+              <Image width={640} height={176} unoptimized loading="eager"
                 src={game.imageUrl || '/stitch/game_world_letters.png'}
                 alt=""
                 className="w-full h-44 object-cover"

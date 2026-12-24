@@ -1,4 +1,5 @@
 'use client';
+import Image from 'next/image';
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -274,7 +275,7 @@ export function Shell({
           <div className="max-w-[1240px] mx-auto px-gutter-lg lg:px-gutter-xl h-20 flex items-center justify-between gap-gutter-md">
             <div className="flex items-center gap-gutter-sm shrink-0">
               <Link href="/teacher" className="flex items-center gap-gutter-sm">
-                <img
+                <Image width={1049} height={667} sizes="44px" loading="eager"
                   src="/stitch/midad-logo.png"
                   alt="أكاديمية مداد"
                   className="h-11 w-11 object-contain rounded-sm bg-light-surface-container-lowest p-2.5"
@@ -310,7 +311,7 @@ export function Shell({
                 className="inline-flex items-center gap-gutter-xs p-1 pl-gutter-md rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant/50"
               >
                 {user?.avatarUrl ? (
-                  <img src={user.avatarUrl} alt="" className="w-9 h-9 rounded-full object-cover" />
+                  <Image width={36} height={36} unoptimized loading="eager" src={user.avatarUrl} alt="" className="w-9 h-9 rounded-full object-cover" />
                 ) : (
                   <span className="w-9 h-9 rounded-full bg-soft-blue inline-flex items-center justify-center">
                     {icon('person', 22)}
@@ -1073,7 +1074,7 @@ export function TeacherStudents() {
               <article key={s.id} className={`${card} h-full`}>
                 <div className="flex items-center gap-gutter-md">
                   {s.avatarUrl ? (
-                    <img
+                    <Image width={56} height={56} unoptimized loading="eager"
                       src={s.avatarUrl}
                       alt=""
                       className="w-14 h-14 rounded-full object-cover border-2 border-primary-gold"
@@ -1183,7 +1184,7 @@ export function TeacherStudentProfile({
             <section className={`${card} sm:flex-row sm:items-center justify-between`}>
               <div className="flex items-center gap-gutter-md">
                 {data.student.user.avatarUrl ? (
-                  <img
+                  <Image width={64} height={64} unoptimized loading="eager"
                     src={data.student.user.avatarUrl}
                     alt=""
                     className="w-16 h-16 rounded-full object-cover border-2 border-primary-gold"

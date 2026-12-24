@@ -1,4 +1,5 @@
 'use client';
+import Image from 'next/image';
 import Link from 'next/link';
 import './student-stitch.css';
 import React from 'react';
@@ -19,7 +20,7 @@ export default function StudentHomeStitch({ data }: { data: StudentOverview }){
       <div className="max-w-[1240px] mx-auto px-gutter-lg lg:px-gutter-xl h-20 flex items-center justify-between gap-gutter-md">
         <div className="flex items-center gap-gutter-sm shrink-0">
           <Link prefetch={false} href="/student" className="flex items-center gap-gutter-sm">
-            <img src="/stitch/midad-logo.png" alt="أكاديمية مداد" className="h-11 w-auto object-contain rounded-sm bg-light-surface-container-lowest p-1" />
+            <Image width={1049} height={667} sizes="96px" loading="eager" src="/stitch/midad-logo.png" alt="أكاديمية مداد" className="h-11 w-auto object-contain rounded-sm bg-light-surface-container-lowest p-1" />
           </Link>
           <span data-design-text-token="label-sm" className="hidden sm:inline-flex items-center px-gutter-md py-gutter-xs rounded-full bg-pastel-butter text-on-pastel-butter font-label text-label-sm">واحة الطالب</span>
         </div>
@@ -61,7 +62,7 @@ export default function StudentHomeStitch({ data }: { data: StudentOverview }){
             {data.unreadCount > 0 && <span className="absolute top-2.5 left-2.5 w-2.5 h-2.5 rounded-full bg-primary-gold ring-2 ring-light-surface"></span>}
           </Link>
           <Link prefetch={false} href="/student/profile" className="inline-flex items-center gap-gutter-xs p-1 rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant/50">
-            {data.student.user.avatarUrl ? <img src={data.student.user.avatarUrl} alt={data.student.user.name} className="w-9 h-9 rounded-full object-cover" /> : <span className="w-9 h-9 rounded-full bg-soft-blue text-primary-navy flex items-center justify-center font-label">{data.student.user.name.slice(0, 1)}</span>}
+            {data.student.user.avatarUrl ? <Image width={36} height={36} unoptimized loading="eager" src={data.student.user.avatarUrl} alt={data.student.user.name} className="w-9 h-9 rounded-full object-cover" /> : <span className="w-9 h-9 rounded-full bg-soft-blue text-primary-navy flex items-center justify-center font-label">{data.student.user.name.slice(0, 1)}</span>}
           </Link>
         </div>
       </div>
@@ -114,7 +115,7 @@ export default function StudentHomeStitch({ data }: { data: StudentOverview }){
         </div>
 
         <div className="lg:col-span-5 flex flex-col items-center justify-center">
-          <img src="/stitch/hero_mascot_art.png" alt="صديقك مداد والثعلب نور" className="w-full max-w-[340px] h-auto object-contain" />
+          <Image width={951} height={694} sizes="(max-width: 768px) 100vw, 50vw" loading="eager" src="/stitch/hero_mascot_art.png" alt="صديقك مداد والثعلب نور" className="w-full max-w-[340px] h-auto object-contain" />
         </div>
       </section>
 
@@ -124,7 +125,7 @@ export default function StudentHomeStitch({ data }: { data: StudentOverview }){
         <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" className="lg:col-span-7 bg-light-surface-container-lowest dark:bg-dark-surface-container rounded-xl p-gutter-lg border border-light-outline-variant/50 dark:border-dark-outline-variant shadow-[0_12px_32px_-8px_rgba(9,59,84,0.08)] flex flex-col justify-between gap-gutter-md h-full">
           <div className="flex flex-wrap items-start justify-between gap-gutter-md">
             <div className="flex items-center gap-gutter-md">
-              <img src="/stitch/teacher_sara_avatar.png" alt={upcoming?.teacher.user.name || "المعلم"} className="w-14 h-14 rounded-full object-cover border-2 border-primary-gold/40 shrink-0" />
+              <Image width={1024} height={1024} sizes="56px" loading="eager" src="/stitch/teacher_sara_avatar.png" alt={upcoming?.teacher.user.name || "المعلم"} className="w-14 h-14 rounded-full object-cover border-2 border-primary-gold/40 shrink-0" />
               <div>
                 <span className="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-success-container text-light-on-success-container font-label text-label-sm mb-1">
                   <span className="w-2 h-2 rounded-full bg-light-success"></span>
@@ -188,7 +189,7 @@ export default function StudentHomeStitch({ data }: { data: StudentOverview }){
 
         <article data-component-id="card-action" data-component-type="card" data-component-variant="action" className="bg-pastel-mint text-on-pastel-mint rounded-xl p-gutter-lg border border-on-pastel-mint/10 flex flex-col justify-between gap-gutter-md h-full">
           <div className="flex flex-col gap-gutter-sm">
-            <img src="/stitch/game_world_letters.png" alt="مدينة الألعاب التعليمية" className="w-full h-36 object-cover rounded-md" />
+            <Image width={1200} height={896} sizes="(max-width: 768px) 100vw, 50vw" loading="eager" src="/stitch/game_world_letters.png" alt="مدينة الألعاب التعليمية" className="w-full h-36 object-cover rounded-md" />
             <h3 data-design-text-token="title-lg" className="font-title text-title-lg text-on-pastel-mint">مدينة الألعاب</h3>
             <p data-design-text-token="body-md" className="font-body text-body-md text-on-pastel-mint/85">مغامرة صيد الحروف وقصر القصص بانتظارك!</p>
           </div>
@@ -218,7 +219,7 @@ export default function StudentHomeStitch({ data }: { data: StudentOverview }){
         <article className="bg-light-surface-container-lowest dark:bg-dark-surface-container rounded-xl p-gutter-lg border border-light-outline-variant/50 shadow-[0_12px_32px_-8px_rgba(9,59,84,0.06)] flex flex-col justify-between gap-gutter-md h-full">
           <div className="flex flex-col gap-gutter-sm">
             <div className="flex items-center gap-gutter-md">
-              <img src="/stitch/pet_fox_companion.png" alt="الثعلب نور" className="w-16 h-16 rounded-md object-cover shrink-0" />
+              <Image width={1024} height={1024} sizes="64px" loading="eager" src="/stitch/pet_fox_companion.png" alt="الثعلب نور" className="w-16 h-16 rounded-md object-cover shrink-0" />
               <div>
                 <span className="px-gutter-sm py-gutter-xs rounded-full bg-pastel-butter text-on-pastel-butter font-label text-label-sm">أحدث الإنجازات</span>
                 <h3 data-design-text-token="title-md" className="font-title text-title-md text-primary-navy dark:text-dark-on-surface mt-1">{data.achievements[0]?.badge.name || "لا توجد أوسمة بعد"}</h3>

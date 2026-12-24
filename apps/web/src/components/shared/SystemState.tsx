@@ -1,4 +1,5 @@
 'use client';
+import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import './system-states.css';
@@ -25,7 +26,7 @@ export default function SystemState({ kind, onRetry }: { kind: Kind; onRetry?: (
   return <main className="shared-system" dir={english ? 'ltr' : 'rtl'}>
     <section className={`shared-system-card shared-system-${kind}`} role={kind === 'error' ? 'alert' : 'status'}>
       {item.code && <strong className="shared-system-code">{item.code}</strong>}
-      {kind === 'not-found' ? <img className="shared-system-fox" src="/stitch/pet_fox_companion.png" alt={english ? 'Midad fox companion' : 'رفيق مداد'} /> :
+      {kind === 'not-found' ? <Image width={1024} height={1024} sizes="(max-width: 768px) 100vw, 50vw" loading="eager" className="shared-system-fox" src="/stitch/pet_fox_companion.png" alt={english ? 'Midad fox companion' : 'رفيق مداد'} /> :
         <span className="shared-system-icon material-symbols-outlined" aria-hidden="true">{item.icon}</span>}
       <h1>{title}</h1><p>{description}</p>
       {item.href ? <Link className="shared-system-action" href={item.href}>{action}</Link> :

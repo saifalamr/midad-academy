@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import HomeThemeToggle from './HomeThemeToggle';
@@ -24,7 +25,7 @@ export function useAuthLanguage() {
 }
 
 export function AuthLogo({ className = '' }: { className?: string }) {
-  return <img className={`phase2-logo ${className}`} src="/stitch/midad-logo.png" alt="MIDAD Academy — أكاديمية مداد" />;
+  return <Image width={1049} height={667} sizes="96px" loading="eager" className={`phase2-logo ${className}`} src="/stitch/midad-logo.png" alt="MIDAD Academy — أكاديمية مداد" />;
 }
 
 export function AuthSplash() {
@@ -32,7 +33,7 @@ export function AuthSplash() {
   const en = language === 'en';
   return <main className="phase2-auth phase2-splash" lang={language} dir={en ? 'ltr' : 'rtl'} role="status" aria-live="polite">
     <div className="phase2-splash-top"><span>{en ? '✦ A safe place for children' : '✦ بيئة آمنة للأطفال'}</span><span dir="ltr">MIDAD</span></div>
-    <div className="phase2-splash-center"><AuthLogo /><img className="phase2-splash-hero" src="/stitch/hero_mascot_art.png" alt="" /><h1>{en ? 'Welcome to Midad' : 'مرحباً بك في عالم مداد'}</h1><p>{en ? 'Preparing your learning journey…' : 'نجهّز لك عالم الحروف والمغامرات...'}</p></div>
+    <div className="phase2-splash-center"><AuthLogo /><Image width={951} height={694} sizes="(max-width: 768px) 100vw, 50vw" loading="eager" className="phase2-splash-hero" src="/stitch/hero_mascot_art.png" alt="" /><h1>{en ? 'Welcome to Midad' : 'مرحباً بك في عالم مداد'}</h1><p>{en ? 'Preparing your learning journey…' : 'نجهّز لك عالم الحروف والمغامرات...'}</p></div>
     <div className="phase2-splash-progress"><div className="phase2-splash-track"><span /></div><span>{en ? 'Getting ready' : 'جاري تجهيز تجربتك'}</span></div>
   </main>;
 }

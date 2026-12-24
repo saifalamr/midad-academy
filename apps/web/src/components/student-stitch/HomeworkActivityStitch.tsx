@@ -1,4 +1,5 @@
 'use client';
+import Image from 'next/image';
 import Link from 'next/link';
 import React, { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
@@ -251,7 +252,7 @@ export default function HomeworkActivityStitch() {
                     className={`p-gutter-md rounded-xl flex flex-col items-center gap-gutter-sm ${selected === option ? 'bg-pastel-butter border-4 border-primary-gold' : 'bg-light-surface-container-low border-2 border-light-outline-variant/50 hover:border-primary-gold'}`}
                   >
                     {q.optionImages?.[option] && (
-                      <img
+                      <Image width={640} height={144} unoptimized loading="eager"
                         src={q.optionImages[option]}
                         alt={option}
                         className="w-full h-36 object-cover rounded-md"
@@ -323,7 +324,7 @@ export default function HomeworkActivityStitch() {
               <div className="flex flex-wrap gap-gutter-md">
                 {Object.entries(q.optionImages).map(([label, url]) => (
                   <div key={label}>
-                    <img src={url} alt={label} className="w-24 h-24 object-cover rounded-md" />
+                    <Image width={96} height={96} unoptimized loading="eager" src={url} alt={label} className="w-24 h-24 object-cover rounded-md" />
                     <span>{label}</span>
                   </div>
                 ))}

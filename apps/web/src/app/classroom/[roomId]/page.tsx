@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { PopupNotice, showPopup } from '@/components/FeedbackProvider';
 import ClassroomMicrophones, {
   ClassroomPresence,
@@ -945,7 +946,7 @@ function ClassroomContent({
 
       {/* ── Room top bar ── */}
       <header className="room-top">
-        {boardFocused && <div className="stitch-focused-header"><img src="/midad-logo-transparent.png" alt="مداد" /><span>السبورة التعاونية</span><button type="button" onClick={() => whiteboardRef.current?.exportImage()}><span className="material-symbols-outlined" aria-hidden="true">download</span>تصدير السبورة</button>{isTeacher && <button type="button" onClick={() => { if (window.confirm('مسح جميع الرسومات؟ يمكنك التراجع بعد المسح.')) whiteboardRef.current?.clear(); }}><span className="material-symbols-outlined" aria-hidden="true">delete_sweep</span>مسح اللوح</button>}</div>}
+        {boardFocused && <div className="stitch-focused-header"><Image width={729} height={477} sizes="96px" loading="eager" src="/midad-logo-transparent.png" alt="مداد" /><span>السبورة التعاونية</span><button type="button" onClick={() => whiteboardRef.current?.exportImage()}><span className="material-symbols-outlined" aria-hidden="true">download</span>تصدير السبورة</button>{isTeacher && <button type="button" onClick={() => { if (window.confirm('مسح جميع الرسومات؟ يمكنك التراجع بعد المسح.')) whiteboardRef.current?.clear(); }}><span className="material-symbols-outlined" aria-hidden="true">delete_sweep</span>مسح اللوح</button>}</div>}
         {screenTrack && view === 'screen' && <div className="stitch-screen-notice"><span className="material-symbols-outlined" aria-hidden="true">present_to_all</span><span>{isTeacher ? `أنت تشارك شاشتك الآن مع ${studentTracks.length === 1 ? 'طالب واحد' : `${studentTracks.length} طلاب`}` : 'المعلم يشارك شاشته الآن'}</span>{isTeacher && <button type="button" onClick={() => void localParticipant.setScreenShareEnabled(false).catch(() => setClassError('تعذر إيقاف مشاركة الشاشة'))}>إيقاف المشاركة</button>}</div>}
         <div className="rt-left">
           {/* eslint-disable-next-line @next/next/no-img-element */}

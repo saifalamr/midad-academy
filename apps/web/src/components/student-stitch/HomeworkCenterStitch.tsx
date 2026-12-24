@@ -1,4 +1,5 @@
 'use client';
+import Image from 'next/image';
 import React, { useEffect, useState } from 'react';
 import { StudentChrome } from './StudentChrome';
 import { useStudentOverview } from './data';
@@ -175,7 +176,7 @@ export default function HomeworkCenterStitch() {
                 className="bg-pastel-mint text-on-pastel-mint rounded-xl p-gutter-lg border border-on-pastel-mint/15 flex flex-col md:flex-row md:items-center justify-between gap-gutter-lg"
               >
                 <div className="flex items-start gap-gutter-md">
-                  <img
+                  <Image width={56} height={56} unoptimized loading="eager"
                     src={item.teacherAvatarUrl || '/stitch/teacher_sara_avatar.png'}
                     alt={item.teacherName}
                     className="w-14 h-14 rounded-full object-cover border-2 border-light-surface-container-lowest shrink-0"

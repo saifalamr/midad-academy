@@ -1,4 +1,5 @@
 'use client';
+import Image from 'next/image';
 import Link from 'next/link';
 import './student-stitch.css';
 import React from 'react';
@@ -15,7 +16,7 @@ export default function LearningJourneyStitch({ data }: { data: StudentOverview 
       <div className="max-w-[1240px] mx-auto px-gutter-lg lg:px-gutter-xl h-20 flex items-center justify-between gap-gutter-md">
         <div className="flex items-center gap-gutter-sm shrink-0">
           <Link prefetch={false} href="/student" className="flex items-center gap-gutter-sm">
-            <img src="/stitch/midad-logo.png" alt="أكاديمية مداد" className="h-11 w-auto object-contain rounded-sm bg-light-surface-container-lowest p-1" />
+            <Image width={1049} height={667} sizes="96px" loading="eager" src="/stitch/midad-logo.png" alt="أكاديمية مداد" className="h-11 w-auto object-contain rounded-sm bg-light-surface-container-lowest p-1" />
           </Link>
           <span className="hidden sm:inline-flex items-center px-gutter-md py-gutter-xs rounded-full bg-pastel-butter text-on-pastel-butter font-label text-label-sm">واحة الطالب</span>
         </div>
@@ -57,7 +58,7 @@ export default function LearningJourneyStitch({ data }: { data: StudentOverview 
             {data.unreadCount > 0 && <span className="absolute top-2.5 left-2.5 w-2.5 h-2.5 rounded-full bg-primary-gold ring-2 ring-light-surface"></span>}
           </Link>
           <Link prefetch={false} href="/student/profile" className="inline-flex items-center p-1 rounded-full bg-light-surface-container-lowest border border-light-outline-variant/50">
-            {data.student.user.avatarUrl ? <img src={data.student.user.avatarUrl} alt={data.student.user.name} className="w-9 h-9 rounded-full object-cover" /> : <span className="w-9 h-9 rounded-full bg-soft-blue text-primary-navy flex items-center justify-center font-label">{data.student.user.name.slice(0, 1)}</span>}
+            {data.student.user.avatarUrl ? <Image width={36} height={36} unoptimized loading="eager" src={data.student.user.avatarUrl} alt={data.student.user.name} className="w-9 h-9 rounded-full object-cover" /> : <span className="w-9 h-9 rounded-full bg-soft-blue text-primary-navy flex items-center justify-center font-label">{data.student.user.name.slice(0, 1)}</span>}
           </Link>
         </div>
       </div>
@@ -87,7 +88,7 @@ export default function LearningJourneyStitch({ data }: { data: StudentOverview 
           </div>
         </div>
         <div className="lg:col-span-5">
-          <img src="/stitch/journey_island_letters.png" alt="جزيرة الحروف المضيئة" className="w-full h-48 lg:h-56 object-cover rounded-xl border-4 border-light-surface-container-lowest shadow-sm" />
+          <Image width={1376} height={768} sizes="(max-width: 768px) 100vw, 50vw" loading="eager" src="/stitch/journey_island_letters.png" alt="جزيرة الحروف المضيئة" className="w-full h-48 lg:h-56 object-cover rounded-xl border-4 border-light-surface-container-lowest shadow-sm" />
         </div>
       </section>
 
@@ -125,7 +126,7 @@ export default function LearningJourneyStitch({ data }: { data: StudentOverview 
 
         <aside className="lg:col-span-4 flex flex-col gap-gutter-lg">
           <div className="bg-light-surface-container-lowest dark:bg-dark-surface-container rounded-xl p-gutter-lg border border-light-outline-variant/50 flex flex-col items-center text-center gap-gutter-md">
-            <img src="/stitch/pet_fox_companion.png" alt="الثعلب نور" className="w-28 h-28 rounded-full object-cover border-4 border-warm-cream" />
+            <Image width={1024} height={1024} sizes="112px" loading="eager" src="/stitch/pet_fox_companion.png" alt="الثعلب نور" className="w-28 h-28 rounded-full object-cover border-4 border-warm-cream" />
             <h3 data-design-text-token="title-lg" className="font-title text-title-lg text-primary-navy dark:text-dark-on-surface">رسالة من صديقك نور</h3>
             <p data-design-text-token="body-md" className="font-body text-body-md text-light-on-surface-variant">
               «واصل رحلتك يا {data.student.user.name}! الدروس الجديدة بانتظارك.»

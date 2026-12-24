@@ -1,4 +1,5 @@
 'use client';
+import Image from 'next/image';
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { academyApi } from '@/lib/academy-workflow';
@@ -485,7 +486,7 @@ export default function ParentMonitoringStitch({ screen }: { screen: Screen }) {
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
                     <div className="flex items-center gap-gutter-md">
                       {report.teacherAvatarUrl && (
-                        <img
+                        <Image width={48} height={48} unoptimized loading="eager"
                           src={report.teacherAvatarUrl}
                           alt=""
                           className="w-12 h-12 rounded-full object-cover"

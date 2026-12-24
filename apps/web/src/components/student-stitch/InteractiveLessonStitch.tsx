@@ -1,4 +1,5 @@
 'use client';
+import Image from 'next/image';
 import React, { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { studentFetch } from './data';
@@ -177,7 +178,7 @@ export default function InteractiveLessonStitch() {
               </button>
             </div>
             <div className="lg:col-span-6 flex flex-col gap-gutter-md">
-              <img
+              <Image width={640} height={208} unoptimized loading="eager"
                 src={
                   lesson?.type === 'IMAGE' && lesson.contentUrl
                     ? lesson.contentUrl
@@ -222,7 +223,7 @@ export default function InteractiveLessonStitch() {
           </section>
           <section className="flex flex-col sm:flex-row items-center justify-between gap-gutter-md">
             <div className="flex items-center gap-gutter-md bg-pastel-mint text-on-pastel-mint px-gutter-lg py-gutter-sm rounded-2xl border border-on-pastel-mint/15 w-full sm:w-auto">
-              <img
+              <Image width={1024} height={1024} sizes="48px" loading="eager"
                 src="/stitch/pet_fox_companion.png"
                 alt="الثعلب نور"
                 className="w-12 h-12 rounded-full object-cover shrink-0"

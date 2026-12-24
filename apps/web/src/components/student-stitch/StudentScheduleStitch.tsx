@@ -1,4 +1,5 @@
 'use client';
+import Image from 'next/image';
 import AddToCalendar from '../AddToCalendar';
 import React, { useEffect, useState } from 'react';
 import { StudentChrome } from './StudentChrome';
@@ -126,7 +127,7 @@ export default function StudentScheduleStitch() {
                 className={`rounded-xl p-gutter-lg flex flex-col md:flex-row md:items-center justify-between gap-gutter-lg ${join ? 'bg-warm-cream dark:bg-dark-surface-container border-2 border-primary-gold' : completed ? 'bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant/40 opacity-90' : 'bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant/50 min-h-[212px] md:min-h-0'}`}
               >
                 <div className="flex items-center gap-gutter-md">
-                  <img
+                  <Image width={64} height={64} unoptimized loading="eager"
                     src={s.teacher.user.avatarUrl || '/stitch/teacher_sara_avatar.png'}
                     alt={s.teacher.user.name}
                     className={`${join ? 'w-16 h-16 border-2 border-primary-gold' : 'w-14 h-14'} rounded-full object-cover shrink-0`}

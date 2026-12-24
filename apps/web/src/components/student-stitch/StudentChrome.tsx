@@ -1,4 +1,5 @@
 'use client';
+import Image from 'next/image';
 import Link from 'next/link';
 import React from 'react';
 import { usePathname } from 'next/navigation';
@@ -26,7 +27,7 @@ export function StudentChrome({
           <div className="max-w-[1240px] mx-auto px-gutter-lg lg:px-gutter-xl h-20 flex items-center justify-between gap-gutter-md">
             <div className="flex items-center gap-gutter-sm shrink-0">
               <Link prefetch={false} href="/student" className="flex items-center gap-gutter-sm">
-                <img
+                <Image width={1049} height={667} sizes="96px" loading="eager"
                   src="/stitch/midad-logo.png"
                   alt="أكاديمية مداد"
                   className="h-11 w-auto object-contain rounded-sm bg-light-surface-container-lowest p-1"
@@ -126,7 +127,7 @@ export function StudentChrome({
                 href="/student/profile"
                 className="inline-flex items-center p-1 rounded-full bg-light-surface-container-lowest border border-light-outline-variant/50"
               >
-                <img
+                <Image width={36} height={36} unoptimized loading="eager"
                   src={data.student.user.avatarUrl || '/stitch/student_avatar_zaid.png'}
                   alt={data.student.user.name}
                   className="w-9 h-9 rounded-full object-cover"

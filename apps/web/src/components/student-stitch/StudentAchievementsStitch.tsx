@@ -1,4 +1,5 @@
 'use client';
+import Image from 'next/image';
 import React, { useEffect, useState } from 'react';
 import { StudentChrome } from './StudentChrome';
 import { studentFetch, useStudentOverview } from './data';
@@ -22,7 +23,7 @@ export default function StudentAchievementsStitch() {
   const ui = <StudentChrome data={data}><main className="flex-1 max-w-[1240px] w-full mx-auto px-page-margin lg:px-gutter-xl pt-gutter-lg pb-[116px] lg:pb-section-sm flex flex-col gap-gutter-xl">
     {error && <p role="alert">{error}</p>}
     <section className="bg-pastel-lavender text-on-pastel-lavender rounded-2xl p-gutter-lg lg:p-gutter-xl border border-on-pastel-lavender/15 flex flex-col md:flex-row items-center justify-between gap-gutter-lg">
-      <div className="flex items-center gap-gutter-lg"><img src="/stitch/badge_trophy_gold.png" alt="كأس الإنجاز الذهبي" className="w-24 h-24 rounded-2xl object-cover shrink-0 border-2 border-light-surface-container-lowest" /><div className="flex flex-col gap-1">
+      <div className="flex items-center gap-gutter-lg"><Image width={1024} height={1024} sizes="96px" loading="eager" src="/stitch/badge_trophy_gold.png" alt="كأس الإنجاز الذهبي" className="w-24 h-24 rounded-2xl object-cover shrink-0 border-2 border-light-surface-container-lowest" /><div className="flex flex-col gap-1">
         <span className="self-start px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-lowest text-on-pastel-lavender font-label text-label-sm">{latest ? 'أحدث وسام مفتوح' : 'أوسمتك بانتظارك'}</span>
         <h1 className="font-headline text-headline-lg-mobile lg:text-headline-lg">{latest?.name || 'الإنجازات والأوسمة'}</h1>
         <p className="font-body text-body-md">{latest ? latest.description : 'ستظهر أوسمتك هنا بعد تحقيق شروطها المعتمدة.'}</p>
@@ -34,7 +35,7 @@ export default function StudentAchievementsStitch() {
     <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch">
       {visible.map((badge, index) => <article key={badge.id} className={`${badge.earnedAt ? 'bg-light-surface-container-lowest dark:bg-dark-surface-container border-2 border-primary-gold/50' : 'bg-light-surface-container dark:bg-dark-surface-container-low border border-light-outline-variant/50 opacity-80'} rounded-xl p-gutter-lg flex flex-col justify-between gap-gutter-md h-full`}>
         <div className="flex items-start gap-gutter-md"><div className={`w-14 h-14 rounded-xl flex items-center justify-center shrink-0 ${badge.earnedAt ? ['bg-pastel-butter text-on-pastel-butter', 'bg-pastel-peach text-on-pastel-peach', 'bg-pastel-mint text-on-pastel-mint'][index % 3] : 'bg-light-surface-container-highest text-light-on-surface-variant'}`}>
-          {badge.earnedAt && /^(https?:\/\/|\/)/.test(badge.iconUrl) ? <img src={badge.iconUrl} alt="" className="w-12 h-12 rounded-lg object-contain" /> : <span className="material-symbols-outlined text-[28px]" aria-hidden="true">{badge.earnedAt ? badge.iconUrl || 'workspace_premium' : 'lock'}</span>}
+          {badge.earnedAt && /^(https?:\/\/|\/)/.test(badge.iconUrl) ? <Image width={48} height={48} unoptimized loading="eager" src={badge.iconUrl} alt="" className="w-12 h-12 rounded-lg object-contain" /> : <span className="material-symbols-outlined text-[28px]" aria-hidden="true">{badge.earnedAt ? badge.iconUrl || 'workspace_premium' : 'lock'}</span>}
         </div><div><span className={`font-label text-label-sm ${badge.earnedAt ? 'text-light-success dark:text-dark-success' : 'text-light-on-surface-variant dark:text-dark-on-surface-variant'}`}>{badge.earnedAt ? 'مفتوح' : 'مقفل'}</span>
           <h2 className={`font-title text-title-lg ${badge.earnedAt ? 'text-primary-navy dark:text-dark-on-surface' : 'text-light-on-surface-variant dark:text-dark-on-surface-variant'}`}>{badge.name}</h2>
           <p className="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mt-1">{badge.description}</p>

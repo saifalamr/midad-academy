@@ -1,4 +1,5 @@
 'use client';
+import Image from 'next/image';
 import { PopupNotice } from '@/components/FeedbackProvider';
 import AudioAnswer, { AudioPlayback } from './AudioAnswer';
 import { useEffect, useState } from 'react';
@@ -632,7 +633,7 @@ function HomeworkSolver({
                     />
                     <span>
                       {q.optionImages?.[v] && (
-                        <img src={q.optionImages[v]} alt={v} className="matching-preview" />
+                        <Image width={96} height={72} unoptimized loading="eager" src={q.optionImages[v]} alt={v} className="matching-preview" />
                       )}
                       {answerLabel(v)}
                     </span>
