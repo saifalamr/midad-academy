@@ -64,7 +64,6 @@ export function AdminBatchD() {
     const href = URL.createObjectURL(new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8'})); const a=document.createElement('a'); a.href=href; a.download=index===1?'midad-payments.csv':'midad-finance.csv'; a.click(); URL.revokeObjectURL(href);
   }
   const verified = data?.verified || [];
-  const currency = Object.keys(data?.totals || {})[0];
   const currentMonth = new Date().toISOString().slice(0, 7);
   const monthRows = verified.filter(r => String(r.date).startsWith(currentMonth));
   const monthly = monthRows.reduce<Record<string, number>>((acc, r) => { acc[r.currency] = (acc[r.currency] || 0) + Number(r.amount); return acc; }, {});

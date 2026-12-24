@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useAuth } from './AuthProvider';
 import { academyApi, type Child, type Application } from '@/lib/academy-workflow';
@@ -24,8 +24,8 @@ export function useApplications() {
   const { user, status } = useAuth();
   const [applications, setApplications] = useState<Application[]>([]);
   const [error, setError] = useState('');
-  const reload = () => academyApi<Application[]>('/academy/applications').then(setApplications).catch(e => setError(e.message));
-  useEffect(() => { if (status === 'ready' && user?.role === 'PARENT') reload(); }, [status, user]);
+  const reload = useCallback(() => academyApi<Application[]>('/academy/applications').then(setApplications).catch(e => setError(e.message)), []);
+  useEffect(() => { if (status === 'ready' && user?.role === 'PARENT') reload(); }, [status, user, reload]);
   return { applications, error, reload, user, status };
 }
 export function FlowShell({ title, titleEn, eyebrow, eyebrowEn, children, variant = '' }: { title: string; titleEn?: string; eyebrow: string; eyebrowEn?: string; children: React.ReactNode | ((en: boolean) => React.ReactNode); variant?: string }) {

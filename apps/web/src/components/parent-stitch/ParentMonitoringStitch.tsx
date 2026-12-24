@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { academyApi } from '@/lib/academy-workflow';
 import { useStudentLanguage } from '@/components/student-stitch/localization';
 import { ParentShell } from './ParentShell';
-import { defaultAvatar, useParentOverview } from './data';
+import { useParentOverview } from './data';
 
 type Monitoring = {
   child: { id: string; name: string; avatarUrl: string | null; level: string; lifetimeXp: number };

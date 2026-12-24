@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { gameFetch } from './data';
 
 type Template = 'SENTENCE_BUILDING' | 'VOWEL_MADD' | 'MEMORY_MATCHING';
@@ -13,6 +13,8 @@ const option = (): Option => ({ id: crypto.randomUUID(), label: '', description:
 const pair = (): Pair => ({ id: crypto.randomUUID(), front: '', back: '', imageUrl: '' });
 const question = (): Question => ({ id: crypto.randomUUID(), prompt: '', points: 1, imageUrl: '', audioUrl: '', hint: '', correctFeedback: '', replayLabel: '', tokens: [token(), token()], correctOrder: [], options: [option(), option()], answerId: '', pairs: [pair(), pair()] });
 
+const api = async (path: string, method = 'GET', body?: unknown) => { const response = await gameFetch(path, { method, ...(body === undefined ? {} : { body: JSON.stringify(body) }) }); const json = await response.json(); if (!response.ok) throw new Error(json.error || 'تعذر إكمال الطلب'); return json.data; };
+
 export default function GameCityAdminBatchC() {
   const [manage, setManage] = useState<Manage | null>(null);
   const [template, setTemplate] = useState<Template>('SENTENCE_BUILDING');
@@ -21,9 +23,8 @@ export default function GameCityAdminBatchC() {
   const [rewardXp, setRewardXp] = useState(''); const [rewardCoins, setRewardCoins] = useState(''); const [rewardCoursePoints, setRewardCoursePoints] = useState('');
   const [questions, setQuestions] = useState<Question[]>([]); const [busy, setBusy] = useState(false); const [error, setError] = useState(''); const [message, setMessage] = useState('');
   useEffect(() => { setQuestions([question()]); }, []);
-  const api = async (path: string, method = 'GET', body?: unknown) => { const response = await gameFetch(path, { method, ...(body === undefined ? {} : { body: JSON.stringify(body) }) }); const json = await response.json(); if (!response.ok) throw new Error(json.error || 'تعذر إكمال الطلب'); return json.data; };
-  const refresh = () => api('/manage').then(setManage).catch((cause) => setError(String(cause)));
-  useEffect(() => { void refresh(); }, []);
+  const refresh = useCallback(() => api('/manage').then(setManage).catch((cause) => setError(String(cause))), []);
+  useEffect(() => { void refresh(); }, [refresh]);
   const patch = (index: number, values: Partial<Question>) => setQuestions((old) => old.map((item, i) => i === index ? { ...item, ...values } : item));
   const upload = async (file: File) => { const form = new FormData(); form.append('file', file); const response = await fetch('/api/upload', { method: 'POST', credentials: 'include', body: form }); const json = await response.json(); if (!response.ok) throw new Error(json.error || 'تعذر رفع الصورة'); return json.data.url as string; };
   const publish = async () => {

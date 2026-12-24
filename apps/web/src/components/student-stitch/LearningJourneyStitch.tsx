@@ -1,7 +1,7 @@
 'use client';
 import './student-stitch.css';
 import React from 'react';
-import type { StudentOverview, StudentCourse } from './data';
+import type { StudentOverview } from './data';
 import { localizeStudent, useStudentLanguage } from './localization';
 export default function LearningJourneyStitch({ data }: { data: StudentOverview }){
   const course = data.courses.find(item => item.next) || data.courses[0];

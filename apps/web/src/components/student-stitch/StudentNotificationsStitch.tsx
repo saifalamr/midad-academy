@@ -47,7 +47,7 @@ export default function StudentNotificationsStitch() {
     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md"><h1 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-primary-navy dark:text-dark-on-surface">الإشعارات والتنبيهات</h1><button type="button" onClick={readAll} disabled={!unread || busy} className="self-start min-h-11 px-gutter-lg rounded-full bg-soft-blue text-primary-navy font-label text-label-sm">تحديد الكل كمقروء</button></div>
     {error && <p role="alert" className="text-red-700">{error}</p>}
     <section className="flex flex-col gap-gutter-md">
-      {items.map((item, index) => {
+      {items.map((item) => {
         const href = safeHref(item.href);
         const active = !item.readAt;
         const kind = href?.includes('schedule') || href?.includes('classroom') ? 'class' : href?.includes('homework') ? (item.title.includes('علّق') ? 'feedback' : 'homework') : href?.includes('achievements') ? 'reward' : 'announcement';

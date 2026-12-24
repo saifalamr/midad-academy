@@ -6,7 +6,6 @@ import {
   homeworkApi,
   type HomeworkData,
   type HomeworkAnswer,
-  type HomeworkQuestion,
 } from '@/lib/homework';
 import { localizeStudent, useStudentLanguage } from './localization';
 import './student-stitch.css';

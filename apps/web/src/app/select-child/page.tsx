@@ -5,11 +5,9 @@ import Link from 'next/link';
 import { useAuth } from '@/components/AuthProvider';
 import { academyApi, type Child } from '@/lib/academy-workflow';
 import { CatalogShell, useCatalog } from '@/components/CourseDiscovery';
-import { useFlowLanguage } from '@/components/EnrollmentFlow';
 
 export default function SelectChildPage() {
   const { user, status } = useAuth();
-  const en = useFlowLanguage();
   const { courses } = useCatalog();
   const [courseId, setCourseId] = useState('');
   const [children, setChildren] = useState<Child[]>([]);

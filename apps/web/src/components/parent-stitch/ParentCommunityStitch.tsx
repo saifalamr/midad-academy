@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { academyApi } from '@/lib/academy-workflow';
@@ -7,7 +7,7 @@ import { API_URL } from '@/lib/config';
 import { useAuth } from '@/components/AuthProvider';
 import { useStudentLanguage } from '@/components/student-stitch/localization';
 import { ParentShell } from './ParentShell';
-import { useParentOverview, type ParentChild, defaultAvatar } from './data';
+import { useParentOverview, defaultAvatar } from './data';
 
 type Screen = 'communication' | 'observation' | 'controls' | 'switch' | 'notifications' | 'support' | 'settings';
 type Thread = { studentId: string; studentName: string; courseId: string; courseTitle: string; teacherId: string; teacherName: string; teacherAvatarUrl: string | null };
@@ -31,7 +31,7 @@ function Empty({ en, text }: { en: boolean; text?: string }) { return <p classNa
 
 export function ParentCommunityStitch({ screen }: { screen: Screen }) {
   const en = useStudentLanguage(); const router = useRouter(); const { user, refresh } = useAuth();
-  const { children, error: overviewError } = useParentOverview(); const family = children ?? [];
+  const { children, error: overviewError } = useParentOverview(); const family = useMemo(() => children ?? [], [children]);
   const [childId, setChildId] = useState(''); const activeChild = family.find((child) => child.id === childId) ?? family[0];
   const [threads, setThreads] = useState<Thread[]>([]); const [activeThread, setActiveThread] = useState<Thread | null>(null); const [messages, setMessages] = useState<Message[]>([]); const [messageDraft, setMessageDraft] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
@@ -52,7 +52,8 @@ export function ParentCommunityStitch({ screen }: { screen: Screen }) {
     } catch (reason) { setError(reason instanceof Error ? reason.message : String(reason)); }
   }, [screen]);
   useEffect(() => { void reload(); }, [reload]);
-  useEffect(() => { if (screen === 'controls' && activeChild) { setControlsDirty(false); void academyApi<typeof controls>(`/parent/children/${activeChild.id}/controls`).then(setControls).catch((reason) => setError(String(reason))); } }, [screen, activeChild?.id]);
+  const activeChildId = activeChild?.id;
+  useEffect(() => { if (screen === 'controls' && activeChildId) { setControlsDirty(false); void academyApi<typeof controls>(`/parent/children/${activeChildId}/controls`).then(setControls).catch((reason) => setError(String(reason))); } }, [screen, activeChildId]);
   useEffect(() => { if (activeThread) void academyApi<Message[]>(`/parent/teacher-threads/${activeThread.studentId}/${activeThread.courseId}`).then(setMessages).catch((reason) => setError(String(reason))); }, [activeThread]);
   useEffect(() => { if (threads.length && !activeThread) setActiveThread(threads[0]); }, [threads, activeThread]);
   async function act(path: string, method: string, body: unknown, done: string) { setBusy(true); setError(''); setSuccess(''); try { await academyApi(path, method, body); setSuccess(done); if (path.endsWith('/controls')) setControlsDirty(false); await reload(); } catch (reason) { setError(reason instanceof Error ? reason.message : String(reason)); } finally { setBusy(false); } }

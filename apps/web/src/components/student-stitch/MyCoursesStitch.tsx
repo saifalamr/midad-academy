@@ -1,7 +1,7 @@
 'use client';
 import './student-stitch.css';
 import React, { useState } from 'react';
-import type { StudentOverview, StudentCourse } from './data';
+import type { StudentOverview } from './data';
 import { localizeStudent, useStudentLanguage } from './localization';
 export default function MyCoursesStitch({ data }: { data: StudentOverview }){
   const [filter, setFilter] = useState<"ALL" | "GROUP" | "INDIVIDUAL">("ALL");

@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams } from 'next/navigation';
 import { API_URL } from '@/lib/config';
 import { academyApi } from '@/lib/academy-workflow';
 import { useStudentLanguage } from '@/components/student-stitch/localization';
@@ -35,7 +35,7 @@ function periodText(value: string | null, en: boolean) { const labels: Record<st
 function providerText(value: string, en: boolean) { const labels: Record<string,[string,string]>={stripe:['دفع إلكتروني','Online payment'],bank_transfer_verified:['تحويل بنكي','Bank transfer'],academy_verified:['دفع مؤكد من الأكاديمية','Academy verified'],bank_transfer:['تحويل بنكي','Bank transfer']};return labels[value]?.[en?1:0] || value; }
 function Status({ value, en }: { value: string; en: boolean }) { const map: Record<string, [string, string]> = { ACTIVE: ['نشط','Active'], SCHEDULED: ['قادمة','Upcoming'], LIVE: ['مباشرة','Live'], COMPLETED: ['مكتملة','Completed'], CANCELLED: ['ملغاة','Cancelled'], PENDING: ['قيد المراجعة','Pending'], APPROVED: ['مقبول','Approved'], DECLINED: ['مرفوض','Declined'], PAID: ['مدفوع','Paid'], UNPAID: ['غير مدفوع','Unpaid'] }; const tone = value === 'PENDING' ? 'bg-light-warning-container text-light-on-warning-container' : value === 'DECLINED' || value === 'CANCELLED' ? 'bg-light-error-container text-light-on-error-container' : 'bg-pastel-mint dark:bg-dark-tertiary-container text-on-pastel-mint dark:text-dark-on-tertiary-container'; return <span className={`px-gutter-md py-0.5 rounded-full ${tone} font-label text-label-sm`}>{map[value]?.[en ? 1 : 0] || value}</span>; }
 export default function ParentSchedulingBillingStitch({ screen }: { screen: Screen }) {
-  const en = useStudentLanguage(); const router = useRouter(); const params = useParams();
+  const en = useStudentLanguage(); const params = useParams();
   const { children } = useParentOverview();
   const [calendar, setCalendar] = useState<Calendar | null>(null); const [subscriptions, setSubscriptions] = useState<Subscription[]>([]); const [slots, setSlots] = useState<Slot[]>([]); const [requests, setRequests] = useState<Request[]>([]); const [payments, setPayments] = useState<Payment[]>([]);
   const [childId, setChildId] = useState(''); const [courseId, setCourseId] = useState(''); const [slotId, setSlotId] = useState(''); const [sessionId, setSessionId] = useState(''); const [kind, setKind] = useState<'RESCHEDULE' | 'MAKEUP'>('RESCHEDULE'); const [reason, setReason] = useState(''); const [dateFilter, setDateFilter] = useState(''); const [statusFilter, setStatusFilter] = useState(''); const [view, setView] = useState<'day'|'week'|'month'>('week'); const [acceptTerms, setAcceptTerms] = useState(false); const [busy, setBusy] = useState(false); const [error, setError] = useState(''); const [success, setSuccess] = useState('');

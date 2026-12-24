@@ -2,7 +2,7 @@
 import './student-stitch.css';
 import React from 'react';
 import { useRouter } from 'next/navigation';
-import type { StudentOverview, StudentCourse } from './data';
+import type { StudentOverview } from './data';
 import { localizeStudent, useStudentLanguage } from './localization';
 export default function StudentHomeStitch({ data }: { data: StudentOverview }){
   const router = useRouter();

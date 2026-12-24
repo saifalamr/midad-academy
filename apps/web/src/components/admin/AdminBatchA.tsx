@@ -374,8 +374,8 @@ export function AdminBatchA() {
     return () => {
       mounted = false;
     };
-  }, [screen, id, filter, page, search, refresh]);
-  useEffect(load, [load]);
+  }, [screen, id, filter, page, search]);
+  useEffect(load, [load, refresh]);
   async function submit(form: HTMLFormElement) {
     setBusy(true);
     setError('');
@@ -422,8 +422,6 @@ export function AdminBatchA() {
     setDialog('edit');
   };
   const statusButton = (p: Person) => <button type="button" className={secondary} disabled={p.id === user?.id} onClick={() => setStatusTarget(p)}>{p.suspendedAt ? 'إعادة التفعيل' : 'تعليق الحساب'}</button>;
-  const teacherCourses = overview?.courses.filter((c) => c.teacher.id === id) ?? [];
-  const teacher = overview?.teachers.find((t) => t.id === id);
   return (
     <div
       dir="rtl"
