@@ -5595,6 +5595,17 @@ test('Phase C binds homework to one verified attempt and scoped reports', async 
   assert.deepEqual((await call('GET', base, 'outsider')).json().data, []);
   const start = (id: string) => call('POST', '/api/game-city/games/' + gameId + '/attempts', 'student', { assignmentId: id });
   assert.equal((await start(session.id)).statusCode, 404);
+  const practice = await call('POST', '/api/game-city/games/' + gameId + '/attempts', 'student', {});
+  assert.equal(practice.statusCode, 201);
+  await prisma.parentChildControl.create({ data: { studentId: student.id, dailyGameMinutes: 1 } });
+  await prisma.studentGameTimeInterval.updateMany({
+    where: { attemptId: practice.json().data.attemptId },
+    data: { startedAt: new Date(Date.now() - 120_000), endedAt: new Date() },
+  });
+  const pending = (await call('GET', base, 'student')).json().data[0];
+  assert.equal(pending.attemptId, null);
+  assert.equal(pending.status, 'PENDING');
+  assert.equal((await call('POST', '/api/game-city/games/' + gameId + '/attempts', 'student', {})).statusCode, 403);
   const first = await start(assignmentId);
   assert.equal(first.statusCode, 201, first.body);
   const { attemptId, content } = first.json().data;
@@ -5613,6 +5624,7 @@ test('Phase C binds homework to one verified attempt and scoped reports', async 
   assert.equal((await call('POST', path + '/complete', 'student', {})).json().data.earned.xp, 9);
   assert.equal((await call('POST', path + '/complete', 'student', {})).json().data.earned.xp, 0);
   assert.equal((await start(assignmentId)).json().data.attemptId, attemptId);
+  assert.equal(await prisma.studentGameTimeInterval.count({ where: { attemptId } }), 0);
   for (const role of ['student','parent','teacher']) {
     const report = await call('GET', base + '?studentId=' + student.id, role);
     const [row] = report.json().data;
