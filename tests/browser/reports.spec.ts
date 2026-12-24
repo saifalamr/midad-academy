@@ -1,5 +1,5 @@
 import { previewLogin } from './fixtures/preview-auth';
-import { test, expect } from '@playwright/test';
+import { test, expect, type BrowserContext } from '@playwright/test';
 import { PrismaClient } from '@prisma/client';
 
 test('teacher saves and reloads private drafts, publishes a report once, and the linked parent reads it across screens', async ({
@@ -56,17 +56,20 @@ test('teacher saves and reloads private drafts, publishes a report once, and the
     },
   });
   await prisma.sessionAttendance.create({ data: { sessionId: session.id, studentId: student.id } });
-  const login = async (email: string) => (await previewLogin(request, email)).token;
   const parentContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const signIn = async (context: BrowserContext, email: string) => {
+    const { token } = await previewLogin(request, email);
+    const origin = 'http://127.0.0.1:3000';
+    const response = await context.request.post(origin + '/api/auth/session', {
+      headers: { Origin: origin, Authorization: 'Bearer ' + token },
+      data: { remember: true },
+    });
+    expect(response.status()).toBe(200);
+    expect((await context.cookies(origin)).some((cookie) => cookie.httpOnly)).toBe(true);
+  };
   try {
-    await page.addInitScript(
-      (token) => localStorage.setItem('token', token),
-      await login('teacher@preview.midad.test')
-    );
-    await parentContext.addInitScript(
-      (token) => localStorage.setItem('token', token),
-      await login('parent@preview.midad.test')
-    );
+    await signIn(page.context(), 'teacher@preview.midad.test');
+    await signIn(parentContext, 'parent@preview.midad.test');
     const parentPage = await parentContext.newPage();
     await page.goto('/teacher/reports?course=' + course.id);
     const editor = page.getByRole('article', { name: 'تقرير Preview Student' });
@@ -90,7 +93,7 @@ test('teacher saves and reloads private drafts, publishes a report once, and the
     );
     await editor.getByRole('button', { name: 'حفظ مسودة' }).click();
     await expect(page.getByRole('alertdialog').getByRole('alert')).toContainText('تعذر الحفظ');
-  await page.getByRole('alertdialog').getByRole('button', { name: 'إغلاق التنبيه' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'إغلاق التنبيه' }).click();
     await expect(editor.getByRole('textbox')).toHaveValue(note);
     await page.unroute(path);
     await editor.getByRole('button', { name: 'حفظ مسودة' }).click();
@@ -122,7 +125,10 @@ test('teacher saves and reloads private drafts, publishes a report once, and the
         await parentPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)
       ).toBeTruthy();
     }
+    const published = page.waitForResponse('**/api/teacher/reports/' + session.id);
     await page.reload();
+    expect((await published).status()).toBe(200);
+    await expect(editor.getByRole('textbox')).toHaveValue(note);
     await expect(editor.getByRole('textbox')).toBeDisabled();
   } finally {
     await parentContext.close();
