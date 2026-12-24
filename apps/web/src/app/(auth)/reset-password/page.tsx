@@ -1,4 +1,5 @@
 'use client';
+import {authMessage} from '@/components/Phase2Auth';
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -33,7 +34,7 @@ export default function ResetPassword() {
         } catch { setMessage('تعذر الاتصال. تحقق من اتصالك ثم أعد المحاولة.'); }
         finally { setBusy(false); }
       }}><AuthField label={en ? 'New password' : 'كلمة المرور الجديدة'}><input id="password" type="password" autoComplete="new-password" required minLength={10} maxLength={128} placeholder={en ? 'At least 10 characters' : '10 أحرف على الأقل'} value={password} onChange={(e) => setPassword(e.target.value)} /></AuthField><AuthField label={en ? 'Confirm password' : 'تأكيد كلمة المرور'}><input id="confirmation" type="password" autoComplete="new-password" required minLength={10} maxLength={128} value={confirmation} onChange={(e) => setConfirmation(e.target.value)} /></AuthField><button className="phase2-primary" type="submit" disabled={busy || done || !token}>{busy ? (en ? 'Updating…' : 'جارٍ التحديث…') : (en ? 'Save new password' : 'حفظ كلمة المرور الجديدة')}</button></form>
-      {message && <AuthNotice>{en ? (done ? 'Your password has been updated. You can now sign in.' : 'The password could not be updated. Check the link and try again.') : message}</AuthNotice>}
+      {message && <AuthNotice>{authMessage(message,en,(done ? 'Your password has been updated. You can now sign in.' : 'The password could not be updated. Check the link and try again.'))}</AuthNotice>}
       <div className="phase2-bottom"><Link href={done ? '/login' : '/forgot-password'}>{done ? (en ? 'Sign in with the new password' : 'تسجيل الدخول بكلمة المرور الجديدة') : (en ? 'Request a new link' : 'طلب رابط استعادة جديد')}</Link></div>
     </main>
   </AuthFrame>;

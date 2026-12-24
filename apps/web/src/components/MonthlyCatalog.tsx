@@ -1,12 +1,12 @@
 'use client';
 import { useLanguage } from '@/components/shared/LanguageProvider';
-import { formatDate, formatNumber, type Language } from './shared/locale';
+import { formatNumber, type Language } from './shared/locale';
 import { homeMessages } from '@/components/homeMessages';
 import '@/components/course-times.css';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { API_URL } from '@/lib/config';
-import { courseInquiryUrl, sessionDate } from '@/lib/academy-contact';
+import { courseInquiryUrl, courseMonth, sessionDate } from '@/lib/academy-contact';
 import { PopupNotice } from './FeedbackProvider';
 type Course = {
   id: string;
@@ -34,16 +34,6 @@ const cityNames: Record<string, string> = {
   'Asia/Riyadh': 'الرياض',
   UTC: 'التوقيت العالمي',
 };
-
-function courseMonth(value: string, language: Language) {
-  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(value)) return homeMessages[language].monthFallback;
-  return formatDate(language, new Date(`${value}-01T12:00:00Z`), {
-    month: 'long',
-    numberingSystem: language === 'ar' ? 'arab' : 'latn',
-    year: 'numeric',
-    timeZone: 'UTC',
-  });
-}
 
 function courseTitle(value: string, language: Language) {
   if (language === 'en')
@@ -150,7 +140,7 @@ export default function MonthlyCatalog() {
             {courses.map((c) => (
               <article key={c.id} className="card pad catalog-card">
                 <span className="tag">
-                  {courseMonth(c.month, language)} · {copy.ages}{' '}
+                  {courseMonth(c.month, language, copy.monthFallback)} · {copy.ages}{' '}
                   {c.ageGroup.replace(/\d+/g, (age) => number(Number(age)))} {copy.years}
                 </span>
                 <h3 dir="auto">{courseTitle(c.title, language)}</h3>
@@ -202,7 +192,7 @@ export default function MonthlyCatalog() {
                       {
                         ...c,
                         title: courseTitle(c.title, language),
-                        monthDisplayName: courseMonth(c.month, language),
+                        monthDisplayName: courseMonth(c.month, language, copy.monthFallback),
                         timeZoneDisplayName: courseTimeZone(c.timeZone, language),
                       },
                       language

@@ -1,14 +1,18 @@
 'use client';
+import { enrollmentError } from '@/lib/enrollment-errors';
+import { formatNumber } from '@/components/shared/locale';
+import { useLanguage } from '@/components/shared/LanguageProvider';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/components/AuthProvider';
 import { PopupNotice, showPopup } from '@/components/FeedbackProvider';
-import { academyContactUrl } from '@/lib/academy-contact';
+import { academyContactUrl, courseMonth } from '@/lib/academy-contact';
 import {
   academyApi as api,
-  statusLabels as labels,
-  localTime,
-  courseEnd,
+  statusLabels,
+  englishStatusLabels,
+  localTime as displayTime,
+  courseEnd as displayEnd,
   type Child,
   type Course,
   type ScheduleItem,
@@ -39,7 +43,19 @@ type Audit = {
   details: unknown;
   actor: { name: string } | null;
 };
+function useAcademyLanguage() {
+  const { english: en, language, dir } = useLanguage();
+  return {
+    en,
+    dir,
+    language,
+    labels: en ? englishStatusLabels : statusLabels,
+    localTime: (value: string) => displayTime(value, language),
+    courseEnd: (month: string | null) => displayEnd(month, language),
+  };
+}
 export default function AcademyPage() {
+  const { en, dir, language, labels, localTime, courseEnd } = useAcademyLanguage();
   const { user } = useAuth();
   const role = user?.role;
   const admin = role === 'ADMIN',
@@ -153,7 +169,11 @@ export default function AcademyPage() {
           if (values[7] !== undefined) setAudit(values[7] as Audit[]);
         }
         if (results.some((result) => result.status === 'rejected'))
-          setError('تعذر تحديث بعض البيانات. تحقق من الاتصال ثم اضغط تحديث البيانات.');
+          setError(
+            en
+              ? 'Some information could not be updated. Check your connection and select Refresh.'
+              : 'تعذر تحديث بعض البيانات. تحقق من الاتصال ثم اضغط تحديث البيانات.'
+          );
       })
       .catch((e) => {
         if (active) setError(e.message);
@@ -167,8 +187,11 @@ export default function AcademyPage() {
     return () => {
       active = false;
     };
-  }, [user, parent, admin, revision]);
-  async function action(work: () => Promise<unknown>, success = 'تم حفظ التحديث بنجاح') {
+  }, [user, parent, admin, revision, en]);
+  async function action(
+    work: () => Promise<unknown>,
+    success = en ? 'Changes saved' : 'تم حفظ التحديث بنجاح'
+  ) {
     setBusy(true);
     setError('');
     try {
@@ -177,7 +200,7 @@ export default function AcademyPage() {
       window.dispatchEvent(new Event('midad-notices-changed'));
       showPopup(success);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'تعذر الحفظ');
+      setError(e instanceof Error ? e.message : en ? 'Could not save' : 'تعذر الحفظ');
     } finally {
       setBusy(false);
     }
@@ -190,48 +213,73 @@ export default function AcademyPage() {
     try {
       setSkillData(await api<Skills>(`/academy/courses/${id}/skills`));
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'تعذر تحميل المهارات');
+      setError(
+        e instanceof Error ? e.message : en ? 'Could not load skills' : 'تعذر تحميل المهارات'
+      );
     }
   }
   const tabs = [
-    { id: 'home', title: 'الخطوة التالية' },
+    { id: 'home', title: en ? 'Next step' : 'الخطوة التالية' },
     ...(parent
       ? [
-          { id: 'children', title: 'أبنائي ودخولهم' },
-          { id: 'apply', title: 'تسجيل وتجديد' },
+          { id: 'children', title: en ? 'Children and sign-in' : 'أبنائي ودخولهم' },
+          { id: 'apply', title: en ? 'Enrollment and renewal' : 'تسجيل وتجديد' },
         ]
       : []),
     ...(parent || admin
       ? [
-          { id: 'applications', title: admin ? 'طلبات التسجيل والدفع' : 'تسجيلاتي والدفع' },
-          { id: 'requests', title: 'الغياب والتعويض والمساعدة' },
+          {
+            id: 'applications',
+            title: admin
+              ? en
+                ? 'Enrollment and payment requests'
+                : 'طلبات التسجيل والدفع'
+              : en
+                ? 'My enrollments and payments'
+                : 'تسجيلاتي والدفع',
+          },
+          {
+            id: 'requests',
+            title: en ? 'Absence, makeup lessons and help' : 'الغياب والتعويض والمساعدة',
+          },
         ]
       : []),
-    { id: 'schedule', title: 'الحصص' },
-    { id: 'skills', title: 'مهارات التعلّم' },
-    { id: 'policy', title: 'سياسات الأكاديمية' },
-    ...(admin ? [{ id: 'audit', title: 'سجل التعديلات' }] : []),
+    { id: 'schedule', title: en ? 'Classes' : 'الحصص' },
+    { id: 'skills', title: en ? 'Learning skills' : 'مهارات التعلّم' },
+    { id: 'policy', title: en ? 'Academy policies' : 'سياسات الأكاديمية' },
+    ...(admin ? [{ id: 'audit', title: en ? 'Change log' : 'سجل التعديلات' }] : []),
   ];
   const nextApplication = parent
-    ? (applications.find((a) => a.status === 'PENDING' || a.status === 'WAITLIST' || a.status === 'PAYMENT_READY') ??
-      applications[0])
+    ? (applications.find(
+        (a) => a.status === 'PENDING' || a.status === 'WAITLIST' || a.status === 'PAYMENT_READY'
+      ) ?? applications[0])
     : undefined;
   return (
-    <main className={`academy-flow wrap${admin ? ' academy-flow--admin' : ''}`} dir="rtl">
+    <main className={`academy-flow wrap${admin ? ' academy-flow--admin' : ''}`} dir={dir}>
       <header className="flow-head">
         <div>
-          <span className="eyebrow">مداد أكاديمي</span>
+          <span className="eyebrow">{en ? 'Midad Academy' : 'مداد أكاديمي'}</span>
           <h1>
             {admin
-              ? 'متابعة تشغيل الأكاديمية'
+              ? en
+                ? 'Academy operations'
+                : 'متابعة تشغيل الأكاديمية'
               : parent
-                ? 'رحلة أسرتك مع مداد'
-                : 'حصصك وخطوتك القادمة'}
+                ? en
+                  ? 'Your family’s journey with Midad'
+                  : 'رحلة أسرتك مع مداد'
+                : en
+                  ? 'Your classes and next step'
+                  : 'حصصك وخطوتك القادمة'}
           </h1>
           <p>
             {admin
-              ? 'الطلبات والحصص والتقييم والسياسات.'
-              : 'التسجيل، المواعيد، التعلم والمتابعة في مكان واحد.'}
+              ? en
+                ? 'Requests, classes, assessments and policies.'
+                : 'الطلبات والحصص والتقييم والسياسات.'
+              : en
+                ? 'Manage enrollment, schedules and learning in one place.'
+                : 'التسجيل، المواعيد، التعلم والمتابعة في مكان واحد.'}
           </p>
         </div>
         <button
@@ -239,12 +287,12 @@ export default function AcademyPage() {
           disabled={loading || busy}
           onClick={() => setRevision((x) => x + 1)}
         >
-          تحديث البيانات
+          {en ? 'Refresh' : 'تحديث البيانات'}
         </button>
       </header>
       {admin && (
         <label className="flow-admin-picker">
-          قسم المتابعة
+          {en ? 'Section' : 'قسم المتابعة'}
           <select className="input" value={tab} onChange={(event) => selectTab(event.target.value)}>
             {tabs.map((item) => (
               <option key={item.id} value={item.id}>
@@ -254,7 +302,7 @@ export default function AcademyPage() {
           </select>
         </label>
       )}
-      <nav className="flow-tabs" aria-label="أقسام المتابعة">
+      <nav className="flow-tabs" aria-label={en ? 'Academy sections' : 'أقسام المتابعة'}>
         {tabs.map((t) => (
           <button
             key={t.id}
@@ -273,22 +321,38 @@ export default function AcademyPage() {
             {
               (
                 {
-                  home: 'أهم الأعمال التي تحتاج متابعة الآن.',
-                  applications: 'راجع طلبات التسجيل والدفع واتخذ القرار من بطاقة كل طلب.',
-                  requests: 'تابع طلبات الغياب والتعويض والمساعدة وردّ على الأسرة.',
-                  schedule: 'راجع المواعيد والحصص المرتبطة بالدورات.',
-                  skills: 'اختر دورة لمراجعة تقييمات مهارات الطلاب.',
-                  policy: 'راجع النص المعتمد وعدّل سياسة الأكاديمية عند الحاجة.',
-                  audit: 'راجع آخر التغييرات المسجلة في الأكاديمية.',
-                  notices: 'راجع التنبيهات الجديدة وتفاصيلها.',
+                  home: en
+                    ? 'Tasks that need your attention.'
+                    : 'أهم الأعمال التي تحتاج متابعة الآن.',
+                  applications: en
+                    ? 'Review enrollment and payment requests and respond on each card.'
+                    : 'راجع طلبات التسجيل والدفع واتخذ القرار من بطاقة كل طلب.',
+                  requests: en
+                    ? 'Review absence, makeup and support requests and reply to families.'
+                    : 'تابع طلبات الغياب والتعويض والمساعدة وردّ على الأسرة.',
+                  schedule: en
+                    ? 'Check course schedules and classes.'
+                    : 'راجع المواعيد والحصص المرتبطة بالدورات.',
+                  skills: en
+                    ? 'Choose a course to review student skills.'
+                    : 'اختر دورة لمراجعة تقييمات مهارات الطلاب.',
+                  policy: en
+                    ? 'Review and update the approved policy when needed.'
+                    : 'راجع النص المعتمد وعدّل سياسة الأكاديمية عند الحاجة.',
+                  audit: en
+                    ? 'Review recent changes at the academy.'
+                    : 'راجع آخر التغييرات المسجلة في الأكاديمية.',
+                  notices: en
+                    ? 'Read new notifications and their details.'
+                    : 'راجع التنبيهات الجديدة وتفاصيلها.',
                 } as Record<string, string>
               )[tab]
             }
           </p>
         </div>
       )}
-      {error && <PopupNotice>{error}</PopupNotice>}
-      {loading && <p role="status">جارٍ تحديث بيانات المتابعة…</p>}
+      {error && <PopupNotice>{enrollmentError(error, en)}</PopupNotice>}
+      {loading && <p role="status">{en ? 'Updating records…' : 'جارٍ تحديث بيانات المتابعة…'}</p>}
       {!loading && (
         <fieldset disabled={busy} className="flow-body">
           {tab === 'home' && (
@@ -299,29 +363,45 @@ export default function AcademyPage() {
                     {nextApplication ? (
                       <>
                         <span className="tag">{labels[nextApplication.status]}</span>
-                        <h2>طلب {nextApplication.student.user.name}</h2>
+                        <h2>
+                          {en ? 'Request' : 'طلب'} {nextApplication.student.user.name}
+                        </h2>
                         <p>{nextApplication.course.title}</p>
                         <p>
                           {nextApplication.status === 'PENDING'
-                            ? 'وصل طلبك للإدارة. ستجد القرار هنا بعد مراجعته؛ لا تدفع قبل تأكيد المقعد.'
+                            ? en
+                              ? 'The academy received your request. Check here for the decision. Wait for seat confirmation before paying.'
+                              : 'وصل طلبك للإدارة. ستجد القرار هنا بعد مراجعته؛ لا تدفع قبل تأكيد المقعد.'
                             : nextApplication.status === 'WAITLIST'
-                              ? 'الطلب في قائمة الانتظار. ستظهر لك أي تحديثات من الإدارة هنا.'
+                              ? en
+                                ? 'You are on the waitlist. Check here for updates.'
+                                : 'الطلب في قائمة الانتظار. ستظهر لك أي تحديثات من الإدارة هنا.'
                               : nextApplication.status === 'PAYMENT_READY'
-                                ? 'راجع وسائل الدفع المتاحة لهذا الطلب. لا يتأكد التسجيل حتى يُتحقق من الدفع.'
-                              : nextApplication.status === 'APPROVED'
-                                ? 'تأكد التسجيل. راجع الحصة القادمة أدناه، وستظهر المواعيد عندما تحددها الأكاديمية.'
-                                : 'هذا الطلب مغلق. تستطيع اختيار دورة أخرى أو مراجعة رد الإدارة.'}
+                                ? en
+                                  ? 'Review the available payment methods. Enrollment requires verified payment.'
+                                  : 'راجع وسائل الدفع المتاحة لهذا الطلب. لا يتأكد التسجيل حتى يُتحقق من الدفع.'
+                                : nextApplication.status === 'APPROVED'
+                                  ? en
+                                    ? 'Enrollment confirmed. Check your next class below. Times will appear once scheduled.'
+                                    : 'تأكد التسجيل. راجع الحصة القادمة أدناه، وستظهر المواعيد عندما تحددها الأكاديمية.'
+                                  : en
+                                    ? 'This request is closed. Choose another course or review the academy’s reply.'
+                                    : 'هذا الطلب مغلق. تستطيع اختيار دورة أخرى أو مراجعة رد الإدارة.'}
                         </p>
                         <button className="btn btn-gold" onClick={() => selectTab('applications')}>
-                          تفاصيل الطلب
+                          {en ? 'Request details' : 'تفاصيل الطلب'}
                         </button>
                       </>
                     ) : (
                       <>
-                        <h2>سجّل طفلك في رحلته القادمة</h2>
-                        <p>اختر الدورة وأضف طفلك أو اختره من أبنائك، ثم أرسل الطلب من مكان واحد.</p>
+                        <h2>{en ? 'Enroll your child' : 'سجّل طفلك في رحلته القادمة'}</h2>
+                        <p>
+                          {en
+                            ? 'Choose a course, add or select a child and submit your request here.'
+                            : 'اختر الدورة وأضف طفلك أو اختره من أبنائك، ثم أرسل الطلب من مكان واحد.'}
+                        </p>
                         <button className="btn btn-gold" onClick={() => setTab('apply')}>
-                          ابدأ التسجيل
+                          {en ? 'Start enrollment' : 'ابدأ التسجيل'}
                         </button>
                       </>
                     )}
@@ -329,17 +409,20 @@ export default function AcademyPage() {
                 )}
                 {admin && ops && (
                   <article className="card pad">
-                    <h2>بانتظار الإدارة</h2>
+                    <h2>{en ? 'Awaiting academy review' : 'بانتظار الإدارة'}</h2>
                     <p>
-                      {ops.pending} طلب تسجيل أو انتظار · {ops.requests} طلب خدمة مفتوح.
+                      {formatNumber(language, ops.pending)}{' '}
+                      {en ? 'enrollment or waitlist requests ·' : 'طلب تسجيل أو انتظار ·'}{' '}
+                      {formatNumber(language, ops.requests)}{' '}
+                      {en ? 'open service requests.' : 'طلب خدمة مفتوح.'}
                     </p>
                     <button className="btn btn-gold" onClick={() => selectTab('applications')}>
-                      مراجعة الطلبات
+                      {en ? 'Review requests' : 'مراجعة الطلبات'}
                     </button>
                   </article>
                 )}
                 <article className="card pad">
-                  <h2>الحصة القادمة</h2>
+                  <h2>{en ? 'Next class' : 'الحصة القادمة'}</h2>
                   {schedule
                     .filter(
                       (s) =>
@@ -355,7 +438,7 @@ export default function AcademyPage() {
                           {s.course.title} · {localTime(s.scheduledAt)}
                         </p>
                         <Link className="btn btn-gold" href={`/sessions/${s.id}`}>
-                          فتح صفحة الحصة
+                          {en ? 'Open class page' : 'فتح صفحة الحصة'}
                         </Link>
                       </div>
                     ))}
@@ -363,7 +446,13 @@ export default function AcademyPage() {
                     (s) =>
                       s.status === 'LIVE' ||
                       (s.status === 'SCHEDULED' && new Date(s.scheduledAt) > new Date())
-                  ) && <p>لا توجد حصة قادمة حاليًا. راجع حالة التسجيل أو تواصل مع الإدارة.</p>}
+                  ) && (
+                    <p>
+                      {en
+                        ? 'No upcoming class. Check your enrollment or contact the academy.'
+                        : 'لا توجد حصة قادمة حاليًا. راجع حالة التسجيل أو تواصل مع الإدارة.'}
+                    </p>
+                  )}
                 </article>
               </section>
               {admin &&
@@ -375,11 +464,15 @@ export default function AcademyPage() {
                         {s.courseTitle} — {s.title}
                       </h3>
                       <p>
-                        {s.missingReports} تقرير لم يُنشر · {s.pendingHomework} واجب ينتظر التصحيح ·{' '}
-                        {s.absent} لم يسجل له حضور.
+                        {formatNumber(language, s.missingReports)}{' '}
+                        {en ? 'unpublished reports ·' : 'تقرير لم يُنشر ·'}{' '}
+                        {formatNumber(language, s.pendingHomework)}{' '}
+                        {en ? 'homework submissions awaiting grading ·' : 'واجب ينتظر التصحيح ·'}{' '}
+                        {formatNumber(language, s.absent)}{' '}
+                        {en ? 'missing attendance records.' : 'لم يسجل له حضور.'}
                       </p>
                       <Link href={`/sessions/${s.id}`} className="btn btn-outline">
-                        مراجعة الحصة
+                        {en ? 'Review class' : 'مراجعة الحصة'}
                       </Link>
                     </article>
                   ))}
@@ -387,14 +480,24 @@ export default function AcademyPage() {
                 className={`flow-home-courses${admin ? '' : ' flow-home-courses--always'}`}
                 open={!admin}
               >
-                <summary>{admin ? 'عرض الدورات ومتابعة الشهر' : 'دوراتك ومتابعة الشهر'}</summary>
-                <h2>دوراتك ومتابعة الشهر</h2>
+                <summary>
+                  {admin
+                    ? en
+                      ? 'View courses and monthly progress'
+                      : 'عرض الدورات ومتابعة الشهر'
+                    : en
+                      ? 'Your courses and monthly progress'
+                      : 'دوراتك ومتابعة الشهر'}
+                </summary>
+                <h2>{en ? 'Your courses and monthly progress' : 'دوراتك ومتابعة الشهر'}</h2>
                 <section className="flow-grid">
                   {courses.map((c) => (
                     <article className="card pad" key={c.id}>
-                      <h3>{c.title}</h3>
+                      <h3 dir="auto">{c.title}</h3>
                       <p>
-                        شهر {c.month || 'غير محدد'} · نهاية الشهر: {courseEnd(c.month)}
+                        {en ? 'Month' : 'شهر'}{' '}
+                        {c.month ? courseMonth(c.month, language) : en ? 'Unspecified' : 'غير محدد'}{' '}
+                        {en ? '· Month ends:' : '· نهاية الشهر:'} {courseEnd(c.month)}
                       </p>
                       {c.enrollments?.map((e) => (
                         <p key={e.studentId}>
@@ -403,7 +506,7 @@ export default function AcademyPage() {
                       ))}
                       <div className="flow-actions">
                         <button className="btn btn-outline" onClick={() => void openSkills(c.id)}>
-                          التقدم والمهارات
+                          {en ? 'Progress and skills' : 'التقدم والمهارات'}
                         </button>
                         {parent && (
                           <button
@@ -413,21 +516,27 @@ export default function AcademyPage() {
                               setTab('apply');
                             }}
                           >
-                            اختيار دورة للتجديد
+                            {en ? 'Choose a renewal course' : 'اختيار دورة للتجديد'}
                           </button>
                         )}
                       </div>
                     </article>
                   ))}
                 </section>
-                {!courses.length && <p>ستظهر الدورات هنا بعد تأكيد التسجيل.</p>}
+                {!courses.length && (
+                  <p>
+                    {en
+                      ? 'Courses will appear here once enrollment is confirmed.'
+                      : 'ستظهر الدورات هنا بعد تأكيد التسجيل.'}
+                  </p>
+                )}
               </details>
             </>
           )}
           {tab === 'children' && parent && (
             <section className="flow-grid">
               <article className="card pad">
-                <h2>إضافة طفل</h2>
+                <h2>{en ? 'Add a child' : 'إضافة طفل'}</h2>
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
@@ -443,22 +552,27 @@ export default function AcademyPage() {
                   }}
                 >
                   <label className="field">
-                    اسم الطفل
+                    {en ? 'Child’s name' : 'اسم الطفل'}
                     <input name="name" className="input" required minLength={2} maxLength={100} />
                   </label>
                   <label className="field">
-                    العمر
+                    {en ? 'Age' : 'العمر'}
                     <input name="age" type="number" className="input" required min={5} max={15} />
                   </label>
-                  <button className="btn btn-gold">إضافة الطفل</button>
+                  <button className="btn btn-gold">{en ? 'Add child' : 'إضافة الطفل'}</button>
                 </form>
               </article>
               {children.map((c) => (
                 <article className="card pad" key={c.id}>
                   <h3>{c.user.name}</h3>
-                  <p>{c.age} سنوات</p>
                   <p>
-                    اسم الدخول: <b dir="ltr">{c.user.username || 'تواصل مع الإدارة'}</b>
+                    {formatNumber(language, c.age)} {en ? 'years' : 'سنوات'}
+                  </p>
+                  <p>
+                    {en ? 'Username:' : 'اسم الدخول:'}{' '}
+                    <b dir="ltr">
+                      {c.user.username || (en ? 'Contact the academy' : 'تواصل مع الإدارة')}
+                    </b>
                   </p>
                   <form
                     onSubmit={(e) => {
@@ -472,7 +586,7 @@ export default function AcademyPage() {
                     }}
                   >
                     <label className="field">
-                      كلمة مرور جديدة للطفل
+                      {en ? 'New password for your child' : 'كلمة مرور جديدة للطفل'}
                       <input
                         name="password"
                         type="password"
@@ -484,10 +598,13 @@ export default function AcademyPage() {
                       />
                     </label>
                     <p className="flow-muted">
-                      10 أحرف على الأقل. حفظها يغلق جلسات الطفل السابقة. لا تشارك كلمة مرور حسابك
-                      أنت.
+                      {en
+                        ? 'Use at least 10 characters. Saving signs your child out of previous sessions. Keep your own password private.'
+                        : '10 أحرف على الأقل. حفظها يغلق جلسات الطفل السابقة. لا تشارك كلمة مرور حسابك أنت.'}
                     </p>
-                    <button className="btn btn-outline">تجهيز / استعادة دخول الطفل</button>
+                    <button className="btn btn-outline">
+                      {en ? 'Set up or restore child sign-in' : 'تجهيز / استعادة دخول الطفل'}
+                    </button>
                   </form>
                 </article>
               ))}
@@ -495,59 +612,65 @@ export default function AcademyPage() {
           )}
           {tab === 'apply' && parent && (
             <article className="card pad">
-              <h2>سجّل طفلك في دورة</h2>
+              <h2>{en ? 'Enroll your child in a course' : 'سجّل طفلك في دورة'}</h2>
               <p>
-                بيانات الطفل والدورة في طلب واحد. دخول الطفل مستقل ويمكن تفعيله لاحقًا من «أبنائي
-                ودخولهم».
+                {en
+                  ? 'Submit your child’s details and course selection together. Set up the separate child login later under Children and sign-in.'
+                  : 'بيانات الطفل والدورة في طلب واحد. دخول الطفل مستقل ويمكن تفعيله لاحقًا من «أبنائي ودخولهم».'}
               </p>
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
                   const d = new FormData(e.currentTarget);
-                  void action(async () => {
-                    let studentId = enrollmentChild;
-                    if (studentId === 'new') {
-                      const name = String(d.get('childName'));
-                      const age = Number(d.get('childAge'));
-                      const created = await api<{ id: string }>('/academy/children', 'POST', {
-                        name,
-                        age,
+                  void action(
+                    async () => {
+                      let studentId = enrollmentChild;
+                      if (studentId === 'new') {
+                        const name = String(d.get('childName'));
+                        const age = Number(d.get('childAge'));
+                        const created = await api<{ id: string }>('/academy/children', 'POST', {
+                          name,
+                          age,
+                        });
+                        studentId = created.id;
+                        // Keep the child selected if submitting the course request fails.
+                        setChildren((current) => [
+                          ...current,
+                          { id: created.id, age, level: '', user: { name, username: null } },
+                        ]);
+                        setEnrollmentChild(created.id);
+                      }
+                      await api('/academy/applications', 'POST', {
+                        studentId,
+                        courseId: selectedCourse,
+                        kind: d.get('kind'),
+                        preferredTime: d.get('preferredTime'),
+                        levelNotes: d.get('levelNotes'),
+                        needsAssessment: d.get('assessment') === 'on',
                       });
-                      studentId = created.id;
-                      // Keep the child selected if submitting the course request fails.
-                      setChildren((current) => [
-                        ...current,
-                        { id: created.id, age, level: '', user: { name, username: null } },
-                      ]);
-                      setEnrollmentChild(created.id);
-                    }
-                    await api('/academy/applications', 'POST', {
-                      studentId,
-                      courseId: selectedCourse,
-                      kind: d.get('kind'),
-                      preferredTime: d.get('preferredTime'),
-                      levelNotes: d.get('levelNotes'),
-                      needsAssessment: d.get('assessment') === 'on',
-                    });
-                    history.replaceState(history.state, '', '/academy');
-                    setEnrollmentChild('new');
-                    setTab('applications');
-                  }, 'وصل طلب التسجيل. ستظهر نتيجة مراجعة الإدارة هنا؛ لا تدفع قبل تأكيد المقعد.');
+                      history.replaceState(history.state, '', '/academy');
+                      setEnrollmentChild('new');
+                      setTab('applications');
+                    },
+                    en
+                      ? 'Request received. Check here for the decision. Wait for seat confirmation before paying.'
+                      : 'وصل طلب التسجيل. ستظهر نتيجة مراجعة الإدارة هنا؛ لا تدفع قبل تأكيد المقعد.'
+                  );
                 }}
               >
                 <div className="flow-grid">
                   <label className="field">
-                    الطفل
+                    {en ? 'Child' : 'الطفل'}
                     <select
                       className="input"
                       value={enrollmentChild}
                       onChange={(e) => setEnrollmentChild(e.target.value)}
                       required
                     >
-                      <option value="new">إضافة طفل جديد</option>
+                      <option value="new">{en ? 'Add a new child' : 'إضافة طفل جديد'}</option>
                       {children.map((c) => (
                         <option key={c.id} value={c.id}>
-                          {c.user.name} — {c.age} سنوات
+                          {c.user.name} — {formatNumber(language, c.age)} {en ? 'years' : 'سنوات'}
                         </option>
                       ))}
                     </select>
@@ -555,7 +678,7 @@ export default function AcademyPage() {
                   {enrollmentChild === 'new' && (
                     <>
                       <label className="field">
-                        اسم الطفل
+                        {en ? 'Child’s name' : 'اسم الطفل'}
                         <input
                           name="childName"
                           className="input"
@@ -565,7 +688,7 @@ export default function AcademyPage() {
                         />
                       </label>
                       <label className="field">
-                        عمر الطفل
+                        {en ? 'Child’s age' : 'عمر الطفل'}
                         <input
                           name="childAge"
                           type="number"
@@ -578,65 +701,89 @@ export default function AcademyPage() {
                     </>
                   )}
                   <label className="field">
-                    الدورة
+                    {en ? 'Course' : 'الدورة'}
                     <select
                       className="input"
                       value={selectedCourse}
                       onChange={(e) => setSelectedCourse(e.target.value)}
                       required
                     >
-                      <option value="">اختر الدورة</option>
+                      <option value="">{en ? 'Choose a course' : 'اختر الدورة'}</option>
                       {catalog.map((c) => (
                         <option key={c.id} value={c.id}>
-                          {c.title} · {c.month} · الأعمار {c.ageGroup} · {c.price} {c.currency} ·{' '}
-                          {c.availableSeats ? `${c.availableSeats} مقاعد` : 'مكتملة — قائمة انتظار'}
+                          {c.title} · {courseMonth(c.month || '', language)}{' '}
+                          {en ? '· Ages' : '· الأعمار'} {c.ageGroup} ·{' '}
+                          {formatNumber(language, c.price)} {c.currency} ·{' '}
+                          {c.availableSeats
+                            ? `${formatNumber(language, c.availableSeats)} ${en ? 'seats' : 'مقاعد'}`
+                            : en
+                              ? 'Full — waitlist'
+                              : 'مكتملة — قائمة انتظار'}
                         </option>
                       ))}
                     </select>
                   </label>
                 </div>
                 <label className="field">
-                  نوع الطلب
+                  {en ? 'Request type' : 'نوع الطلب'}
                   <select name="kind" className="input">
-                    <option value="NEW">تسجيل جديد</option>
-                    <option value="RENEWAL">تجديد لدورة الشهر القادم</option>
+                    <option value="NEW">{en ? 'New enrollment' : 'تسجيل جديد'}</option>
+                    <option value="RENEWAL">
+                      {en ? 'Renew for next month’s course' : 'تجديد لدورة الشهر القادم'}
+                    </option>
                   </select>
                 </label>
                 <label className="field">
-                  الوقت المناسب لكم (تراجع الإدارة الخيارات)
+                  {en
+                    ? 'Preferred time for the academy to review'
+                    : 'الوقت المناسب لكم (تراجع الإدارة الخيارات)'}
                   <input
                     name="preferredTime"
                     className="input"
                     maxLength={1000}
-                    placeholder="مثال: مساء الثلاثاء بتوقيت إسطنبول"
+                    placeholder={
+                      en
+                        ? 'For example, Tuesday evening in Istanbul'
+                        : 'مثال: مساء الثلاثاء بتوقيت إسطنبول'
+                    }
                   />
                 </label>
                 <label className="field">
-                  ما الذي يعرفه طفلك بالعربية؟
+                  {en ? 'What Arabic does your child know?' : 'ما الذي يعرفه طفلك بالعربية؟'}
                   <textarea
                     name="levelNotes"
                     className="input"
                     maxLength={3000}
-                    placeholder="هل يعرف الحروف؟ هل يقرأ كلمات؟"
+                    placeholder={
+                      en
+                        ? 'Can they recognize letters or read words?'
+                        : 'هل يعرف الحروف؟ هل يقرأ كلمات؟'
+                    }
                   />
                 </label>
                 <label className="flow-check">
-                  <input type="checkbox" name="assessment" /> نحتاج مساعدة في تحديد المستوى قبل
-                  البداية
+                  <input type="checkbox" name="assessment" />{' '}
+                  {en
+                    ? 'We need help with placement before starting'
+                    : 'نحتاج مساعدة في تحديد المستوى قبل البداية'}
                 </label>
                 <p>
-                  إرسال الطلب لا يحجز مقعدًا ولا يخصم مبلغًا. لا تدفع قبل تأكيد الإدارة. التجديد
-                  يكون في دورة جديدة للشهر القادم.
+                  {en
+                    ? 'Submitting a request does not reserve a seat or charge you. Wait for confirmation before paying. Renew by choosing a new course for next month.'
+                    : 'إرسال الطلب لا يحجز مقعدًا ولا يخصم مبلغًا. لا تدفع قبل تأكيد الإدارة. التجديد يكون في دورة جديدة للشهر القادم.'}
                 </p>
-                <button className="btn btn-gold">إرسال طلب التسجيل</button>
+                <button className="btn btn-gold">
+                  {en ? 'Submit enrollment request' : 'إرسال طلب التسجيل'}
+                </button>
               </form>
             </article>
           )}
           {tab === 'applications' && (
             <>
               <p>
-                تابع قرار الإدارة وردها هنا. إرسال الطلب لا يؤكد المقعد ولا يتطلب دفعًا الآن.
-                الأسعار المسجلة تخص وقت الإرسال، ويسجل المسؤول الدفع بعد العملية الفعلية.
+                {en
+                  ? 'Check here for the academy’s decision. No seat is reserved or payment required at submission. Prices reflect the time of submission. The academy records payment after the transaction.'
+                  : 'تابع قرار الإدارة وردها هنا. إرسال الطلب لا يؤكد المقعد ولا يتطلب دفعًا الآن. الأسعار المسجلة تخص وقت الإرسال، ويسجل المسؤول الدفع بعد العملية الفعلية.'}
               </p>
               {applications.map((a) => (
                 <ApplicationCard
@@ -646,15 +793,27 @@ export default function AcademyPage() {
                   action={action}
                 />
               ))}
-              {!applications.length && <p>لا توجد طلبات تسجيل بعد.</p>}
+              {!applications.length && (
+                <p>{en ? 'No enrollment requests yet.' : 'لا توجد طلبات تسجيل بعد.'}</p>
+              )}
             </>
           )}
           {tab === 'requests' && (
             <>
-              {admin && !requests.length && <p>لا توجد طلبات غياب أو تعويض أو مساعدة الآن.</p>}
+              {admin && !requests.length && (
+                <p>
+                  {en
+                    ? 'No absence, makeup or support requests.'
+                    : 'لا توجد طلبات غياب أو تعويض أو مساعدة الآن.'}
+                </p>
+              )}
               {parent && (
                 <article className="card pad">
-                  <h2>طلب غياب أو تعويض أو مساعدة</h2>
+                  <h2>
+                    {en
+                      ? 'Request an absence, makeup lesson or help'
+                      : 'طلب غياب أو تعويض أو مساعدة'}
+                  </h2>
                   <form
                     onSubmit={(e) => {
                       e.preventDefault();
@@ -675,9 +834,9 @@ export default function AcademyPage() {
                   >
                     <div className="flow-grid">
                       <label className="field">
-                        الطفل
+                        {en ? 'Child' : 'الطفل'}
                         <select name="studentId" className="input" required>
-                          <option value="">اختر الطفل</option>
+                          <option value="">{en ? 'Select a child' : 'اختر الطفل'}</option>
                           {children.map((c) => (
                             <option key={c.id} value={c.id}>
                               {c.user.name}
@@ -686,9 +845,9 @@ export default function AcademyPage() {
                         </select>
                       </label>
                       <label className="field">
-                        الدورة
+                        {en ? 'Course' : 'الدورة'}
                         <select name="courseId" className="input" required>
-                          <option value="">اختر الدورة</option>
+                          <option value="">{en ? 'Choose a course' : 'اختر الدورة'}</option>
                           {courses.map((c) => (
                             <option key={c.id} value={c.id}>
                               {c.title}
@@ -697,7 +856,7 @@ export default function AcademyPage() {
                         </select>
                       </label>
                       <label className="field">
-                        نوع الطلب
+                        {en ? 'Request type' : 'نوع الطلب'}
                         <select name="kind" className="input">
                           {['ABSENCE', 'MAKEUP', 'WITHDRAWAL', 'REFUND', 'SUPPORT'].map((k) => (
                             <option key={k} value={k}>
@@ -707,9 +866,11 @@ export default function AcademyPage() {
                         </select>
                       </label>
                       <label className="field">
-                        الحصة (ضرورية للغياب والتعويض)
+                        {en
+                          ? 'Class (required for absence and makeup requests)'
+                          : 'الحصة (ضرورية للغياب والتعويض)'}
                         <select name="sessionId" className="input">
-                          <option value="">بدون حصة محددة</option>
+                          <option value="">{en ? 'No specific class' : 'بدون حصة محددة'}</option>
                           {schedule.map((s) => (
                             <option key={s.id} value={s.id}>
                               {s.course.title} — {s.title} · {localTime(s.scheduledAt)}
@@ -719,7 +880,7 @@ export default function AcademyPage() {
                       </label>
                     </div>
                     <label className="field">
-                      السبب أو تفاصيل المشكلة
+                      {en ? 'Reason or issue details' : 'السبب أو تفاصيل المشكلة'}
                       <textarea
                         name="reason"
                         className="input"
@@ -728,7 +889,9 @@ export default function AcademyPage() {
                         required
                       />
                     </label>
-                    <button className="btn btn-gold">إرسال الطلب</button>
+                    <button className="btn btn-gold">
+                      {en ? 'Submit request' : 'إرسال الطلب'}
+                    </button>
                   </form>
                 </article>
               )}
@@ -745,24 +908,33 @@ export default function AcademyPage() {
                   <div
                     className="flow-conversation"
                     role="group"
-                    aria-label={`محادثة ${labels[r.kind]}`}
+                    aria-label={`${en ? 'Conversation' : 'محادثة'} ${labels[r.kind]}`}
                   >
                     <div className={`flow-message ${parent ? 'is-sent' : 'is-received'}`}>
-                      <small>ولي الأمر · {localTime(r.createdAt)}</small>
+                      <small>
+                        {en ? 'Parent ·' : 'ولي الأمر ·'} {localTime(r.createdAt)}
+                      </small>
                       <p>{r.reason}</p>
                     </div>
                     {r.response && (
                       <div className={`flow-message ${admin ? 'is-sent' : 'is-received'}`}>
-                        <small>إدارة الأكاديمية · {localTime(r.updatedAt)}</small>
+                        <small>
+                          {en ? 'Academy ·' : 'إدارة الأكاديمية ·'} {localTime(r.updatedAt)}
+                        </small>
                         <p>{r.response}</p>
                       </div>
                     )}
-                    {!r.response && <small className="flow-awaiting">بانتظار رد الإدارة</small>}
+                    {!r.response && (
+                      <small className="flow-awaiting">
+                        {en ? 'Awaiting academy reply' : 'بانتظار رد الإدارة'}
+                      </small>
+                    )}
                   </div>
                   {r.kind === 'REFUND' && (
                     <small>
-                      الرد على الطلب لا يعني تنفيذ التحويل. تأكيد الاسترجاع المالي يظهر في سجل
-                      التسجيل.
+                      {en
+                        ? 'A reply does not confirm a transfer. Check the enrollment record for refund confirmation.'
+                        : 'الرد على الطلب لا يعني تنفيذ التحويل. تأكيد الاسترجاع المالي يظهر في سجل التسجيل.'}
                     </small>
                   )}
                   {admin && r.status === 'OPEN' && (
@@ -780,20 +952,24 @@ export default function AcademyPage() {
                       }}
                     >
                       <label className="field">
-                        الرد للأسرة
+                        {en ? 'Reply to family' : 'الرد للأسرة'}
                         <textarea name="response" className="input" required minLength={3} />
                       </label>
                       <label className="field">
-                        القرار
+                        {en ? 'Decision' : 'القرار'}
                         <select name="status" className="input">
                           <option value="RESOLVED">
-                            تمت المعالجة
-                            {r.kind === 'WITHDRAWAL' ? ' — إلغاء التسجيل وحفظ السجل' : ''}
+                            {en ? 'Resolved' : 'تمت المعالجة'}
+                            {r.kind === 'WITHDRAWAL'
+                              ? en
+                                ? '— Cancel enrollment and retain the record'
+                                : ' — إلغاء التسجيل وحفظ السجل'
+                              : ''}
                           </option>
-                          <option value="DECLINED">لم يعتمد</option>
+                          <option value="DECLINED">{en ? 'Declined' : 'لم يعتمد'}</option>
                         </select>
                       </label>
-                      <button className="btn btn-gold">حفظ الرد</button>
+                      <button className="btn btn-gold">{en ? 'Save reply' : 'حفظ الرد'}</button>
                     </form>
                   )}
                 </article>
@@ -803,35 +979,47 @@ export default function AcademyPage() {
           {tab === 'schedule' && (
             <>
               <p>
-                المواعيد أدناه بتوقيت جهازك: {Intl.DateTimeFormat().resolvedOptions().timeZone}.
-                صفحة كل حصة تعرض أيضًا توقيت الأكاديمية.
+                {en ? 'Times below use your device time zone:' : 'المواعيد أدناه بتوقيت جهازك:'}{' '}
+                {Intl.DateTimeFormat().resolvedOptions().timeZone}
+                {en
+                  ? '. Each class page also shows academy time.'
+                  : '. صفحة كل حصة تعرض أيضًا توقيت الأكاديمية.'}
               </p>
               {schedule.map((s) => (
                 <article key={s.id} className="card pad">
                   <span className="tag">{labels[s.status]}</span>
                   <h3>{s.title}</h3>
                   <p>
-                    {s.course.title} · {localTime(s.scheduledAt)} · {s.durationMinutes} دقيقة
+                    {s.course.title} · {localTime(s.scheduledAt)} ·{' '}
+                    {formatNumber(language, s.durationMinutes)} {en ? 'min' : 'دقيقة'}
                   </p>
-                  {s.changeReason && <p>تحديث الموعد: {s.changeReason}</p>}
+                  {s.changeReason && (
+                    <p>
+                      {en ? 'Schedule update:' : 'تحديث الموعد:'} {s.changeReason}
+                    </p>
+                  )}
                   <Link className="btn btn-outline" href={`/sessions/${s.id}`}>
-                    الموعد والمحتوى والواجب والتقرير
+                    {en
+                      ? 'Schedule, materials, homework and report'
+                      : 'الموعد والمحتوى والواجب والتقرير'}
                   </Link>
                 </article>
               ))}
-              {!schedule.length && <p>لا توجد حصص مجدولة بعد.</p>}
+              {!schedule.length && (
+                <p>{en ? 'No classes scheduled yet.' : 'لا توجد حصص مجدولة بعد.'}</p>
+              )}
             </>
           )}
           {tab === 'skills' && (
             <>
               <label className="field">
-                اختر الدورة
+                {en ? 'Choose a course' : 'اختر الدورة'}
                 <select
                   className="input"
                   value={selectedCourse}
                   onChange={(e) => void openSkills(e.target.value)}
                 >
-                  <option value="">اختر الدورة</option>
+                  <option value="">{en ? 'Choose a course' : 'اختر الدورة'}</option>
                   {courses.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.title}
@@ -856,18 +1044,18 @@ export default function AcademyPage() {
           )}
           {tab === 'notices' && (
             <>
-              {!notices.length && <p>لا توجد إشعارات جديدة.</p>}
+              {!notices.length && <p>{en ? 'No new notifications.' : 'لا توجد إشعارات جديدة.'}</p>}
               {notices.map((n) => (
                 <article key={n.id} className="card pad">
                   <h3>
                     {n.title}
-                    {!n.readAt ? ' · جديد' : ''}
+                    {!n.readAt ? (en ? '· New' : ' · جديد') : ''}
                   </h3>
                   <p>{n.body}</p>
                   <small>{localTime(n.createdAt)}</small>
                   <div className="flow-actions">
                     <Link className="btn btn-outline" href={n.href}>
-                      فتح التفاصيل
+                      {en ? 'View details' : 'فتح التفاصيل'}
                     </Link>
                     {!n.readAt && (
                       <button
@@ -876,7 +1064,7 @@ export default function AcademyPage() {
                           void action(() => api(`/academy/notices/${n.id}/read`, 'PATCH'))
                         }
                       >
-                        اطلعت على الإشعار
+                        {en ? 'Mark as read' : 'اطلعت على الإشعار'}
                       </button>
                     )}
                   </div>
@@ -886,7 +1074,11 @@ export default function AcademyPage() {
           )}
           {tab === 'policy' && (
             <article className="card pad">
-              <h2>الغياب والتعويض والإلغاء والاسترجاع</h2>
+              <h2>
+                {en
+                  ? 'Absence, makeup, cancellation and refunds'
+                  : 'الغياب والتعويض والإلغاء والاسترجاع'}
+              </h2>
               {admin ? (
                 <form
                   key={policy?.version || 0}
@@ -903,11 +1095,12 @@ export default function AcademyPage() {
                   }}
                 >
                   <p>
-                    اكتب قواعد الأكاديمية المعتمدة: موعد الإبلاغ عن الغياب، استحقاق التعويض، الإلغاء
-                    والاسترجاع. نشر النص يجعله ظاهرًا للأسر.
+                    {en
+                      ? 'Enter the approved notice period, makeup eligibility, cancellation and refund rules. Publishing makes them visible to families.'
+                      : 'اكتب قواعد الأكاديمية المعتمدة: موعد الإبلاغ عن الغياب، استحقاق التعويض، الإلغاء والاسترجاع. نشر النص يجعله ظاهرًا للأسر.'}
                   </p>
                   <label className="field">
-                    نص السياسات
+                    {en ? 'Policy text' : 'نص السياسات'}
                     <textarea
                       name="content"
                       className="input"
@@ -920,41 +1113,52 @@ export default function AcademyPage() {
                   </label>
                   <label className="flow-check">
                     <input type="checkbox" name="published" defaultChecked={policy?.published} />{' '}
-                    نشر النص المعتمد للأسر
+                    {en ? 'Publish approved policy for families' : 'نشر النص المعتمد للأسر'}
                   </label>
-                  <button className="btn btn-gold">حفظ السياسات</button>
+                  <button className="btn btn-gold">{en ? 'Save policies' : 'حفظ السياسات'}</button>
                 </form>
               ) : policy?.published ? (
                 <div className="flow-text">{policy.content}</div>
               ) : (
                 <p>
-                  لم تنشر الأكاديمية سياسات الغياب والتعويض والاسترجاع بعد. اطلب توضيحها قبل الدفع.
+                  {en
+                    ? 'The academy has not published its absence, makeup and refund policies yet. Ask before paying.'
+                    : 'لم تنشر الأكاديمية سياسات الغياب والتعويض والاسترجاع بعد. اطلب توضيحها قبل الدفع.'}
                 </p>
               )}
             </article>
           )}
           {tab === 'audit' && admin && (
             <>
-              <p>أحدث 100 تعديل. بيانات الدخول وكلمات المرور لا تُحفظ في السجل.</p>
+              <p>
+                {en
+                  ? 'Latest 100 changes. Login details and passwords are excluded.'
+                  : 'أحدث 100 تعديل. بيانات الدخول وكلمات المرور لا تُحفظ في السجل.'}
+              </p>
               {audit.map((a) => (
                 <details className="card pad" key={a.id}>
                   <summary>
-                    {a.actor?.name || 'مستخدم سابق'} · {localTime(a.createdAt)} · {a.action}
+                    {a.actor?.name || (en ? 'Former user' : 'مستخدم سابق')} ·{' '}
+                    {localTime(a.createdAt)} · {a.action}
                   </summary>
                   <p dir="ltr">{a.targetId}</p>
                   <pre dir="ltr">{JSON.stringify(a.details, null, 2)}</pre>
                 </details>
               ))}
-              {!audit.length && <p>لا توجد تعديلات مسجلة بعد.</p>}
+              {!audit.length && <p>{en ? 'No changes recorded.' : 'لا توجد تعديلات مسجلة بعد.'}</p>}
             </>
           )}
         </fieldset>
       )}
       <footer className="flow-support">
-        <p>مشكلة في الحصة؟ أعد الدخول وتأكد من أذونات الصوت، أو أرسل طلب مساعدة.</p>
-        <Link href="/help">خطوات المساعدة</Link>
+        <p>
+          {en
+            ? 'Classroom issue? Rejoin, check your microphone permissions or request help.'
+            : 'مشكلة في الحصة؟ أعد الدخول وتأكد من أذونات الصوت، أو أرسل طلب مساعدة.'}
+        </p>
+        <Link href="/help">{en ? 'Help steps' : 'خطوات المساعدة'}</Link>
         <a href={academyContactUrl} target="_blank" rel="noopener noreferrer">
-          تواصل مع الأكاديمية
+          {en ? 'Contact the academy' : 'تواصل مع الأكاديمية'}
         </a>
       </footer>
     </main>
@@ -969,6 +1173,7 @@ function ApplicationCard({
   admin: boolean;
   action: (work: () => Promise<unknown>, success?: string) => Promise<void>;
 }) {
+  const { en, language, labels, localTime } = useAcademyLanguage();
   const [decision, setDecision] = useState('');
   return (
     <article className="card pad">
@@ -977,22 +1182,58 @@ function ApplicationCard({
         {a.student.user.name} · {a.course.title}
       </h3>
       <p>
-        شهر {a.course.month} · {a.quotedAmount} {a.currency} · {labels[a.paymentStatus]}
+        {en ? 'Month' : 'شهر'} {courseMonth(a.course.month || '', language)} ·{' '}
+        {formatNumber(language, a.quotedAmount)} {a.currency} · {labels[a.paymentStatus]}
       </p>
-      {admin && a.needsAssessment && <p className="flow-muted">يحتاج تقييم مستوى قبل البداية.</p>}
-      {a.paidAt && <p>سُجل الدفع: {localTime(a.paidAt)}</p>}
-      {a.paymentReference && <p>مرجع العملية: {a.paymentReference}</p>}
-      {a.bankTransferReference && <p>مرجع التحويل المقدم: {a.bankTransferReference} · بانتظار تحقق الإدارة</p>}
-      {!admin && a.status === 'PAYMENT_READY' && <a className="btn btn-gold" href={`/enrollment/payment?application=${encodeURIComponent(a.id)}`}>وسائل الدفع ومتابعة الطلب</a>}
-      {a.response && <p>رد الإدارة: {a.response}</p>}
+      {admin && a.needsAssessment && (
+        <p className="flow-muted">
+          {en ? 'Placement needed before starting.' : 'يحتاج تقييم مستوى قبل البداية.'}
+        </p>
+      )}
+      {a.paidAt && (
+        <p>
+          {en ? 'Payment recorded:' : 'سُجل الدفع:'} {localTime(a.paidAt)}
+        </p>
+      )}
+      {a.paymentReference && (
+        <p>
+          {en ? 'Transaction reference:' : 'مرجع العملية:'} {a.paymentReference}
+        </p>
+      )}
+      {a.bankTransferReference && (
+        <p>
+          {en ? 'Submitted transfer reference:' : 'مرجع التحويل المقدم:'} {a.bankTransferReference}{' '}
+          {en ? '· Awaiting verification' : '· بانتظار تحقق الإدارة'}
+        </p>
+      )}
+      {!admin && a.status === 'PAYMENT_READY' && (
+        <a
+          className="btn btn-gold"
+          href={`/enrollment/payment?application=${encodeURIComponent(a.id)}`}
+        >
+          {en ? 'Payment methods and request status' : 'وسائل الدفع ومتابعة الطلب'}
+        </a>
+      )}
+      {a.response && (
+        <p>
+          {en ? 'Academy reply:' : 'رد الإدارة:'} {a.response}
+        </p>
+      )}
       {admin && (
         <details className="flow-application-details">
-          <summary>بيانات الأسرة والطفل</summary>
+          <summary>{en ? 'Family and child details' : 'بيانات الأسرة والطفل'}</summary>
           <p>
-            ولي الأمر: {a.parent.user.name} · {a.parent.user.email}
+            {en ? 'Parent:' : 'ولي الأمر:'} {a.parent.user.name} · {a.parent.user.email}
           </p>
-          <p>الوقت المفضل: {a.preferredTime || 'لم يحدد'}</p>
-          {a.levelNotes && <p>ملاحظات المستوى: {a.levelNotes}</p>}
+          <p>
+            {en ? 'Preferred time:' : 'الوقت المفضل:'}{' '}
+            {a.preferredTime || (en ? 'Unspecified' : 'لم يحدد')}
+          </p>
+          {a.levelNotes && (
+            <p>
+              {en ? 'Placement notes:' : 'ملاحظات المستوى:'} {a.levelNotes}
+            </p>
+          )}
         </details>
       )}
       {['PENDING', 'WAITLIST', 'PAYMENT_READY'].includes(a.status) &&
@@ -1015,17 +1256,25 @@ function ApplicationCard({
                       : {}),
                   }),
                 decision === 'APPROVE'
-                  ? 'تأكد مقعد الطفل. سيظهر القرار لولي الأمر؛ الخطوة التالية هي تجهيز موعد الحصة.'
+                  ? en
+                    ? 'Seat confirmed. The parent will see the decision. Schedule the class next.'
+                    : 'تأكد مقعد الطفل. سيظهر القرار لولي الأمر؛ الخطوة التالية هي تجهيز موعد الحصة.'
                   : decision === 'REQUEST_PAYMENT'
-                    ? 'أصبحت وسائل الدفع المعتمدة متاحة لولي الأمر. التسجيل لم يتأكد بعد.'
-                  : decision === 'WAITLIST'
-                    ? 'نُقل الطلب إلى الانتظار. سيظهر التحديث لولي الأمر.'
-                    : 'حُفظ قرار عدم الاعتماد وسيظهر ردك لولي الأمر.'
+                    ? en
+                      ? 'Approved payment methods are available to the parent. Enrollment is still pending.'
+                      : 'أصبحت وسائل الدفع المعتمدة متاحة لولي الأمر. التسجيل لم يتأكد بعد.'
+                    : decision === 'WAITLIST'
+                      ? en
+                        ? 'Moved to the waitlist. The parent will see the update.'
+                        : 'نُقل الطلب إلى الانتظار. سيظهر التحديث لولي الأمر.'
+                      : en
+                        ? 'Decision saved. The parent will see your reply.'
+                        : 'حُفظ قرار عدم الاعتماد وسيظهر ردك لولي الأمر.'
               );
             }}
           >
             <label className="field">
-              قرار الإدارة
+              {en ? 'Academy decision' : 'قرار الإدارة'}
               <select
                 className="input"
                 value={decision}
@@ -1033,28 +1282,43 @@ function ApplicationCard({
                 required
               >
                 <option value="" disabled>
-                  اختر القرار بعد المراجعة
+                  {en ? 'Choose a decision after review' : 'اختر القرار بعد المراجعة'}
                 </option>
-                <option value="APPROVE">تأكيد التسجيل والمقعد</option>
-                {a.status !== 'PAYMENT_READY' && (a.course.onlinePaymentEnabled || a.course.bankTransferEnabled) && <option value="REQUEST_PAYMENT">إتاحة الدفع بعد مراجعة المقعد</option>}
-                <option value="WAITLIST">قائمة الانتظار</option>
-                <option value="REJECT">عدم اعتماد الطلب</option>
+                <option value="APPROVE">
+                  {en ? 'Confirm enrollment and seat' : 'تأكيد التسجيل والمقعد'}
+                </option>
+                {a.status !== 'PAYMENT_READY' &&
+                  (a.course.onlinePaymentEnabled || a.course.bankTransferEnabled) && (
+                    <option value="REQUEST_PAYMENT">
+                      {en
+                        ? 'Enable payment after checking the seat'
+                        : 'إتاحة الدفع بعد مراجعة المقعد'}
+                    </option>
+                  )}
+                <option value="WAITLIST">{en ? 'Waitlist' : 'قائمة الانتظار'}</option>
+                <option value="REJECT">{en ? 'Decline request' : 'عدم اعتماد الطلب'}</option>
               </select>
             </label>
             {decision === 'APPROVE' && a.quotedAmount > 0 && a.paymentStatus !== 'PAID' && (
               <>
                 <label className="field">
-                  حالة الدفع
+                  {en ? 'Payment status' : 'حالة الدفع'}
                   <select name="paymentStatus" className="input" required defaultValue="">
                     <option value="" disabled>
-                      اختر بعد التأكد من الدفع أو الإعفاء
+                      {en
+                        ? 'Select after verifying payment or waiver'
+                        : 'اختر بعد التأكد من الدفع أو الإعفاء'}
                     </option>
-                    <option value="PAID">تم استلام الدفع فعليًا</option>
-                    <option value="WAIVED">مجاني / إعفاء معتمد</option>
+                    <option value="PAID">
+                      {en ? 'Payment received' : 'تم استلام الدفع فعليًا'}
+                    </option>
+                    <option value="WAIVED">
+                      {en ? 'Free or approved waiver' : 'مجاني / إعفاء معتمد'}
+                    </option>
                   </select>
                 </label>
                 <label className="field">
-                  مرجع الدفع أو سبب الإعفاء
+                  {en ? 'Payment reference or reason for waiver' : 'مرجع الدفع أو سبب الإعفاء'}
                   <input
                     name="paymentReference"
                     className="input"
@@ -1066,10 +1330,10 @@ function ApplicationCard({
               </>
             )}
             <label className="field">
-              رد يظهر للأسرة
+              {en ? 'Reply visible to family' : 'رد يظهر للأسرة'}
               <textarea name="response" className="input" maxLength={3000} />
             </label>
-            <button className="btn btn-gold">حفظ القرار</button>
+            <button className="btn btn-gold">{en ? 'Save decision' : 'حفظ القرار'}</button>
           </form>
         ) : (
           <button
@@ -1081,16 +1345,20 @@ function ApplicationCard({
                     version: a.version,
                     action: 'CANCEL',
                   }),
-                'أُلغي الطلب. يمكنك اختيار دورة أخرى من «تسجيل وتجديد».'
+                en
+                  ? 'Request cancelled. Choose another course under Enrollment and renewal.'
+                  : 'أُلغي الطلب. يمكنك اختيار دورة أخرى من «تسجيل وتجديد».'
               )
             }
           >
-            إلغاء الطلب
+            {en ? 'Cancel request' : 'إلغاء الطلب'}
           </button>
         ))}
       {admin && a.status === 'APPROVED' && (
         <details>
-          <summary>تسجيل تحديث مالي بعد العملية الفعلية</summary>
+          <summary>
+            {en ? 'Record a completed transaction' : 'تسجيل تحديث مالي بعد العملية الفعلية'}
+          </summary>
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -1107,22 +1375,26 @@ function ApplicationCard({
             }}
           >
             <label className="field">
-              العملية
+              {en ? 'Transaction' : 'العملية'}
               <select name="paymentStatus" className="input">
-                <option value="PAID">دفع فعلي</option>
-                <option value="WAIVED">إعفاء معتمد</option>
-                <option value="REFUNDED">استرجاع مالي نُفذ فعليًا</option>
+                <option value="PAID">{en ? 'Payment received' : 'دفع فعلي'}</option>
+                <option value="WAIVED">{en ? 'Approved waiver' : 'إعفاء معتمد'}</option>
+                <option value="REFUNDED">
+                  {en ? 'Refund issued' : 'استرجاع مالي نُفذ فعليًا'}
+                </option>
               </select>
             </label>
             <label className="field">
-              مرجع العملية
+              {en ? 'Transaction reference' : 'مرجع العملية'}
               <input name="paymentReference" className="input" required maxLength={200} />
             </label>
             <label className="field">
-              توضيح للأسرة
+              {en ? 'Explanation for family' : 'توضيح للأسرة'}
               <textarea name="response" className="input" />
             </label>
-            <button className="btn btn-outline">تسجيل العملية</button>
+            <button className="btn btn-outline">
+              {en ? 'Record transaction' : 'تسجيل العملية'}
+            </button>
           </form>
         </details>
       )}
@@ -1138,9 +1410,14 @@ function SkillPanel({
   staff: boolean;
   action: (work: () => Promise<unknown>) => Promise<void>;
 }) {
+  const { en, labels } = useAcademyLanguage();
   return (
     <>
-      <p>التقييم يسجله المعلم بناءً على تعلّم الطفل. إكمال المواد وحده لا يعني إتقان المهارة.</p>
+      <p>
+        {en
+          ? 'Teachers assess learning. Completing materials alone does not establish mastery.'
+          : 'التقييم يسجله المعلم بناءً على تعلّم الطفل. إكمال المواد وحده لا يعني إتقان المهارة.'}
+      </p>
       {staff && (
         <form
           className="card pad"
@@ -1156,31 +1433,41 @@ function SkillPanel({
           }}
         >
           <label className="field">
-            مهارة من منهج الدورة
+            {en ? 'Course skill' : 'مهارة من منهج الدورة'}
             <input
               name="title"
               className="input"
               required
               minLength={3}
               maxLength={200}
-              placeholder="مثال: يميّز صوت حرف الباء"
+              placeholder={
+                en
+                  ? 'For example, recognize the sound of the letter ب'
+                  : 'مثال: يميّز صوت حرف الباء'
+              }
             />
           </label>
-          <button className="btn btn-gold">إضافة مهارة للمتابعة</button>
+          <button className="btn btn-gold">
+            {en ? 'Add skill to track' : 'إضافة مهارة للمتابعة'}
+          </button>
         </form>
       )}
-      {!data.skills.length && <p>لم يضف المعلم مهارات المنهج بعد.</p>}
+      {!data.skills.length && (
+        <p>
+          {en ? 'The teacher has not added any skills yet.' : 'لم يضف المعلم مهارات المنهج بعد.'}
+        </p>
+      )}
       {data.students.map((s) => (
         <article key={s.id} className="card pad">
           <h2>{s.user.name}</h2>
           <p>
-            أتقن{' '}
+            {en ? 'Mastered' : 'أتقن'}{' '}
             {
               data.skills.filter((k) =>
                 k.progress.some((p) => p.studentId === s.id && p.status === 'MASTERED')
               ).length
             }{' '}
-            من {data.skills.length} مهارات.
+            {en ? 'of' : 'من'} {data.skills.length} {en ? 'skills.' : 'مهارات.'}
           </p>
           {data.skills.map((k) => {
             const p = k.progress.find((p) => p.studentId === s.id);
@@ -1203,7 +1490,7 @@ function SkillPanel({
                     }}
                   >
                     <label className="field">
-                      التقييم
+                      {en ? 'Assessment' : 'التقييم'}
                       <select
                         name="status"
                         defaultValue={p?.status || 'NOT_STARTED'}
@@ -1217,7 +1504,7 @@ function SkillPanel({
                       </select>
                     </label>
                     <label className="field">
-                      ما الذي يراجع في البيت؟
+                      {en ? 'What should the child review at home?' : 'ما الذي يراجع في البيت؟'}
                       <textarea
                         name="note"
                         className="input"
@@ -1225,7 +1512,9 @@ function SkillPanel({
                         defaultValue={p?.note || ''}
                       />
                     </label>
-                    <button className="btn btn-outline">حفظ تقييم المهارة</button>
+                    <button className="btn btn-outline">
+                      {en ? 'Save assessment' : 'حفظ تقييم المهارة'}
+                    </button>
                   </form>
                 ) : (
                   <>

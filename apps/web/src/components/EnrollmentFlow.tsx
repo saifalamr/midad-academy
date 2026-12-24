@@ -24,9 +24,10 @@ export function useApplications() {
   const { user, status } = useAuth();
   const [applications, setApplications] = useState<Application[]>([]);
   const [error, setError] = useState('');
-  const reload = useCallback(() => academyApi<Application[]>('/academy/applications').then(setApplications).catch(e => setError(e.message)), []);
+  const [loaded,setLoaded]=useState(false);
+  const reload = useCallback(() => academyApi<Application[]>('/academy/applications').then(items=>{setApplications(items);setError('');}).catch(e => setError(e.message)).finally(()=>setLoaded(true)), []);
   useEffect(() => { if (status === 'ready' && user?.role === 'PARENT') reload(); }, [status, user, reload]);
-  return { applications, error, reload, user, status };
+  return { applications, loaded, error, reload, user, status };
 }
 export function FlowShell({ title, titleEn, eyebrow, eyebrowEn, children, variant = '' }: { title: string; titleEn?: string; eyebrow: string; eyebrowEn?: string; children: React.ReactNode | ((en: boolean) => React.ReactNode); variant?: string }) {
   return <CatalogShell>{en => <main className={`course-discovery-main flow-main ${variant}`}><Link className="course-back" href="/catalog">{en?'← Courses':'→ الدورات'}</Link><div className="course-heading"><div><span className="course-pill">{en&&eyebrowEn?eyebrowEn:eyebrow}</span><h1>{en&&titleEn?titleEn:title}</h1></div></div>{typeof children === 'function' ? children(en) : children}</main>}</CatalogShell>;

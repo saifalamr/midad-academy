@@ -14,18 +14,14 @@ type Progress = {
   skills: { mastered: number; reviewed: number };
   milestones: { title: string; date: string; kind: string }[];
 };
-const knownLevels: Record<string, { ar: string; en: string }> = {
-  beginner: { ar: 'مبتدئ', en: 'Beginner' },
-  intermediate: { ar: 'متوسط', en: 'Intermediate' },
-  advanced: { ar: 'متقدم', en: 'Advanced' },
-};
+import {levelLabel as displayLevel} from '../shared/locale';
 export default function StudentProgressStitch() {
   const { data, error: overviewError } = useStudentOverview();
   const [progress, setProgress] = useState<Progress | null>(null);
   const [error, setError] = useState('');
   const english = useStudentLanguage();
   const rawLevel = progress?.level || data?.student.level || '';
-  const levelLabel = knownLevels[rawLevel.toLowerCase()]?.[english ? 'en' : 'ar'] || rawLevel;
+  const levelLabel = displayLevel(rawLevel, english);
   useEffect(() => { studentFetch('/progress').then(async (response) => { const json = await response.json(); if (!response.ok) throw new Error(json.error || 'تعذر تحميل التقدم'); setProgress(json.data); }).catch((reason) => setError(reason.message)); }, []);
   if (!data) return <main className="student-stitch p-gutter-lg" role="status">{overviewError || 'جارٍ تحميل تقدمك…'}</main>;
   if (!progress) return <StudentChrome data={data}><main className="flex-1 max-w-[1240px] w-full mx-auto px-page-margin lg:px-gutter-xl pt-gutter-lg" role={error ? 'alert' : 'status'}>{error || (english ? 'Loading your progress…' : 'جارٍ تحميل تقدمك…')}</main></StudentChrome>;

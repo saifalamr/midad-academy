@@ -1,4 +1,5 @@
 'use client';
+import {useLanguage} from './shared/LanguageProvider';
 import { useEffect } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { dashboardPath, useAuth } from './AuthProvider';
@@ -7,6 +8,7 @@ import AcademyLoading from './AcademyLoading';
 import SystemState from './shared/SystemState';
 import { SharedFeedback } from './shared/SharedFeedback';
 export default function DashboardTools({ children }: { children: React.ReactNode }) {
+  const {english}=useLanguage();
   const router = useRouter();
   const path = usePathname();
   const { user, status, refresh } = useAuth();
@@ -30,7 +32,7 @@ export default function DashboardTools({ children }: { children: React.ReactNode
       </main>
     );
   if (status === 'loading' || !user || wrongRole)
-    return <AcademyLoading message="جارٍ فتح مساحة عملك…" />;
+    return <AcademyLoading message={english?'Opening your workspace…':'جارٍ فتح مساحة عملك…'} />;
   const stitchAdminRoute = path === '/admin';
   const stitchStudentRoute = path === '/student' || path === '/student/parent-return' || path === '/student/journey' || path === '/student/courses' || /^\/student\/courses\/[^/]+$/.test(path) || path === '/student/games' || path.startsWith('/student/games/') || path === '/student/rewards' || path.startsWith('/student/rewards/') || path === '/student/inventory' || path === '/student/ranks' || path === '/student/special-rewards' || path === '/student/store' || path.startsWith('/student/store/') || path === '/student/avatar' || path === '/student/profile/customize' || path.startsWith('/student/pets') || path === '/student/cards' || path.startsWith('/student/cards/') || path === '/student/notifications' || path === '/student/profile' || path === '/student/schedule' || path === '/student/homework' || path === '/student/progress' || path === '/student/achievements' || /^\/student\/celebration\/[^/]+$/.test(path) || /^\/student\/handwriting\/[^/]+$/.test(path) || /^\/student\/homework\/[^/]+$/.test(path) || /^\/student\/lessons\/[^/]+$/.test(path);
   const stitchParentRoute = path === '/parent' || path === '/parent/children' || path.startsWith('/parent/children/') || path.startsWith('/parent/subscriptions') || ['/parent/progress', '/parent/reports', '/parent/attendance', '/parent/homework', '/parent/calendar', '/parent/booking', '/parent/rescheduling', '/parent/payments', '/parent/communication', '/parent/observation', '/parent/controls', '/parent/switch', '/parent/notifications', '/parent/support', '/parent/settings'].includes(path);

@@ -1,3 +1,4 @@
+import type { Language } from '@/components/shared/locale';
 import { API_URL } from './config';
 export const statusLabels: Record<string, string> = {
   PENDING: 'قيد مراجعة الإدارة',
@@ -29,6 +30,40 @@ export const statusLabels: Record<string, string> = {
   NEW: 'تسجيل جديد',
   RENEWAL: 'تجديد للشهر القادم',
 };
+export const englishStatusLabels: Record<string, string> = {
+  PENDING: 'Pending',
+  PAYMENT_READY: 'Ready for payment',
+  WAITLIST: 'Waitlist',
+  APPROVED: 'Approved',
+  REJECTED: 'Rejected',
+  CANCELLED: 'Cancelled',
+  OPEN: 'Awaiting reply',
+  RESOLVED: 'Resolved',
+  DECLINED: 'Declined',
+  PAID: 'Paid',
+  UNPAID: 'Unpaid',
+  WAIVED: 'Waived',
+  REFUNDED: 'Refunded',
+  ACTIVE: 'Enrolled',
+  PAUSED: 'Paused',
+  COMPLETED: 'Completed',
+  SCHEDULED: 'Scheduled',
+  LIVE: 'Live now',
+  NOT_STARTED: 'Not started',
+  PRACTICING: 'Practicing',
+  MASTERED: 'Mastered',
+  ABSENCE: 'Report absence',
+  MAKEUP: 'Makeup request',
+  WITHDRAWAL: 'Withdrawal',
+  REFUND: 'Refund',
+  SUPPORT: 'Support',
+  NEW: 'New enrollment',
+  RENEWAL: 'Renewal for next month',
+};
+export function enrollmentStatus(key: string, english: boolean) {
+  const labels = english ? englishStatusLabels : statusLabels;
+  return Object.hasOwn(labels, key) ? labels[key] : english ? 'Unknown' : 'غير معروف';
+}
 export async function academyApi<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
   const token = localStorage.getItem('token') ?? sessionStorage.getItem('token');
   const res = await fetch(`${API_URL}/api${path}`, {
@@ -46,15 +81,15 @@ export async function academyApi<T>(path: string, method = 'GET', body?: unknown
     );
   return json.data;
 }
-export function localTime(value: string) {
-  return new Intl.DateTimeFormat('ar', { dateStyle: 'medium', timeStyle: 'short' }).format(
+export function localTime(value: string, language: Language = 'ar') {
+  return new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short' }).format(
     new Date(value)
   );
 }
-export function courseEnd(month: string | null) {
-  if (!month) return 'حسب جدول الدورة';
+export function courseEnd(month: string | null, language: Language = 'ar') {
+  if (!month) return language === 'en' ? 'See course schedule' : 'حسب جدول الدورة';
   const [y, m] = month.split('-').map(Number);
-  return new Intl.DateTimeFormat('ar', { dateStyle: 'medium', timeZone: 'UTC' }).format(
+  return new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeZone: 'UTC' }).format(
     new Date(Date.UTC(y, m, 0))
   );
 }

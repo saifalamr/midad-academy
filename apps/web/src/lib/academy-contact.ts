@@ -1,6 +1,16 @@
 import { formatDate, type Language } from '@/components/shared/locale';
 export const ACADEMY_WHATSAPP = '201039310464';
 
+export function courseMonth(value: string, language: Language, fallback = value) {
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(value)) return fallback;
+  return formatDate(language, new Date(`${value}-01T12:00:00Z`), {
+    month: 'long',
+    numberingSystem: language === 'ar' ? 'arab' : 'latn',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+}
+
 export type CourseInquiry = {
   title: string;
   month?: string | null;

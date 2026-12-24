@@ -7,3 +7,9 @@ Previously, the document, authentication forms, role components and feedback rea
 - Only the active key updates the current document across tabs. Session changes trigger a fresh identity check. Storage never grants access.
 - Use the shared language hook for direction, labels and language changes. Keep both home dictionaries aligned with typed keys. Format interface dates and numbers by locale and isolate authored course text with automatic direction.
 - Verify with the language ownership, homepage localization, entry feedback, authorization and role switching browser tests against the isolated preview. Check both layout variants, catalog retry and original Arabic content.
+
+## D1 public and enrollment verification
+
+Baseline `66e2973`. Public information, payment returns, placement management and legacy course and enrollment views now use the same language owner. Existing bilingual pages retain their dictionaries. Status and validation messages are translated for display without changing request payloads. Course level labels and month formatting are shared. Authored Arabic questions, course text and teacher notes remain intact.
+
+The isolated preview passed 31 browser tests across the enrollment, public, authentication, shared-state and parent groups, plus lint, TypeScript and the web production build. See `public-localization.spec.ts` and `enrollment-localization.spec.ts`. Payment return states use controlled responses. The existing Phase 3 test covers bank enrollment locally. No live payment was made.

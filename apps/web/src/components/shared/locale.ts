@@ -16,3 +16,12 @@ export const languageLabels = {
   ar: 'Switch to English',
   en: 'Switch to Arabic',
 } satisfies Record<Language, string>;
+
+const knownLevels: Record<string, { ar: string; en: string }> = {
+  beginner: { ar: 'مبتدئ', en: 'Beginner' },
+  intermediate: { ar: 'متوسط', en: 'Intermediate' },
+  advanced: { ar: 'متقدم', en: 'Advanced' },
+};
+export function levelLabel(value: string, english: boolean) {
+  return knownLevels[value.toLowerCase()]?.[english ? 'en' : 'ar'] || value;
+}

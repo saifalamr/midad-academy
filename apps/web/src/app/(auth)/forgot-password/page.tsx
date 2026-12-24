@@ -1,4 +1,5 @@
 'use client';
+import {authMessage} from '@/components/Phase2Auth';
 
 import { useState } from 'react';
 import Link from 'next/link';
@@ -21,7 +22,7 @@ export default function ForgotPassword() {
         } catch { setMessage('تعذر الاتصال. تحقق من اتصالك ثم أعد المحاولة.'); }
         finally { setBusy(false); }
       }}><AuthField label={en ? 'Email' : 'البريد الإلكتروني'}><input id="email" type="email" autoComplete="email" required placeholder="parent@example.com" value={email} onChange={(e) => setEmail(e.target.value)} /></AuthField><button className="phase2-primary" type="submit" disabled={busy}>{busy ? (en ? 'Sending…' : 'جارٍ الإرسال…') : (en ? 'Send recovery link' : 'إرسال رابط الاستعادة')}</button></form>
-      {message && <AuthNotice>{en ? (message.startsWith('إذا') ? 'If this email is registered, you will receive a recovery link.' : 'The request could not be completed. Please try again later.') : message}</AuthNotice>}
+      {message && <AuthNotice>{authMessage(message,en,(message.startsWith('إذا') ? 'If this email is registered, you will receive a recovery link.' : 'The request could not be completed. Please try again later.'))}</AuthNotice>}
       <div className="phase2-bottom"><Link href="/login">{en ? '← Back to sign in' : '→ العودة لتسجيل الدخول'}</Link></div>
     </main>
   </AuthFrame>;

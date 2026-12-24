@@ -11,6 +11,20 @@ import './phase2-auth.css';
 export type AuthLanguage = Language;
 export const useAuthLanguage = useLanguage;
 
+const validationMessages:Record<string,string>={
+ 'تكررت المحاولات. انتظر قليلًا ثم أعد المحاولة.':'Too many attempts. Wait a moment and try again.',
+ 'تكررت محاولات التسجيل. انتظر قليلًا ثم أعد المحاولة.':'Too many registration attempts. Wait a moment and try again.',
+ 'كلمتا المرور غير متطابقتين.':'Passwords do not match.',
+ 'هذا البريد مسجل بالفعل. سجّل الدخول أو استعد كلمة المرور.':'This email is already registered. Sign in or reset your password.',
+ 'بيانات الدخول غير صحيحة. تحقق من البريد الإلكتروني أو اسم المستخدم وكلمة المرور.':'Check your email or username and password.',
+ 'رابط الاستعادة غير صالح أو انتهت صلاحيته. اطلب رابطًا جديدًا.':'This reset link is invalid or expired. Request a new link.',
+ 'تعذر الاتصال بالخادم. حاول مرة أخرى.':'Could not connect to the server. Try again.',
+ 'تعذر الاتصال. تحقق من اتصالك ثم أعد المحاولة.':'Check your connection and try again.',
+};
+export function authMessage(value:string,english:boolean,fallback:string){
+ return english ? validationMessages[value] ?? fallback : value;
+}
+
 export function AuthLogo({ className = '' }: { className?: string }) {
   return <MidadLogo className={`phase2-logo ${className}`} alt="MIDAD Academy — أكاديمية مداد" />;
 }

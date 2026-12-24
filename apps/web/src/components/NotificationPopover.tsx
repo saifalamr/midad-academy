@@ -4,7 +4,13 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { academyApi, localTime, type Notice } from '@/lib/academy-workflow';
 
-export default function NotificationPopover({ userId }: { userId: string }) {
+export default function NotificationPopover({
+  userId,
+  english: en = false,
+}: {
+  userId: string;
+  english?: boolean;
+}) {
   const [notices, setNotices] = useState<Notice[]>([]);
   const [open, setOpen] = useState(false);
   const [error, setError] = useState(false);
@@ -69,7 +75,11 @@ export default function NotificationPopover({ userId }: { userId: string }) {
       <button
         type="button"
         className="workspace-notices"
-        aria-label={`الإشعارات${unread ? `، ${unread} غير مقروءة` : ''}`}
+        aria-label={
+          en
+            ? `Notifications${unread ? ', ' + unread + ' unread' : ''}`
+            : `الإشعارات${unread ? `، ${unread} غير مقروءة` : ''}`
+        }
         aria-expanded={open}
         aria-controls="workspace-notification-panel"
         onClick={() => setOpen((value) => !value)}
@@ -91,31 +101,43 @@ export default function NotificationPopover({ userId }: { userId: string }) {
         <section
           id="workspace-notification-panel"
           className="workspace-notification-panel"
-          aria-label="آخر الإشعارات"
+          aria-label={en ? 'Recent notifications' : 'آخر الإشعارات'}
         >
           <header>
-            <h2>الإشعارات</h2>
-            <button type="button" onClick={() => setOpen(false)} aria-label="إغلاق الإشعارات">
+            <h2>{en ? 'Notifications' : 'الإشعارات'}</h2>
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              aria-label={en ? 'Close notifications' : 'إغلاق الإشعارات'}
+            >
               ×
             </button>
           </header>
-          {error && <p role="alert">تعذر تحديث الإشعارات. حاول مرة أخرى لاحقًا.</p>}
+          {error && (
+            <p role="alert">
+              {en
+                ? 'Could not refresh notifications. Try again later.'
+                : 'تعذر تحديث الإشعارات. حاول مرة أخرى لاحقًا.'}
+            </p>
+          )}
           {!notices.length && !error && (
-            <p className="workspace-notice-empty">لا توجد إشعارات الآن.</p>
+            <p className="workspace-notice-empty">
+              {en ? 'No notifications right now.' : 'لا توجد إشعارات الآن.'}
+            </p>
           )}
           <div className="workspace-notification-list">
             {notices.slice(0, 8).map((item) => (
               <article key={item.id} className={!item.readAt ? 'is-unread' : ''}>
                 <h3>{item.title}</h3>
                 <p>{item.body}</p>
-                <small>{localTime(item.createdAt)}</small>
+                <small>{localTime(item.createdAt, en ? 'en' : 'ar')}</small>
                 <div>
                   <Link href={item.href} onClick={() => setOpen(false)}>
-                    فتح التفاصيل
+                    {en ? 'View details' : 'فتح التفاصيل'}
                   </Link>
                   {!item.readAt && (
                     <button type="button" onClick={() => void markRead(item.id)}>
-                      تحديد كمقروء
+                      {en ? 'Mark as read' : 'تحديد كمقروء'}
                     </button>
                   )}
                 </div>

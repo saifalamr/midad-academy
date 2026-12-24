@@ -1,4 +1,5 @@
 'use client';
+import {authMessage} from '@/components/Phase2Auth';
 
 import Image from 'next/image';
 import { useEffect, useState } from 'react';
@@ -104,7 +105,7 @@ export default function LoginPage() {
       <div className="phase2-heading"><span className="phase2-mobile-title"><AuthLogo /></span><h1 className="phase2-desktop-title">{en ? 'Sign in to Midad' : 'تسجيل الدخول إلى مداد'}</h1><h1 className="phase2-mobile-title">{en ? 'Welcome back' : 'مرحباً بعودتك'}</h1><p>{en ? 'One portal for parents, teachers, and students' : 'بوابة واحدة لولي الأمر والمعلم والطالب'}</p></div>
       <div className="phase2-tablist" role="tablist" aria-label={en ? 'Account type' : 'نوع الحساب'}><button type="button" role="tab" aria-selected={!student} onClick={() => setStudent(false)}>{en ? 'Parent / teacher / admin' : 'ولي الأمر / المعلم / الإدارة'}</button><button type="button" role="tab" aria-selected={student} onClick={() => setStudent(true)}>{en ? 'Student sign in' : 'دخول الطالب'}</button></div>
       {student && <div className="phase2-child-note"><strong>{en ? 'Student account' : 'حساب الطالب'}</strong>{en ? 'Sign in with the student username and password provided by the academy. A four-digit adventure PIN is not available yet.' : 'ادخل باسم المستخدم وكلمة المرور الخاصة بالطالب. رمز المغامرة المكوّن من أربعة أرقام غير متاح بعد.'}</div>}
-      {error && <PopupNotice role="alert">{en ? (mfaMode ? 'Verification failed. Check the code or try again.' : 'Sign in failed. Check your details or try again later.') : error}</PopupNotice>}
+      {error && <PopupNotice role="alert">{authMessage(error,en,(mfaMode ? 'Verification failed. Check the code or try again.' : 'Sign in failed. Check your details or try again later.'))}</PopupNotice>}
       {mfaMode ? <div className="phase2-form" aria-label={en ? 'Two-step verification' : 'التحقق بخطوتين'}>
         <h2>{mfaMode === 'setup' ? (en ? 'Set up an authenticator' : 'إعداد تطبيق المصادقة') : (en ? 'Two-step verification' : 'التحقق بخطوتين')}</h2>
         {recoveryCodes.length ? <><p>{en ? 'Save these single-use recovery codes in a safe place. They are shown only once.' : 'احفظ رموز الاستعادة في مكان آمن. تُعرض مرة واحدة فقط ويُستخدم كل رمز مرة واحدة.'}</p><pre className="phase2-recovery-codes" dir="ltr">{recoveryCodes.join('\n')}</pre><button className="phase2-primary" type="button" onClick={() => router.push(mfaDestination)}>{en ? 'I saved the codes — continue' : 'تم حفظ الرموز — المتابعة'}</button></> : <>

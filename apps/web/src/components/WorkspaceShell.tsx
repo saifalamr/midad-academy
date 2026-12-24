@@ -1,4 +1,5 @@
 'use client';
+import { useLanguage } from '@/components/shared/LanguageProvider';
 import MidadLogo from '@/components/MidadLogo';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -12,6 +13,8 @@ import './role-workspaces.css';
 export default function WorkspaceShell({ children }: { children: React.ReactNode }) {
   const { user, logout } = useAuth();
   const path = usePathname();
+  const { english } = useLanguage();
+  const en = english && (path === '/academy' || path === '/courses');
   const router = useRouter();
   const [navOpen, setNavOpen] = useState(false);
   const [adminLocation, setAdminLocation] = useState('');
@@ -43,90 +46,182 @@ export default function WorkspaceShell({ children }: { children: React.ReactNode
     admin
       ? [
           {
-            title: 'متابعة العمل',
+            title: en ? 'Operations' : 'متابعة العمل',
             links: [
-              { href: '/admin', label: 'لوحة الإدارة', icon: 'dashboard' },
-              { href: '/academy?view=applications', label: 'طلبات التسجيل', icon: 'family' },
-              { href: '/academy?view=requests', label: 'طلبات الأسر', icon: 'edit' },
-              { href: '/academy?view=schedule', label: 'الحصص والمتابعة', icon: 'calendar' },
+              { href: '/admin', label: en ? 'Admin dashboard' : 'لوحة الإدارة', icon: 'dashboard' },
+              {
+                href: '/academy?view=applications',
+                label: en ? 'Enrollment requests' : 'طلبات التسجيل',
+                icon: 'family',
+              },
+              {
+                href: '/academy?view=requests',
+                label: en ? 'Family requests' : 'طلبات الأسر',
+                icon: 'edit',
+              },
+              {
+                href: '/academy?view=schedule',
+                label: en ? 'Classes and follow-up' : 'الحصص والمتابعة',
+                icon: 'calendar',
+              },
             ],
           },
           {
-            title: 'الأشخاص والدورات',
+            title: en ? 'People and courses' : 'الأشخاص والدورات',
             links: [
-              { href: '/admin?screen=students', label: 'الطلاب', icon: 'graduate' },
-              { href: '/admin?screen=parents', label: 'أولياء الأمور', icon: 'family' },
-              { href: '/admin?screen=teachers', label: 'المعلمون', icon: 'edit' },
-              { href: '/admin/legacy?section=courses', label: 'الدورات والمواعيد', icon: 'book' },
-              { href: '/courses', label: 'المنهج والمحتوى', icon: 'book' },
-              { href: '/admin/game-city', label: 'تأليف الألعاب', icon: 'book' },
+              {
+                href: '/admin?screen=students',
+                label: en ? 'Students' : 'الطلاب',
+                icon: 'graduate',
+              },
+              {
+                href: '/admin?screen=parents',
+                label: en ? 'Parents' : 'أولياء الأمور',
+                icon: 'family',
+              },
+              { href: '/admin?screen=teachers', label: en ? 'Teachers' : 'المعلمون', icon: 'edit' },
+              {
+                href: '/admin/legacy?section=courses',
+                label: en ? 'Courses and schedules' : 'الدورات والمواعيد',
+                icon: 'book',
+              },
+              {
+                href: '/courses',
+                label: en ? 'Curriculum and materials' : 'المنهج والمحتوى',
+                icon: 'book',
+              },
+              {
+                href: '/admin/game-city',
+                label: en ? 'Game authoring' : 'تأليف الألعاب',
+                icon: 'book',
+              },
             ],
           },
           {
-            title: 'التقارير والإعدادات',
+            title: en ? 'Reports and settings' : 'التقارير والإعدادات',
             links: [
-              { href: '/academy?view=skills', label: 'تقييم المهارات', icon: 'graduate' },
-              { href: '/academy?view=policy', label: 'سياسات الأكاديمية', icon: 'edit' },
-              { href: '/academy?view=audit', label: 'سجل التعديلات', icon: 'calendar' },
-              { href: '/admin/notifications', label: 'إعدادات التنبيهات', icon: 'calendar' },
-              { href: '/account', label: 'حسابي', icon: 'family' },
+              {
+                href: '/academy?view=skills',
+                label: en ? 'Skills assessment' : 'تقييم المهارات',
+                icon: 'graduate',
+              },
+              {
+                href: '/academy?view=policy',
+                label: en ? 'Academy policies' : 'سياسات الأكاديمية',
+                icon: 'edit',
+              },
+              {
+                href: '/academy?view=audit',
+                label: en ? 'Change log' : 'سجل التعديلات',
+                icon: 'calendar',
+              },
+              {
+                href: '/admin/notifications',
+                label: en ? 'Notification settings' : 'إعدادات التنبيهات',
+                icon: 'calendar',
+              },
+              { href: '/account', label: en ? 'My account' : 'حسابي', icon: 'family' },
             ],
           },
         ]
       : user.role === 'PARENT'
         ? [
             {
-              title: 'رحلة أبنائك',
+              title: en ? 'Your children’s journey' : 'رحلة أبنائك',
               links: [
-                { href: '/parent', label: 'ملخص أبنائي', icon: 'dashboard' },
-                { href: '/academy', label: 'التسجيل وطلبات الأسرة', icon: 'family' },
-                { href: '/parent/homework', label: 'واجبات أبنائي', icon: 'edit' },
-                { href: '/courses', label: 'الدورات', icon: 'book' },
+                { href: '/parent', label: en ? 'My children' : 'ملخص أبنائي', icon: 'dashboard' },
+                {
+                  href: '/academy',
+                  label: en ? 'Enrollment and family requests' : 'التسجيل وطلبات الأسرة',
+                  icon: 'family',
+                },
+                {
+                  href: '/parent/homework',
+                  label: en ? 'My children’s homework' : 'واجبات أبنائي',
+                  icon: 'edit',
+                },
+                { href: '/courses', label: en ? 'Courses' : 'الدورات', icon: 'book' },
               ],
             },
             {
-              title: 'التواصل والحساب',
+              title: en ? 'Contact and account' : 'التواصل والحساب',
               links: [
-                { href: '/parent/notifications', label: 'رسائل واتساب', icon: 'calendar' },
-                { href: '/account', label: 'حسابي', icon: 'family' },
+                {
+                  href: '/parent/notifications',
+                  label: en ? 'WhatsApp messages' : 'رسائل واتساب',
+                  icon: 'calendar',
+                },
+                { href: '/account', label: en ? 'My account' : 'حسابي', icon: 'family' },
               ],
             },
           ]
         : user.role === 'TEACHER'
           ? [
               {
-                title: 'حصصك وطلابك',
+                title: en ? 'Classes and students' : 'حصصك وطلابك',
                 links: [
-                  { href: '/teacher', label: 'حصصي', icon: 'dashboard' },
-                  { href: '/courses', label: 'الدورات والمنهج', icon: 'book' },
-                  { href: '/teacher/students', label: 'طلابي', icon: 'graduate' },
+                  { href: '/teacher', label: en ? 'My classes' : 'حصصي', icon: 'dashboard' },
+                  {
+                    href: '/courses',
+                    label: en ? 'Courses and curriculum' : 'الدورات والمنهج',
+                    icon: 'book',
+                  },
+                  {
+                    href: '/teacher/students',
+                    label: en ? 'My students' : 'طلابي',
+                    icon: 'graduate',
+                  },
                 ],
               },
               {
-                title: 'التصحيح والتقارير',
+                title: en ? 'Grading and reports' : 'التصحيح والتقارير',
                 links: [
-                  { href: '/teacher/homework', label: 'تصحيح الواجبات', icon: 'edit' },
-                  { href: '/teacher/review-answers', label: 'مراجعة الإجابات', icon: 'edit' },
-                  { href: '/teacher/reports', label: 'تقارير الحصص', icon: 'calendar' },
-                  { href: '/account', label: 'حسابي', icon: 'family' },
+                  {
+                    href: '/teacher/homework',
+                    label: en ? 'Grade homework' : 'تصحيح الواجبات',
+                    icon: 'edit',
+                  },
+                  {
+                    href: '/teacher/review-answers',
+                    label: en ? 'Review answers' : 'مراجعة الإجابات',
+                    icon: 'edit',
+                  },
+                  {
+                    href: '/teacher/reports',
+                    label: en ? 'Lesson reports' : 'تقارير الحصص',
+                    icon: 'calendar',
+                  },
+                  { href: '/account', label: en ? 'My account' : 'حسابي', icon: 'family' },
                 ],
               },
             ]
           : [
               {
-                title: 'تعلّمي',
+                title: en ? 'My learning' : 'تعلّمي',
                 links: [
-                  { href: '/student', label: 'خطوتي التالية', icon: 'dashboard' },
-                  { href: '/courses', label: 'دوراتي', icon: 'book' },
-                  { href: '/student/homework', label: 'واجباتي', icon: 'edit' },
+                  {
+                    href: '/student',
+                    label: en ? 'My next step' : 'خطوتي التالية',
+                    icon: 'dashboard',
+                  },
+                  { href: '/courses', label: en ? 'My courses' : 'دوراتي', icon: 'book' },
+                  {
+                    href: '/student/homework',
+                    label: en ? 'My homework' : 'واجباتي',
+                    icon: 'edit',
+                  },
                 ],
               },
-              { title: 'الحساب', links: [{ href: '/account', label: 'حسابي', icon: 'family' }] },
+              {
+                title: en ? 'Account' : 'الحساب',
+                links: [{ href: '/account', label: en ? 'My account' : 'حسابي', icon: 'family' }],
+              },
             ];
   const linkCurrent = (href: string) => {
     const current = adminLocation || path;
     const [targetPath, query] = href.split('?');
-    if (admin && current.startsWith('/admin/sessions/')) return href === '/admin/legacy?section=courses';
+    if (admin && current.startsWith('/admin/sessions/'))
+      return href === '/admin/legacy?section=courses';
     if (current.startsWith('/courses/')) return href === '/courses';
     if (current.startsWith('/classroom/')) return href === dashboardPath(user.role);
     if (
@@ -146,16 +241,24 @@ export default function WorkspaceShell({ children }: { children: React.ReactNode
   return (
     <div
       className={`midad workspace-shell workspace-shell--organized${admin ? ' workspace-shell--admin' : ' workspace-shell--role'}`}
-      dir="rtl"
+      dir={en ? 'ltr' : 'rtl'}
     >
       <a className="workspace-skip" href="#workspace-content">
-        انتقل إلى المحتوى
+        {en ? 'Skip to content' : 'انتقل إلى المحتوى'}
       </a>
       <header className="workspace-topbar">
         <button
           type="button"
           className="admin-nav-toggle"
-          aria-label={admin ? 'فتح قائمة الإدارة' : 'فتح قائمة الصفحات'}
+          aria-label={
+            admin
+              ? en
+                ? 'Open admin menu'
+                : 'فتح قائمة الإدارة'
+              : en
+                ? 'Open page menu'
+                : 'فتح قائمة الصفحات'
+          }
           aria-controls="workspace-navigation"
           aria-expanded={navOpen}
           onClick={() => setNavOpen((open) => !open)}
@@ -163,7 +266,7 @@ export default function WorkspaceShell({ children }: { children: React.ReactNode
           <Icon name={navOpen ? 'close' : 'menu'} />
         </button>
         <Link href="/" className="workspace-brand">
-          <MidadLogo alt="شعار مداد" />
+          <MidadLogo alt={en ? 'Midad logo' : 'شعار مداد'} />
           <b>
             Midad <span>مداد</span>
           </b>
@@ -171,24 +274,36 @@ export default function WorkspaceShell({ children }: { children: React.ReactNode
         <div className="workspace-account">
           <HomeThemeToggle />
           {(user.role === 'ADMIN' || user.role === 'PARENT') && (
-            <NotificationPopover userId={user.id} />
+            <NotificationPopover english={en} userId={user.id} />
           )}
           <span className="workspace-role">
             {user.role === 'ADMIN'
-              ? 'الإدارة'
+              ? en
+                ? 'Administration'
+                : 'الإدارة'
               : user.role === 'TEACHER'
-                ? 'المعلّم'
+                ? en
+                  ? 'Teacher'
+                  : 'المعلّم'
                 : user.role === 'PARENT'
-                  ? 'ولي الأمر'
-                  : 'الطالب'}
+                  ? en
+                    ? 'Parent'
+                    : 'ولي الأمر'
+                  : en
+                    ? 'Student'
+                    : 'الطالب'}
           </span>
-          <Link href="/account" className="workspace-profile" aria-label="حسابي">
+          <Link
+            href="/account"
+            className="workspace-profile"
+            aria-label={en ? 'My account' : 'حسابي'}
+          >
             <span className="avatar">{user.name.slice(0, 1).toUpperCase()}</span>
             <span>{user.name}</span>
           </Link>
           <button
             className="workspace-logout"
-            aria-label="Log out · خروج"
+            aria-label={en ? 'Log out' : 'Log out · خروج'}
             onClick={async () => {
               if (!(await logout())) return;
               router.replace('/login');
@@ -202,20 +317,28 @@ export default function WorkspaceShell({ children }: { children: React.ReactNode
         <button
           type="button"
           className="admin-nav-scrim"
-          aria-label="إغلاق قائمة الصفحات"
+          aria-label={en ? 'Close page menu' : 'إغلاق قائمة الصفحات'}
           onClick={() => setNavOpen(false)}
         />
       )}
       <nav
         id="workspace-navigation"
         className={`workspace-nav${navOpen ? ' is-open' : ''}`}
-        aria-label={admin ? 'أقسام الإدارة' : 'تنقل مساحة العمل'}
+        aria-label={
+          admin
+            ? en
+              ? 'Admin sections'
+              : 'أقسام الإدارة'
+            : en
+              ? 'Workspace navigation'
+              : 'تنقل مساحة العمل'
+        }
       >
         <>
           <button
             type="button"
             className="admin-nav-close"
-            aria-label="إغلاق قائمة الصفحات"
+            aria-label={en ? 'Close page menu' : 'إغلاق قائمة الصفحات'}
             onClick={() => setNavOpen(false)}
           >
             <Icon name="close" />
@@ -250,7 +373,7 @@ export default function WorkspaceShell({ children }: { children: React.ReactNode
           ))}
           <Link href="/" className="admin-site-link" onClick={() => setNavOpen(false)}>
             <Icon name="academy" />
-            <span>زيارة الموقع</span>
+            <span>{en ? 'Visit website' : 'زيارة الموقع'}</span>
           </Link>
         </>
       </nav>
