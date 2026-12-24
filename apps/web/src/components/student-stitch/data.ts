@@ -35,10 +35,8 @@ export function useStudentOverview() {
       if (signal.aborted) return;
       if (!res.ok) throw new Error(body.error || 'تعذر تحميل البيانات');
       const student = body.data.student as StudentOverview['student'];
-      if (student.uiLanguage) localStorage.setItem('midad-auth-language', student.uiLanguage);
       if (student.uiTheme) { localStorage.setItem('midad-home-theme', student.uiTheme); document.documentElement.dataset.midadTheme = student.uiTheme; }
       if (student.autoSpeak !== undefined) localStorage.setItem('midad-student-auto-speak', String(student.autoSpeak));
-      if (student.uiLanguage) window.dispatchEvent(new Event('midad-student-preferences'));
       setData(body.data);
       setError('');
     }).catch(err => {

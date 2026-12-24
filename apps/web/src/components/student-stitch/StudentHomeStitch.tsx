@@ -1,4 +1,5 @@
 'use client';
+import { formatNumber, formatDate } from '../shared/locale';
 import MidadLogo from '@/components/MidadLogo';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -57,7 +58,7 @@ export default function StudentHomeStitch({ data }: { data: StudentOverview }){
           </div>
           <div data-component-id="badge-coins" data-component-type="badge" data-component-variant="numeric" className="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-pastel-butter text-on-pastel-butter font-label tabular-nums">
             <span className="material-symbols-outlined text-[18px] text-light-secondary" style={{ fontVariationSettings: "'FILL' 1" }} aria-hidden="true">monetization_on</span>
-            <span data-design-text-token="label-sm" className="text-label-sm">{data.rewards.coins.toLocaleString("ar")}</span>
+            <span data-design-text-token="label-sm" className="text-label-sm">{formatNumber(english ? 'en' : 'ar', data.rewards.coins)}</span>
           </div>
           <Link prefetch={false} href="/student/notifications" aria-label="الإشعارات" className="relative inline-flex items-center justify-center w-11 h-11 rounded-full bg-soft-blue text-primary-navy hover:bg-light-surface-container-high">
             <span className="material-symbols-outlined text-[22px]" aria-hidden="true">notifications</span>
@@ -82,7 +83,7 @@ export default function StudentHomeStitch({ data }: { data: StudentOverview }){
             </span>
             <span className="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-pastel-mint text-on-pastel-mint font-label text-label-sm tabular-nums">
               <span className="material-symbols-outlined text-[16px]" style={{ fontVariationSettings: "'FILL' 1" }} aria-hidden="true">bolt</span>
-              {data.rewards.lifetimeXp.toLocaleString("ar")} XP
+              {formatNumber(english ? 'en' : 'ar', data.rewards.lifetimeXp)} XP
             </span>
           </div>
 
@@ -143,7 +144,7 @@ export default function StudentHomeStitch({ data }: { data: StudentOverview }){
             <div className="flex items-center gap-gutter-md text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
               <span className="inline-flex items-center gap-gutter-xs">
                 <span className="material-symbols-outlined text-[18px] text-primary-navy" aria-hidden="true">schedule</span>
-                {upcoming ? new Date(upcoming.scheduledAt).toLocaleString("ar", { dateStyle: "medium", timeStyle: "short" }) : "جدول الحصص"}
+                {upcoming ? formatDate(english ? 'en' : 'ar', new Date(upcoming.scheduledAt), { dateStyle: "medium", timeStyle: "short" }) : "جدول الحصص"}
               </span>
               <span className="inline-flex items-center gap-gutter-xs">
                 <span className="material-symbols-outlined text-[18px] text-primary-navy" aria-hidden="true">auto_awesome</span>

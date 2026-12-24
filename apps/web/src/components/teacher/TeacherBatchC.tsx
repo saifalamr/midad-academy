@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Shell, icon, request, useData } from './TeacherBatchA';
 import { useStudentLanguage } from '@/components/student-stitch/localization';
+import { useLanguage } from '../shared/LanguageProvider';
+import { formatDate } from '../shared/locale';
 import { localizeTeacher } from './teacher-localization';
 
 const root = '/api/teacher/batch-c';
@@ -45,8 +47,9 @@ function Feedback({ error, message }: { error: string; message: string }) {
     </p>
   ) : null;
 }
-function time(value: string) {
-  return new Date(value).toLocaleString('ar', { dateStyle: 'medium', timeStyle: 'short' });
+function useLessonTime() {
+  const { language } = useLanguage();
+  return (value: string) => formatDate(language, new Date(value), { dateStyle: 'medium', timeStyle: 'short' });
 }
 
 type Writing = {
@@ -70,6 +73,7 @@ type Writing = {
   };
 };
 export function HandwritingQueue() {
+  const time = useLessonTime();
   const { data, error, loading } = useData<Writing[]>(`${root}/writing`);
   return (
     <Shell active="students">
@@ -277,6 +281,7 @@ type Slot = {
   } | null;
 };
 export function PlacementSchedule() {
+  const time = useLessonTime();
   const { data, error, loading } = useData<{ slots: Slot[]; attempts: Placement[] }>(
     `${root}/placements`
   );
@@ -751,6 +756,7 @@ type AttendanceRow = {
   note: string;
 };
 export function AttendanceManagement() {
+  const time = useLessonTime();
   const { data: sessionList, error, loading } = useData<Session[]>(`${root}/sessions`);
   const [sessionId, setSessionId] = useState('');
   const activeId = sessionId || sessionList?.[0]?.id || '';

@@ -4107,6 +4107,8 @@ test('Batch D scopes profile, cosmetics, notifications, and verified celebration
   assert.equal((await call('GET', '/api/student-experience/profile', 'student')).json().data.selections.FRAME, itemId);
   assert.equal((await call('GET', '/api/student-experience/profile', 'outsider')).json().data.cosmetics.length, 0);
   assert.equal((await call('PATCH', '/api/student-experience/profile/preferences', 'student', { language: 'en', theme: 'dark', autoSpeak: true })).statusCode, 200);
+  assert.equal((await call('GET', '/api/auth/me', 'student')).json().data.studentProfile.uiLanguage, 'en');
+  assert.equal((await call('GET', '/api/auth/me', 'outsider')).json().data.studentProfile.uiLanguage, 'ar');
   assert.deepEqual((await call('GET', '/api/student-experience/profile', 'student')).json().data.preferences, { language: 'en', theme: 'dark', autoSpeak: true });
   assert.equal((await call('PATCH', '/api/student-experience/profile/preferences', 'parent', { language: 'en' })).statusCode, 403);
   await prisma.studentNotification.createMany({ data: [
@@ -5464,10 +5466,11 @@ test('Phase 10 Batch E enforces MFA, idempotent in-app publishing, and audited s
   assert.equal((await call('POST', '/api/admin/batch-e/templates', 'batchCAdmin', { ...template, channel: 'WHATSAPP' })).statusCode, 400);
   assert.equal((await call('POST', '/api/admin/batch-e/templates', 'batchCAdmin', template)).statusCode, 201);
   const version = overview.json().data.settings.version;
-  const settings = { nameArabic: 'أكاديمية مداد لتعليم العربية', timeZone: 'Asia/Riyadh', defaultLanguage: 'ar', version };
+  const settings = { nameArabic: 'أكاديمية مداد لتعليم العربية', timeZone: 'Asia/Riyadh', defaultLanguage: 'en', version };
   assert.equal((await call('PUT', '/api/admin/batch-e/settings', 'parent', settings)).statusCode, 403);
   assert.equal((await call('PUT', '/api/admin/batch-e/settings', 'batchCAdmin', { ...settings, timeZone: 'Invalid/Zone' })).statusCode, 400);
   assert.equal((await call('PUT', '/api/admin/batch-e/settings', 'batchCAdmin', settings)).statusCode, 200);
+  assert.deepEqual((await call('GET', '/api/system/status')).json().data, { maintenance: false, defaultLanguage: 'en' });
   assert.equal((await call('PUT', '/api/admin/batch-e/settings', 'batchCAdmin', settings)).statusCode, 409);
   assert.ok(await prisma.auditEvent.findFirst({ where: { action: 'ADMIN_ACADEMY_SETTINGS_UPDATED', actorId: admin.id } }));
 });

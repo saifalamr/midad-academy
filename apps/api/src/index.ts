@@ -168,9 +168,13 @@ export async function buildApp() {
 
   app.get('/api/system/status', async (_request, reply) => {
     reply.header('Cache-Control', 'no-store');
-    return { data: { maintenance: (await prisma.academySettings.findUnique({
-      where: { id: 'academy' }, select: { maintenanceEnabled: true },
-    }))?.maintenanceEnabled ?? false } };
+    const settings = await prisma.academySettings.findUnique({
+      where: { id: 'academy' }, select: { maintenanceEnabled: true, defaultLanguage: true },
+    });
+    return { data: {
+      maintenance: settings?.maintenanceEnabled ?? false,
+      defaultLanguage: settings?.defaultLanguage === 'en' ? 'en' : 'ar',
+    } };
   });
 
   // ── Global error handler ────────────────────────────────────────────────

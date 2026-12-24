@@ -268,7 +268,7 @@ export async function authRoutes(app: FastifyInstance) {
         ...safeUserSelect,
         teacherProfile: true,
         studentProfile: {
-          select: { id: true, userId: true, age: true, level: true, totalPoints: true, parentId: true },
+          select: { id: true, userId: true, age: true, level: true, totalPoints: true, parentId: true, uiLanguage: true },
         },
         parentProfile: true,
       },

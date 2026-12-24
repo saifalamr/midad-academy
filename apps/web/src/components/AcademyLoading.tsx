@@ -1,10 +1,9 @@
 'use client';
+import { useSharedLanguage } from '@/components/shared/useSharedLanguage';
 import Image from 'next/image';
-import { useEffect, useState } from 'react';
 import './shared/system-states.css';
 export default function AcademyLoading({ message }: { message?: string }) {
-  const [english, setEnglish] = useState(false);
-  useEffect(() => { setEnglish(localStorage.getItem('midad-auth-language') === 'en'); }, []);
+  const english = useSharedLanguage();
   const label = message ?? (english ? 'Preparing your world of letters...' : 'نجهّز عالم الحروف...');
   return <main className="shared-loading" role="status" aria-label={label} aria-live="polite" dir={english ? 'ltr' : 'rtl'}>
     <section className="shared-loading-card">

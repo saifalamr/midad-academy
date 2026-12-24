@@ -1,4 +1,5 @@
 'use client';
+import { formatNumber } from '../shared/locale';
 import MidadLogo from '@/components/MidadLogo';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -106,7 +107,7 @@ export function StudentChrome({
                 >
                   monetization_on
                 </span>
-                <span className="text-label-sm">{data.rewards.coins.toLocaleString('ar')}</span>
+                <span className="text-label-sm">{formatNumber(english ? 'en' : 'ar', data.rewards.coins)}</span>
               </div>
               <Link prefetch={false}
                 href="/student/notifications"

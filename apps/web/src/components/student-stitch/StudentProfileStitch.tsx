@@ -1,4 +1,5 @@
 'use client';
+import { useLanguage } from '../shared/LanguageProvider';
 import Image from 'next/image';
 import Link from 'next/link';
 import React, { useEffect, useState } from 'react';
@@ -6,7 +7,7 @@ import { API_URL } from '@/lib/config';
 import { StudentChrome } from './StudentChrome';
 import { StudentAccountSettings } from './StudentAccountSettings';
 import { studentFetch, useStudentOverview } from './data';
-import { localizeStudent, useStudentLanguage } from './localization';
+import { localizeStudent } from './localization';
 import './student-stitch.css';
 
 type Kind = 'FRAME' | 'TITLE' | 'AVATAR';
@@ -29,7 +30,7 @@ export default function StudentProfileStitch() {
   const [showPassword, setShowPassword] = useState(false);
   const [currentPet, setCurrentPet] = useState<{ name: string | null; definition: { name: string; imageUrl: string } } | null>(null);
   const [parentDelegation, setParentDelegation] = useState(false);
-  const english = useStudentLanguage();
+  const { english, language, setLanguage } = useLanguage();
   const load = async () => {
     const response = await studentFetch('/profile');
     const body = await response.json();
@@ -44,12 +45,10 @@ export default function StudentProfileStitch() {
       const response = await studentFetch('/profile/preferences', { method: 'PATCH', body: JSON.stringify({ [key]: value }) });
       const body = await response.json();
       if (!response.ok) throw new Error(body.error || 'تعذر حفظ الإعداد');
-      if (key === 'language') localStorage.setItem('midad-auth-language', value as string);
+      if (key === 'language') setLanguage(body.data.language);
       if (key === 'theme') { localStorage.setItem('midad-home-theme', value as string); document.documentElement.dataset.midadTheme = value as string; }
       if (key === 'autoSpeak') localStorage.setItem('midad-student-auto-speak', String(value));
-      if (key === 'language') window.dispatchEvent(new Event('midad-student-preferences'));
       setProfile((old) => old ? { ...old, preferences: body.data } : old);
-      if (key === 'language') location.reload();
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'تعذر حفظ الإعداد'); }
     finally { setBusy(false); }
   }
@@ -97,7 +96,7 @@ export default function StudentProfileStitch() {
         {profile.cosmetics.length === 0 && <p className="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">ستظهر العناصر المعتمدة والمملوكة هنا عند توفرها.</p>}
       </div>
       <div className="lg:col-span-6 bg-light-surface-container-lowest dark:bg-dark-surface-container rounded-2xl p-gutter-lg border border-light-outline-variant/50 flex flex-col gap-gutter-md"><div className="relative"><h2 className="font-title text-title-lg text-primary-navy dark:text-dark-on-surface">اللغة وسهولة الاستخدام</h2><button type="button" onClick={() => setShowPassword(true)} aria-label="إعدادات الحساب" title="إعدادات الحساب" className="absolute left-0 top-0 w-8 h-8 flex items-center justify-center rounded-full text-primary-navy dark:text-dark-on-surface"><span className="material-symbols-outlined text-[20px]" aria-hidden="true">settings</span></button></div><div className="flex flex-col gap-gutter-sm">
-        <div className="p-gutter-md rounded-xl bg-light-surface-container-low flex items-center justify-between gap-gutter-md"><span className="font-label text-label-lg text-primary-navy">لغة الواجهة</span><div className="inline-flex p-1 rounded-full bg-soft-blue"><button type="button" disabled={busy} onClick={() => updatePreference('language', 'ar')} aria-pressed={profile.preferences.language === 'ar'} className={`min-h-10 px-gutter-md rounded-full font-label text-label-sm ${profile.preferences.language === 'ar' ? 'bg-light-surface-container-lowest text-primary-navy' : 'text-light-on-surface-variant'}`}>العربية</button><button type="button" disabled={busy} onClick={() => updatePreference('language', 'en')} aria-pressed={profile.preferences.language === 'en'} className={`min-h-10 px-gutter-md rounded-full font-label text-label-sm ${profile.preferences.language === 'en' ? 'bg-light-surface-container-lowest text-primary-navy' : 'text-light-on-surface-variant'}`}>English</button></div></div>
+        <div className="p-gutter-md rounded-xl bg-light-surface-container-low flex items-center justify-between gap-gutter-md"><span className="font-label text-label-lg text-primary-navy">لغة الواجهة</span><div className="inline-flex p-1 rounded-full bg-soft-blue"><button type="button" disabled={busy} onClick={() => updatePreference('language', 'ar')} aria-pressed={language === 'ar'} className={`min-h-10 px-gutter-md rounded-full font-label text-label-sm ${language === 'ar' ? 'bg-light-surface-container-lowest text-primary-navy' : 'text-light-on-surface-variant'}`}>العربية</button><button type="button" disabled={busy} onClick={() => updatePreference('language', 'en')} aria-pressed={language === 'en'} className={`min-h-10 px-gutter-md rounded-full font-label text-label-sm ${language === 'en' ? 'bg-light-surface-container-lowest text-primary-navy' : 'text-light-on-surface-variant'}`}>English</button></div></div>
         <div className="p-gutter-md rounded-xl bg-light-surface-container-low flex items-center justify-between gap-gutter-md"><span className="font-label text-label-lg text-primary-navy">نطق التعليمات تلقائياً</span><button type="button" disabled={busy} onClick={() => updatePreference('autoSpeak', !profile.preferences.autoSpeak)} aria-pressed={profile.preferences.autoSpeak} className={`px-gutter-md py-1 rounded-full font-label text-label-sm ${profile.preferences.autoSpeak ? 'bg-light-success-container text-light-on-success-container' : 'bg-soft-blue text-primary-navy'}`}>{profile.preferences.autoSpeak ? 'مفعّل' : 'معطّل'}</button></div>
         <div className="p-gutter-md rounded-xl bg-light-surface-container-low flex items-center justify-between gap-gutter-md"><span className="font-label text-label-lg text-primary-navy">المظهر الليلي المريح</span><button type="button" disabled={busy} onClick={() => updatePreference('theme', profile.preferences.theme === 'dark' ? 'light' : 'dark')} aria-pressed={profile.preferences.theme === 'dark'} className="px-gutter-md py-1 rounded-full bg-soft-blue text-primary-navy font-label text-label-sm">{profile.preferences.theme === 'dark' ? 'ليلي' : 'نهاري'}</button></div>
       </div></div>

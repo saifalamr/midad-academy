@@ -16,7 +16,7 @@ import './globals.css';
 import './theme.css';
 import { FeedbackProvider } from '@/components/FeedbackProvider';
 import { AuthProvider } from '@/components/AuthProvider';
-import DocumentPreferences from '@/components/shared/DocumentPreferences';
+import { LanguageProvider } from '@/components/shared/LanguageProvider';
 
 export const metadata: Metadata = {
   title: 'Midad Academy — مداد',
@@ -36,7 +36,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="ar" dir="rtl" suppressHydrationWarning>
       <head>
         <script
           dangerouslySetInnerHTML={{
@@ -45,10 +45,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body className="antialiased">
-        <DocumentPreferences />
-        <FeedbackProvider>
-          <AuthProvider>{children}</AuthProvider>
-        </FeedbackProvider>
+        <LanguageProvider>
+          <FeedbackProvider>
+            <AuthProvider>{children}</AuthProvider>
+          </FeedbackProvider>
+        </LanguageProvider>
       </body>
     </html>
   );

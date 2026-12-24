@@ -1,4 +1,5 @@
 'use client';
+import { useSharedLanguage } from '@/components/shared/useSharedLanguage';
 import {
   createContext,
   useCallback,
@@ -36,12 +37,7 @@ function arabicValidationMessage(
   return `راجع قيمة ${label} ثم حاول مرة أخرى`;
 }
 export function FeedbackProvider({ children }: { children: ReactNode }) {
-  const [english, setEnglish] = useState(false);
-  useEffect(() => {
-    const sync = () => setEnglish(localStorage.getItem('midad-auth-language') === 'en');
-    sync(); window.addEventListener('midad-student-preferences', sync);
-    return () => window.removeEventListener('midad-student-preferences', sync);
-  }, []);
+  const english = useSharedLanguage();
   const [queue, setQueue] = useState<Entry[]>([]);
   const queueRef = useRef(queue);
   queueRef.current = queue;

@@ -1,9 +1,12 @@
 'use client';
-import React, { useEffect, useState } from 'react';
+import React from 'react';
+export { useSharedLanguage as useStudentLanguage } from '../shared/useSharedLanguage';
 
 // The auth language choice carries into the student area. Course titles and
 // descriptions remain authored content, so they are displayed in their source language.
 const words: Record<string, string> = {
+  'تنقل الطالب': 'Student navigation', 'التنقل السفلي للطالب': 'Student bottom navigation',
+  'العودة إلى الواجبات': 'Back to homework', 'إغلاق الدرس': 'Close lesson',
   'واحة الطالب': 'Student Oasis', 'الرئيسية': 'Home', 'رحلة التعلم': 'Learning Journey', 'رحلتي': 'My Journey',
   'مدينة الألعاب': 'Game City', 'الألعاب': 'Games', 'متجر المكافآت': 'Rewards Store', 'المتجر': 'Store',
   'ملفي': 'My Profile', 'الإشعارات': 'Notifications', 'دوراتي': 'My Courses', 'دوراتي التعليمية': 'My Courses',
@@ -125,11 +128,6 @@ const words: Record<string, string> = {
   'ملاحظة من معلمتك': 'Teacher feedback', 'واجب جديد': 'New homework',
   'مكافأة جديدة': 'New reward', 'إعلان الأكاديمية': 'Academy announcement', 'انضم الآن': 'Join now',
 };
-export function useStudentLanguage() {
-  const [english, setEnglish] = useState(false);
-  useEffect(() => { const sync = () => setEnglish(localStorage.getItem('midad-auth-language') === 'en'); sync(); window.addEventListener('midad-student-preferences', sync); return () => window.removeEventListener('midad-student-preferences', sync); }, []);
-  return english;
-}
 export function localizeStudent(node: React.ReactNode, english: boolean): React.ReactNode {
   if (!english) return node;
   if (typeof node === 'string') {
@@ -139,8 +137,13 @@ export function localizeStudent(node: React.ReactNode, english: boolean): React.
     return translated ? node.replace(trimmed, translated) : node;
   }
   if (Array.isArray(node)) return node.map(child => localizeStudent(child, english));
-  if (!React.isValidElement<{ children?: React.ReactNode; dir?: string; lang?: string }>(node)) return node;
-  const props: { children?: React.ReactNode; dir?: string; lang?: string } = {};
+  type LocalizedProps = { children?: React.ReactNode; dir?: string; lang?: string; 'aria-label'?: string; title?: string; placeholder?: string };
+  if (!React.isValidElement<LocalizedProps>(node) || node.props.lang === 'ar') return node;
+  const props: LocalizedProps = {};
+  for (const key of ['aria-label', 'title', 'placeholder'] as const) {
+    const label = node.props[key];
+    if (label && words[label]) props[key] = words[label];
+  }
   if (node.props.dir === 'rtl') { props.dir = 'ltr'; props.lang = 'en'; }
   if (node.props.children !== undefined) props.children = localizeStudent(node.props.children, english);
   return React.cloneElement(node, props);

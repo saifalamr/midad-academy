@@ -1,4 +1,5 @@
 'use client';
+import { formatNumber } from '../shared/locale';
 import MidadLogo from '@/components/MidadLogo';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -52,7 +53,7 @@ export default function MyCoursesStitch({ data }: { data: StudentOverview }){
           </div>
           <div className="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-pastel-butter text-on-pastel-butter font-label tabular-nums">
             <span className="material-symbols-outlined text-[18px] text-light-secondary" style={{ fontVariationSettings: "'FILL' 1" }} aria-hidden="true">monetization_on</span>
-            <span className="text-label-sm">{data.rewards.coins.toLocaleString("ar")}</span>
+            <span className="text-label-sm">{formatNumber(english ? 'en' : 'ar', data.rewards.coins)}</span>
           </div>
           <Link prefetch={false} href="/student/notifications" aria-label="الإشعارات" className="relative inline-flex items-center justify-center w-11 h-11 rounded-full bg-soft-blue text-primary-navy">
             <span className="material-symbols-outlined text-[22px]" aria-hidden="true">notifications</span>

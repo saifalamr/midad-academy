@@ -1,11 +1,13 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { useSharedLanguage } from './shared/useSharedLanguage';
 import HomeLineIcon from './HomeLineIcon';
 
 type Theme = 'light' | 'dark';
 
 export default function HomeThemeToggle() {
+  const english = useSharedLanguage();
   const buttonRef = useRef<HTMLButtonElement>(null);
   const [theme, setTheme] = useState<Theme>('light');
 
@@ -49,8 +51,8 @@ export default function HomeThemeToggle() {
       className="home-theme-toggle"
       onClick={toggle}
       aria-pressed={theme === 'dark'}
-      aria-label={theme === 'light' ? 'تفعيل الوضع الداكن' : 'تفعيل الوضع الفاتح'}
-      title={theme === 'light' ? 'الوضع الداكن' : 'الوضع الفاتح'}
+      aria-label={english ? (theme === 'light' ? 'Enable dark mode' : 'Enable light mode') : theme === 'light' ? 'تفعيل الوضع الداكن' : 'تفعيل الوضع الفاتح'}
+      title={english ? (theme === 'light' ? 'Dark mode' : 'Light mode') : theme === 'light' ? 'الوضع الداكن' : 'الوضع الفاتح'}
     >
       <HomeLineIcon name={theme === 'light' ? 'moon' : 'sun'} size={19} />
     </button>

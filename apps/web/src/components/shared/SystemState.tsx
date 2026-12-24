@@ -1,7 +1,7 @@
 'use client';
+import { useSharedLanguage } from '@/components/shared/useSharedLanguage';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
 import './system-states.css';
 
 type Kind = 'forbidden' | 'not-found' | 'error' | 'maintenance' | 'expired' | 'locked';
@@ -15,12 +15,7 @@ const copy = {
 } satisfies Record<Kind, { code: string; icon: string; ar: string[]; en: string[]; href: string }>;
 
 export default function SystemState({ kind, onRetry }: { kind: Kind; onRetry?: () => void }) {
-  const [english, setEnglish] = useState(false);
-  useEffect(() => {
-    const sync = () => setEnglish(localStorage.getItem('midad-auth-language') === 'en');
-    sync(); window.addEventListener('midad-student-preferences', sync);
-    return () => window.removeEventListener('midad-student-preferences', sync);
-  }, []);
+  const english = useSharedLanguage();
   const item = copy[kind];
   const [title, description, action] = english ? item.en : item.ar;
   return <main className="shared-system" dir={english ? 'ltr' : 'rtl'}>

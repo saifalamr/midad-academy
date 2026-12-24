@@ -1,7 +1,13 @@
 'use client';
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { useLanguage } from './shared/LanguageProvider';
 import { useFeedback } from './FeedbackProvider';
 import { API_URL } from '@/lib/config';
+// Session-only cookies can change without a token storage event (e.g. child delegation).
+const identityEvent = 'midad-session-changed';
+export function notifySessionChange() {
+  try { localStorage.setItem(identityEvent, crypto.randomUUID()); } catch { /* Same-tab refresh still works. */ }
+}
 export type Account = {
   id: string;
   name: string;
@@ -17,6 +23,7 @@ type Auth = {
 };
 const Context = createContext<Auth | null>(null);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const { bindAccount, english } = useLanguage();
   const { confirm, notice } = useFeedback();
   const [user, setUser] = useState<Account | null>(null);
   const [status, setStatus] = useState<Auth['status']>('loading');
@@ -40,7 +47,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         cache: 'no-store',
       });
       if (revision !== sequence.current) return;
+      let maintenance = false;
+      let academyDefault: unknown;
+      try {
+        const status = await fetch(`${API_URL}/api/system/status`, { cache: 'no-store' });
+        if (status.ok) {
+          const { data } = await status.json();
+          maintenance = Boolean(data?.maintenance);
+          academyDefault = data?.defaultLanguage;
+        }
+      } catch { /* Status is informational. The API enforces maintenance. */ }
+      if (revision !== sequence.current) return;
       if (res.status === 401) {
+        bindAccount(null, academyDefault);
         localStorage.removeItem('token');
         sessionStorage.removeItem('token');
         setUser(null);
@@ -51,6 +70,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const body = await res.json().catch(() => null);
         if (revision !== sequence.current) return;
         if (body?.code !== 'MAINTENANCE_MODE') throw new Error('Connection failed');
+        bindAccount(null, academyDefault);
         setUser(null);
         setStatus('maintenance');
         return;
@@ -58,14 +78,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (!res.ok) throw new Error('Connection failed');
       const { data } = await res.json();
       if (revision !== sequence.current) return;
-      // Older clients and browser fixtures may not have this informational
-      // endpoint; protected API requests remain gated on the server.
-      let maintenance = false;
-      try {
-        const maintenanceResponse = await fetch(`${API_URL}/api/system/status`, { cache: 'no-store' });
-        maintenance = maintenanceResponse.ok && Boolean((await maintenanceResponse.json()).data?.maintenance);
-      } catch { /* Authentication remains usable during a status check outage. */ }
-      if (revision !== sequence.current) return;
+      bindAccount(data, academyDefault);
       if (maintenance && data.role !== 'ADMIN') {
         setUser(data);
         setStatus('maintenance');
@@ -78,34 +91,36 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } catch {
       if (revision === sequence.current) setStatus('error');
     }
-  }, []);
+  }, [bindAccount]);
   const logout = useCallback(async () => {
-    if (!(await confirm('هل تريد تسجيل الخروج من حسابك؟', { title: 'تأكيد تسجيل الخروج', confirmLabel: 'تسجيل الخروج' }))) return false;
+    if (!(await confirm(english ? 'Sign out of your account?' : 'هل تريد تسجيل الخروج من حسابك؟', { title: english ? 'Confirm sign out' : 'تأكيد تسجيل الخروج', confirmLabel: english ? 'Sign out' : 'تسجيل الخروج' }))) return false;
     try {
       const res = await fetch(`${API_URL}/api/auth/logout`, { method: 'POST' });
       if (!res.ok) throw new Error('Could not end the session');
     } catch {
-      notice('logout-error', 'تعذر تسجيل الخروج الآن. تحقق من الاتصال وأعد المحاولة.');
+      notice('logout-error', english ? 'Could not sign out. Check your connection and retry.' : 'تعذر تسجيل الخروج الآن. تحقق من الاتصال وأعد المحاولة.');
       return false;
     }
     ++sequence.current;
     localStorage.removeItem('token');
     sessionStorage.removeItem('token');
+    bindAccount(null);
     setUser(null);
     setStatus('ready');
     window.dispatchEvent(new Event('midad-auth'));
     return true;
-  }, [confirm, notice]);
+  }, [confirm, notice, bindAccount, english]);
   useEffect(() => {
     const requests = sequence;
     void refresh();
     const update = () => {
+      notifySessionChange();
       void refresh();
     };
     // Drafts saved by an embedded activity also emit storage events in this tab.
     // Only credential changes should revalidate authentication and replace protected views.
     const storageUpdate = (event: StorageEvent) => {
-      if (event.key === 'token' || event.key === null) void refresh();
+      if (event.key === 'token' || event.key === identityEvent || event.key === null) void refresh();
     };
     const restore = (event: PageTransitionEvent) => {
       if (event.persisted) void refresh();
