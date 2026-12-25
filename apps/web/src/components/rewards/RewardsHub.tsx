@@ -2,7 +2,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { useStudentLanguage } from '../student-stitch/localization';
+import { studentError, useStudentLanguage } from '../student-stitch/localization';
 import { RewardsShell } from './RewardsShell';
 import { rewardData, type Hub } from './data';
 import { API_URL } from '@/lib/config';
@@ -13,7 +13,7 @@ export default function RewardsHub() {
   const english = useStudentLanguage(); const [data, setData] = useState<Hub | null>(null); const [error, setError] = useState(''); const [ranks, setRanks] = useState<Ranks | null>(null); const [pet, setPet] = useState<Pet | null>(null); const [cards, setCards] = useState<{ ownedCount: number; totalCount: number } | null>(null);
   useEffect(() => { void rewardData<Hub>('/hub').then(setData).catch((reason) => setError(String(reason))); }, []);
   useEffect(() => { void studentData<Ranks>('/reward-inventory/ranks').then(setRanks).catch(() => undefined); void studentData<Pet | null>('/pets/current').then(setPet).catch(() => undefined); void studentData<{ ownedCount: number; totalCount: number }>('/reward-collection/cards').then(setCards).catch(() => undefined); }, []);
-  if (!data) return <main className="student-stitch p-gutter-lg" role={error ? 'alert' : 'status'}>{error || (english ? 'Loading rewards…' : 'جارٍ تحميل المكافآت…')}</main>;
+  if (!data) return <main className="student-stitch p-gutter-lg" role={error ? 'alert' : 'status'}>{studentError(error, english) || (english ? 'Loading rewards…' : 'جارٍ تحميل المكافآت…')}</main>;
   const n = (value: number) => value.toLocaleString(english ? 'en' : 'ar'); const currentRank = ranks?.ranks.find((rank) => rank.id === ranks.currentRankId); const nextRank = ranks?.ranks.find((rank) => rank.id === ranks.nextRankId);
   return <RewardsShell coins={data.balances.coins} avatarUrl={data.student.avatarUrl} name={data.student.name}><main className="flex-1 max-w-[1240px] w-full mx-auto px-page-margin lg:px-gutter-xl pt-gutter-lg pb-28 lg:pb-section-sm flex flex-col gap-gutter-xl">
     <section className="flex flex-col md:flex-row md:items-end justify-between gap-gutter-md"><div><h1 data-design-text-token="headline-lg" className="font-headline text-headline-lg-mobile lg:text-headline-lg text-primary-navy dark:text-dark-on-surface">{english ? 'Rewards and Points Hub' : 'مركز المكافآت والنقاط'}</h1><p className="font-body text-body-md text-light-on-surface-variant">{english ? 'See your three point types and exchange earned Midad Coins for rewards.' : 'تعرّف على نقاطك الثلاث واستبدل عملات مداد بمكافآت رائعة!'}</p></div><Link prefetch={false} href="/student/store" className="inline-flex items-center justify-center gap-gutter-xs min-h-[52px] px-gutter-xl rounded-full bg-primary-gold text-deep-navy font-label text-label-lg shadow-[0_4px_0_#C9810B] self-start"><span className="material-symbols-outlined text-[22px]" aria-hidden="true">storefront</span><span>{english ? 'Browse rewards store' : 'تصفح متجر المكافآت'}</span></Link></section>

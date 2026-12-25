@@ -1,4 +1,5 @@
 'use client';
+import { levelLabel } from '../shared/locale';
 import { formatNumber } from '../shared/locale';
 import MidadLogo from '@/components/MidadLogo';
 import Image from 'next/image';
@@ -11,6 +12,7 @@ export default function LearningJourneyStitch({ data }: { data: StudentOverview 
   const course = data.courses.find(item => item.next) || data.courses[0];
   const current = course?.next;
   const english = useStudentLanguage();
+  const number = (value: number) => formatNumber(english ? 'en' : 'ar', value);
   const ui = <div className="student-stitch bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased" dir="rtl" data-batch-a><div className="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
 
 
@@ -49,7 +51,7 @@ export default function LearningJourneyStitch({ data }: { data: StudentOverview 
         <div className="flex items-center gap-gutter-sm shrink-0">
           <div className="hidden sm:inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-pastel-peach text-on-pastel-peach font-label tabular-nums">
             <span className="material-symbols-outlined text-[18px]" style={{ fontVariationSettings: "'FILL' 1" }} aria-hidden="true">military_tech</span>
-            <span className="text-label-sm">{data.student.level}</span>
+            <span className="text-label-sm">{levelLabel(data.student.level, english)}</span>
           </div>
           <div className="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-pastel-butter text-on-pastel-butter font-label tabular-nums">
             <span className="material-symbols-outlined text-[18px] text-light-secondary" style={{ fontVariationSettings: "'FILL' 1" }} aria-hidden="true">monetization_on</span>
@@ -76,7 +78,7 @@ export default function LearningJourneyStitch({ data }: { data: StudentOverview 
             خريطة رحلة التعلم
           </h1>
           <p data-design-text-token="body-md" className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-xl">
-            {course ? `أتممت ${course.completed} من ${course.total} دروس في ${course.title}.` : "ستظهر رحلتك بعد التسجيل في دورة."}
+            {course ? (english ? `You completed ${number(course.completed)} of ${number(course.total)} lessons in ${course.title}.` : `أتممت ${number(course.completed)} من ${number(course.total)} دروس في ${course.title}.`) : "ستظهر رحلتك بعد التسجيل في دورة."}
           </p>
           <div className="flex flex-wrap items-center gap-gutter-md pt-gutter-xs">
             <button type="button" onClick={() => window.location.href = current ? `/student/lessons/${current.id}` : "/student/courses"} className="inline-flex items-center justify-center gap-gutter-sm min-h-12 px-gutter-xl rounded-full bg-primary-gold text-deep-navy font-label text-label-lg shadow-[0_4px_0_#C9810B] hover:bg-bright-gold">
@@ -116,8 +118,8 @@ export default function LearningJourneyStitch({ data }: { data: StudentOverview 
                 </div>
                 <div className="flex-1 min-w-0">
                   {lesson.unlocked && !lesson.completed ? <span className="inline-block px-gutter-sm py-0.5 rounded-full bg-pastel-butter text-on-pastel-butter font-label text-label-sm mb-1">محطتك الحالية</span> : <span className={`font-label text-label-sm ${lesson.completed ? 'text-light-success' : 'text-light-on-surface-variant'}`}>الدرس {index + 1} • {lesson.completed ? 'مكتمل' : 'مقفل'}</span>}
-                  <h3 data-design-text-token="title-md" className={`font-title ${lesson.unlocked && !lesson.completed ? 'text-title-lg' : 'text-title-md'} ${lesson.unlocked ? 'text-primary-navy dark:text-dark-on-surface' : 'text-light-on-surface-variant'}`}>{lesson.title}</h3>
-                  <p className={`font-body ${lesson.unlocked && !lesson.completed ? 'text-body-md' : 'text-label-sm'} text-light-on-surface-variant`}>{lesson.description || `${lesson.duration} دقائق`}{lesson.unlocked && !lesson.completed ? ` • ${lesson.duration} دقائق` : ''}</p>
+                  <h3 data-design-text-token="title-md" className={`font-title ${lesson.unlocked && !lesson.completed ? 'text-title-lg' : 'text-title-md'} ${lesson.unlocked ? 'text-primary-navy dark:text-dark-on-surface' : 'text-light-on-surface-variant'}`}><bdi dir="auto">{lesson.title}</bdi></h3>
+                  <p className={`font-body ${lesson.unlocked && !lesson.completed ? 'text-body-md' : 'text-label-sm'} text-light-on-surface-variant`}>{lesson.description ? <bdi dir="auto">{lesson.description}</bdi> : `${number(lesson.duration)} ${english ? 'min' : 'دقائق'}`}{lesson.unlocked && !lesson.completed ? ` • ${number(lesson.duration)} ${english ? 'min' : 'دقائق'}` : ''}</p>
                 </div>
                 {lesson.unlocked && <a href={`/student/lessons/${lesson.id}`} className={`inline-flex items-center justify-center rounded-full font-label shrink-0 ${lesson.completed ? 'min-h-11 px-gutter-md text-label-sm bg-soft-blue text-primary-navy' : 'min-h-12 px-gutter-lg text-label-lg bg-primary-gold text-deep-navy shadow-[0_4px_0_#C9810B]'}`}>{lesson.completed ? "مراجعة" : "ابدأ الآن"}</a>}
               </div>

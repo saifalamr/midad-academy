@@ -3,7 +3,7 @@ import Image from 'next/image';
 import React, { useEffect, useState } from 'react';
 import { StudentChrome } from './StudentChrome';
 import { studentFetch, useStudentOverview } from './data';
-import { localizeStudent, useStudentLanguage } from './localization';
+import { studentText, studentError, localizeStudent, useStudentLanguage } from './localization';
 import './student-stitch.css';
 
 type Badge = { id: string; name: string; description: string; iconUrl: string; earnedAt: string | null };
@@ -14,14 +14,14 @@ export default function StudentAchievementsStitch() {
   const [error, setError] = useState('');
   const english = useStudentLanguage();
   useEffect(() => { studentFetch('/achievements').then(async (response) => { const json = await response.json(); if (!response.ok) throw new Error(json.error || 'تعذر تحميل الأوسمة'); setBadges(json.data); }).catch((reason) => setError(reason.message)); }, []);
-  if (!data) return <main className="student-stitch p-gutter-lg" role="status">{overviewError || 'جارٍ تحميل الأوسمة…'}</main>;
-  if (!badges) return <StudentChrome data={data}><main className="flex-1 max-w-[1240px] w-full mx-auto px-page-margin lg:px-gutter-xl pt-gutter-lg" role={error ? 'alert' : 'status'}>{error || (english ? 'Loading badges…' : 'جارٍ تحميل الأوسمة…')}</main></StudentChrome>;
+  if (!data) return <main className="student-stitch p-gutter-lg" role="status">{studentError(overviewError, english) || studentText('جارٍ تحميل الأوسمة…', english)}</main>;
+  if (!badges) return <StudentChrome data={data}><main className="flex-1 max-w-[1240px] w-full mx-auto px-page-margin lg:px-gutter-xl pt-gutter-lg" role={error ? 'alert' : 'status'}>{studentError(error, english) || (english ? 'Loading badges…' : 'جارٍ تحميل الأوسمة…')}</main></StudentChrome>;
   const catalog = badges;
   const earned = catalog.filter((badge) => badge.earnedAt);
   const latest = [...earned].sort((a, b) => new Date(b.earnedAt!).getTime() - new Date(a.earnedAt!).getTime())[0];
   const visible = catalog.filter((badge) => filter === 'all' || (filter === 'earned' ? !!badge.earnedAt : !badge.earnedAt));
   const ui = <StudentChrome data={data}><main className="flex-1 max-w-[1240px] w-full mx-auto px-page-margin lg:px-gutter-xl pt-gutter-lg pb-[116px] lg:pb-section-sm flex flex-col gap-gutter-xl">
-    {error && <p role="alert">{error}</p>}
+    {error && <p role="alert">{studentError(error, english)}</p>}
     <section className="bg-pastel-lavender text-on-pastel-lavender rounded-2xl p-gutter-lg lg:p-gutter-xl border border-on-pastel-lavender/15 flex flex-col md:flex-row items-center justify-between gap-gutter-lg">
       <div className="flex items-center gap-gutter-lg"><Image width={1024} height={1024} sizes="96px" loading="eager" src="/stitch/badge_trophy_gold.png" alt="كأس الإنجاز الذهبي" className="w-24 h-24 rounded-2xl object-cover shrink-0 border-2 border-light-surface-container-lowest" /><div className="flex flex-col gap-1">
         <span className="self-start px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-lowest text-on-pastel-lavender font-label text-label-sm">{latest ? 'أحدث وسام مفتوح' : 'أوسمتك بانتظارك'}</span>

@@ -4,7 +4,7 @@ import Link from 'next/link';
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { studentFetch, useStudentOverview } from './data';
-import { localizeStudent, useStudentLanguage } from './localization';
+import { studentText, studentError, localizeStudent, useStudentLanguage } from './localization';
 import './student-stitch.css';
 
 type Completion = { id: string; title: string; courseId: string; completedAt: string; reward: { xp: number; coins: number; coursePoints: number }; totalXp: number; courseProgress: { completed: number; total: number }; nextLessonId: string | null };
@@ -16,7 +16,7 @@ export default function LearningCelebrationStitch({ contentId }: { contentId: st
   const english = useStudentLanguage();
   useEffect(() => { studentFetch(`/lessons/${contentId}/completion`).then(async (response) => { const body = await response.json(); if (!response.ok) throw new Error(body.error || 'لم يكتمل هذا الدرس بعد'); setCompletion(body.data); }).catch((reason) => setError(reason.message)); }, [contentId]);
   const ui = <div className="student-stitch bg-warm-cream dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased" dir="rtl"><div className="min-h-[1024px] flex items-center justify-center px-page-margin py-gutter-xl">
-    {!completion ? <main className="max-w-[680px] w-full bg-light-surface-container-lowest dark:bg-dark-surface-container rounded-2xl p-gutter-lg lg:p-gutter-xl" role={error ? 'alert' : 'status'}>{error || 'جارٍ التحقق من إتمام الدرس…'}{error && <Link prefetch={false} href="/student/courses" className="block mt-gutter-md text-primary-navy dark:text-dark-on-surface underline">العودة إلى دوراتي</Link>}</main> :
+    {!completion ? <main className="max-w-[680px] w-full bg-light-surface-container-lowest dark:bg-dark-surface-container rounded-2xl p-gutter-lg lg:p-gutter-xl" role={error ? 'alert' : 'status'}>{studentError(error, english) || studentText('جارٍ التحقق من إتمام الدرس…', english)}{error && <Link prefetch={false} href="/student/courses" className="block mt-gutter-md text-primary-navy dark:text-dark-on-surface underline">العودة إلى دوراتي</Link>}</main> :
     <main className="max-w-[680px] w-full bg-light-surface-container-lowest dark:bg-dark-surface-container rounded-2xl p-gutter-lg lg:p-gutter-xl border border-primary-gold/30 shadow-[0_12px_32px_-8px_rgba(9,59,84,0.1)] flex flex-col items-center text-center gap-gutter-lg">
       <Image width={1200} height={896} sizes="192px" loading="eager" src="/stitch/celebration_mascot.png" alt="احتفال صديقك مداد" className="w-48 h-48 rounded-2xl object-cover border-4 border-warm-cream" />
       <div className="flex flex-col gap-gutter-xs"><span className="self-center px-gutter-md py-gutter-xs rounded-full bg-light-success-container text-light-on-success-container font-label text-label-sm">تم إتمام الدرس بنجاح!</span><h1 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-primary-navy dark:text-dark-on-surface">{english ? `Great work, ${overview?.student.user.name || 'student'}!` : `عمل مدهش يا ${overview?.student.user.name || 'بطل مداد'}!`}</h1><p className="font-body text-body-md lg:text-body-lg text-light-on-surface-variant dark:text-dark-on-surface-variant">{english ? `You completed “${completion.title}” successfully.` : `أكملت «${completion.title}» بنجاح.`}</p></div>

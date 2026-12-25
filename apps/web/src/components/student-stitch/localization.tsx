@@ -1,4 +1,5 @@
 'use client';
+import { enrollmentError } from '@/lib/enrollment-errors';
 import React from 'react';
 export { useSharedLanguage as useStudentLanguage } from '../shared/useSharedLanguage';
 
@@ -127,20 +128,106 @@ const words: Record<string, string> = {
   'إعدادات الحساب': 'Account settings',
   'ملاحظة من معلمتك': 'Teacher feedback', 'واجب جديد': 'New homework',
   'مكافأة جديدة': 'New reward', 'إعلان الأكاديمية': 'Academy announcement', 'انضم الآن': 'Join now',
+  'جارٍ تحميل الواجبات…': 'Loading homework…',
+  'تعذر تحميل الأوسمة': 'Could not load badges',
+  'جارٍ تحميل الأوسمة…': 'Loading badges…',
+  'كأس الإنجاز الذهبي': 'Golden achievement trophy',
+  'تصفية الأوسمة': 'Filter badges',
+  'تعذر حفظ المسودة على هذا الجهاز.': 'Could not save a draft on this device.',
+  'تعذر إرسال المحاولة': 'Could not submit attempt',
+  'تعذر فحص التتبّع': 'Could not check tracing',
+  'النطق غير متاح في هذا المتصفح.': 'Speech is unavailable in this browser.',
+  'إعادة التحميل': 'Reload',
+  'لوحة تتبع الحرف': 'Letter tracing area',
+  'وصلت لحد الحركات؛ تراجع أو امسح بعض الحركات.': 'Stroke limit reached. Undo or clear some strokes.',
+  '% مكتمل': '% complete',
+  'من': 'of',
+  'تعذر تحميل الدرس': 'Could not load lesson',
+  'تعذر حفظ تقدم الدرس': 'Could not save lesson progress',
+  'تعذر تسليم الإجابات': 'Could not submit answers',
+  'الدرس التفاعلي': 'Interactive lesson',
+  'شمس مشرقة': 'Bright sun',
+  'مواد الدرس': 'Lesson materials',
+  'فتح مواد الدرس': 'Open lesson materials',
+  'الثعلب نور': 'Noor the fox',
+  'أحسنت!': 'Well done!',
+  'النتيجة:': 'Score:',
+  'جارٍ الحفظ…': 'Saving…',
+  'إكمال الدرس': 'Complete lesson',
+  'لم يكتمل هذا الدرس بعد': 'This lesson is not complete yet',
+  'احتفال صديقك مداد': 'Your friend Midad celebrating',
+  'تعذر تحميل الملف': 'Could not load profile',
+  'تعذر حفظ الإعداد': 'Could not save setting',
+  'تعذر حفظ العنصر': 'Could not save item',
+  'تخصيص الصورة': 'Customize avatar',
+  'اختر رفيقك': 'Choose your companion',
+  'زيارة رفيقي': 'Visit my companion',
+  'اختيار رفيق': 'Choose a companion',
+  'الشخصية': 'Character',
+  'الملف': 'Profile',
+  'تعذر حفظ الاسم': 'Could not save name',
+  'تعذر تغيير كلمة المرور': 'Could not change password',
+  'تعذر تحميل الإشعارات': 'Could not load notifications',
+  'تعذر تحديث الإشعار': 'Could not update notification',
+  'تعذر تحديث الإشعارات': 'Could not update notifications',
+  'علّق': 'Commented',
+  'تعذر تسليم الواجب': 'Could not submit homework',
+  'واجب الحصة': 'Class homework',
+  'جارٍ تحميل النشاط…': 'Loading activity…',
+  'مقابل': 'Match with',
+  'اختر الصورة أو الكلمة': 'Choose the picture or word',
+  'صح': 'True',
+  'خطأ': 'False',
+  'الصور المخصصة للسؤال': 'Question images',
+  'جزيرة الحروف المضيئة': 'Island of glowing letters',
+  'رحلتك': 'Your journey',
+  'محطتك الحالية': 'Your current stop',
+  'صديقك مداد والثعلب نور': 'Your friend Midad and Noor the fox',
+  'المعلم': 'Teacher',
+  'مدينة الألعاب التعليمية': 'Educational Game City',
+  'تعذر تحميل التقدم': 'Could not load progress',
+  'جارٍ تحميل تقدمك…': 'Loading your progress…',
+  'جارٍ تحميل الجدول…': 'Loading schedule…',
+  'جارٍ تحميل واحة الطالب…': 'Loading Student Oasis…',
+  'جارٍ تحميل رحلة التعلم…': 'Loading learning journey…',
+  'جارٍ تحميل مكتبة الألعاب…': 'Loading game library…',
+  'جارٍ تحميل التحديات…': 'Loading challenges…',
+  'جارٍ تحميل اللعبة…': 'Loading game…',
+  'هذه اللعبة تحتاج إلى دورة نشطة ومستوى معتمد.': 'This game requires an active course and an approved level.',
+  'متطلبات الفتح': 'Unlock requirements',
+  'جارٍ تحميل مدينة الألعاب…': 'Loading Game City…',
+  'جارٍ تحميل المتصدرين…': 'Loading leaderboards…',
+  'جارٍ التحميل…': 'Loading…',
+  'جارٍ تحميل خريطة العوالم…': 'Loading world map…',
+  'جارٍ تحميل الدورات…': 'Loading courses…',
+  'الدورة غير متاحة': 'Course unavailable',
+  'جارٍ تحميل الدورة…': 'Loading course…',
+  'جارٍ تحميل محتوى الدورة…': 'Loading course content…',
+  'تعذر تحميل البيانات': 'Could not load data',
+  'أكاديمية مداد': 'MIDAD Academy',
+  'نور': 'Noor',
 };
+export function studentText(label: string, english: boolean) {
+  return english ? words[label] ?? label : label;
+}
+
+export function studentError(message: string, english: boolean) {
+  return enrollmentError(studentText(message.replace(/^Error: /, ''), english), english);
+}
+
 export function localizeStudent(node: React.ReactNode, english: boolean): React.ReactNode {
   if (!english) return node;
   if (typeof node === 'string') {
     const trimmed = node.trim();
     if (!trimmed) return node;
-    const translated = words[trimmed] || (trimmed.startsWith('الدرس ') ? trimmed.replace('الدرس ', 'Lesson ') : trimmed.startsWith('الكل (') ? trimmed.replace('الكل (', 'All (') : trimmed.startsWith('شاهد أوسمتي (') ? trimmed.replace('شاهد أوسمتي (', 'View my badges (') : trimmed.startsWith('واصل التعلم: ') ? trimmed.replace('واصل التعلم: ', 'Continue learning: ') : trimmed.startsWith('تابع ') ? trimmed.replace('تابع ', 'Continue ').replace(' من حيث توقفت، واكتشف درسك التالي.', ' where you left off and discover your next lesson.') : undefined);
+    const translated = words[trimmed.replace(/\s+/g, ' ')] || (trimmed.startsWith('الدرس ') ? trimmed.replace('الدرس ', 'Lesson ') : trimmed.startsWith('الكل (') ? trimmed.replace('الكل (', 'All (') : trimmed.startsWith('شاهد أوسمتي (') ? trimmed.replace('شاهد أوسمتي (', 'View my badges (') : trimmed.startsWith('واصل التعلم: ') ? trimmed.replace('واصل التعلم: ', 'Continue learning: ') : trimmed.startsWith('تابع ') ? trimmed.replace('تابع ', 'Continue ').replace(' من حيث توقفت، واكتشف درسك التالي.', ' where you left off and discover your next lesson.') : undefined);
     return translated ? node.replace(trimmed, translated) : node;
   }
   if (Array.isArray(node)) return node.map(child => localizeStudent(child, english));
-  type LocalizedProps = { children?: React.ReactNode; dir?: string; lang?: string; 'aria-label'?: string; title?: string; placeholder?: string };
-  if (!React.isValidElement<LocalizedProps>(node) || node.props.lang === 'ar') return node;
+  type LocalizedProps = { children?: React.ReactNode; dir?: string; lang?: string; 'aria-label'?: string; title?: string; alt?: string; placeholder?: string };
+  if (!React.isValidElement<LocalizedProps>(node) || node.props.lang === 'ar' || node.props.dir === 'auto') return node;
   const props: LocalizedProps = {};
-  for (const key of ['aria-label', 'title', 'placeholder'] as const) {
+  for (const key of ['aria-label', 'title', 'placeholder', 'alt'] as const) {
     const label = node.props[key];
     if (label && words[label]) props[key] = words[label];
   }

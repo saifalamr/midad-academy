@@ -19,7 +19,7 @@ export default function CourseWorkspaceStitch({ data, course }: { data: StudentO
             <span className="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
             <span>دوراتي</span>
           </Link>
-          <span className="font-title text-title-md text-primary-navy dark:text-dark-on-surface hidden sm:inline">{course.title}</span>
+          <span className="font-title text-title-md text-primary-navy dark:text-dark-on-surface hidden sm:inline"><bdi dir="auto">{course.title}</bdi></span>
         </div>
 
         <div className="flex items-center gap-gutter-sm shrink-0">
@@ -44,7 +44,7 @@ export default function CourseWorkspaceStitch({ data, course }: { data: StudentO
             <span className="px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-lowest text-primary-navy font-label text-label-sm">مع {course.teacherName}</span>
           </div>
           <h1 data-design-text-token="headline-lg" className="font-headline text-headline-lg-mobile lg:text-headline-lg text-primary-navy dark:text-dark-on-surface">
-            {course.title}
+            <bdi dir="auto">{course.title}</bdi>
           </h1>
           <div className="flex items-center gap-gutter-md pt-gutter-xs">
             <div className="flex-1 max-w-md h-3.5 rounded-full bg-light-surface-container-lowest overflow-hidden">
@@ -104,7 +104,7 @@ export default function CourseWorkspaceStitch({ data, course }: { data: StudentO
             <div className="flex flex-col gap-gutter-sm">
               {materials.length ? materials.map(material => <a key={material.id} href={material.contentUrl || '#'} target="_blank" rel="noopener noreferrer" className="p-gutter-sm rounded-md bg-soft-blue/60 hover:bg-soft-blue flex items-center gap-gutter-sm">
                 <span className="material-symbols-outlined text-primary-navy text-[22px]" aria-hidden="true">menu_book</span>
-                <span className="font-label text-label-sm text-primary-navy">{material.title}</span>
+                <span className="font-label text-label-sm text-primary-navy"><bdi dir="auto">{material.title}</bdi></span>
               </a>) : <p className="font-body text-label-sm">لا توجد مواد منشورة حالياً.</p>}
             </div>
           </div>

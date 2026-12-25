@@ -9,7 +9,7 @@ import {
   type HomeworkData,
   type HomeworkAnswer,
 } from '@/lib/homework';
-import { localizeStudent, useStudentLanguage } from './localization';
+import { studentText, studentError, localizeStudent, useStudentLanguage } from './localization';
 import './student-stitch.css';
 export default function HomeworkActivityStitch() {
   const { sessionId } = useParams<{ sessionId: string }>();
@@ -129,7 +129,7 @@ export default function HomeworkActivityStitch() {
               </span>
             </div>
             <span className="px-gutter-md py-gutter-xs rounded-full bg-pastel-butter text-on-pastel-butter font-label text-label-sm tabular-nums">
-              {data?.homework?.title || 'واجب الحصة'}
+              {data?.homework?.title ? <bdi dir="auto">{data?.homework?.title}</bdi> : 'واجب الحصة'}
             </span>
           </div>
         </header>
@@ -149,7 +149,7 @@ export default function HomeworkActivityStitch() {
                         : english ? 'Choice' : 'اختيار'}
                 </span>
                 <h1 className="font-headline text-headline-md text-primary-navy dark:text-dark-on-surface mt-2">
-                  {q?.text || 'جارٍ تحميل النشاط…'}
+                  {q?.text ? <bdi dir="auto">{q?.text}</bdi> : 'جارٍ تحميل النشاط…'}
                 </h1>
               </div>
               {q?.type !== 'AUDIO' && (
@@ -183,9 +183,9 @@ export default function HomeworkActivityStitch() {
                     key={left}
                     className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md items-center"
                   >
-                    <span className="font-title text-title-md text-primary-navy">{left}</span>
+                    <span className="font-title text-title-md text-primary-navy"><bdi dir="auto">{left}</bdi></span>
                     <select
-                      aria-label={`مقابل ${left}`}
+                      aria-label={`${studentText('مقابل', english)} ${left}`}
                       disabled={submitted}
                       value={Array.isArray(selected) ? selected[i] || '' : ''}
                       onChange={(e) => {
@@ -199,7 +199,7 @@ export default function HomeworkActivityStitch() {
                     >
                       <option value="">اختر الصورة أو الكلمة</option>
                       {options.map((option) => (
-                        <option key={option} value={option}>
+                        <option dir="auto" key={option} value={option}>
                           {option}
                         </option>
                       ))}
@@ -218,7 +218,7 @@ export default function HomeworkActivityStitch() {
                       onClick={() => setAnswer((selected as string[]).filter((_, at) => at !== i))}
                       className="px-gutter-lg py-gutter-sm rounded-full bg-primary-navy text-light-on-primary font-title text-title-md"
                     >
-                      {word}
+                      <bdi dir="auto">{word}</bdi>
                     </button>
                   ))}
                 </div>
@@ -235,7 +235,7 @@ export default function HomeworkActivityStitch() {
                         }
                         className="min-h-12 px-gutter-lg rounded-full bg-light-surface-container-low border border-light-outline-variant text-primary-navy font-title text-title-md hover:border-primary-gold"
                       >
-                        {word}
+                        <bdi dir="auto">{word}</bdi>
                       </button>
                     ))}
                 </div>
@@ -254,12 +254,12 @@ export default function HomeworkActivityStitch() {
                     {q.optionImages?.[option] && (
                       <Image width={640} height={144} unoptimized loading="eager"
                         src={q.optionImages[option]}
-                        alt={option}
+                        dir="auto" alt={option}
                         className="w-full h-36 object-cover rounded-md"
                       />
                     )}
                     <span className="font-title text-title-lg text-primary-navy">
-                      {option === 'true' ? 'صح' : option === 'false' ? 'خطأ' : option}
+                      {option === 'true' ? 'صح' : option === 'false' ? 'خطأ' : <bdi dir="auto">{option}</bdi>}
                     </span>
                   </button>
                 ))}
@@ -294,7 +294,7 @@ export default function HomeworkActivityStitch() {
                         }
                         className="px-gutter-lg py-gutter-sm rounded-full bg-primary-navy text-light-on-primary font-title text-title-md"
                       >
-                        {word}
+                        <bdi dir="auto">{word}</bdi>
                       </button>
                     ))}
                   </div>
@@ -311,7 +311,7 @@ export default function HomeworkActivityStitch() {
                           }
                           className="min-h-12 px-gutter-lg rounded-full bg-light-surface-container-low border border-light-outline-variant text-primary-navy font-title text-title-md hover:border-primary-gold"
                         >
-                          {word}
+                          <bdi dir="auto">{word}</bdi>
                         </button>
                       ))}
                   </div>
@@ -376,7 +376,7 @@ export default function HomeworkActivityStitch() {
           )}
           {error && (
             <p role="alert" className="text-red-700">
-              {error}
+              {studentError(error, english)}
             </p>
           )}
         </main>

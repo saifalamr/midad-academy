@@ -1,16 +1,13 @@
 'use client';
 import Image from 'next/image';
 import { useEffect, useState } from 'react';
-import { useStudentLanguage } from '../student-stitch/localization';
+import { studentError, useStudentLanguage } from '../student-stitch/localization';
 import { RewardsShell } from './RewardsShell';
-import { rewardData, type Hub, type StoreItem, type StoreKind } from './data';
-const categories: { kind: StoreKind | 'ALL'; ar: string; en: string }[] = [
-  { kind: 'ALL', ar: 'الكل', en: 'All' }, { kind: 'AVATAR', ar: 'الشخصيات', en: 'Avatars' }, { kind: 'FRAME', ar: 'الإطارات', en: 'Frames' }, { kind: 'BACKGROUND', ar: 'الخلفيات', en: 'Backgrounds' }, { kind: 'NAME_EFFECT', ar: 'تأثيرات الاسم', en: 'Name effects' }, { kind: 'TITLE', ar: 'الألقاب', en: 'Titles' }, { kind: 'CELEBRATION', ar: 'الاحتفالات', en: 'Celebrations' }, { kind: 'PET', ar: 'الرفقاء', en: 'Pets' }, { kind: 'PET_ACCESSORY', ar: 'إكسسوارات الرفيق', en: 'Pet accessories' }, { kind: 'CARD', ar: 'البطاقات', en: 'Cards' },
-];
+import { categories, rewardData, type Hub, type StoreItem, type StoreKind } from './data';
 export default function RewardsStore() {
   const english = useStudentLanguage(); const [data, setData] = useState<{ balance: number; items: StoreItem[]; ownedCount: number } | null>(null); const [hub, setHub] = useState<Hub | null>(null); const [selected, setSelected] = useState<StoreKind | 'ALL'>('ALL'); const [error, setError] = useState('');
   useEffect(() => { const category = new URLSearchParams(window.location.search).get('category'); if (categories.some((entry) => entry.kind === category)) setSelected(category as StoreKind); void Promise.all([rewardData<{ balance: number; items: StoreItem[]; ownedCount: number }>('/items'), rewardData<Hub>('/hub')]).then(([items, profile]) => { setData(items); setHub(profile); }).catch((reason) => setError(String(reason))); }, []);
-  if (!data) return <main className="student-stitch p-gutter-lg" role={error ? 'alert' : 'status'}>{error || (english ? 'Loading store…' : 'جارٍ تحميل المتجر…')}</main>;
+  if (!data) return <main className="student-stitch p-gutter-lg" role={error ? 'alert' : 'status'}>{studentError(error, english) || (english ? 'Loading store…' : 'جارٍ تحميل المتجر…')}</main>;
   const items = data.items.filter((item) => selected === 'ALL' || item.kind === selected);
   return <RewardsShell coins={data.balance} name={hub?.student.name} avatarUrl={hub?.student.avatarUrl} badge={english ? 'Midad Store' : 'متجر مداد'}><main className="flex-1 max-w-[1240px] w-full mx-auto px-page-margin lg:px-gutter-xl pt-gutter-lg pb-28 lg:pb-section-sm flex flex-col gap-gutter-lg">
     <section className="flex flex-col sm:flex-row sm:items-end justify-between gap-gutter-md"><div><h1 data-design-text-token="headline-lg" className="font-headline text-headline-lg-mobile lg:text-headline-lg text-primary-navy dark:text-dark-on-surface">{english ? 'Rewards Store' : 'متجر المكافآت'}</h1><p className="font-body text-body-md text-light-on-surface-variant">{english ? 'Cosmetic rewards bought only with Midad Coins earned through learning.' : 'كل المكافآت تجميلية وتُشترى بعملات مداد التي تكسبها من التعلم فقط.'}</p></div><span className="min-h-11 px-gutter-lg rounded-full bg-soft-blue text-primary-navy font-label text-label-sm flex items-center self-start">{english ? `Owned (${data.ownedCount})` : `خزانتي (${data.ownedCount})`}</span></section>

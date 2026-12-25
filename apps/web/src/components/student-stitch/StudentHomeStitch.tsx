@@ -1,4 +1,5 @@
 'use client';
+import { levelLabel } from '../shared/locale';
 import { formatNumber, formatDate } from '../shared/locale';
 import MidadLogo from '@/components/MidadLogo';
 import Image from 'next/image';
@@ -54,7 +55,7 @@ export default function StudentHomeStitch({ data }: { data: StudentOverview }){
         <div className="flex items-center gap-gutter-sm shrink-0">
           <div data-component-id="badge-streak" data-component-type="badge" data-component-variant="numeric" className="hidden sm:inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-pastel-peach text-on-pastel-peach font-label tabular-nums">
             <span className="material-symbols-outlined text-[18px]" style={{ fontVariationSettings: "'FILL' 1" }} aria-hidden="true">military_tech</span>
-            <span data-design-text-token="label-sm" className="text-label-sm">{data.student.level}</span>
+            <span data-design-text-token="label-sm" className="text-label-sm">{levelLabel(data.student.level, english)}</span>
           </div>
           <div data-component-id="badge-coins" data-component-type="badge" data-component-variant="numeric" className="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-pastel-butter text-on-pastel-butter font-label tabular-nums">
             <span className="material-symbols-outlined text-[18px] text-light-secondary" style={{ fontVariationSettings: "'FILL' 1" }} aria-hidden="true">monetization_on</span>
@@ -79,7 +80,7 @@ export default function StudentHomeStitch({ data }: { data: StudentOverview }){
           <div className="flex flex-wrap items-center gap-gutter-sm">
             <span className="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-lowest text-primary-navy font-label text-label-sm border border-light-outline-variant/40">
               <span className="material-symbols-outlined text-[16px] text-light-secondary" style={{ fontVariationSettings: "'FILL' 1" }} aria-hidden="true">military_tech</span>
-              {data.student.level}
+              {levelLabel(data.student.level, english)}
             </span>
             <span className="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-pastel-mint text-on-pastel-mint font-label text-label-sm tabular-nums">
               <span className="material-symbols-outlined text-[16px]" style={{ fontVariationSettings: "'FILL' 1" }} aria-hidden="true">bolt</span>

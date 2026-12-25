@@ -4,7 +4,7 @@ import AddToCalendar from '../AddToCalendar';
 import React, { useEffect, useState } from 'react';
 import { StudentChrome } from './StudentChrome';
 import { studentFetch, useStudentOverview } from './data';
-import { localizeStudent, useStudentLanguage } from './localization';
+import { studentText, studentError, localizeStudent, useStudentLanguage } from './localization';
 import './student-stitch.css';
 type Session = {
   id: string;
@@ -47,7 +47,7 @@ export default function StudentScheduleStitch() {
   if (!data)
     return (
       <main className="student-stitch p-gutter-lg" role="status">
-        {overviewError || 'جارٍ تحميل الجدول…'}
+        {studentError(overviewError, english) || studentText('جارٍ تحميل الجدول…', english)}
       </main>
     );
   const first = new Date(now);
@@ -110,7 +110,7 @@ export default function StudentScheduleStitch() {
           </div>
         </section>
         <section className="flex flex-col gap-gutter-md">
-          {error && <p role="alert">{error}</p>}
+          {error && <p role="alert">{studentError(error, english)}</p>}
           {sessions.length === 0 && !error && (
             <p className="font-body text-body-md">لا توجد حصص مجدولة حالياً.</p>
           )}
@@ -160,7 +160,7 @@ export default function StudentScheduleStitch() {
                     <h2
                       className={`font-title ${join ? 'text-title-lg' : 'text-title-md'} text-primary-navy dark:text-dark-on-surface`}
                     >
-                      {s.title}
+                      <bdi dir="auto">{s.title}</bdi>
                     </h2>
                     <p
                       className={`font-body ${join ? 'text-body-md' : 'text-label-sm'} text-light-on-surface-variant dark:text-dark-on-surface-variant`}

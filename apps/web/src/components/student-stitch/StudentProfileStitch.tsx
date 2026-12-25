@@ -1,4 +1,5 @@
 'use client';
+import { levelLabel } from '../shared/locale';
 import { useLanguage } from '../shared/LanguageProvider';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -7,7 +8,7 @@ import { API_URL } from '@/lib/config';
 import { StudentChrome } from './StudentChrome';
 import { StudentAccountSettings } from './StudentAccountSettings';
 import { studentFetch, useStudentOverview } from './data';
-import { localizeStudent } from './localization';
+import { studentText, studentError, localizeStudent } from './localization';
 import './student-stitch.css';
 
 type Kind = 'FRAME' | 'TITLE' | 'AVATAR';
@@ -62,20 +63,20 @@ export default function StudentProfileStitch() {
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'تعذر حفظ العنصر'); }
     finally { setBusy(false); }
   }
-  if (!overview) return <main className="student-stitch p-gutter-lg" role="status">{overviewError || 'جارٍ تحميل الملف…'}</main>;
-  if (!profile) return <StudentChrome data={overview}><main className="flex-1 max-w-[1240px] w-full mx-auto px-page-margin lg:px-gutter-xl pt-gutter-lg" role={error ? 'alert' : 'status'}>{error || 'جارٍ تحميل الملف…'}</main></StudentChrome>;
+  if (!overview) return <main className="student-stitch p-gutter-lg" role="status">{studentError(overviewError, english) || studentText('جارٍ تحميل الملف…', english)}</main>;
+  if (!profile) return <StudentChrome data={overview}><main className="flex-1 max-w-[1240px] w-full mx-auto px-page-margin lg:px-gutter-xl pt-gutter-lg" role={error ? 'alert' : 'status'}>{studentError(error, english) || studentText('جارٍ تحميل الملف…', english)}</main></StudentChrome>;
   const selected = (kind: Kind) => profile.cosmetics.find((item) => item.id === profile.selections[kind]);
   const title = selected('TITLE');
   const frame = selected('FRAME');
   const items = (kind: Kind) => profile.cosmetics.filter((item) => item.kind === kind);
   const ui = <StudentChrome data={overview}><main className="flex-1 max-w-[1240px] w-full mx-auto px-page-margin lg:px-gutter-xl pt-gutter-lg pb-28 lg:pb-section-sm flex flex-col gap-gutter-xl">
-    {error && <p role="alert" className="text-red-700">{error}</p>}
+    {error && <p role="alert" className="text-red-700">{studentError(error, english)}</p>}
     <section className="bg-warm-cream dark:bg-dark-surface-container rounded-2xl p-gutter-lg lg:p-gutter-xl border border-primary-gold/25 grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-center">
       <div className="lg:col-span-8 flex flex-col sm:flex-row items-center sm:items-start gap-gutter-lg text-center sm:text-right">
         <div className="relative shrink-0"><div className="w-28 h-28 rounded-full p-1.5 bg-primary-gold shadow-[0_4px_0_#C9810B] relative"><Image width={160} height={160} unoptimized loading="eager" src={profile.student.avatarUrl || '/stitch/student_avatar_zaid.png'} alt={profile.student.name} className="w-full h-full rounded-full object-cover border-2 border-light-surface-container-lowest" />{frame?.imageUrl && <Image width={160} height={160} unoptimized loading="eager" src={frame.imageUrl} alt="" className="absolute inset-0 w-full h-full rounded-full object-contain pointer-events-none" />}</div>
           <button type="button" onClick={() => setShowAvatars((old) => !old)} aria-label="تخصيص الصورة" className="absolute bottom-0 left-0 w-10 h-10 rounded-full bg-primary-navy text-light-on-primary flex items-center justify-center border-2 border-light-surface-container-lowest"><span className="material-symbols-outlined text-[18px]" aria-hidden="true">edit</span></button>
         </div>
-        <div className="flex flex-col gap-gutter-xs"><div className="flex flex-wrap items-center justify-center sm:justify-start gap-gutter-sm"><button type="button" onClick={() => setShowTitles((old) => !old)} className="px-gutter-md py-gutter-xs rounded-full bg-pastel-butter text-on-pastel-butter font-label text-label-sm">{title ? `${english ? 'Title' : 'اللقب'}: ${title.name}` : (english ? 'No title selected' : 'لم تختَر لقباً')}</button><span className="px-gutter-md py-gutter-xs rounded-full bg-soft-blue text-primary-navy font-label text-label-sm tabular-nums">{`${english ? 'Level' : 'المستوى'} ${profile.student.level}`}</span></div>
+        <div className="flex flex-col gap-gutter-xs"><div className="flex flex-wrap items-center justify-center sm:justify-start gap-gutter-sm"><button type="button" onClick={() => setShowTitles((old) => !old)} className="px-gutter-md py-gutter-xs rounded-full bg-pastel-butter text-on-pastel-butter font-label text-label-sm">{title ? `${english ? 'Title' : 'اللقب'}: ${title.name}` : (english ? 'No title selected' : 'لم تختَر لقباً')}</button><span className="px-gutter-md py-gutter-xs rounded-full bg-soft-blue text-primary-navy font-label text-label-sm tabular-nums">{`${english ? 'Level' : 'المستوى'} ${levelLabel(profile.student.level, english)}`}</span></div>
           <h1 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-primary-navy dark:text-dark-on-surface">{profile.student.name}</h1>
           <div className="flex flex-wrap items-center justify-center sm:justify-start gap-gutter-md pt-1 tabular-nums"><span className="font-label text-label-lg text-primary-navy dark:text-dark-on-surface">{profile.rewards.lifetimeXp.toLocaleString(english ? 'en' : 'ar')} XP</span><span className="font-label text-label-lg text-primary-navy dark:text-dark-on-surface">• {profile.achievementCount} {english ? 'badges' : 'وساماً'}</span><span className="font-label text-label-lg text-primary-navy dark:text-dark-on-surface">• {profile.rewards.coins} {english ? 'Midad coins' : 'عملة مداد'}</span></div>
         </div>

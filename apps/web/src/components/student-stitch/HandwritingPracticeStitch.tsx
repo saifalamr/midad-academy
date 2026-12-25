@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { useAuth } from '@/components/AuthProvider';
 import { academyApi } from '@/lib/academy-workflow';
 import { writingVerdicts, type WritingAttempt, type WritingGuideResult, type WritingStrokes, type WritingTask } from '@/lib/writing';
-import { localizeStudent, useStudentLanguage } from './localization';
+import { studentError, localizeStudent, useStudentLanguage } from './localization';
 import './student-stitch.css';
 
 type Detail = { task: WritingTask; staff: boolean; canSubmit: boolean; attempts: WritingAttempt[]; sessionTitle: string };
@@ -128,7 +128,7 @@ export default function HandwritingPracticeStitch({ taskId }: { taskId: string }
         </div>
       </header>
       <main className="flex-1 max-w-[1140px] w-full mx-auto px-page-margin lg:px-gutter-xl py-gutter-lg grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
-        {error && <p role="alert" className="lg:col-span-12 text-red-700">{error} <button type="button" onClick={() => setRevision((old) => old + 1)} className="underline">إعادة التحميل</button></p>}
+        {error && <p role="alert" className="lg:col-span-12 text-red-700">{studentError(error, english)} <button type="button" onClick={() => setRevision((old) => old + 1)} className="underline">إعادة التحميل</button></p>}
         <aside className="lg:col-span-4 bg-light-surface-container-lowest dark:bg-dark-surface-container rounded-2xl p-gutter-lg border border-light-outline-variant/50 flex flex-col items-center text-center gap-gutter-md">
           <span className="px-gutter-md py-gutter-xs rounded-full bg-warm-cream text-primary-navy font-label text-label-sm">الحرف المرجعي</span>
           <div className="w-36 h-36 rounded-2xl bg-warm-cream border-2 border-primary-gold/40 flex items-center justify-center"><span className="font-display text-display-lg text-primary-navy">{task?.word || 'ش'}</span></div>

@@ -10,3 +10,7 @@ export async function rewardFetch(path: string, options: RequestInit = {}) {
 }
 export async function rewardData<T>(path: string): Promise<T> { const response = await rewardFetch(path); const body = await response.json(); if (!response.ok) throw new Error(body.error || 'تعذر تحميل البيانات'); return body.data as T; }
 export const asset = (url: string | null | undefined) => url || '/stitch/hero_mascot_art.png';
+
+export const categories: { kind: StoreKind | 'ALL'; ar: string; en: string }[] = [
+  { kind: 'ALL', ar: 'الكل', en: 'All' }, { kind: 'AVATAR', ar: 'الشخصيات', en: 'Avatars' }, { kind: 'FRAME', ar: 'الإطارات', en: 'Frames' }, { kind: 'BACKGROUND', ar: 'الخلفيات', en: 'Backgrounds' }, { kind: 'NAME_EFFECT', ar: 'تأثيرات الاسم', en: 'Name effects' }, { kind: 'TITLE', ar: 'الألقاب', en: 'Titles' }, { kind: 'CELEBRATION', ar: 'الاحتفالات', en: 'Celebrations' }, { kind: 'PET', ar: 'الرفقاء', en: 'Pets' }, { kind: 'PET_ACCESSORY', ar: 'إكسسوارات الرفيق', en: 'Pet accessories' }, { kind: 'CARD', ar: 'البطاقات', en: 'Cards' },
+];

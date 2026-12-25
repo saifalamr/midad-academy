@@ -3,7 +3,7 @@ import Image from 'next/image';
 import React, { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { studentFetch } from './data';
-import { localizeStudent, useStudentLanguage } from './localization';
+import { studentText, studentError, localizeStudent, useStudentLanguage } from './localization';
 import './student-stitch.css';
 type Lesson = {
   id: string;
@@ -150,7 +150,7 @@ export default function InteractiveLessonStitch() {
               <span className="material-symbols-outlined text-[18px] text-light-secondary">
                 bolt
               </span>
-              {lesson?.title || 'الدرس'}
+              {lesson?.title ? <bdi dir="auto">{lesson?.title}</bdi> : 'الدرس'}
             </span>
           </div>
         </header>
@@ -163,7 +163,7 @@ export default function InteractiveLessonStitch() {
                 </span>
               </div>
               <h1 className="font-display text-display-lg-mobile lg:text-display-lg text-primary-navy dark:text-dark-on-surface">
-                {lesson?.title || 'الدرس التفاعلي'}
+                {lesson?.title ? <bdi dir="auto">{lesson?.title}</bdi> : 'الدرس التفاعلي'}
               </h1>
               <button
                 type="button"
@@ -184,16 +184,16 @@ export default function InteractiveLessonStitch() {
                     ? lesson.contentUrl
                     : '/stitch/lesson_sun_3d.png'
                 }
-                alt={lesson?.title || 'شمس مشرقة'}
+                dir="auto" alt={lesson?.title || studentText('شمس مشرقة', english)}
                 className="w-full h-52 object-cover rounded-xl border border-light-outline-variant/30"
               />
               <div className="bg-soft-blue/70 dark:bg-dark-surface-container-high rounded-xl p-gutter-md flex flex-col gap-gutter-sm">
                 <p className="font-title text-title-md text-primary-navy dark:text-dark-on-surface">
-                  {q?.text || lesson?.description || 'مواد الدرس'}
+                  {q?.text || lesson?.description ? <bdi dir="auto">{q?.text || lesson?.description}</bdi> : 'مواد الدرس'}
                 </p>
                 {!lesson?.quiz && lesson?.contentUrl ? <a href={lesson.contentUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center justify-center rounded-full bg-primary-navy text-light-on-primary px-gutter-lg font-label text-label-sm">فتح مواد الدرس</a> : q?.questionType === 'WRITTEN' ? (
                   <textarea
-                    aria-label={q.text}
+                    dir="auto" aria-label={q.text}
                     value={answers[q.id] || ''}
                     onChange={(e) => setAnswers({ ...answers, [q.id]: e.target.value })}
                     className="w-full min-h-20 p-gutter-sm rounded-xl bg-light-surface-container-lowest text-primary-navy"
@@ -208,7 +208,7 @@ export default function InteractiveLessonStitch() {
                         aria-pressed={answers[q.id] === option}
                         className={`min-h-14 rounded-xl bg-light-surface-container-lowest text-primary-navy font-title text-title-lg flex items-center justify-center gap-1 ${answers[q.id] === option ? 'border-4 border-primary-gold' : 'border-2 border-light-outline-variant/60 hover:border-primary-gold'}`}
                       >
-                        {option}
+                        <bdi dir="auto">{option}</bdi>
                         {answers[q.id] === option && (
                           <span className="material-symbols-outlined text-primary-gold text-[20px]">
                             check_circle
@@ -268,7 +268,7 @@ export default function InteractiveLessonStitch() {
           </section>
           {error && (
             <p role="alert" className="text-red-700">
-              {error}
+              {studentError(error, english)}
             </p>
           )}
         </main>

@@ -6,7 +6,7 @@ import { StudentChrome } from './StudentChrome';
 import { useStudentOverview } from './data';
 import { homeworkApi } from '@/lib/homework';
 import WritingHomework from '../WritingHomework';
-import { localizeStudent, useStudentLanguage } from './localization';
+import { studentText, studentError, localizeStudent, useStudentLanguage } from './localization';
 import './student-stitch.css';
 type Item = {
   id: string;
@@ -58,7 +58,7 @@ export default function HomeworkCenterStitch() {
   if (!data)
     return (
       <main className="student-stitch p-gutter-lg" role="status">
-        {overviewError || 'جارٍ تحميل الواجبات…'}
+        {studentError(overviewError, english) || studentText('جارٍ تحميل الواجبات…', english)}
       </main>
     );
   const pending = items.filter((i) => i.status === 'NOT_SUBMITTED'),
@@ -109,7 +109,7 @@ export default function HomeworkCenterStitch() {
             </button>
           </div>
         </section>
-        {error && <p role="alert">{error}</p>}
+        {error && <p role="alert">{studentError(error, english)}</p>}
         {(filter === 'pending' || filter === 'all') && (
           <section className="flex flex-col gap-gutter-md">
             <h2 className="font-title text-title-lg text-primary-navy dark:text-dark-on-surface">
@@ -190,7 +190,7 @@ export default function HomeworkCenterStitch() {
                       <span className="px-gutter-md py-0.5 rounded-full bg-light-surface-container-lowest text-light-success font-label text-label-sm">
                         {item.status === 'GRADED' ? 'مكتمل' : 'بانتظار مراجعة المعلم'}
                       </span>
-                      <h3 className="font-title text-title-md">{item.title}</h3>
+                      <h3 className="font-title text-title-md"><bdi dir="auto">{item.title}</bdi></h3>
                     </div>
                     <p className="font-body text-body-md">
                       {item.feedback

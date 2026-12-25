@@ -1,4 +1,5 @@
 'use client';
+import { levelLabel } from '../shared/locale';
 import { formatNumber } from '../shared/locale';
 import MidadLogo from '@/components/MidadLogo';
 import Image from 'next/image';
@@ -97,7 +98,7 @@ export function StudentChrome({
                 >
                   local_fire_department
                 </span>
-                <span className="text-label-sm">{data.student.level}</span>
+                <span className="text-label-sm">{levelLabel(data.student.level, english)}</span>
               </div>
               <div className="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-pastel-butter text-on-pastel-butter font-label tabular-nums">
                 <span

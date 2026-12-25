@@ -1,4 +1,5 @@
 'use client';
+import { levelLabel } from '../shared/locale';
 import { formatNumber } from '../shared/locale';
 import MidadLogo from '@/components/MidadLogo';
 import Image from 'next/image';
@@ -49,7 +50,7 @@ export default function MyCoursesStitch({ data }: { data: StudentOverview }){
         <div className="flex items-center gap-gutter-sm shrink-0">
           <div className="hidden sm:inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-pastel-peach text-on-pastel-peach font-label tabular-nums">
             <span className="material-symbols-outlined text-[18px]" style={{ fontVariationSettings: "'FILL' 1" }} aria-hidden="true">military_tech</span>
-            <span className="text-label-sm">{data.student.level}</span>
+            <span className="text-label-sm">{levelLabel(data.student.level, english)}</span>
           </div>
           <div className="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-pastel-butter text-on-pastel-butter font-label tabular-nums">
             <span className="material-symbols-outlined text-[18px] text-light-secondary" style={{ fontVariationSettings: "'FILL' 1" }} aria-hidden="true">monetization_on</span>
@@ -98,7 +99,7 @@ export default function MyCoursesStitch({ data }: { data: StudentOverview }){
               </div>
             </div>
             <div className="p-gutter-lg flex flex-col gap-gutter-md">
-              <h2 data-design-text-token="title-lg" className="font-title text-title-lg text-primary-navy dark:text-dark-on-surface">{course.title}</h2>
+              <h2 data-design-text-token="title-lg" className="font-title text-title-lg text-primary-navy dark:text-dark-on-surface"><bdi dir="auto">{course.title}</bdi></h2>
               <div className="w-full h-2.5 rounded-full bg-soft-blue overflow-hidden">
                 <div className="h-full rounded-full bg-primary-gold" style={{ width: `${course.total ? course.completed / course.total * 100 : 0}%` }}></div>
               </div>
