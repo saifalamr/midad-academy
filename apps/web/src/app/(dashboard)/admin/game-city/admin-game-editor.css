@@ -1,0 +1,12 @@
+/* File inputs and fieldsets otherwise size their grid tracks to the longest label. */
+.admin-game-editor :is(fieldset, label, input, select, textarea) {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.admin-game-editor .btn {
+  max-inline-size: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+}

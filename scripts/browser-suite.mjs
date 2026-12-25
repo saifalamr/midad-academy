@@ -13,6 +13,14 @@ if (selected.length) {
     readdirSync('tests/browser', { recursive: true }).filter((path) => path.endsWith('.spec.ts'))
   );
   for (const group of [
+    ['d4-0'],
+    ['d4-1'],
+    ['d4-2'],
+    ['d4-3'],
+    ['d4-0-ar'],
+    ['d4-1-ar'],
+    ['d4-2-ar'],
+    ['d4-3-ar'],
     ['d3-teacher'],
     ['d3-teacher-ar'],
     ['d3-teacher-tasks'],

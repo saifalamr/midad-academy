@@ -52,3 +52,17 @@ The four `d3-teacher*.spec.ts` cases use isolated previews, teacher MFA and the 
 The route matrix covers 29 paths per language. Written-answer rendering uses a fixture response with a quiz title, question and answer that match UI labels. The separate grading, report and game homework workflows run against the isolated API. The matrix does not exercise every combination of populated attempt, error state and viewport.
 
 D3 passed all 96 API cases, four bilingual browser cases and 20 related browser regressions, ESLint, all eight TypeScript tasks and both production builds. No hosted changes were made.
+
+## Phase D4 — Admin workspace
+
+Baseline `6fac8b6`. Admin screens use Phase B ownership and the existing student and teacher label lookups, level and number formatters, enrollment statuses and feedback controls. The admin dictionary supplies the remaining labels, API messages and audit actions. Translate interface literals and recognized codes only. Keep submitted identifiers, prices, authored content, exported data and access rules separate from display formatting.
+
+- Localized the five Stitch admin batches, shared navigation and account access, legacy management, curriculum and quiz editing, session details, materials, homework, notification readiness and standalone game editors.
+- Kept existing academy views, course directory, placement management, pagination, language ownership and MFA flows. Fixed wrapping for substitute assignment and narrow game forms.
+- The D4 browser fixture uses a local course and an Arabic session title identical to a navigation label. It checks localized headings and direction, account and curriculum dialogs, coupon option values and maintenance recovery across reloads. It does not submit a real payment or send external notifications.
+
+### D4 verification
+
+All eight D4 cases passed across isolated previews. Each language covers 55 route variants with heading and overflow checks at 390, 768 and 1440 px. The related regression set passed 25 unique cases, including account creation, scheduling, enrollment, permissions, session materials and homework. The initial combined runs hit a timeout and MFA rate limits. The affected cases passed separately with unchanged assertions and security controls.
+
+The local API suite passed 96/96, including authorization, financial and maintenance behavior. ESLint, eight TypeScript tasks and both production builds passed. Coverage used local data and provider-independent tests. It does not certify every populated state or external service.
