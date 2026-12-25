@@ -16,7 +16,7 @@ type Profile = { name: string; email: string; role: string };
 export default function AccountPage() {
   const { user: identity } = useAuth();
   const { english } = useLanguage();
-  const en = english && identity?.role === 'TEACHER';
+  const en = english && (identity?.role === 'TEACHER' || identity?.role === 'ADMIN');
   const router = useRouter();
   const [user, setUser] = useState<Profile | null>(null);
   const [name, setName] = useState('');
