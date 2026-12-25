@@ -13,3 +13,22 @@ Previously, the document, authentication forms, role components and feedback rea
 Baseline `66e2973`. Public information, payment returns, placement management and legacy course and enrollment views now use the same language owner. Existing bilingual pages retain their dictionaries. Status and validation messages are translated for display without changing request payloads. Course level labels and month formatting are shared. Authored Arabic questions, course text and teacher notes remain intact.
 
 The isolated preview passed 31 browser tests across the enrollment, public, authentication, shared-state and parent groups, plus lint, TypeScript and the web production build. See `public-localization.spec.ts` and `enrollment-localization.spec.ts`. Payment return states use controlled responses. The existing Phase 3 test covers bank enrollment locally. No live payment was made.
+
+## D2 student, family and game interfaces
+
+Baseline `9d85fb7`. The Phase B provider still owns language selection. No account, enrollment, scoring, consent, reward or authorization changes were made.
+
+- Reused the student dictionary for progress, journey, profile, lesson, homework, game access, loading and accessibility labels. Authored titles, prompts, choices and handwriting targets keep their source text and reading direction.
+- Localized the older student and family overviews, writing submissions, recording controls and homework states. Parent reports reuse the monitoring status labels. Store details reuse the store category labels.
+- Used the active locale for displayed dates, levels, counts and game results. Direction-sensitive arrows mirror in English. Arabic learning tasks and media controls retain their original direction.
+- Existing account switching, game homework reports, game library filters, world map, game template instructions and parent scheduling dictionaries remain in use.
+
+### Verification scope
+
+The four `d2-*.spec.ts` files run in separate ephemeral previews to respect request limits. The shared fixture checks 39 routes per language across 390, 768 and 1440 px widths, including document and label direction, horizontal overflow, Arabic content matching a navigation key, accessible controls, progress formatting and restricted access. It supplies a language on the authenticated student response without changing the account.
+
+The academy leaderboard needs a configured time zone. The test sets one through the local admin API with MFA. Without it the current API passes an unsupported far-future date to Prisma. The preview course ID `preview-arabic` also fails the course leaderboard CUID validator. The browser checks the rejection and the private academy view separately. Neither limitation was addressed by relaxing validation or changing ranking rules.
+
+At `1317bff`, all six bilingual browser cases and 30 related regressions passed. The regressions cover identity isolation, child switching, game homework, writing, teacher assessment, family reporting, navigation and responsive layouts. The API suite passed 96/96, including all six game templates, consent and duplicate reward protection. The six templates were not individually played in both languages. The preview store, card and pet screenshots show unpublished or empty states. Populated states depend on approved content.
+
+ESLint, TypeScript, Prisma client generation and web and API builds passed. No hosted changes were made.
