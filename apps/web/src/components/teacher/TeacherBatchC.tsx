@@ -816,7 +816,7 @@ export function AttendanceManagement() {
             className="min-h-11 px-gutter-md rounded-full bg-soft-blue border-0 text-primary-navy font-label text-label-sm"
           >
             {sessionList?.map((s) => (
-              <option key={s.id} value={s.id}>
+              <option dir="auto" key={s.id} value={s.id}>
                 {s.course.title} — {s.title} {time(s.scheduledAt)}
               </option>
             ))}

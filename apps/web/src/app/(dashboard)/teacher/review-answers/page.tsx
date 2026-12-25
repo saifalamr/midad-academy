@@ -166,9 +166,9 @@ export default function ReviewAnswersPage() {
             return (
               <div key={a.id} className="card pad" style={{ marginBottom: 16 }}>
                 <div style={{ fontSize: 12, color: 'var(--ink-3)', marginBottom: 6 }}>
-                  <bdi dir="auto">{a.courseTitle}</bdi> · {a.quizTitle} · <bdi dir="auto">{a.studentName}</bdi>
+                  <bdi dir="auto">{a.courseTitle}</bdi> · <bdi dir="auto">{a.quizTitle}</bdi> · <bdi dir="auto">{a.studentName}</bdi>
                 </div>
-                <b style={{ fontSize: 14, display: 'block', marginBottom: 8 }}>{a.questionText}</b>
+                <b style={{ fontSize: 14, display: 'block', marginBottom: 8 }}><bdi dir="auto">{a.questionText}</bdi></b>
                 <div
                   className="card pad"
                   style={{
@@ -178,7 +178,7 @@ export default function ReviewAnswersPage() {
                     whiteSpace: 'pre-wrap',
                   }}
                 >
-                  {a.answerText || <i style={{ color: 'var(--ink-3)' }}>لم تُقدّم إجابة</i>}
+                  {a.answerText ? <bdi dir="auto">{a.answerText}</bdi> : <i style={{ color: 'var(--ink-3)' }}>لم تُقدّم إجابة</i>}
                 </div>
 
                 <div className="grid-2">

@@ -101,7 +101,7 @@ export default function HomeworkList() {
             <span className="tag">{item.studentName ?? item.courseTitle}</span>
             <h2><bdi dir="auto">{item.title}</bdi></h2>
             <p>
-              {item.sessionTitle} · <bdi dir="auto">{item.courseTitle}</bdi>
+              <bdi dir="auto">{item.sessionTitle}</bdi> · <bdi dir="auto">{item.courseTitle}</bdi>
             </p>
             {user?.role === 'PARENT' ? (
               <>

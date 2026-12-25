@@ -94,14 +94,45 @@ export function verifyTeacher(language: 'ar' | 'en', group: keyof typeof routes)
     const en = language === 'en',
       dir = en ? 'ltr' : 'rtl';
     for (const [i, [part, english, arabic]] of routes[group].entries()) {
-      const path = part === '/account' ? part :
-        '/teacher' +
-        (part
-          ? '/' + part.replace('CID', course.id).replace('ID', session.id).replace('ST', student.id)
-          : '');
+      const path =
+        part === '/account'
+          ? part
+          : '/teacher' +
+            (part
+              ? '/' +
+                part.replace('CID', course.id).replace('ID', session.id).replace('ST', student.id)
+              : '');
       await test.step(path, async () => {
         await page.setViewportSize({ width: [390, 768, 1440][i % 3], height: 850 });
+        if (part === 'review-answers') {
+          // Use authored values that collide with exact teacher interface keys.
+          await page.route('**/api/teacher/pending-reviews', (route) =>
+            route.fulfill({
+              json: {
+                data: [
+                  {
+                    id: 'review',
+                    resultId: 'result',
+                    studentName: 'Preview Student',
+                    courseTitle: lesson,
+                    quizTitle: 'القراءة',
+                    questionText: 'واجب',
+                    answerText: 'ملاحظة',
+                    points: 1,
+                    completedAt: new Date().toISOString(),
+                  },
+                ],
+              },
+            })
+          );
+        }
         await page.goto(path);
+        if (part === 'review-answers') {
+          for (const text of ['القراءة', 'واجب', 'ملاحظة'])
+            await expect(
+              page.locator('bdi').filter({ hasText: new RegExp('^' + text + '$') })
+            ).toBeVisible();
+        }
         await expect(page.locator('html')).toHaveAttribute('lang', language);
         await expect(page.locator('html')).toHaveAttribute('dir', dir);
         const heading = page

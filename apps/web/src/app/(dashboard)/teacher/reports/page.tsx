@@ -355,7 +355,7 @@ export default function SessionReports() {
               {sessions.map((s) => (
                 <option dir="auto" key={s.id} value={s.id}>
                   {s.courseTitle} · {s.title} · {sessionDate(s.scheduledAt, s.timeZone, english ? 'en' : 'ar')} ·{' '}
-                  {s.pending} تقرير متبقٍ
+                  {s.pending} {teacherText('تقرير متبقٍ', english)}
                 </option>
               ))}
             </select>

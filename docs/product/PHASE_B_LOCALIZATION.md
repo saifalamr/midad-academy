@@ -27,8 +27,28 @@ Baseline `9d85fb7`. The Phase B provider still owns language selection. No accou
 
 The four `d2-*.spec.ts` files run in separate ephemeral previews to respect request limits. The shared fixture checks 39 routes per language across 390, 768 and 1440 px widths, including document and label direction, horizontal overflow, Arabic content matching a navigation key, accessible controls, progress formatting and restricted access. It supplies a language on the authenticated student response without changing the account.
 
-The academy leaderboard needs a configured time zone. The test sets one through the local admin API with MFA. Without it the current API passes an unsupported far-future date to Prisma. The preview course ID `preview-arabic` also fails the course leaderboard CUID validator. The browser checks the rejection and the private academy view separately. Neither limitation was addressed by relaxing validation or changing ranking rules.
+The academy leaderboard needs a configured time zone. The test sets one through the local admin API with MFA. Before D3, omitting it passed an unsupported far-future date to Prisma. The preview course ID `preview-arabic` also fails the course leaderboard CUID validator. The browser checks the rejection and the private academy view separately. Neither limitation was addressed by relaxing validation or changing ranking rules.
 
 At `1317bff`, all six bilingual browser cases and 30 related regressions passed. The regressions cover identity isolation, child switching, game homework, writing, teacher assessment, family reporting, navigation and responsive layouts. The API suite passed 96/96, including all six game templates, consent and duplicate reward protection. The six templates were not individually played in both languages. The preview store, card and pet screenshots show unpublished or empty states. Populated states depend on approved content.
 
 ESLint, TypeScript, Prisma client generation and web and API builds passed. No hosted changes were made.
+
+## Phase D3 — Teacher workspace
+
+### Leaderboard follow-up
+
+At `a1d4b4b`, an unconfigured academy period returns no scores and a null period. No time zone is inferred. API coverage uses a generated course CUID for the enrolled learner, checks privacy and keeps the rejection for the malformed preview identifier and for unauthorized access.
+
+### Teacher interface
+
+The teacher dictionary resolves full UI strings. Broad word replacements used to modify lesson titles such as `الدرس في القراءة`. The bilingual fixture also uses `القراءة` as a course name that matches an interface key. Keep authored content separate from translated controls, including in selects and accessible names.
+
+The corrections cover dashboard and calendar details, courses and learners, class preparation, materials and writing, homework and grading, games, attendance and assessment, reports, communications, notices, account settings and legacy teacher screens. The parent report uses the original Arabic homework assessment labels. Existing bilingual More navigation, game homework controls, language ownership and MFA mechanics remain unchanged.
+
+### Verification scope
+
+The four `d3-teacher*.spec.ts` cases use isolated previews, teacher MFA and the same route table in Arabic and English. The fixture rotates 390, 768 and 1440 px widths across routes. It checks document language, heading direction, accessible names, authored text and horizontal overflow. Representative screenshots are produced during each run.
+
+The route matrix covers 29 paths per language. Written-answer rendering uses a fixture response with a quiz title, question and answer that match UI labels. The separate grading, report and game homework workflows run against the isolated API. The matrix does not exercise every combination of populated attempt, error state and viewport.
+
+D3 passed all 96 API cases, four bilingual browser cases and 20 related browser regressions, ESLint, all eight TypeScript tasks and both production builds. No hosted changes were made.
