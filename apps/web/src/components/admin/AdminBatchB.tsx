@@ -1,4 +1,5 @@
 'use client';
+import { useAdminLabels } from '@/components/admin/admin-labels';
 import MidadLogo from '@/components/MidadLogo';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -201,7 +202,7 @@ function Input({
   return (
     <label className="font-label text-label-sm text-primary-navy dark:text-dark-on-surface flex flex-col gap-1">
       {label}
-      <input
+      <input dir={type === "text" ? "auto" : undefined}
         name={name}
         type={type}
         required={required}
@@ -237,16 +238,17 @@ function Box({ children }: { children: React.ReactNode }) {
   );
 }
 function Blank() {
+  const { ui } = useAdminLabels();
   return (
     <div className={`${panel} p-gutter-lg text-center text-light-on-surface-variant`}>
-      لا توجد سجلات بعد.
+      {ui("لا توجد سجلات بعد.")}
     </div>
   );
 }
 function Table({ heads, rows }: { heads: string[]; rows: React.ReactNode[][] }) {
   return rows.length ? (
     <section className={`${panel} overflow-x-auto`}>
-      <table className="w-full text-right">
+      <table className="w-full text-start">
         <thead className="bg-soft-canvas dark:bg-dark-surface-container-high border-b border-light-outline-variant/40">
           <tr>
             {heads.map((h) => (
@@ -300,6 +302,7 @@ function parseLines(
     });
 }
 export function AdminBatchB() {
+  const { errorText, ui, dir, language, code, level, number } = useAdminLabels();
   const params = useSearchParams(),
     router = useRouter(),
     screen = params.get('screen') || (params.get('section') === 'courses' ? 'courses' : 'curricula'),
@@ -331,7 +334,7 @@ export function AdminBatchB() {
       active = false;
     };
   }, [refresh]);
-  const run = async <T,>(fn: () => Promise<T>, success = 'تم الحفظ') => {
+  const run = async <T,>(fn: () => Promise<T>, success = ui('تم الحفظ')) => {
     setBusy(true);
     setError('');
     setMessage('');
@@ -368,7 +371,7 @@ export function AdminBatchB() {
           description: val(f, 'description'),
           audience: val(f, 'audience'),
         }),
-      'تم إنشاء المنهج'
+      ui('تم إنشاء المنهج')
     );
   };
   const submitNode = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -386,7 +389,7 @@ export function AdminBatchB() {
           assetIds: f.getAll('assetIds').map(String),
           gameIds: f.getAll('gameIds').map(String),
         }),
-      'تمت إضافة العنصر'
+      ui('تمت إضافة العنصر')
     );
   };
   const submitAsset = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -406,7 +409,7 @@ export function AdminBatchB() {
       });
       const result = await response.json();
       if (!response.ok) {
-        setError(result.error || 'تعذر رفع الملف');
+        setError(result.error || ui('تعذر رفع الملف'));
         return;
       }
       assetUrl = result.data.url;
@@ -420,7 +423,7 @@ export function AdminBatchB() {
           url: assetUrl,
           approved: f.get('approved') === 'on',
         }),
-      'تمت إضافة المادة'
+      ui('تمت إضافة المادة')
     );
   };
   const submitCourse = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -451,7 +454,7 @@ export function AdminBatchB() {
           course ? 'PATCH' : 'POST',
           body
         ),
-      'تم حفظ الدورة'
+      ui('تم حفظ الدورة')
     );
     if (saved) router.push(url('courses'));
   };
@@ -466,7 +469,7 @@ export function AdminBatchB() {
           scheduledAt: new Date(val(f, 'scheduledAt')).toISOString(),
           durationMinutes: Number(val(f, 'durationMinutes')),
         }),
-      'تمت جدولة الحصة'
+      ui('تمت جدولة الحصة')
     );
   };
   const submitQuestion = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -490,7 +493,7 @@ export function AdminBatchB() {
           },
           '/api/placement'
         ),
-      'تم حفظ السؤال'
+      ui('تم حفظ السؤال')
     );
   };
   const submitRubric = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -512,23 +515,23 @@ export function AdminBatchB() {
           levels,
           active: false,
         }),
-      'تم حفظ معيار التقييم كمسودة'
+      ui('تم حفظ معيار التقييم كمسودة')
     );
   };
   const nav = [
-    ['dashboard', 'نظرة عامة', '/admin'],
-    ['group', 'المستخدمون', url('people')],
-    ['school', 'التعليم', url('curricula')],
-    ['calendar_month', 'الجدولة والفصول', url('scheduling')],
-    ['sports_esports', 'الألعاب والمكافآت', url('game-city')],
-    ['payments', 'المالية', url('finance')],
-    ['support_agent', 'التواصل والدعم', '/admin?screen=communication'],
-    ['bar_chart', 'التقارير', '/admin?screen=reports'],
-    ['settings', 'الإعدادات والأمان', url('security')],
+    ['dashboard', ui('نظرة عامة'), '/admin'],
+    ['group', ui('المستخدمون'), url('people')],
+    ['school', ui('التعليم'), url('curricula')],
+    ['calendar_month', ui('الجدولة والفصول'), url('scheduling')],
+    ['sports_esports', ui('الألعاب والمكافآت'), url('game-city')],
+    ['payments', ui('المالية'), url('finance')],
+    ['support_agent', ui('التواصل والدعم'), '/admin?screen=communication'],
+    ['bar_chart', ui('التقارير'), '/admin?screen=reports'],
+    ['settings', ui('الإعدادات والأمان'), url('security')],
   ];
   const exportApplications = () => {
     const rows = [
-      ['الطالب', 'ولي الأمر', 'الدورة', 'الحالة', 'تاريخ الطلب'],
+      [ui('الطالب'), ui('ولي الأمر'), ui('الدورة'), ui('الحالة'), ui('تاريخ الطلب')],
       ...(data?.applications || []).map((a) => [
         a.student.user.name,
         a.parent.user.name,
@@ -549,7 +552,7 @@ export function AdminBatchB() {
   return (
     <div
       className="admin-stitch min-h-screen bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased"
-      dir="rtl"
+      dir={dir}
     >
       <div className="min-h-screen flex flex-col">
         <header className="sticky top-0 z-30 bg-light-surface dark:bg-dark-surface border-b border-light-outline-variant/40">
@@ -560,16 +563,16 @@ export function AdminBatchB() {
               </Link>
               <details className="relative">
                 <summary className="px-gutter-md py-0.5 rounded-full bg-primary-navy text-light-on-primary font-label text-label-sm cursor-pointer list-none">
-                  الإدارة
+                  {ui("الإدارة")}
                 </summary>
-                <div className="absolute top-full right-0 mt-2 z-40 w-64 max-h-[70vh] overflow-y-auto rounded-xl bg-light-surface-container-lowest dark:bg-dark-surface-container shadow-xl border border-light-outline-variant p-2 flex flex-col">
+                <div className="absolute top-full start-0 mt-2 z-40 w-64 max-h-[70vh] overflow-y-auto rounded-xl bg-light-surface-container-lowest dark:bg-dark-surface-container shadow-xl border border-light-outline-variant p-2 flex flex-col">
                   {paths.map((p, i) => (
                     <Link
                       key={p}
                       href={url(p)}
                       className="p-2 rounded-lg hover:bg-soft-blue font-label text-label-sm"
                     >
-                      {labels[i]}
+                      {ui(labels[i])}
                     </Link>
                   ))}
                 </div>
@@ -579,7 +582,7 @@ export function AdminBatchB() {
               {screen === 'curricula' ? (
                 <div className="inline-flex items-center gap-gutter-xs p-1 pl-gutter-md rounded-full bg-light-surface-container-lowest border border-light-outline-variant/50">
                   <span className="w-8 h-8 rounded-full bg-primary-gold text-deep-navy font-title text-title-md flex items-center justify-center">
-                    {user?.name?.replace(/^أ\.\s*/, '').charAt(0) || 'م'}
+                    {user?.name?.replace(/^أ\.\s*/, '').charAt(0) || ui('م')}
                   </span>
                   <span className="hidden sm:inline font-label text-label-sm text-primary-navy">
                     {user?.name}
@@ -595,7 +598,7 @@ export function AdminBatchB() {
                       )
                     }
                   >
-                    حفظ كمسودة
+                    {ui("حفظ كمسودة")}
                   </button>
                   <button
                     className={gold}
@@ -605,12 +608,12 @@ export function AdminBatchB() {
                       )
                     }
                   >
-                    نشر المنهج
+                    {ui("نشر المنهج")}
                   </button>
                 </div>
               ) : screen === 'content' ? (
                 <button className={gold} onClick={() => setModal('asset')}>
-                  + رفع مادة تعليمية
+                  {ui("+ رفع مادة تعليمية")}
                 </button>
               ) : screen === 'course-builder' ? (
                 <button
@@ -630,28 +633,28 @@ export function AdminBatchB() {
                     setModal('course-preview');
                   }}
                 >
-                  معاينة ونشر الدورة
+                  {ui("معاينة ونشر الدورة")}
                 </button>
               ) : screen === 'courses' ? (
                 <Link className={gold} href={url('course-builder')}>
-                  + إنشاء دورة جديدة
+                  {ui("+ إنشاء دورة جديدة")}
                 </Link>
               ) : screen === 'applications' ? (
                 <div className="flex gap-2">
                   <button className={soft} onClick={exportApplications}>
-                    تصدير السجل
+                    {ui("تصدير السجل")}
                   </button>
                   <button className={gold} onClick={() => setModal('enroll')}>
-                    + تسجيل مباشر
+                    {ui("+ تسجيل مباشر")}
                   </button>
                 </div>
               ) : screen === 'scheduling' ? (
                 <button className={gold} onClick={() => setModal('session')}>
-                  + جدولة حصة
+                  {ui("+ جدولة حصة")}
                 </button>
               ) : screen === 'placement' ? (
                 <Link className={gold} href={url('placement-builder')}>
-                  تخصيص الاختبار
+                  {ui("تخصيص الاختبار")}
                 </Link>
               ) : screen === 'placement-builder' && data?.rubrics.some((r) => !r.active) ? (
                 <button
@@ -664,7 +667,7 @@ export function AdminBatchB() {
                       );
                   }}
                 >
-                  نشر التعديلات
+                  {ui("نشر التعديلات")}
                 </button>
               ) : null}
             </div>
@@ -686,7 +689,7 @@ export function AdminBatchB() {
               onClick={() => void logout()}
               className="flex items-center gap-gutter-sm min-h-11 px-gutter-md text-light-on-surface-variant font-label text-label-lg"
             >
-              {ico('logout')}تسجيل الخروج
+              {ico('logout')}{ui("تسجيل الخروج")}
             </button>
           </aside>
           <main className="flex-1 px-page-margin lg:px-gutter-xl pt-gutter-lg pb-28 lg:pb-section-sm flex flex-col gap-gutter-lg min-w-0">
@@ -695,7 +698,7 @@ export function AdminBatchB() {
                 role="alert"
                 className="p-gutter-md rounded-xl bg-light-error-container text-light-on-error-container"
               >
-                {error}
+                {errorText(error)}
               </div>
             )}
             {message && (
@@ -703,30 +706,30 @@ export function AdminBatchB() {
                 role="status"
                 className="p-gutter-md rounded-xl bg-pastel-mint text-on-pastel-mint"
               >
-                {message}
+                {ui(message)}
               </div>
             )}
             {screen === 'curricula' ? (
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
                 <div>
                   <h1 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-primary-navy dark:text-dark-on-surface">
-                    {labels[index]}
+                    {ui(labels[index])}
                   </h1>
                   <p className="font-body text-body-md text-light-on-surface-variant">
-                    البرامج، المستويات، الوحدات، الدروس، والأهداف التعليمية.
+                    {ui("البرامج، المستويات، الوحدات، الدروس، والأهداف التعليمية.")}
                   </p>
                 </div>
                 <button
                   className="min-h-11 px-gutter-lg rounded-full bg-primary-gold text-deep-navy font-label text-label-lg"
                   onClick={() => setModal('program')}
                 >
-                  + برنامج تعليمي جديد
+                  {ui("+ برنامج تعليمي جديد")}
                 </button>
               </div>
             ) : (
               <div>
                 <h1 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-primary-navy dark:text-dark-on-surface">
-                  {labels[index]}
+                  {ui(labels[index])}
                 </h1>
                 {[
                   'applications',
@@ -737,12 +740,12 @@ export function AdminBatchB() {
                 ].includes(screen) && (
                   <p className="font-body text-body-md text-light-on-surface-variant">
                     {screen === 'applications'
-                      ? 'مراجعة طلبات الالتحاق بالدورات، التحقق من مستوى المتقدمين، وتعيين المعلمين.'
+                      ? ui('مراجعة طلبات الالتحاق بالدورات، التحقق من مستوى المتقدمين، وتعيين المعلمين.')
                       : screen === 'scheduling'
-                        ? 'إدارة جميع الحصص الفردية والجماعية، كشف تعارض أوقات المعلمين، وإضافة التعويض.'
+                        ? ui('إدارة جميع الحصص الفردية والجماعية، كشف تعارض أوقات المعلمين، وإضافة التعويض.')
                         : screen === 'classrooms'
-                          ? 'متابعة الفصول النشطة مباشرة، جودة الاتصال، والدعم الفني المباشر.'
-                          : 'تخصيص أقسام التقييم حسب الفئة العمرية، وبنك الأسئلة التفاعلي، ومعدلات التسكين التلقائي.'}
+                          ? ui('متابعة الفصول النشطة مباشرة، جودة الاتصال، والدعم الفني المباشر.')
+                          : ui('تخصيص أقسام التقييم حسب الفئة العمرية، وبنك الأسئلة التفاعلي، ومعدلات التسكين التلقائي.')}
                   </p>
                 )}
               </div>
@@ -751,8 +754,8 @@ export function AdminBatchB() {
               <>
                 <div className="flex flex-wrap gap-gutter-xs">
                   {[
-                    ['ARABIC_SPEAKERS', 'الناطقون بالعربية'],
-                    ['NON_ARABIC_SPEAKERS', 'غير الناطقين بالعربية'],
+                    ['ARABIC_SPEAKERS', ui('الناطقون بالعربية')],
+                    ['NON_ARABIC_SPEAKERS', ui('غير الناطقين بالعربية')],
                   ].map(([v, label]) => (
                     <button
                       key={v}
@@ -775,7 +778,7 @@ export function AdminBatchB() {
                           className={`${panel} lg:col-span-5 p-gutter-lg flex flex-col gap-gutter-sm`}
                         >
                           <h2 className="font-title text-title-md text-primary-navy">
-                            الهيكل: {p.title}
+                            {ui("الهيكل:")} {p.title}
                           </h2>
                           {p.nodes
                             .filter((n) => n.kind === 'LEVEL')
@@ -789,7 +792,7 @@ export function AdminBatchB() {
                                   {level.title}
                                 </p>
                                 <p className="font-label text-label-sm text-light-on-surface-variant">
-                                  {p.nodes.filter((n) => n.parentId === level.id).length} وحدات ·{' '}
+                                  {number(p.nodes.filter((n) => n.parentId === level.id).length)} {ui("وحدات ·")}{' '}
                                   {
                                     p.nodes.filter(
                                       (n) =>
@@ -798,13 +801,13 @@ export function AdminBatchB() {
                                           ?.parentId === level.id
                                     ).length
                                   }{' '}
-                                  دروس
+                                  {ui("دروس")}
                                 </p>
                               </Link>
                             ))}
                           {!p.nodes.some((n) => n.kind === 'LEVEL') && (
                             <Link href={url('curriculum-builder', p.id)} className={soft}>
-                              إضافة مستوى
+                              {ui("إضافة مستوى")}
                             </Link>
                           )}
                         </div>
@@ -812,7 +815,7 @@ export function AdminBatchB() {
                           className={`${panel} lg:col-span-7 p-gutter-lg flex flex-col gap-gutter-md`}
                         >
                           <h2 className="font-title text-title-lg text-primary-navy">
-                            {p.nodes.find((n) => n.kind === 'UNIT')?.title || 'الدروس والمهارات'}
+                            {p.nodes.find((n) => n.kind === 'UNIT')?.title || ui('الدروس والمهارات')}
                           </h2>
                           {p.nodes
                             .filter(
@@ -828,7 +831,7 @@ export function AdminBatchB() {
                               >
                                 <div>
                                   <p className="font-title text-title-md text-primary-navy">
-                                    {i + 1}. {lesson.title}
+                                    {number(i + 1)}. {lesson.title}
                                   </p>
                                   <p className="font-label text-label-sm text-light-on-surface-variant">
                                     {p.nodes
@@ -838,13 +841,13 @@ export function AdminBatchB() {
                                   </p>
                                 </div>
                                 <span className="px-gutter-sm py-0.5 rounded-full bg-light-success-container text-light-on-success-container font-label text-label-sm">
-                                  {p.status === 'PUBLISHED' ? 'منشور' : 'مسودة'}
+                                  {p.status === 'PUBLISHED' ? ui('منشور') : ui('مسودة')}
                                 </span>
                               </Link>
                             ))}
                           {!p.nodes.some((n) => n.kind === 'LESSON') && (
                             <Link href={url('curriculum-builder', p.id)} className={soft}>
-                              إضافة درس
+                              {ui("إضافة درس")}
                             </Link>
                           )}
                         </div>
@@ -861,10 +864,10 @@ export function AdminBatchB() {
                   <Box>
                     <div className="flex items-center justify-between">
                       <h2 className="font-title text-title-lg text-primary-navy">
-                        إعادة ترتيب الدروس
+                        {ui("إعادة ترتيب الدروس")}
                       </h2>
                       <button className={gold} onClick={() => setModal('node')}>
-                        + إضافة عنصر
+                        {ui("+ إضافة عنصر")}
                       </button>
                     </div>
                     {program.nodes.some((n) => n.kind === 'LESSON') ? (
@@ -876,11 +879,11 @@ export function AdminBatchB() {
                             className="p-gutter-md rounded-xl bg-soft-canvas dark:bg-dark-surface-container-high flex items-center justify-between gap-2"
                           >
                             <span className="font-title text-title-md text-primary-navy">
-                              {i + 1}. {n.title}
+                              {number(i + 1)}. {n.title}
                             </span>
                             <div className="flex gap-1">
                               <button
-                                aria-label="أعلى"
+                                aria-label={ui("أعلى")}
                                 onClick={() =>
                                   void run(() =>
                                     call(`/batch-b/nodes/${n.id}`, 'PATCH', {
@@ -892,7 +895,7 @@ export function AdminBatchB() {
                                 {ico('arrow_upward')}
                               </button>
                               <button
-                                aria-label="أسفل"
+                                aria-label={ui("أسفل")}
                                 onClick={() =>
                                   void run(() =>
                                     call(`/batch-b/nodes/${n.id}`, 'PATCH', {
@@ -907,16 +910,15 @@ export function AdminBatchB() {
                           </div>
                         ))
                     ) : (
-                      <p>أضف مستويات ووحدات ودروسًا ومهارات من القائمة.</p>
+                      <p>{ui("أضف مستويات ووحدات ودروسًا ومهارات من القائمة.")}</p>
                     )}
                   </Box>
                   <Box>
                     <h2 className="font-title text-title-lg text-primary-navy">
-                      إرفاق المواد والألعاب وشروط التقدم
+                      {ui("إرفاق المواد والألعاب وشروط التقدم")}
                     </h2>
                     <p>
-                      تُربط المواد والألعاب المعتمدة بالدروس عند إضافة العنصر. يُعتمد تقدم المستوى
-                      بعد مراجعة المعلم.
+                      {ui("تُربط المواد والألعاب المعتمدة بالدروس عند إضافة العنصر. يُعتمد تقدم المستوى بعد مراجعة المعلم.")}
                     </p>
                     {program.nodes
                       .filter((n) => n.kind === 'LESSON')
@@ -928,7 +930,7 @@ export function AdminBatchB() {
                               key={`${n.id}-${assetId}`}
                               className="p-gutter-md rounded-xl bg-soft-blue text-primary-navy font-label text-label-sm"
                             >
-                              المواد المرتبطة: {asset.title}
+                              {ui("المواد المرتبطة:")} {asset.title}
                             </div>
                           ) : null;
                         }),
@@ -939,7 +941,7 @@ export function AdminBatchB() {
                               key={`${n.id}-${gameId}`}
                               className="p-gutter-md rounded-xl bg-pastel-mint text-on-pastel-mint font-label text-label-sm"
                             >
-                              اللعبة المرتبطة: {game.title}
+                              {ui("اللعبة المرتبطة:")} {game.title}
                             </div>
                           ) : null;
                         }),
@@ -953,14 +955,13 @@ export function AdminBatchB() {
                               {c.title}: {r.fromLevel} ← {r.toLevel}
                             </strong>
                             <p>
-                              دروس: {r.minCompletedLessons} · مهارات: {r.minAchievedSkills} ·
-                              تقارير: {r.minPublishedReports}
+                              {ui("دروس:")} {number(r.minCompletedLessons)} {ui("· مهارات:")} {number(r.minAchievedSkills)} {ui("· تقارير:")} {number(r.minPublishedReports)}
                             </p>
                           </div>
                         ))
                       )}
                     <button className={soft} onClick={() => setModal('progression')}>
-                      ضبط شروط التقدم
+                      {ui("ضبط شروط التقدم")}
                     </button>
                   </Box>
                 </>
@@ -985,11 +986,11 @@ export function AdminBatchB() {
                       <h2 className="font-title text-title-lg text-primary-navy">{a.title}</h2>
                       <p>{a.description}</p>
                       <span className="font-label text-label-sm">
-                        {a.approved ? 'معتمدة' : 'قيد المراجعة'} · {a.type}
+                        {a.approved ? ui('معتمدة') : ui('قيد المراجعة')} · {code(a.type)}
                       </span>
                       <div className="flex flex-wrap gap-2">
                         <a href={a.url} target="_blank" rel="noopener noreferrer" className={soft}>
-                          معاينة
+                          {ui("معاينة")}
                         </a>
                         <button
                           className={gold}
@@ -999,7 +1000,7 @@ export function AdminBatchB() {
                             )
                           }
                         >
-                          {a.approved ? 'إلغاء الاعتماد' : 'اعتماد المادة'}
+                          {a.approved ? ui('إلغاء الاعتماد') : ui('اعتماد المادة')}
                         </button>
                         {a.approved && (
                           <button
@@ -1009,7 +1010,7 @@ export function AdminBatchB() {
                               setModal('attach');
                             }}
                           >
-                            إرفاق بدورة
+                            {ui("إرفاق بدورة")}
                           </button>
                         )}
                       </div>
@@ -1022,23 +1023,23 @@ export function AdminBatchB() {
             {screen === 'courses' && (
               <Table
                 heads={[
-                  'الدورة',
-                  'النوع والمستوى',
-                  'المعلم',
-                  'السعة',
-                  'السعر',
-                  'الحالة',
-                  'الإجراء',
+                  ui('الدورة'),
+                  ui('النوع والمستوى'),
+                  ui('المعلم'),
+                  ui('السعة'),
+                  ui('السعر'),
+                  ui('الحالة'),
+                  ui('الإجراء'),
                 ]}
                 rows={(data?.courses || []).map((c) => [
                   c.title,
-                  `${c.format} • ${c.level}`,
+                  `${code(c.format)} • ${level(c.level)}`,
                   c.teacher.user.name,
-                  `${c._count.enrollments} / ${c.maxStudents}`,
-                  `${c.price} ${c.currency}/${c.billingPeriod}`,
-                  c.publicationStatus === 'PUBLISHED' ? 'منشورة' : 'مسودة',
+                  `${number(c._count.enrollments)} / ${number(c.maxStudents)}`,
+                  `${number(c.price)} ${c.currency}/${code(c.billingPeriod)}`,
+                  c.publicationStatus === 'PUBLISHED' ? ui('منشورة') : ui('مسودة'),
                   <Link key={c.id} className={soft} href={url('course-builder', c.id)}>
-                    تعديل
+                    {ui("تعديل")}
                   </Link>,
                 ])}
               />
@@ -1049,18 +1050,18 @@ export function AdminBatchB() {
                 onSubmit={submitCourse}
                 className={`${panel} p-gutter-lg grid grid-cols-1 md:grid-cols-2 gap-gutter-md`}
               >
-                <Input name="title" label="اسم الدورة" defaultValue={course?.title} />
+                <Input name="title" label={ui("اسم الدورة")} defaultValue={course?.title} />
                 <Select
                   name="curriculumId"
-                  label="المسار والمنهج"
+                  label={ui("المسار والمنهج")}
                   defaultValue={course?.curriculumId || ''}
                 >
-                  <option value="">بدون منهج مرتبط</option>
+                  <option value="">{ui("بدون منهج مرتبط")}</option>
                   {opts((data?.programs || []).filter((p) => p.status === 'PUBLISHED'))}
                 </Select>
-                <Input name="level" label="المستوى" defaultValue={course?.level} />
-                <Select name="teacherId" label="المعلم المسند" defaultValue={course?.teacherId}>
-                  <option value="">اختر المعلم</option>
+                <Input name="level" label={ui("المستوى")} defaultValue={course?.level} />
+                <Select name="teacherId" label={ui("المعلم المسند")} defaultValue={course?.teacherId}>
+                  <option value="">{ui("اختر المعلم")}</option>
                   {(data?.teachers || []).map((t) => (
                     <option value={t.id} key={t.id}>
                       {t.user.name}
@@ -1069,40 +1070,40 @@ export function AdminBatchB() {
                 </Select>
                 <Input
                   name="ageGroup"
-                  label="الفئة العمرية (مثال 5–15)"
+                  label={ui("الفئة العمرية (مثال 5–15)")}
                   defaultValue={course?.ageGroup}
                 />
-                <Select name="format" label="نمط الدورة" defaultValue={course?.format}>
-                  <option value="GROUP">مجموعة</option>
-                  <option value="INDIVIDUAL">فردي</option>
-                  <option value="UNSPECIFIED">غير محدد</option>
+                <Select name="format" label={ui("نمط الدورة")} defaultValue={course?.format}>
+                  <option value="GROUP">{ui("مجموعة")}</option>
+                  <option value="INDIVIDUAL">{ui("فردي")}</option>
+                  <option value="UNSPECIFIED">{ui("غير محدد")}</option>
                 </Select>
                 <Input
                   name="maxStudents"
-                  label="السعة"
+                  label={ui("السعة")}
                   type="number"
                   defaultValue={course?.maxStudents || 10}
                 />
                 <Input
                   name="month"
-                  label="شهر الدورة"
+                  label={ui("شهر الدورة")}
                   type="month"
                   defaultValue={course?.month || new Date().toISOString().slice(0, 7)}
                 />
                 <Input
                   name="timeZone"
-                  label="المنطقة الزمنية"
+                  label={ui("المنطقة الزمنية")}
                   defaultValue={course?.timeZone || 'Europe/Istanbul'}
                 />
-                <Input name="price" label="السعر" type="number" defaultValue={course?.price ?? 0} />
+                <Input name="price" label={ui("السعر")} type="number" defaultValue={course?.price ?? 0} />
                 <Input
                   name="billingPeriod"
-                  label="مدة الفوترة"
+                  label={ui("مدة الفوترة")}
                   defaultValue={course?.billingPeriod || 'MONTHLY'}
                 />
                 <label className="font-label text-label-sm md:col-span-2">
-                  الوصف
-                  <textarea
+                  {ui("الوصف")}
+                  <textarea dir="auto"
                     name="description"
                     required
                     minLength={10}
@@ -1116,7 +1117,7 @@ export function AdminBatchB() {
                     type="checkbox"
                     defaultChecked={course?.onlinePaymentEnabled}
                   />{' '}
-                  الدفع الإلكتروني
+                  {ui("الدفع الإلكتروني")}
                 </label>
                 <label>
                   <input
@@ -1124,27 +1125,27 @@ export function AdminBatchB() {
                     type="checkbox"
                     defaultChecked={course?.bankTransferEnabled}
                   />{' '}
-                  التحويل البنكي
+                  {ui("التحويل البنكي")}
                 </label>
                 <Input
                   name="bankTransferInstructions"
-                  label="تعليمات التحويل البنكي"
+                  label={ui("تعليمات التحويل البنكي")}
                   required={false}
                   defaultValue={course?.bankTransferInstructions || ''}
                 />
                 <Select
                   name="publicationStatus"
-                  label="حالة النشر"
+                  label={ui("حالة النشر")}
                   defaultValue={course?.publicationStatus || 'DRAFT'}
                 >
-                  <option value="DRAFT">مسودة</option>
-                  <option value="PUBLISHED">منشورة</option>
+                  <option value="DRAFT">{ui("مسودة")}</option>
+                  <option value="PUBLISHED">{ui("منشورة")}</option>
                 </Select>
                 <p className="text-light-on-surface-variant">
-                  صلاحية مدينة الألعاب تضبط من إعدادات عوالم الألعاب المعتمدة.
+                  {ui("صلاحية مدينة الألعاب تضبط من إعدادات عوالم الألعاب المعتمدة.")}
                 </p>
                 <button disabled={busy} className={gold}>
-                  حفظ الدورة
+                  {ui("حفظ الدورة")}
                 </button>
               </form>
             )}
@@ -1152,9 +1153,9 @@ export function AdminBatchB() {
               <>
                 <div className="flex items-center gap-gutter-xs flex-wrap">
                   {[
-                    ['PENDING', 'قيد المراجعة'],
-                    ['APPROVED', 'مقبولة'],
-                    ['PAYMENT_READY', 'بانتظار الدفع'],
+                    ['PENDING', ui('قيد المراجعة')],
+                    ['APPROVED', ui('مقبولة')],
+                    ['PAYMENT_READY', ui('بانتظار الدفع')],
                   ].map(([status, label]) => (
                     <button
                       key={status}
@@ -1162,20 +1163,20 @@ export function AdminBatchB() {
                       className={`px-gutter-md py-1.5 rounded-full font-label text-label-sm ${filter === status || (!filter && status === 'PENDING') ? 'bg-primary-navy text-light-on-primary' : 'bg-soft-canvas text-primary-navy'}`}
                     >
                       {label} (
-                      {(data?.applications || []).filter((a) => a.status === status).length})
+                      {number((data?.applications || []).filter((a) => a.status === status).length)})
                     </button>
                   ))}
                 </div>
                 <section className="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
                   {[
                     [
-                      'طلبات جديدة اليوم',
+                      ui('طلبات جديدة اليوم'),
                       (data?.applications || []).filter(
                         (a) => new Date(a.createdAt).toDateString() === new Date().toDateString()
                       ).length,
                     ],
                     [
-                      'نسبة الطلبات المعتمدة',
+                      ui('نسبة الطلبات المعتمدة'),
                       (() => {
                         const decisions = (data?.applications || []).filter((a) =>
                           ['APPROVED', 'REJECTED'].includes(a.status)
@@ -1186,13 +1187,13 @@ export function AdminBatchB() {
                       })(),
                     ],
                     [
-                      'متوسط زمن الاستجابة',
+                      ui('متوسط زمن الاستجابة'),
                       (() => {
                         const decisions = (data?.applications || []).filter((a) =>
                           ['APPROVED', 'REJECTED'].includes(a.status)
                         );
                         return decisions.length
-                          ? `${(decisions.reduce((sum, a) => sum + (new Date(a.updatedAt).getTime() - new Date(a.createdAt).getTime()), 0) / decisions.length / 3600000).toFixed(1)} ساعة`
+                          ? `${(decisions.reduce((sum, a) => sum + (new Date(a.updatedAt).getTime() - new Date(a.createdAt).getTime()), 0) / decisions.length / 3600000).toFixed(1)} ${ui("ساعة")}`
                           : '—';
                       })(),
                     ],
@@ -1216,22 +1217,22 @@ export function AdminBatchB() {
                     value={filter}
                     onChange={(e) => setFilter(e.target.value)}
                   >
-                    <option value="">جميع الحالات</option>
+                    <option value="">{ui("جميع الحالات")}</option>
                     {['PENDING', 'WAITLIST', 'PAYMENT_READY', 'APPROVED', 'REJECTED'].map((v) => (
-                      <option key={v}>{v}</option>
+                      <option key={v} value={v}>{code(v)}</option>
                     ))}
                   </select>
                 </div>
                 <Table
-                  heads={['الطالب', 'ولي الأمر', 'الدورة', 'التاريخ', 'الحالة', 'الإجراء']}
+                  heads={[ui('الطالب'), ui('ولي الأمر'), ui('الدورة'), ui('التاريخ'), ui('الحالة'), ui('الإجراء')]}
                   rows={(data?.applications || [])
                     .filter((a) => !filter || a.status === filter)
                     .map((a) => [
                       a.student.user.name,
                       a.parent.user.name,
                       a.course.title,
-                      new Date(a.createdAt).toLocaleDateString('ar'),
-                      a.status,
+                      new Date(a.createdAt).toLocaleDateString(language),
+                      code(a.status),
                       <div key={a.id} className="flex gap-2 flex-wrap">
                         <button
                           className={gold}
@@ -1247,7 +1248,7 @@ export function AdminBatchB() {
                             )
                           }
                         >
-                          اعتماد وتعيين
+                          {ui("اعتماد وتعيين")}
                         </button>
                         <button
                           className={soft}
@@ -1256,10 +1257,10 @@ export function AdminBatchB() {
                             setModal('application');
                           }}
                         >
-                          مراجعة
+                          {ui("مراجعة")}
                         </button>
                         <Link className={soft} href={url('student-profile', a.studentId)}>
-                          عرض الملف
+                          {ui("عرض الملف")}
                         </Link>
                       </div>,
                     ])}
@@ -1277,34 +1278,34 @@ export function AdminBatchB() {
                       >
                         <div className="flex items-center justify-between">
                           <span className="font-label text-label-sm text-primary-navy tabular-nums">
-                            {new Date(s.scheduledAt).toLocaleTimeString('ar', {
+                            {new Date(s.scheduledAt).toLocaleTimeString(language, {
                               hour: 'numeric',
                               minute: '2-digit',
                             })}{' '}
                             –{' '}
                             {new Date(
                               new Date(s.scheduledAt).getTime() + s.durationMinutes * 60000
-                            ).toLocaleTimeString('ar', { hour: 'numeric', minute: '2-digit' })}
+                            ).toLocaleTimeString(language, { hour: 'numeric', minute: '2-digit' })}
                           </span>
                           <span className="px-gutter-sm py-0.5 rounded-full bg-soft-blue text-primary-navy font-label text-label-sm">
                             {data?.courses.find((c) => c.id === s.courseId)?.format === 'INDIVIDUAL'
-                              ? 'فردي'
-                              : 'مجموعة'}
+                              ? ui('فردي')
+                              : ui('مجموعة')}
                           </span>
                         </div>
                         <h2 className="font-title text-title-md text-primary-navy">{s.title}</h2>
                         <p className="font-body text-body-md text-light-on-surface-variant">
-                          المعلم: {s.teacher.user.name}
+                          {ui("المعلم:")} {s.teacher.user.name}
                         </p>
                         <div className="flex items-center justify-between gap-2">
                           <span className="px-gutter-sm py-0.5 rounded-full bg-pastel-mint text-on-pastel-mint font-label text-label-sm">
                             {s.status === 'SCHEDULED'
-                              ? 'مؤكدة'
+                              ? ui('مؤكدة')
                               : s.status === 'LIVE'
-                                ? 'مباشرة'
+                                ? ui('مباشرة')
                                 : s.status === 'COMPLETED'
-                                  ? 'مكتملة'
-                                  : 'ملغاة'}
+                                  ? ui('مكتملة')
+                                  : ui('ملغاة')}
                           </span>
                           <div className="flex items-center gap-2">
                             {s.status === 'SCHEDULED' && (
@@ -1315,24 +1316,24 @@ export function AdminBatchB() {
                                   setModal('reschedule');
                                 }}
                               >
-                                تعديل الموعد
+                                {ui("تعديل الموعد")}
                               </button>
                             )}
                             <Link
                               className="font-label text-label-sm text-primary-navy"
                               href={`/admin?screen=scheduling&sessionId=${encodeURIComponent(s.id)}`}
                             >
-                              التفاصيل
+                              {ui("التفاصيل")}
                             </Link>
                             {s.status === 'SCHEDULED' && (
                               <details className="relative">
                                 <summary
                                   className="list-none cursor-pointer"
-                                  aria-label="خيارات الحصة"
+                                  aria-label={ui("خيارات الحصة")}
                                 >
                                   {ico('more_vert')}
                                 </summary>
-                                <div className="absolute left-0 top-full z-10 bg-white dark:bg-dark-surface-container shadow-lg rounded-xl p-2 min-w-32">
+                                <div className="absolute end-0 top-full z-10 bg-white dark:bg-dark-surface-container shadow-lg rounded-xl p-2 min-w-32">
                                   <button
                                     className="font-label text-label-sm text-primary-navy"
                                     onClick={() => {
@@ -1340,7 +1341,7 @@ export function AdminBatchB() {
                                       setModal('substitute');
                                     }}
                                   >
-                                    إسناد لبديل
+                                    {ui("إسناد لبديل")}
                                   </button>
                                 </div>
                               </details>
@@ -1353,15 +1354,15 @@ export function AdminBatchB() {
                 ) : (
                   <Blank />
                 )}
-                {data?.sessions.find(session => session.id === selected) && <section className={`${panel} flex flex-col gap-gutter-sm`} id="selected-session" aria-label="تفاصيل الحصة المحددة">
+                {data?.sessions.find(session => session.id === selected) && <section className={`${panel} flex flex-col gap-gutter-sm`} id="selected-session" aria-label={ui("تفاصيل الحصة المحددة")}>
                   {(() => { const session = data.sessions.find(item => item.id === selected)!; return <>
                     <h2 className="font-title text-title-lg text-primary-navy">{session.title}</h2>
                     <p>{session.course.title} • {session.teacher.user.name}</p>
-                    <p>{new Date(session.scheduledAt).toLocaleString('ar')} • {session.durationMinutes} دقيقة • {session.status}</p>
+                    <p>{new Date(session.scheduledAt).toLocaleString(language)} • {number(session.durationMinutes)} {ui("دقيقة •")} {code(session.status)}</p>
                     <div className="flex flex-wrap gap-gutter-sm">
-                      {session.status === 'SCHEDULED' && <button type="button" className={soft} onClick={() => setModal('reschedule')}>تعديل الموعد</button>}
-                      <Link href={`/admin/sessions/${encodeURIComponent(session.id)}/details`} className={soft}>تفاصيل الحصة والحضور</Link>
-                      <Link href="/admin?screen=classrooms" className={soft}>إدارة الفصل</Link>
+                      {session.status === 'SCHEDULED' && <button type="button" className={soft} onClick={() => setModal('reschedule')}>{ui("تعديل الموعد")}</button>}
+                      <Link href={`/admin/sessions/${encodeURIComponent(session.id)}/details`} className={soft}>{ui("تفاصيل الحصة والحضور")}</Link>
+                      <Link href="/admin?screen=classrooms" className={soft}>{ui("إدارة الفصل")}</Link>
                     </div>
                   </>; })()}
                 </section>}
@@ -1372,11 +1373,11 @@ export function AdminBatchB() {
                 <section className="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
                   {[
                     [
-                      'فصول منعقدة الآن',
+                      ui('فصول منعقدة الآن'),
                       data?.sessions.filter((s) => s.status === 'LIVE').length ?? '—',
                     ],
-                    ['جودة الاتصال العامة', '—'],
-                    ['تنبيهات تقنية نشطة', '—'],
+                    [ui('جودة الاتصال العامة'), '—'],
+                    [ui('تنبيهات تقنية نشطة'), '—'],
                   ].map(([label, value]) => (
                     <div
                       key={label}
@@ -1393,7 +1394,7 @@ export function AdminBatchB() {
                 </section>
                 {data?.sessions.filter((s) => s.status === 'LIVE').length ? (
                   <Table
-                    heads={['الفصل والمعلم', 'الحضور', 'الصوت', 'الفيديو', 'الجودة', 'الإجراء']}
+                    heads={[ui('الفصل والمعلم'), ui('الحضور'), ui('الصوت'), ui('الفيديو'), ui('الجودة'), ui('الإجراء')]}
                     rows={data.sessions
                       .filter((s) => s.status === 'LIVE')
                       .map((s) => [
@@ -1407,10 +1408,10 @@ export function AdminBatchB() {
                         '—',
                         <div key={s.id} className="flex gap-2">
                           <Link className={gold} href={`/classroom/${s.courseId}`}>
-                            دخول كمراقب
+                            {ui("دخول كمراقب")}
                           </Link>
                           <Link className={soft} href={`/admin?screen=scheduling&sessionId=${encodeURIComponent(s.id)}`}>
-                            دعم فني
+                            {ui("دعم فني")}
                           </Link>
                         </div>,
                       ])}
@@ -1424,19 +1425,19 @@ export function AdminBatchB() {
               <>
                 <Table
                   heads={[
-                    'الطالب',
-                    'المسار العمري',
-                    'المقيّم',
-                    'الدرجة والمستوى الموصى به',
-                    'حالة التحويل',
-                    'الإجراء',
+                    ui('الطالب'),
+                    ui('المسار العمري'),
+                    ui('المقيّم'),
+                    ui('الدرجة والمستوى الموصى به'),
+                    ui('حالة التحويل'),
+                    ui('الإجراء'),
                   ]}
                   rows={(data?.attempts || []).map((a) => [
                     a.student.user.name,
-                    `${a.student.age} سنوات`,
-                    a.assignedTeacher?.user.name || 'بانتظار الإسناد',
-                    a.recommendedLevel || 'بانتظار التقييم',
-                    a.status,
+                    `${number(a.student.age)} ${ui("سنوات")}`,
+                    a.assignedTeacher?.user.name || ui('بانتظار الإسناد'),
+                    a.recommendedLevel || ui('بانتظار التقييم'),
+                    code(a.status),
                     <button
                       key={a.id}
                       className={soft}
@@ -1445,7 +1446,7 @@ export function AdminBatchB() {
                         setModal('assign-placement');
                       }}
                     >
-                      إسناد لمعلم
+                      {ui("إسناد لمعلم")}
                     </button>,
                   ])}
                 />
@@ -1454,19 +1455,19 @@ export function AdminBatchB() {
             {screen === 'placement-builder' && (
               <>
                 <div className="px-gutter-md py-1.5 rounded-full bg-soft-blue text-primary-navy font-label text-label-sm">
-                  المسار: بحسب المعيار المعتمد
+                  {ui("المسار: بحسب المعيار المعتمد")}
                 </div>
                 <section className="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg">
                   <Box>
                     <div className="flex justify-between">
                       <h2 className="font-title text-title-lg text-primary-navy">
-                        أقسام التقييم والوزن النسبي
+                        {ui("أقسام التقييم والوزن النسبي")}
                       </h2>
                       <button
                         className="font-label text-label-sm text-primary-navy"
                         onClick={() => setModal('rubric')}
                       >
-                        + إضافة قسم
+                        {ui("+ إضافة قسم")}
                       </button>
                     </div>
                     {data?.rubrics.length ? (
@@ -1477,10 +1478,10 @@ export function AdminBatchB() {
                         >
                           <div>
                             <p className="font-title text-title-md text-primary-navy">
-                              {i + 1}. {skill.label}
+                              {number(i + 1)}. {skill.label}
                             </p>
                             <p className="font-body text-body-md text-light-on-surface-variant">
-                              {skill.options.length} خيارات تقييم
+                              {number(skill.options.length)} {ui("خيارات تقييم")}
                             </p>
                           </div>
                           <span className="font-label text-label-sm text-primary-navy tabular-nums">
@@ -1489,12 +1490,12 @@ export function AdminBatchB() {
                         </div>
                       ))
                     ) : (
-                      <p>لا توجد معايير منشورة.</p>
+                      <p>{ui("لا توجد معايير منشورة.")}</p>
                     )}
                   </Box>
                   <Box>
                     <h2 className="font-title text-title-lg text-primary-navy">
-                      عتبات التسكين التلقائي للمستويات
+                      {ui("عتبات التسكين التلقائي للمستويات")}
                     </h2>
                     {data?.rubrics[0]?.levels.map((level, i) => (
                       <div
@@ -1516,14 +1517,14 @@ export function AdminBatchB() {
                       </div>
                     ))}
                     <p className="font-body text-body-md text-light-on-surface-variant">
-                      تعرض العتبات للإدارة فقط؛ اعتماد المستوى النهائي بيد المعلم.
+                      {ui("تعرض العتبات للإدارة فقط؛ اعتماد المستوى النهائي بيد المعلم.")}
                     </p>
                   </Box>
                 </section>
                 <Box>
-                  <h2 className="font-title text-title-lg text-primary-navy">أسئلة التقييم</h2>
+                  <h2 className="font-title text-title-lg text-primary-navy">{ui("أسئلة التقييم")}</h2>
                   <button className={gold} onClick={() => setModal('question')}>
-                    + إضافة سؤال
+                    {ui("+ إضافة سؤال")}
                   </button>
                   {data?.questions.map((q) => (
                     <div
@@ -1531,7 +1532,7 @@ export function AdminBatchB() {
                       className="p-gutter-md rounded-xl bg-soft-canvas flex justify-between gap-2"
                     >
                       <span>
-                        {q.position}. {q.prompt}
+                        {number(q.position)}. {q.prompt}
                       </span>
                       <button
                         className={soft}
@@ -1546,7 +1547,7 @@ export function AdminBatchB() {
                           )
                         }
                       >
-                        {q.active ? 'إيقاف' : 'نشر'}
+                        {q.active ? ui('إيقاف') : ui('نشر')}
                       </button>
                     </div>
                   ))}
@@ -1557,14 +1558,14 @@ export function AdminBatchB() {
         </div>
         <nav
           className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-light-surface dark:bg-dark-surface border-t border-light-outline-variant/40 px-gutter-sm h-20 grid grid-cols-5 items-center"
-          aria-label="تنقل الجوال للإدارة"
+          aria-label={ui("تنقل الجوال للإدارة")}
         >
           {[
-            ['dashboard', 'الرئيسية', '/admin'],
-            ['group', 'الحسابات', url('people')],
-            ['school', 'التعليم', url('curricula')],
-            ['payments', 'المالية', url('finance')],
-            ['tune', 'المزيد', url('security')],
+            ['dashboard', ui('الرئيسية'), '/admin'],
+            ['group', ui('الحسابات'), url('people')],
+            ['school', ui('التعليم'), url('curricula')],
+            ['payments', ui('المالية'), url('finance')],
+            ['tune', ui('المزيد'), url('security')],
           ].map(([symbol, label, href]) => (
             <Link
               href={href}
@@ -1586,37 +1587,37 @@ export function AdminBatchB() {
           <div
             className={`${panel} w-full max-w-lg max-h-[90vh] overflow-y-auto p-gutter-lg flex flex-col gap-gutter-md`}
           >
-            <button className="self-end" aria-label="إغلاق" onClick={() => setModal('')}>
+            <button className="self-end" aria-label={ui("إغلاق")} onClick={() => setModal('')}>
               {ico('close')}
             </button>
             <h2 className="font-title text-title-lg text-primary-navy">
               {modal === 'progression'
-                ? 'شروط تقدم المستوى'
+                ? ui('شروط تقدم المستوى')
                 : modal === 'course-preview'
-                  ? 'معاينة الدورة'
+                  ? ui('معاينة الدورة')
                   : modal === 'assign-placement'
-                    ? 'إسناد التقييم'
+                    ? ui('إسناد التقييم')
                     : modal === 'attach'
-                      ? 'إرفاق المادة بالدورة'
+                      ? ui('إرفاق المادة بالدورة')
                       : modal === 'program'
-                        ? 'برنامج جديد'
+                        ? ui('برنامج جديد')
                         : modal === 'node'
-                          ? 'عنصر جديد'
+                          ? ui('عنصر جديد')
                           : modal === 'asset'
-                            ? 'مادة تعليمية'
+                            ? ui('مادة تعليمية')
                             : modal === 'enroll'
-                              ? 'تسجيل مباشر'
+                              ? ui('تسجيل مباشر')
                               : modal === 'session'
-                                ? 'جدولة حصة'
+                                ? ui('جدولة حصة')
                                 : modal === 'reschedule'
-                                  ? 'تعديل الموعد'
+                                  ? ui('تعديل الموعد')
                                   : modal === 'substitute'
-                                    ? 'إسناد لمعلم بديل'
+                                    ? ui('إسناد لمعلم بديل')
                                     : modal === 'question'
-                                      ? 'سؤال تقييم'
+                                      ? ui('سؤال تقييم')
                                       : modal === 'rubric'
-                                        ? 'معيار تقييم'
-                                        : 'مراجعة الطلب'}
+                                        ? ui('معيار تقييم')
+                                        : ui('مراجعة الطلب')}
             </h2>
             {modal === 'progression' && (
               <form
@@ -1639,53 +1640,53 @@ export function AdminBatchB() {
                         },
                         '/api/teacher/batch-c'
                       ),
-                    'تم حفظ شروط التقدم'
+                    ui('تم حفظ شروط التقدم')
                   );
                 }}
                 className="flex flex-col gap-3"
               >
-                <Select name="courseId" label="الدورة">
-                  <option value="">اختر الدورة</option>
+                <Select name="courseId" label={ui("الدورة")}>
+                  <option value="">{ui("اختر الدورة")}</option>
                   {opts((data?.courses || []).filter((c) => c.curriculumId === program?.id))}
                 </Select>
-                <Input name="fromLevel" label="المستوى الحالي" />
-                <Input name="toLevel" label="المستوى التالي" />
+                <Input name="fromLevel" label={ui("المستوى الحالي")} />
+                <Input name="toLevel" label={ui("المستوى التالي")} />
                 <Input
                   name="minCompletedLessons"
-                  label="الحد الأدنى للدروس المكتملة"
+                  label={ui("الحد الأدنى للدروس المكتملة")}
                   type="number"
                 />
-                <Input name="minAchievedSkills" label="الحد الأدنى للمهارات" type="number" />
+                <Input name="minAchievedSkills" label={ui("الحد الأدنى للمهارات")} type="number" />
                 <Input
                   name="minPublishedReports"
-                  label="الحد الأدنى للتقارير المنشورة"
+                  label={ui("الحد الأدنى للتقارير المنشورة")}
                   type="number"
                 />
                 <button disabled={busy} className={gold}>
-                  حفظ الشروط
+                  {ui("حفظ الشروط")}
                 </button>
               </form>
             )}
             {modal === 'course-preview' && preview && (
               <div className="flex flex-col gap-3">
                 <p>
-                  <strong>الدورة:</strong> {preview.title}
+                  <strong>{ui("الدورة:")}</strong> {preview.title}
                 </p>
                 <p>
-                  <strong>المستوى:</strong> {preview.level}
+                  <strong>{ui("المستوى:")}</strong> {level(preview.level)}
                 </p>
                 <p>
-                  <strong>النمط:</strong> {preview.format}
+                  <strong>{ui("النمط:")}</strong> {code(preview.format)}
                 </p>
                 <p>
-                  <strong>السعة:</strong> {preview.maxStudents}
+                  <strong>{ui("السعة:")}</strong> {preview.maxStudents && number(Number(preview.maxStudents))}
                 </p>
                 <p>
-                  <strong>السعر:</strong> {preview.price}
+                  <strong>{ui("السعر:")}</strong> {preview.price && number(Number(preview.price))}
                 </p>
                 <p>
-                  <strong>الحالة:</strong>{' '}
-                  {preview.publicationStatus === 'PUBLISHED' ? 'منشورة' : 'مسودة'}
+                  <strong>{ui("الحالة:")}</strong>{' '}
+                  {preview.publicationStatus === 'PUBLISHED' ? ui('منشورة') : ui('مسودة')}
                 </p>
                 <button
                   className={gold}
@@ -1696,7 +1697,7 @@ export function AdminBatchB() {
                     )?.requestSubmit();
                   }}
                 >
-                  تأكيد الحفظ
+                  {ui("تأكيد الحفظ")}
                 </button>
               </div>
             )}
@@ -1713,13 +1714,13 @@ export function AdminBatchB() {
                         { teacherId: val(f, 'teacherId') },
                         '/api/placement'
                       ),
-                    'تم إسناد التقييم'
+                    ui('تم إسناد التقييم')
                   );
                 }}
                 className="flex flex-col gap-3"
               >
-                <Select name="teacherId" label="المعلم">
-                  <option value="">اختر المعلم</option>
+                <Select name="teacherId" label={ui("المعلم")}>
+                  <option value="">{ui("اختر المعلم")}</option>
                   {(data?.teachers || []).map((t) => (
                     <option key={t.id} value={t.id}>
                       {t.user.name}
@@ -1727,7 +1728,7 @@ export function AdminBatchB() {
                   ))}
                 </Select>
                 <button disabled={busy} className={gold}>
-                  تأكيد الإسناد
+                  {ui("تأكيد الإسناد")}
                 </button>
               </form>
             )}
@@ -1742,61 +1743,61 @@ export function AdminBatchB() {
                         assetId: selected,
                         order: Number(val(f, 'order')),
                       }),
-                    'تم إرفاق المادة'
+                    ui('تم إرفاق المادة')
                   );
                 }}
                 className="flex flex-col gap-3"
               >
-                <Select name="courseId" label="الدورة">
-                  <option value="">اختر الدورة</option>
+                <Select name="courseId" label={ui("الدورة")}>
+                  <option value="">{ui("اختر الدورة")}</option>
                   {opts(data?.courses || [])}
                 </Select>
-                <Input name="order" label="ترتيب المادة" type="number" defaultValue={0} />
+                <Input name="order" label={ui("ترتيب المادة")} type="number" defaultValue={0} />
                 <button disabled={busy} className={gold}>
-                  إرفاق
+                  {ui("إرفاق")}
                 </button>
               </form>
             )}
             {modal === 'program' && (
               <form onSubmit={submitProgram} className="flex flex-col gap-3">
-                <Input name="title" label="اسم البرنامج" />
-                <Input name="description" label="الوصف" required={false} />
-                <Select name="audience" label="الجمهور">
-                  <option value="ALL">الجميع</option>
-                  <option value="ARABIC_SPEAKERS">الناطقون بالعربية</option>
-                  <option value="NON_ARABIC_SPEAKERS">غير الناطقين بالعربية</option>
+                <Input name="title" label={ui("اسم البرنامج")} />
+                <Input name="description" label={ui("الوصف")} required={false} />
+                <Select name="audience" label={ui("الجمهور")}>
+                  <option value="ALL">{ui("الجميع")}</option>
+                  <option value="ARABIC_SPEAKERS">{ui("الناطقون بالعربية")}</option>
+                  <option value="NON_ARABIC_SPEAKERS">{ui("غير الناطقين بالعربية")}</option>
                 </Select>
                 <button disabled={busy} className={gold}>
-                  إنشاء
+                  {ui("إنشاء")}
                 </button>
               </form>
             )}
             {modal === 'node' && (
               <form onSubmit={submitNode} className="flex flex-col gap-3">
-                <Select name="kind" label="النوع">
-                  <option value="LEVEL">مستوى</option>
-                  <option value="UNIT">وحدة</option>
-                  <option value="LESSON">درس</option>
-                  <option value="SKILL">مهارة</option>
+                <Select name="kind" label={ui("النوع")}>
+                  <option value="LEVEL">{ui("مستوى")}</option>
+                  <option value="UNIT">{ui("وحدة")}</option>
+                  <option value="LESSON">{ui("درس")}</option>
+                  <option value="SKILL">{ui("مهارة")}</option>
                 </Select>
-                <Select name="parentId" label="العنصر الأب">
-                  <option value="">لا يوجد</option>
+                <Select name="parentId" label={ui("العنصر الأب")}>
+                  <option value="">{ui("لا يوجد")}</option>
                   {(program?.nodes || []).map((n) => (
                     <option key={n.id} value={n.id}>
-                      {n.kind}: {n.title}
+                      {code(n.kind)}: {n.title}
                     </option>
                   ))}
                 </Select>
-                <Input name="title" label="العنوان" />
-                <Input name="description" label="الوصف" required={false} />
+                <Input name="title" label={ui("العنوان")} />
+                <Input name="description" label={ui("الوصف")} required={false} />
                 <Input
                   name="position"
-                  label="الترتيب"
+                  label={ui("الترتيب")}
                   type="number"
                   defaultValue={program?.nodes.length || 0}
                 />
                 <label>
-                  المواد المعتمدة
+                  {ui("المواد المعتمدة")}
                   <select name="assetIds" multiple className={field}>
                     {(data?.assets || [])
                       .filter((a) => a.approved)
@@ -1808,7 +1809,7 @@ export function AdminBatchB() {
                   </select>
                 </label>
                 <label>
-                  الألعاب المنشورة
+                  {ui("الألعاب المنشورة")}
                   <select name="gameIds" multiple className={field}>
                     {(data?.games || []).map((g) => (
                       <option key={g.id} value={g.id}>
@@ -1818,28 +1819,28 @@ export function AdminBatchB() {
                   </select>
                 </label>
                 <button disabled={busy} className={gold}>
-                  إضافة
+                  {ui("إضافة")}
                 </button>
               </form>
             )}
             {modal === 'asset' && (
               <form onSubmit={submitAsset} className="flex flex-col gap-3">
-                <Input name="title" label="العنوان" />
-                <Input name="description" label="الوصف" required={false} />
-                <Select name="type" label="النوع">
-                  <option value="IMAGE">صورة</option>
+                <Input name="title" label={ui("العنوان")} />
+                <Input name="description" label={ui("الوصف")} required={false} />
+                <Select name="type" label={ui("النوع")}>
+                  <option value="IMAGE">{ui("صورة")}</option>
                   <option value="PDF">PDF</option>
-                  <option value="VIDEO">فيديو</option>
-                  <option value="EXERCISE">تمرين</option>
+                  <option value="VIDEO">{ui("فيديو")}</option>
+                  <option value="EXERCISE">{ui("تمرين")}</option>
                 </Select>
                 <Input
                   name="url"
-                  label="رابط الملف المعتمد، أو اختر ملفًا"
+                  label={ui("رابط الملف المعتمد، أو اختر ملفًا")}
                   type="url"
                   required={false}
                 />
                 <label>
-                  ملف المادة
+                  {ui("ملف المادة")}
                   <input
                     name="file"
                     type="file"
@@ -1848,10 +1849,10 @@ export function AdminBatchB() {
                   />
                 </label>
                 <label>
-                  <input type="checkbox" name="approved" /> اعتماد للنشر
+                  <input type="checkbox" name="approved" /> {ui("اعتماد للنشر")}
                 </label>
                 <button disabled={busy} className={gold}>
-                  حفظ المادة
+                  {ui("حفظ المادة")}
                 </button>
               </form>
             )}
@@ -1865,17 +1866,17 @@ export function AdminBatchB() {
                       call(`/courses/${val(f, 'courseId')}/enrollments`, 'POST', {
                         studentId: val(f, 'studentId'),
                       }),
-                    'تم التسجيل'
+                    ui('تم التسجيل')
                   );
                 }}
                 className="flex flex-col gap-3"
               >
-                <Select name="courseId" label="الدورة">
-                  <option value="">اختر الدورة</option>
+                <Select name="courseId" label={ui("الدورة")}>
+                  <option value="">{ui("اختر الدورة")}</option>
                   {opts(data?.courses || [])}
                 </Select>
-                <Select name="studentId" label="الطالب">
-                  <option value="">اختر الطالب</option>
+                <Select name="studentId" label={ui("الطالب")}>
+                  <option value="">{ui("اختر الطالب")}</option>
                   {(data?.students || []).map((student) => (
                     <option value={student.id} key={student.id}>
                       {student.user.name}
@@ -1883,26 +1884,26 @@ export function AdminBatchB() {
                   ))}
                 </Select>
                 <button disabled={busy} className={gold}>
-                  تأكيد التسجيل
+                  {ui("تأكيد التسجيل")}
                 </button>
               </form>
             )}
             {modal === 'session' && (
               <form onSubmit={submitSession} className="flex flex-col gap-3">
-                <Select name="courseId" label="الدورة">
-                  <option value="">اختر الدورة</option>
+                <Select name="courseId" label={ui("الدورة")}>
+                  <option value="">{ui("اختر الدورة")}</option>
                   {opts(data?.courses || [])}
                 </Select>
-                <Input name="title" label="عنوان الحصة" />
-                <Input name="scheduledAt" label="الموعد" type="datetime-local" />
+                <Input name="title" label={ui("عنوان الحصة")} />
+                <Input name="scheduledAt" label={ui("الموعد")} type="datetime-local" />
                 <Input
                   name="durationMinutes"
-                  label="المدة بالدقائق"
+                  label={ui("المدة بالدقائق")}
                   type="number"
                   defaultValue={60}
                 />
                 <button disabled={busy} className={gold}>
-                  جدولة
+                  {ui("جدولة")}
                 </button>
               </form>
             )}
@@ -1927,23 +1928,23 @@ export function AdminBatchB() {
                         },
                         '/api/academy'
                       ),
-                    'تم تعديل الموعد'
+                    ui('تم تعديل الموعد')
                   );
                 }}
                 className="flex flex-col gap-3"
               >
-                <Input name="scheduledAt" label="الموعد الجديد" type="datetime-local" />
+                <Input name="scheduledAt" label={ui("الموعد الجديد")} type="datetime-local" />
                 <Input
                   name="durationMinutes"
-                  label="المدة"
+                  label={ui("المدة")}
                   type="number"
                   defaultValue={
                     data?.sessions.find((s) => s.id === selected)?.durationMinutes || 60
                   }
                 />
-                <Input name="reason" label="سبب التعديل" />
+                <Input name="reason" label={ui("سبب التعديل")} />
                 <button disabled={busy} className={gold}>
-                  تأكيد
+                  {ui("تأكيد")}
                 </button>
               </form>
             )}
@@ -1958,60 +1959,60 @@ export function AdminBatchB() {
                         teacherId: val(f, 'teacherId'),
                         reason: val(f, 'reason'),
                       }),
-                    'تم تحديث المعلم'
+                    ui('تم تحديث المعلم')
                   );
                 }}
                 className="flex flex-col gap-3"
               >
-                <Select name="teacherId" label="المعلم البديل">
-                  <option value="">اختر المعلم</option>
+                <Select name="teacherId" label={ui("المعلم البديل")}>
+                  <option value="">{ui("اختر المعلم")}</option>
                   {(data?.teachers || []).map((t) => (
                     <option key={t.id} value={t.id}>
                       {t.user.name}
                     </option>
                   ))}
                 </Select>
-                <Input name="reason" label="سبب التغيير" />
+                <Input name="reason" label={ui("سبب التغيير")} />
                 <button disabled={busy} className={gold}>
-                  تأكيد الإسناد
+                  {ui("تأكيد الإسناد")}
                 </button>
               </form>
             )}
             {modal === 'question' && (
               <form onSubmit={submitQuestion} className="flex flex-col gap-3">
-                <Input name="prompt" label="السؤال" />
-                <Input name="stimulus" label="النص المساعد" required={false} />
+                <Input name="prompt" label={ui("السؤال")} />
+                <Input name="stimulus" label={ui("النص المساعد")} required={false} />
                 <label>
-                  الخيارات، سطر لكل خيار
-                  <textarea name="choices" required className={`${field} min-h-28`} />
+                  {ui("الخيارات، سطر لكل خيار")}
+                  <textarea dir="auto" name="choices" required className={`${field} min-h-28`} />
                 </label>
                 <Input
                   name="position"
-                  label="الترتيب"
+                  label={ui("الترتيب")}
                   type="number"
                   defaultValue={data?.questions.length || 0}
                 />
                 <label>
-                  <input type="checkbox" name="active" /> نشر السؤال
+                  <input type="checkbox" name="active" /> {ui("نشر السؤال")}
                 </label>
                 <button disabled={busy} className={gold}>
-                  حفظ السؤال
+                  {ui("حفظ السؤال")}
                 </button>
               </form>
             )}
             {modal === 'rubric' && (
               <form onSubmit={submitRubric} className="flex flex-col gap-3">
-                <Input name="title" label="عنوان المعيار" />
+                <Input name="title" label={ui("عنوان المعيار")} />
                 <label>
-                  المهارات (key|الاسم|خيارات مفصولة بفواصل|الوزن)، سطر لكل مهارة
-                  <textarea name="skills" required className={`${field} min-h-28`} />
+                  {ui("المهارات (key|الاسم|خيارات مفصولة بفواصل|الوزن)، سطر لكل مهارة")}
+                  <textarea dir="auto" name="skills" required className={`${field} min-h-28`} />
                 </label>
                 <label>
-                  المستويات وعتباتها (الاسم|الحد الأدنى)، سطر لكل مستوى
-                  <textarea name="levels" required className={`${field} min-h-28`} />
+                  {ui("المستويات وعتباتها (الاسم|الحد الأدنى)، سطر لكل مستوى")}
+                  <textarea dir="auto" name="levels" required className={`${field} min-h-28`} />
                 </label>
                 <button disabled={busy} className={gold}>
-                  حفظ كمسودة
+                  {ui("حفظ كمسودة")}
                 </button>
               </form>
             )}
@@ -2034,20 +2035,20 @@ export function AdminBatchB() {
                         },
                         '/api/academy'
                       ),
-                    'تم تحديث الطلب'
+                    ui('تم تحديث الطلب')
                   );
                 }}
                 className="flex flex-col gap-3"
               >
-                <Select name="action" label="القرار">
-                  <option value="APPROVE">اعتماد</option>
-                  <option value="WAITLIST">قائمة الانتظار</option>
-                  <option value="REJECT">رفض</option>
-                  <option value="REQUEST_PAYMENT">طلب الدفع</option>
+                <Select name="action" label={ui("القرار")}>
+                  <option value="APPROVE">{ui("اعتماد")}</option>
+                  <option value="WAITLIST">{ui("قائمة الانتظار")}</option>
+                  <option value="REJECT">{ui("رفض")}</option>
+                  <option value="REQUEST_PAYMENT">{ui("طلب الدفع")}</option>
                 </Select>
-                <Input name="response" label="السبب أو الرد" required={false} />
+                <Input name="response" label={ui("السبب أو الرد")} required={false} />
                 <button disabled={busy} className={gold}>
-                  حفظ القرار
+                  {ui("حفظ القرار")}
                 </button>
               </form>
             )}

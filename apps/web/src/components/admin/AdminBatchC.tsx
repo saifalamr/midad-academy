@@ -1,4 +1,5 @@
 'use client';
+import { useAdminLabels } from '@/components/admin/admin-labels';
 import MidadLogo from '@/components/MidadLogo';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -120,7 +121,7 @@ function Input({
   return (
     <label className="font-label text-label-sm text-primary-navy dark:text-dark-on-surface flex flex-col gap-1">
       {label}
-      <input
+      <input dir={type === "text" ? "auto" : undefined}
         className={field}
         name={name}
         type={type}
@@ -166,13 +167,15 @@ function Check({ name, label, initial }: { name: string; label: string; initial?
   );
 }
 function Empty() {
+  const { ui } = useAdminLabels();
   return (
     <div className={`${panel} p-gutter-lg text-center text-light-on-surface-variant`}>
-      لا توجد سجلات بعد.
+      {ui("لا توجد سجلات بعد.")}
     </div>
   );
 }
 function QuestionEditor({ type, onAdd }: { type: string; onAdd: (entry: Row) => void }) {
+  const { ui } = useAdminLabels();
   const choices = !['WORD_MATCHING', 'MEMORY_MATCHING', 'SENTENCE_BUILDING'].includes(type);
   const sentence = type === 'SENTENCE_BUILDING';
   const submit = (event: React.FormEvent<HTMLFormElement>) => {
@@ -229,32 +232,41 @@ function QuestionEditor({ type, onAdd }: { type: string; onAdd: (entry: Row) => 
       className="grid grid-cols-1 sm:grid-cols-2 gap-2 rounded-xl bg-soft-canvas dark:bg-dark-surface-container-high p-gutter-md"
       onSubmit={submit}
     >
-      <Input name="id" label="معرّف السؤال الفريد" />
-      <Input name="prompt" label="نص السؤال" />
-      <Input name="points" label="نقاط الإجابة الصحيحة" type="number" initial={1} />
+      <Input name="id" label={ui("معرّف السؤال الفريد")} />
+      <Input name="prompt" label={ui("نص السؤال")} />
+      <Input name="points" label={ui("نقاط الإجابة الصحيحة")} type="number" initial={1} />
       {(sentence || type === 'WORD_MATCHING' || type === 'MEMORY_MATCHING') && (
-        <Input name="imageUrl" label="رابط الصورة" required={!sentence ? false : true} />
+        <Input name="imageUrl" label={ui("رابط الصورة")} required={!sentence ? false : true} />
       )}
       {(type === 'LISTENING_SOUND' || type === 'VOWEL_MADD' || sentence) && (
-        <Input name="promptAudioUrl" label="رابط تسجيل النطق المعتمد" required={!sentence} />
+        <Input name="promptAudioUrl" label={ui("رابط تسجيل النطق المعتمد")} required={!sentence} />
       )}
       <label className="sm:col-span-2 font-label text-label-sm">
         {choices
-          ? 'الخيارات، سطر لكل خيار: معرّف | النص | رابط الصورة اختياري | رابط الصوت اختياري'
+          ? ui('الخيارات، سطر لكل خيار: معرّف | النص | رابط الصورة اختياري | رابط الصوت اختياري')
           : sentence
-            ? 'الكلمات، سطر لكل كلمة: معرّف | نص الكلمة'
+            ? ui('الكلمات، سطر لكل كلمة: معرّف | نص الكلمة')
             : type === 'WORD_MATCHING'
-              ? 'الأزواج: معرّف | الكلمة | رابط الصورة | رابط الصوت اختياري'
-              : 'الأزواج: معرّف | الوجه الأمامي | الوجه الخلفي | رابط الصورة'}
-        <textarea className={`${field} min-h-28`} name="rows" required />
+              ? ui('الأزواج: معرّف | الكلمة | رابط الصورة | رابط الصوت اختياري')
+              : ui('الأزواج: معرّف | الوجه الأمامي | الوجه الخلفي | رابط الصورة')}
+        <textarea dir="auto" className={`${field} min-h-28`} name="rows" required />
       </label>
-      {choices && <Input name="answerId" label="معرّف الإجابة الصحيحة" />}
-      {sentence && <Input name="correctOrder" label="ترتيب المعرّفات الصحيح، مفصول بفواصل" />}
-      <button className={`${outline} sm:col-span-2`}>إضافة السؤال إلى الإصدار</button>
+      {choices && <Input name="answerId" label={ui("معرّف الإجابة الصحيحة")} />}
+      {sentence && <Input name="correctOrder" label={ui("ترتيب المعرّفات الصحيح، مفصول بفواصل")} />}
+      <button className={`${outline} sm:col-span-2`}>{ui("إضافة السؤال إلى الإصدار")}</button>
     </form>
   );
 }
 export function AdminBatchC() {
+  const { errorText, ui, dir, language, code, number } = useAdminLabels();
+  const templates: Record<string, string> = {
+    LETTER_RECOGNITION: ui('تمييز الحرف والصوت'),
+    LISTENING_SOUND: ui('الاستماع'),
+    WORD_MATCHING: ui('مطابقة الكلمات'),
+    SENTENCE_BUILDING: ui('ترتيب الجمل'),
+    VOWEL_MADD: ui('الحركات والمدود'),
+    MEMORY_MATCHING: ui('ألعاب الذاكرة'),
+  };
   const params = useSearchParams();
   const screen = params.get('screen') || pages[0];
   const index = Math.max(0, pages.indexOf(screen));
@@ -490,7 +502,7 @@ export function AdminBatchC() {
   return (
     <div
       className="admin-stitch min-h-screen bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased"
-      dir="rtl"
+      dir={dir}
     >
       <div className="min-h-screen flex flex-col">
         <header className="sticky top-0 z-30 bg-light-surface dark:bg-dark-surface border-b border-light-outline-variant/40">
@@ -501,16 +513,16 @@ export function AdminBatchC() {
               </Link>
               <details className="relative">
                 <summary className="px-gutter-md py-0.5 rounded-full bg-primary-navy text-light-on-primary font-label text-label-sm cursor-pointer list-none">
-                  الإدارة
+                  {ui("الإدارة")}
                 </summary>
-                <div className="absolute top-full right-0 mt-2 z-40 w-64 rounded-xl bg-light-surface-container-lowest dark:bg-dark-surface-container shadow-xl border border-light-outline-variant p-2 flex flex-col">
+                <div className="absolute top-full start-0 mt-2 z-40 w-64 rounded-xl bg-light-surface-container-lowest dark:bg-dark-surface-container shadow-xl border border-light-outline-variant p-2 flex flex-col">
                   {pages.map((p, i) => (
                     <Link
                       className="p-2 rounded-lg hover:bg-soft-blue font-label text-label-sm"
                       href={url(p)}
                       key={p}
                     >
-                      {titles[i]}
+                      {ui(titles[i])}
                     </Link>
                   ))}
                 </div>
@@ -520,22 +532,22 @@ export function AdminBatchC() {
               className={gold}
               onClick={() => open(['challenge', 'game', 'rule', 'store', 'pet'][index])}
             >
-              + {['تحدي جديد', 'لعبة جديدة', 'قاعدة مكافأة', 'عنصر جديد', 'مرافق جديد'][index]}
+              + {[ui('تحدي جديد'), ui('لعبة جديدة'), ui('قاعدة مكافأة'), ui('عنصر جديد'), ui('مرافق جديد')][index]}
             </button>
           </div>
         </header>
         <div className="flex-1 max-w-[1440px] w-full mx-auto flex">
           <aside className="hidden lg:flex w-64 shrink-0 flex-col gap-gutter-xs p-gutter-md border-l border-light-outline-variant/40 bg-light-surface-container-lowest dark:bg-dark-surface-container">
             {[
-              ['dashboard', 'نظرة عامة', '/admin'],
-              ['group', 'المستخدمون', '/admin?screen=students'],
-              ['school', 'التعليم', '/admin?screen=curricula'],
-              ['calendar_month', 'الجدولة والفصول', '/admin?screen=scheduling'],
-              ['sports_esports', 'الألعاب والمكافآت', url('game-city')],
-              ['payments', 'المالية', '/admin?screen=finance'],
-              ['support_agent', 'التواصل والدعم', '/admin?screen=communication'],
-              ['bar_chart', 'التقارير', '/admin?screen=reports'],
-              ['settings', 'الإعدادات والأمان', '/admin?screen=security'],
+              ['dashboard', ui('نظرة عامة'), '/admin'],
+              ['group', ui('المستخدمون'), '/admin?screen=students'],
+              ['school', ui('التعليم'), '/admin?screen=curricula'],
+              ['calendar_month', ui('الجدولة والفصول'), '/admin?screen=scheduling'],
+              ['sports_esports', ui('الألعاب والمكافآت'), url('game-city')],
+              ['payments', ui('المالية'), '/admin?screen=finance'],
+              ['support_agent', ui('التواصل والدعم'), '/admin?screen=communication'],
+              ['bar_chart', ui('التقارير'), '/admin?screen=reports'],
+              ['settings', ui('الإعدادات والأمان'), '/admin?screen=security'],
             ].map(([i, label, href]) => (
               <Link
                 key={label}
@@ -550,10 +562,10 @@ export function AdminBatchC() {
           <main className="flex-1 px-page-margin lg:px-gutter-xl pt-gutter-lg pb-28 lg:pb-section-sm flex flex-col gap-gutter-lg min-w-0">
             <div>
               <h1 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-primary-navy">
-                {titles[index]}
+                {ui(titles[index])}
               </h1>
               <p className="font-body text-body-md text-light-on-surface-variant">
-                {descriptions[index]}
+                {ui(descriptions[index])}
               </p>
             </div>
             {error && (
@@ -561,7 +573,7 @@ export function AdminBatchC() {
                 role="alert"
                 className="rounded-xl bg-light-error-container text-light-on-error-container p-gutter-md"
               >
-                {error}
+                {errorText(error)}
               </div>
             )}
             {message && (
@@ -569,11 +581,11 @@ export function AdminBatchC() {
                 role="status"
                 className="rounded-xl bg-light-success-container text-light-on-success-container p-gutter-md"
               >
-                {message}
+                {ui(message)}
               </div>
             )}
             {!data ? (
-              !error && <p role="status">جارٍ تحميل البيانات…</p>
+              !error && <p role="status">{ui("جارٍ تحميل البيانات…")}</p>
             ) : screen === 'game-city' ? (
               <>
                 <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-md">
@@ -586,18 +598,18 @@ export function AdminBatchC() {
                         <div className="flex items-center justify-between">
                           <h2 className="font-title text-title-md text-primary-navy">{w.title}</h2>
                           <span className="px-gutter-sm py-0.5 rounded-full bg-light-success-container text-light-on-success-container font-label text-label-sm">
-                            {w.publishedAt ? 'نشط' : 'مسودة'}
+                            {w.publishedAt ? ui('نشط') : ui('مسودة')}
                           </span>
                         </div>
                         <p className="font-body text-body-md text-light-on-surface-variant tabular-nums">
-                          {w._count.games} لعبة • {w.courses.length} دورة
+                          {number(w._count.games)} {ui("لعبة •")} {number(w.courses.length)} {ui("دورة")}
                         </p>
                         <div className="flex gap-2">
                           <button className={outline} onClick={() => open('world', w.id)}>
-                            إدارة العالم
+                            {ui("إدارة العالم")}
                           </button>
                           <Link className={outline} href={url('game-builder')}>
-                            إدارة المحتوى
+                            {ui("إدارة المحتوى")}
                           </Link>
                           {w.publishedAt ? (
                             <button
@@ -608,7 +620,7 @@ export function AdminBatchC() {
                                 )
                               }
                             >
-                              إيقاف
+                              {ui("إيقاف")}
                             </button>
                           ) : (
                             <button
@@ -619,7 +631,7 @@ export function AdminBatchC() {
                                 )
                               }
                             >
-                              نشر
+                              {ui("نشر")}
                             </button>
                           )}
                         </div>
@@ -632,10 +644,10 @@ export function AdminBatchC() {
                 <section className={`${panel} p-gutter-md flex flex-col gap-gutter-sm`}>
                   <div className="flex justify-between">
                     <h2 className="font-title text-title-lg text-primary-navy">
-                      التحديات اليومية والأسبوعية
+                      {ui("التحديات اليومية والأسبوعية")}
                     </h2>
                     <button className={outline} onClick={() => open('timezone')}>
-                      {data.settings?.timeZone || 'ضبط المنطقة الزمنية'}
+                      {data.settings?.timeZone || ui('ضبط المنطقة الزمنية')}
                     </button>
                   </div>
                   {data.challenges.map((c) => (
@@ -644,11 +656,11 @@ export function AdminBatchC() {
                       className="flex flex-wrap items-center justify-between border-t border-light-outline-variant/40 py-2 gap-2"
                     >
                       <span>
-                        {c.title} • {c.cadence} • {c.target} {c.metric}
+                        {c.title} • {code(c.cadence)} • {number(c.target)} {code(c.metric)}
                       </span>
                       <div className="flex gap-2">
                         <button className={outline} onClick={() => open('challenge', c.id)}>
-                          تعديل
+                          {ui("تعديل")}
                         </button>
                         <button
                           className={outline}
@@ -664,66 +676,55 @@ export function AdminBatchC() {
                             )
                           }
                         >
-                          {c.publishedAt ? 'إيقاف' : 'نشر'}
+                          {c.publishedAt ? ui('إيقاف') : ui('نشر')}
                         </button>
                       </div>
                     </div>
                   ))}
                 </section>
                 <button className={`${gold} self-start`} onClick={() => open('world')}>
-                  + إضافة عالم تعليمي
+                  {ui("+ إضافة عالم تعليمي")}
                 </button>
               </>
             ) : screen === 'game-builder' ? (
               <>
-                <section className="flex flex-wrap gap-gutter-sm" aria-label="قوالب الألعاب">
+                <section className="flex flex-wrap gap-gutter-sm" aria-label={ui("قوالب الألعاب")}>
                   {types.map((t) => (
                     <button
                       key={t}
                       className={`${t === gameType ? 'bg-primary-navy text-light-on-primary' : 'text-primary-navy'} min-h-9 px-gutter-sm rounded-full font-label text-label-sm`}
                       onClick={() => setGameType(t)}
                     >
-                      {
-                        (
-                          {
-                            LETTER_RECOGNITION: 'تمييز الحرف والصوت',
-                            LISTENING_SOUND: 'الاستماع',
-                            WORD_MATCHING: 'مطابقة الكلمات',
-                            SENTENCE_BUILDING: 'ترتيب الجمل',
-                            VOWEL_MADD: 'الحركات والمدود',
-                            MEMORY_MATCHING: 'ألعاب الذاكرة',
-                          } as Record<string, string>
-                        )[t]
-                      }
+                      {templates[t]}
                     </button>
                   ))}
                 </section>
                 <section className={`${panel} p-gutter-md flex flex-col gap-gutter-md`}>
                   <h2 className="font-title text-title-lg text-primary-navy">
-                    إعدادات القالب المختار
+                    {ui("إعدادات القالب المختار")}
                   </h2>
                   <div className="grid grid-cols-2 gap-gutter-md">
                     <div className="font-label text-label-sm text-primary-navy">
-                      عنوان اللعبة
+                      {ui("عنوان اللعبة")}
                       <p className="font-title text-title-md">
-                        {selectedGame?.title || 'لا توجد لعبة لهذا القالب'}
+                        {selectedGame?.title || ui('لا توجد لعبة لهذا القالب')}
                       </p>
                     </div>
                     <div className="font-label text-label-sm text-primary-navy">
-                      العالم المرتبط
+                      {ui("العالم المرتبط")}
                       <p className="font-title text-title-md">
                         {data.worlds.find((w) => w.id === selectedGame?.worldId)?.title || '—'}
                       </p>
                     </div>
                     <div className="font-label text-label-sm text-primary-navy">
-                      الصعوبة<p>{selectedGame?.difficulty || '—'}</p>
+                      {ui("الصعوبة")}<p>{selectedGame?.difficulty || '—'}</p>
                     </div>
                     <div className="font-label text-label-sm text-primary-navy">
-                      ملفات النطق
+                      {ui("ملفات النطق")}
                       <p>
                         {selectedGame?.instructionAudioUrl
-                          ? `${data.audio.filter((a) => a.verifiedAt).length} ملفات صوتية جاهزة`
-                          : 'لا يوجد'}
+                          ? `${data.audio.filter((a) => a.verifiedAt).length} ${ui("ملفات صوتية جاهزة")}`
+                          : ui('لا يوجد')}
                       </p>
                     </div>
                   </div>
@@ -740,18 +741,18 @@ export function AdminBatchC() {
                         open('version', selectedGame.id);
                       }}
                     >
-                      إعداد الأسئلة
+                      {ui("إعداد الأسئلة")}
                     </button>
                   )}
                 </section>
                 <section className={`${panel} p-gutter-md flex flex-col gap-gutter-md`}>
                   <h2 className="font-title text-title-lg text-primary-navy">
-                    مكافآت الإتمام والمعاينة
+                    {ui("مكافآت الإتمام والمعاينة")}
                   </h2>
                   <div className="grid grid-cols-2 gap-gutter-md">
                     <div className="p-gutter-md rounded-xl bg-soft-canvas">
                       <span className="font-label text-label-sm text-light-on-surface-variant">
-                        نقاط الخبرة (XP)
+                        {ui("نقاط الخبرة (XP)")}
                       </span>
                       <p className="font-headline text-headline-md text-primary-navy">
                         {selectedGame?.versions[0]?.rewardXp ?? '—'} XP
@@ -759,16 +760,16 @@ export function AdminBatchC() {
                     </div>
                     <div className="p-gutter-md rounded-xl bg-soft-canvas">
                       <span className="font-label text-label-sm text-light-on-surface-variant">
-                        عملات مداد
+                        {ui("عملات مداد")}
                       </span>
                       <p className="font-headline text-headline-md text-light-warning">
-                        {selectedGame?.versions[0]?.rewardCoins ?? '—'} عملة
+                        {selectedGame?.versions[0]?.rewardCoins ?? '—'} {ui("عملة")}
                       </p>
                     </div>
                   </div>
                   {selectedGame && (
                     <button className={outline} onClick={() => open('preview', selectedGame.id)}>
-                      معاينة تفاعلية للقالب
+                      {ui("معاينة تفاعلية للقالب")}
                     </button>
                   )}
                 </section>
@@ -778,9 +779,9 @@ export function AdminBatchC() {
                       className={field}
                       value={filter}
                       onChange={(e) => setFilter(e.target.value)}
-                      aria-label="العالم"
+                      aria-label={ui("العالم")}
                     >
-                      <option value="">كل العوالم</option>
+                      <option value="">{ui("كل العوالم")}</option>
                       {data.worlds.map((w) => (
                         <option key={w.id} value={w.id}>
                           {w.title}
@@ -788,7 +789,7 @@ export function AdminBatchC() {
                       ))}
                     </select>
                     <button className={outline} onClick={() => open('audio')}>
-                      رفع تسجيل نطق
+                      {ui("رفع تسجيل نطق")}
                     </button>
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-md">
@@ -801,9 +802,9 @@ export function AdminBatchC() {
                         >
                           <h2 className="font-title text-title-md text-primary-navy">{g.title}</h2>
                           <p className="font-body text-body-md text-light-on-surface-variant">
-                            {g.type} •{' '}
-                            {g.versions[0] ? `الإصدار ${g.versions[0].version}` : 'بلا إصدار'} •{' '}
-                            {g._count.assignments} تعيين
+                            {templates[g.type] || g.type} •{' '}
+                            {g.versions[0] ? `${ui("الإصدار")} ${g.versions[0].version}` : ui('بلا إصدار')} •{' '}
+                            {g._count.assignments} {ui("تعيين")}
                           </p>
                           <div className="flex gap-2">
                             <button
@@ -818,7 +819,7 @@ export function AdminBatchC() {
                                 open('version', g.id);
                               }}
                             >
-                              إعداد الأسئلة
+                              {ui("إعداد الأسئلة")}
                             </button>
                             {g.versions[0] && !g.versions[0].publishedAt && (
                               <button
@@ -833,7 +834,7 @@ export function AdminBatchC() {
                                   )
                                 }
                               >
-                                نشر
+                                {ui("نشر")}
                               </button>
                             )}
                             {g.versions.some((v: Row) => v.publishedAt) && (
@@ -845,11 +846,11 @@ export function AdminBatchC() {
                                   )
                                 }
                               >
-                                إيقاف
+                                {ui("إيقاف")}
                               </button>
                             )}
                             <button className={outline} onClick={() => open('assign', g.id)}>
-                              إسناد لدورة
+                              {ui("إسناد لدورة")}
                             </button>
                           </div>
                         </div>
@@ -857,14 +858,14 @@ export function AdminBatchC() {
                   </div>
                 </section>
                 <section className={`${panel} p-gutter-md`}>
-                  <h2 className="font-title text-title-lg text-primary-navy">ملفات النطق العربي</h2>
+                  <h2 className="font-title text-title-lg text-primary-navy">{ui("ملفات النطق العربي")}</h2>
                   {data.audio.map((a) => (
                     <div
                       key={a.id}
                       className="flex justify-between border-t border-light-outline-variant/40 py-2"
                     >
                       <span>
-                        {a.label} • {a.verifiedAt ? 'معتمد' : 'بانتظار المراجعة'}
+                        {a.label} • {a.verifiedAt ? ui('معتمد') : ui('بانتظار المراجعة')}
                       </span>
                       {!a.verifiedAt && (
                         <button
@@ -873,7 +874,7 @@ export function AdminBatchC() {
                             void run(() => api('/api/game-city', `/audio/${a.id}/verify`, 'POST'))
                           }
                         >
-                          اعتماد
+                          {ui("اعتماد")}
                         </button>
                       )}
                     </div>
@@ -884,20 +885,20 @@ export function AdminBatchC() {
               <>
                 <section className="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
                   {[
-                    ['نقاط الخبرة (XP)', 'تراكمية مدى الحياة', 'خبرة تعليمية لا تُنفق'],
+                    [ui('نقاط الخبرة (XP)'), ui('تراكمية مدى الحياة'), ui('خبرة تعليمية لا تُنفق')],
                     [
-                      'عملات مداد',
-                      'عملة متجر المكافآت',
+                      ui('عملات مداد'),
+                      ui('عملة متجر المكافآت'),
                       rules.find((r) => r.event === 'game_complete')?.enabled
-                        ? `إكمال اللعبة: +${rules.find((r) => r.event === 'game_complete')?.coins} عملة`
-                        : 'رصيد افتراضي للمتجر',
+                        ? `${ui("إكمال اللعبة: +")}${rules.find((r) => r.event === 'game_complete')?.coins} ${ui("عملة")}`
+                        : ui('رصيد افتراضي للمتجر'),
                     ],
                     [
-                      'نقاط الدورة',
-                      'تقييم التقدم الأكاديمي',
+                      ui('نقاط الدورة'),
+                      ui('تقييم التقدم الأكاديمي'),
                       rules.find((r) => r.event === 'lesson_completed')?.enabled
-                        ? `إكمال الدرس: +${rules.find((r) => r.event === 'lesson_completed')?.coursePoints} نقطة`
-                        : 'ترتيب خاص بالدورة',
+                        ? `${ui("إكمال الدرس: +")}${rules.find((r) => r.event === 'lesson_completed')?.coursePoints} ${ui("نقطة")}`
+                        : ui('ترتيب خاص بالدورة'),
                     ],
                   ].map(([name, title, description]) => (
                     <div key={name} className={`${panel} p-gutter-md flex flex-col gap-1`}>
@@ -914,37 +915,37 @@ export function AdminBatchC() {
                 <section className={`${panel} p-gutter-md flex flex-col gap-2`}>
                   <div className="flex justify-between">
                     <h2 className="font-title text-title-lg text-primary-navy">
-                      عتبات الرتب التعليمية
+                      {ui("عتبات الرتب التعليمية")}
                     </h2>
                     <button className={outline} onClick={() => open('rank')}>
-                      إضافة رتبة
+                      {ui("إضافة رتبة")}
                     </button>
                   </div>
                   {data.ranks.map((r, i) => (
                     <button
                       key={r.id}
-                      className="bg-soft-canvas dark:bg-dark-surface-container-high rounded-xl p-gutter-md text-right flex flex-col gap-0.5"
+                      className="bg-soft-canvas dark:bg-dark-surface-container-high rounded-xl p-gutter-md text-start flex flex-col gap-0.5"
                       onClick={() => open('rank', r.id)}
                     >
                       <span className="font-title text-title-md text-primary-navy">{r.name}</span>
                       <span className="font-label text-label-sm text-light-on-surface-variant tabular-nums">
-                        {r.minimumXp.toLocaleString('en')} –{' '}
+                        {r.minimumXp.toLocaleString(language)} –{' '}
                         {data.ranks[i + 1]
-                          ? (data.ranks[i + 1].minimumXp - 1).toLocaleString('en')
+                          ? (data.ranks[i + 1].minimumXp - 1).toLocaleString(language)
                           : '∞'}{' '}
-                        XP{r.published ? '' : ' • مسودة'}
+                        XP{r.published ? '' : ui(' • مسودة')}
                       </span>
                     </button>
                   ))}
                 </section>
                 <section className={`${panel} overflow-x-auto`}>
                   <h2 className="p-gutter-md font-title text-title-lg text-primary-navy">
-                    قواعد المكافآت
+                    {ui("قواعد المكافآت")}
                   </h2>
-                  <table className="w-full text-right">
+                  <table className="w-full text-start">
                     <thead className="bg-soft-canvas">
                       <tr>
-                        {['الحدث', 'XP', 'العملات', 'نقاط الدورة', 'الحالة', ''].map((h) => (
+                        {[ui('الحدث'), 'XP', ui('العملات'), ui('نقاط الدورة'), ui('الحالة'), ''].map((h) => (
                           <th className="p-gutter-md" key={h}>
                             {h}
                           </th>
@@ -954,14 +955,14 @@ export function AdminBatchC() {
                     <tbody>
                       {rules.map((r) => (
                         <tr key={r.event} className="border-t border-light-outline-variant/40">
-                          <td className="p-gutter-md">{r.event}</td>
-                          <td className="p-gutter-md">{r.xp}</td>
-                          <td className="p-gutter-md">{r.coins}</td>
-                          <td className="p-gutter-md">{r.coursePoints}</td>
-                          <td className="p-gutter-md">{r.enabled ? 'مفعّل' : 'متوقف'}</td>
+                          <td className="p-gutter-md">{code(r.event)}</td>
+                          <td className="p-gutter-md">{number(r.xp)}</td>
+                          <td className="p-gutter-md">{number(r.coins)}</td>
+                          <td className="p-gutter-md">{number(r.coursePoints)}</td>
+                          <td className="p-gutter-md">{r.enabled ? ui('مفعّل') : ui('متوقف')}</td>
                           <td className="p-gutter-md">
                             <button className={outline} onClick={() => open('rule', r.event)}>
-                              تعديل
+                              {ui("تعديل")}
                             </button>
                           </td>
                         </tr>
@@ -973,15 +974,15 @@ export function AdminBatchC() {
             ) : screen === 'store' ? (
               <>
                 <section className={`${panel} overflow-x-auto`}>
-                  <table className="w-full text-right">
+                  <table className="w-full text-start">
                     <thead className="bg-soft-canvas border-b border-light-outline-variant/40">
                       <tr>
                         {[
-                          'العنصر',
-                          'الفئة',
-                          'السعر (عملات مداد)',
-                          'مرات الاستبدال',
-                          'الحالة',
+                          ui('العنصر'),
+                          ui('الفئة'),
+                          ui('السعر (عملات مداد)'),
+                          ui('مرات الاستبدال'),
+                          ui('الحالة'),
                           '',
                         ].map((h) => (
                           <th
@@ -999,15 +1000,15 @@ export function AdminBatchC() {
                           <td className="p-gutter-md font-title text-title-md text-primary-navy">
                             {x.name}
                           </td>
-                          <td className="p-gutter-md">{kindLabels[x.kind] || x.kind}</td>
+                          <td className="p-gutter-md">{ui(kindLabels[x.kind] || x.kind)}</td>
                           <td className="p-gutter-md tabular-nums text-light-warning">
-                            {x.priceCoins ?? 'غير محدد'}
+                            {x.priceCoins ?? ui('غير محدد')}
                           </td>
-                          <td className="p-gutter-md">{x._count.purchases}</td>
-                          <td className="p-gutter-md">{x.published ? 'منشور' : 'مسودة'}</td>
+                          <td className="p-gutter-md">{number(x._count.purchases)}</td>
+                          <td className="p-gutter-md">{x.published ? ui('منشور') : ui('مسودة')}</td>
                           <td className="p-gutter-md">
                             <button className={outline} onClick={() => open('store', x.id)}>
-                              تعديل
+                              {ui("تعديل")}
                             </button>
                           </td>
                         </tr>
@@ -1019,10 +1020,10 @@ export function AdminBatchC() {
                 <section className={`${panel} p-gutter-md flex flex-col gap-2`}>
                   <div className="flex justify-between">
                     <h2 className="font-title text-title-lg text-primary-navy">
-                      البطاقات القابلة للجمع
+                      {ui("البطاقات القابلة للجمع")}
                     </h2>
                     <button className={outline} onClick={() => open('card')}>
-                      إضافة بطاقة
+                      {ui("إضافة بطاقة")}
                     </button>
                   </div>
                   {data.cards.map((c) => (
@@ -1034,7 +1035,7 @@ export function AdminBatchC() {
                         {c.name} • {c.category} • {c.rarity}
                       </span>
                       <button className={outline} onClick={() => open('card', c.id)}>
-                        تعديل
+                        {ui("تعديل")}
                       </button>
                     </div>
                   ))}
@@ -1049,21 +1050,21 @@ export function AdminBatchC() {
                         <h2 className="font-title text-title-md text-primary-navy">{p.name}</h2>
                         <span className="px-gutter-sm py-0.5 rounded-full bg-soft-blue text-primary-navy font-label text-label-sm">
                           {p.starterEligible
-                            ? 'افتراضي'
+                            ? ui('افتراضي')
                             : data.items.find((i) => i.id === p.storeItemId)?.priceCoins != null
-                              ? `${data.items.find((i) => i.id === p.storeItemId)?.priceCoins} عملة`
-                              : 'إضافي'}
+                              ? `${data.items.find((i) => i.id === p.storeItemId)?.priceCoins} ${ui("عملة")}`
+                              : ui('إضافي')}
                         </span>
                       </div>
                       <p className="font-body text-body-md text-light-on-surface-variant">
-                        {p.stages.length} مراحل نمو • {p._count.studentPets} طالب يمتلكونه
+                        {number(p.stages.length)} {ui("مراحل نمو •")} {number(p._count.studentPets)} {ui("طالب يمتلكونه")}
                       </p>
                       <div className="flex gap-2">
                         <button className={outline} onClick={() => open('pet', p.id)}>
-                          تعديل
+                          {ui("تعديل")}
                         </button>
                         <button className={outline} onClick={() => open('stage', p.id)}>
-                          مراحل النمو
+                          {ui("مراحل النمو")}
                         </button>
                       </div>
                     </div>
@@ -1077,14 +1078,14 @@ export function AdminBatchC() {
         </div>
         <nav
           className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-light-surface dark:bg-dark-surface border-t border-light-outline-variant/40 px-gutter-sm h-20 grid grid-cols-5 items-center"
-          aria-label="تنقل الجوال للإدارة"
+          aria-label={ui("تنقل الجوال للإدارة")}
         >
           {[
-            ['dashboard', 'الرئيسية', '/admin'],
-            ['group', 'الحسابات', '/admin?screen=students'],
-            ['school', 'التعليم', '/admin?screen=curricula'],
-            ['payments', 'المالية', '/admin?screen=finance'],
-            ['tune', 'المزيد', url('game-city')],
+            ['dashboard', ui('الرئيسية'), '/admin'],
+            ['group', ui('الحسابات'), '/admin?screen=students'],
+            ['school', ui('التعليم'), '/admin?screen=curricula'],
+            ['payments', ui('المالية'), '/admin?screen=finance'],
+            ['tune', ui('المزيد'), url('game-city')],
           ].map(([i, label, href]) => (
             <Link
               href={href}
@@ -1109,24 +1110,24 @@ export function AdminBatchC() {
             <div className="flex justify-between">
               <h2 className="font-title text-title-lg text-primary-navy">
                 {modal === 'version'
-                  ? 'إعداد أسئلة اللعبة'
+                  ? ui('إعداد أسئلة اللعبة')
                   : modal === 'audio'
-                    ? 'ملف النطق العربي'
-                    : 'إعدادات ' + modal}
+                    ? ui('ملف النطق العربي')
+                    : ui('إعدادات ') + modal}
               </h2>
-              <button onClick={() => setModal('')} aria-label="إغلاق">
+              <button onClick={() => setModal('')} aria-label={ui("إغلاق")}>
                 {icon('close')}
               </button>
             </div>
             {error && (
               <div role="alert" className="text-light-error">
-                {error}
+                {errorText(error)}
               </div>
             )}
             {modal === 'preview' ? (
               <div className="flex flex-col gap-2">
                 <p>
-                  {game?.title} • {game?.type}
+                  {game?.title} • {game?.type && (templates[game.type] || game.type)}
                 </p>
                 {(Array.isArray(game?.versions[0]?.content?.items)
                   ? game.versions[0].content.items
@@ -1157,24 +1158,23 @@ export function AdminBatchC() {
                       },
                       body: f,
                     });
-                    if (!r.ok) throw new Error((await r.json()).error || 'فشل الرفع');
+                    if (!r.ok) throw new Error((await r.json()).error || ui('فشل الرفع'));
                   });
                 }}
               >
-                <p>ارفع تسجيل النطق الأصلي ثم راجعه واعتمده قبل استخدامه.</p>
+                <p>{ui("ارفع تسجيل النطق الأصلي ثم راجعه واعتمده قبل استخدامه.")}</p>
                 <input
                   type="file"
                   name="file"
                   accept="audio/mpeg,audio/wav,audio/ogg,audio/webm,audio/mp4"
                   required
                 />
-                <button className={gold}>رفع التسجيل</button>
+                <button className={gold}>{ui("رفع التسجيل")}</button>
               </form>
             ) : modal === 'version' ? (
               <div className="flex flex-col gap-3">
                 <p>
-                  نوع القالب: {gameType}. أضف سؤالًا ببيانات القالب المعتمد؛ يتحقق الخادم من
-                  الإجابات والتسجيلات قبل النشر.
+                  {ui("نوع القالب:")} {templates[gameType]}{ui(". أضف سؤالًا ببيانات القالب المعتمد؛ يتحقق الخادم من الإجابات والتسجيلات قبل النشر.")}
                 </p>
                 <QuestionEditor
                   type={gameType}
@@ -1184,62 +1184,62 @@ export function AdminBatchC() {
                   }}
                 />
                 <details>
-                  <summary>إدخال بيانات سؤال متقدم</summary>
-                  <textarea
+                  <summary>{ui("إدخال بيانات سؤال متقدم")}</summary>
+                  <textarea dir="auto"
                     className={`${field} min-h-36`}
-                    aria-label="بيانات السؤال"
+                    aria-label={ui("بيانات السؤال")}
                     value={questionText}
                     onChange={(e) => setQuestionText(e.target.value)}
                     placeholder='{"id":"q1","prompt":"...","points":10,"options":[...],"answerId":"..."}'
                   />
                   <button className={outline} onClick={addQuestion}>
-                    إضافة السؤال المتقدم
+                    {ui("إضافة السؤال المتقدم")}
                   </button>
                 </details>
-                <span>{questions.length} سؤال في الإصدار الحالي</span>
+                <span>{number(questions.length)} {ui("سؤال في الإصدار الحالي")}</span>
                 <label>
                   XP
                   <input id="xp" type="number" min="0" defaultValue="0" className={field} />
                 </label>
                 <label>
-                  العملات
+                  {ui("العملات")}
                   <input id="coins" type="number" min="0" defaultValue="0" className={field} />
                 </label>
                 <label>
-                  نقاط الدورة
+                  {ui("نقاط الدورة")}
                   <input id="points" type="number" min="0" defaultValue="0" className={field} />
                 </label>
                 <button className={gold} onClick={publishVersion} disabled={busy}>
-                  حفظ إصدار اللعبة
+                  {ui("حفظ إصدار اللعبة")}
                 </button>
               </div>
             ) : (
               <form className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md" onSubmit={save}>
                 {modal === 'world' && (
                   <>
-                    <Input name="slug" label="المعرّف اللاتيني" initial={world?.slug} />
-                    <Input name="title" label="اسم العالم" initial={world?.title} />
-                    <Input name="description" label="الوصف" initial={world?.description} />
+                    <Input name="slug" label={ui("المعرّف اللاتيني")} initial={world?.slug} />
+                    <Input name="title" label={ui("اسم العالم")} initial={world?.title} />
+                    <Input name="description" label={ui("الوصف")} initial={world?.description} />
                     <Input
                       name="imageUrl"
-                      label="رابط الصورة"
+                      label={ui("رابط الصورة")}
                       initial={world?.imageUrl}
                       required={false}
                     />
                     <Input
                       name="sortOrder"
-                      label="الترتيب"
+                      label={ui("الترتيب")}
                       type="number"
                       initial={world?.sortOrder ?? 0}
                     />
                     <Input
                       name="allowedLevels"
-                      label="المستويات المسموحة"
+                      label={ui("المستويات المسموحة")}
                       initial={world?.allowedLevels.join(', ')}
                     />
                     <Select
                       name="courseIds"
-                      label="الدورات المسموحة"
+                      label={ui("الدورات المسموحة")}
                       initial={world?.courses.map((c: Row) => c.courseId)}
                       multiple
                     >
@@ -1253,26 +1253,26 @@ export function AdminBatchC() {
                 )}
                 {modal === 'game' && (
                   <>
-                    <Select name="worldId" label="العالم">
-                      <option value="">اختر العالم</option>
+                    <Select name="worldId" label={ui("العالم")}>
+                      <option value="">{ui("اختر العالم")}</option>
                       {data?.worlds.map((w) => (
                         <option key={w.id} value={w.id}>
                           {w.title}
                         </option>
                       ))}
                     </Select>
-                    <Select name="type" label="القالب">
+                    <Select name="type" label={ui("القالب")}>
                       {types.map((t) => (
-                        <option key={t}>{t}</option>
+                        <option key={t} value={t}>{templates[t]}</option>
                       ))}
                     </Select>
-                    <Input name="title" label="اسم اللعبة" />
-                    <Input name="description" label="الوصف" />
-                    <Input name="difficulty" label="الصعوبة" required={false} />
-                    <Input name="imageUrl" label="رابط الصورة" required={false} />
-                    <Input name="instructions" label="التعليمات" />
-                    <Select name="instructionAudioUrl" label="تسجيل التعليمات">
-                      <option value="">بدون</option>
+                    <Input name="title" label={ui("اسم اللعبة")} />
+                    <Input name="description" label={ui("الوصف")} />
+                    <Input name="difficulty" label={ui("الصعوبة")} required={false} />
+                    <Input name="imageUrl" label={ui("رابط الصورة")} required={false} />
+                    <Input name="instructions" label={ui("التعليمات")} />
+                    <Select name="instructionAudioUrl" label={ui("تسجيل التعليمات")}>
+                      <option value="">{ui("بدون")}</option>
                       {data?.audio
                         .filter((a) => a.verifiedAt)
                         .map((a) => (
@@ -1285,24 +1285,24 @@ export function AdminBatchC() {
                 )}
                 {modal === 'challenge' && (
                   <>
-                    <Input name="title" label="اسم التحدي" initial={challenge?.title} />
-                    <Input name="description" label="الوصف" initial={challenge?.description} />
-                    <Select name="cadence" label="التكرار" initial={challenge?.cadence}>
-                      <option value="DAILY">يومي</option>
-                      <option value="WEEKLY">أسبوعي</option>
+                    <Input name="title" label={ui("اسم التحدي")} initial={challenge?.title} />
+                    <Input name="description" label={ui("الوصف")} initial={challenge?.description} />
+                    <Select name="cadence" label={ui("التكرار")} initial={challenge?.cadence}>
+                      <option value="DAILY">{ui("يومي")}</option>
+                      <option value="WEEKLY">{ui("أسبوعي")}</option>
                     </Select>
-                    <Select name="metric" label="الهدف" initial={challenge?.metric}>
-                      <option value="GAMES_COMPLETED">ألعاب مكتملة</option>
-                      <option value="EARNED_XP">XP مكتسب</option>
+                    <Select name="metric" label={ui("الهدف")} initial={challenge?.metric}>
+                      <option value="GAMES_COMPLETED">{ui("ألعاب مكتملة")}</option>
+                      <option value="EARNED_XP">{ui("XP مكتسب")}</option>
                     </Select>
                     <Input
                       name="target"
-                      label="العدد المستهدف"
+                      label={ui("العدد المستهدف")}
                       type="number"
                       initial={challenge?.target}
                     />
-                    <Select name="worldId" label="العالم" initial={challenge?.worldId}>
-                      <option value="">كل الأكاديمية</option>
+                    <Select name="worldId" label={ui("العالم")} initial={challenge?.worldId}>
+                      <option value="">{ui("كل الأكاديمية")}</option>
                       {data?.worlds
                         .filter((w) => w.publishedAt)
                         .map((w) => (
@@ -1313,27 +1313,27 @@ export function AdminBatchC() {
                     </Select>
                     <Select
                       name="rewardRuleEvent"
-                      label="قاعدة المكافأة"
+                      label={ui("قاعدة المكافأة")}
                       initial={challenge?.rewardRuleEvent}
                     >
-                      <option value="">بدون</option>
+                      <option value="">{ui("بدون")}</option>
                       {rules
                         .filter((r) => r.enabled)
                         .map((r) => (
                           <option key={r.event} value={r.event}>
-                            {r.event}
+                            {code(r.event)}
                           </option>
                         ))}
                     </Select>
                     <Input
                       name="activeFrom"
-                      label="البداية"
+                      label={ui("البداية")}
                       type="datetime-local"
                       initial={challenge?.activeFrom?.slice(0, 16)}
                     />
                     <Input
                       name="activeUntil"
-                      label="النهاية"
+                      label={ui("النهاية")}
                       type="datetime-local"
                       initial={challenge?.activeUntil?.slice(0, 16)}
                     />
@@ -1342,13 +1342,13 @@ export function AdminBatchC() {
                 {modal === 'timezone' && (
                   <Input
                     name="timeZone"
-                    label="المنطقة الزمنية للأكاديمية"
+                    label={ui("المنطقة الزمنية للأكاديمية")}
                     initial={data?.settings?.timeZone}
                   />
                 )}
                 {modal === 'rule' && (
                   <>
-                    <Input name="event" label="مفتاح الحدث" initial={editing} />
+                    <Input name="event" label={ui("مفتاح الحدث")} initial={editing} />
                     <Input
                       name="xp"
                       label="XP"
@@ -1357,79 +1357,79 @@ export function AdminBatchC() {
                     />
                     <Input
                       name="coins"
-                      label="عملات مداد"
+                      label={ui("عملات مداد")}
                       type="number"
                       initial={rules.find((r) => r.event === editing)?.coins ?? 0}
                     />
                     <Input
                       name="coursePoints"
-                      label="نقاط الدورة"
+                      label={ui("نقاط الدورة")}
                       type="number"
                       initial={rules.find((r) => r.event === editing)?.coursePoints ?? 0}
                     />
                     <Check
                       name="enabled"
-                      label="مفعّل"
+                      label={ui("مفعّل")}
                       initial={rules.find((r) => r.event === editing)?.enabled}
                     />
                   </>
                 )}
                 {modal === 'store' && (
                   <>
-                    <Select name="kind" label="الفئة" initial={item?.kind}>
+                    <Select name="kind" label={ui("الفئة")} initial={item?.kind}>
                       {kinds.map((k) => (
-                        <option key={k}>{k}</option>
+                        <option key={k} value={k}>{ui(kindLabels[k] || k)}</option>
                       ))}
                     </Select>
-                    <Input name="name" label="اسم العنصر" initial={item?.name} />
-                    <Input name="description" label="الوصف" initial={item?.description} />
+                    <Input name="name" label={ui("اسم العنصر")} initial={item?.name} />
+                    <Input name="description" label={ui("الوصف")} initial={item?.description} />
                     <Input
                       name="imageUrl"
-                      label="رابط الصورة"
+                      label={ui("رابط الصورة")}
                       initial={item?.imageUrl}
                       required={false}
                     />
                     <Input
                       name="priceCoins"
-                      label="السعر بالعملات"
+                      label={ui("السعر بالعملات")}
                       type="number"
                       initial={item?.priceCoins}
                       required={false}
                     />
                     <Input
                       name="allowedLevels"
-                      label="المستويات المتاحة"
+                      label={ui("المستويات المتاحة")}
                       initial={item?.allowedLevels.join(', ')}
                       required={false}
                     />
                     <Select
                       name="cosmeticItemId"
-                      label="عنصر تجميلي معتمد"
+                      label={ui("عنصر تجميلي معتمد")}
                       initial={item?.cosmeticItemId}
                     >
-                      <option value="">بدون</option>
+                      <option value="">{ui("بدون")}</option>
                       {data?.cosmetics.map((c) => (
                         <option key={c.id} value={c.id}>
-                          {c.name} ({c.kind})
+                          {c.name} ({ui(kindLabels[c.kind] || c.kind)})
                         </option>
                       ))}
                     </Select>
-                    <Check name="published" label="منشور" initial={item?.published} />
+                    <Check name="published" label={ui("منشور")} initial={item?.published} />
                   </>
                 )}
                 {modal === 'pet' && (
                   <>
-                    <Input name="name" label="اسم المرافق" initial={pet?.name} />
-                    <Input name="description" label="الوصف" initial={pet?.description} />
-                    <Input name="imageUrl" label="رابط الرسم" initial={pet?.imageUrl} />
+                    <Input name="name" label={ui("اسم المرافق")} initial={pet?.name} />
+                    <Input name="description" label={ui("الوصف")} initial={pet?.description} />
+                    <Input name="imageUrl" label={ui("رابط الرسم")} initial={pet?.imageUrl} />
                     <Input
                       name="habitatUrl"
-                      label="رابط البيئة"
+                      label={ui("رابط البيئة")}
                       initial={pet?.habitatUrl}
                       required={false}
                     />
-                    <Select name="storeItemId" label="عنصر المتجر" initial={pet?.storeItemId}>
-                      <option value="">بدون</option>
+                    <Select name="storeItemId" label={ui("عنصر المتجر")} initial={pet?.storeItemId}>
+                      <option value="">{ui("بدون")}</option>
                       {data?.items
                         .filter((x) => x.kind === 'PET')
                         .map((x) => (
@@ -1440,64 +1440,64 @@ export function AdminBatchC() {
                     </Select>
                     <Check
                       name="starterEligible"
-                      label="مرافق أولي"
+                      label={ui("مرافق أولي")}
                       initial={pet?.starterEligible}
                     />
-                    <Check name="published" label="منشور" initial={pet?.published} />
+                    <Check name="published" label={ui("منشور")} initial={pet?.published} />
                   </>
                 )}
                 {modal === 'stage' && (
                   <>
                     <Input
                       name="stage"
-                      label="رقم المرحلة"
+                      label={ui("رقم المرحلة")}
                       type="number"
                       initial={(pet?.stages.length || 0) + 2}
                     />
-                    <Input name="title" label="عنوان المرحلة" />
-                    <Input name="description" label="الوصف" />
-                    <Input name="imageUrl" label="رابط الرسم" />
-                    <Input name="minimumXp" label="حد XP الأدنى" type="number" required={false} />
+                    <Input name="title" label={ui("عنوان المرحلة")} />
+                    <Input name="description" label={ui("الوصف")} />
+                    <Input name="imageUrl" label={ui("رابط الرسم")} />
+                    <Input name="minimumXp" label={ui("حد XP الأدنى")} type="number" required={false} />
                     <Input
                       name="minimumLessons"
-                      label="الدروس المكتملة"
+                      label={ui("الدروس المكتملة")}
                       type="number"
                       required={false}
                     />
                     <Input
                       name="minimumGames"
-                      label="الألعاب المكتملة"
+                      label={ui("الألعاب المكتملة")}
                       type="number"
                       required={false}
                     />
-                    <Input name="rewardCoins" label="مكافأة العملات" type="number" initial={0} />
-                    <Select name="rewardCosmeticItemId" label="عنصر تجميلي">
-                      <option value="">بدون</option>
+                    <Input name="rewardCoins" label={ui("مكافأة العملات")} type="number" initial={0} />
+                    <Select name="rewardCosmeticItemId" label={ui("عنصر تجميلي")}>
+                      <option value="">{ui("بدون")}</option>
                       {data?.cosmetics.map((c) => (
                         <option key={c.id} value={c.id}>
                           {c.name}
                         </option>
                       ))}
                     </Select>
-                    <Select name="badgeIds" label="الإنجازات المطلوبة" multiple>
+                    <Select name="badgeIds" label={ui("الإنجازات المطلوبة")} multiple>
                       {data?.badges.map((b) => (
                         <option key={b.id} value={b.id}>
                           {b.name}
                         </option>
                       ))}
                     </Select>
-                    <Check name="published" label="منشور" />
+                    <Check name="published" label={ui("منشور")} />
                   </>
                 )}
                 {modal === 'card' && (
                   <>
-                    <Input name="name" label="اسم البطاقة" initial={card?.name} />
-                    <Input name="category" label="الفئة" initial={card?.category} />
-                    <Input name="rarity" label="الندرة المعتمدة" initial={card?.rarity} />
-                    <Input name="description" label="الوصف التعليمي" initial={card?.description} />
-                    <Input name="imageUrl" label="رابط الصورة" initial={card?.imageUrl} />
-                    <Select name="audioUrl" label="تسجيل نطق معتمد" initial={card?.audioUrl}>
-                      <option value="">بدون</option>
+                    <Input name="name" label={ui("اسم البطاقة")} initial={card?.name} />
+                    <Input name="category" label={ui("الفئة")} initial={card?.category} />
+                    <Input name="rarity" label={ui("الندرة المعتمدة")} initial={card?.rarity} />
+                    <Input name="description" label={ui("الوصف التعليمي")} initial={card?.description} />
+                    <Input name="imageUrl" label={ui("رابط الصورة")} initial={card?.imageUrl} />
+                    <Select name="audioUrl" label={ui("تسجيل نطق معتمد")} initial={card?.audioUrl}>
+                      <option value="">{ui("بدون")}</option>
                       {data?.audio
                         .filter((a) => a.verifiedAt)
                         .map((a) => (
@@ -1506,8 +1506,8 @@ export function AdminBatchC() {
                           </option>
                         ))}
                     </Select>
-                    <Select name="storeItemId" label="عنصر المتجر" initial={card?.storeItemId}>
-                      <option value="">بدون</option>
+                    <Select name="storeItemId" label={ui("عنصر المتجر")} initial={card?.storeItemId}>
+                      <option value="">{ui("بدون")}</option>
                       {data?.items
                         .filter((x) => x.kind === 'CARD')
                         .map((x) => (
@@ -1518,28 +1518,28 @@ export function AdminBatchC() {
                     </Select>
                     <Input
                       name="minimumXp"
-                      label="حد XP الأدنى"
+                      label={ui("حد XP الأدنى")}
                       type="number"
                       initial={card?.minimumXp}
                       required={false}
                     />
                     <Input
                       name="minimumLessons"
-                      label="الدروس المكتملة"
+                      label={ui("الدروس المكتملة")}
                       type="number"
                       initial={card?.minimumLessons}
                       required={false}
                     />
                     <Input
                       name="minimumGames"
-                      label="الألعاب المكتملة"
+                      label={ui("الألعاب المكتملة")}
                       type="number"
                       initial={card?.minimumGames}
                       required={false}
                     />
                     <Select
                       name="badgeIds"
-                      label="الإنجازات المطلوبة"
+                      label={ui("الإنجازات المطلوبة")}
                       initial={card?.requiredBadgeIds}
                       multiple
                     >
@@ -1549,12 +1549,12 @@ export function AdminBatchC() {
                         </option>
                       ))}
                     </Select>
-                    <Check name="published" label="منشورة" initial={card?.published} />
+                    <Check name="published" label={ui("منشورة")} initial={card?.published} />
                   </>
                 )}
                 {modal === 'assign' && (
-                  <Select name="courseId" label="دورة مرتبطة بالعالم">
-                    <option value="">اختر الدورة</option>
+                  <Select name="courseId" label={ui("دورة مرتبطة بالعالم")}>
+                    <option value="">{ui("اختر الدورة")}</option>
                     {data?.courses
                       .filter((c) =>
                         data.worlds
@@ -1570,19 +1570,19 @@ export function AdminBatchC() {
                 )}
                 {modal === 'rank' && (
                   <>
-                    <Input name="name" label="اسم الرتبة" initial={rank?.name} />
-                    <Input name="description" label="الوصف" initial={rank?.description} />
+                    <Input name="name" label={ui("اسم الرتبة")} initial={rank?.name} />
+                    <Input name="description" label={ui("الوصف")} initial={rank?.description} />
                     <Input
                       name="minimumXp"
-                      label="حد XP الأدنى"
+                      label={ui("حد XP الأدنى")}
                       type="number"
                       initial={rank?.minimumXp}
                     />
-                    <Check name="published" label="منشورة" initial={rank?.published} />
+                    <Check name="published" label={ui("منشورة")} initial={rank?.published} />
                   </>
                 )}
                 <button className={`${gold} sm:col-span-2`} disabled={busy}>
-                  حفظ
+                  {ui("حفظ")}
                 </button>
               </form>
             )}

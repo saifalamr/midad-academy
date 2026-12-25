@@ -1,4 +1,5 @@
 'use client';
+import { useAdminLabels } from '@/components/admin/admin-labels';
 import MidadLogo from '@/components/MidadLogo';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -81,13 +82,13 @@ const roleLabel: Record<Role, string> = {
   TEACHER: 'معلم',
   ADMIN: 'مسؤول',
 };
-function paymentSummary(payments: { amount: number; currency: string }[] = []) {
+function paymentSummary(language: string, payments: { amount: number; currency: string }[] = []) {
   const byCurrency = new Map<string, number>();
   for (const payment of payments)
     byCurrency.set(payment.currency, (byCurrency.get(payment.currency) || 0) + payment.amount);
   return byCurrency.size
     ? [...byCurrency]
-        .map(([currency, amount]) => `${amount.toLocaleString('ar')} ${currency}`)
+        .map(([currency, amount]) => `${amount.toLocaleString(language)} ${currency}`)
         .join(' • ')
     : 'لا توجد مدفوعات مكتملة';
 }
@@ -163,16 +164,17 @@ function Heading({
   );
 }
 function Empty() {
+  const { ui } = useAdminLabels();
   return (
     <div className={`${card} p-gutter-lg text-center text-light-on-surface-variant`}>
-      لا توجد سجلات مطابقة.
+      {ui("لا توجد سجلات مطابقة.")}
     </div>
   );
 }
 function Table({ headers, rows }: { headers: string[]; rows: React.ReactNode[][] }) {
   return rows.length ? (
     <section className={`${card} overflow-x-auto`}>
-      <table className="w-full text-right">
+      <table className="w-full text-start">
         <thead className="bg-soft-canvas dark:bg-dark-surface-container-high border-b border-light-outline-variant/40">
           <tr>
             {headers.map((h) => (
@@ -214,6 +216,7 @@ function Dialog({
   children: React.ReactNode;
   onClose: () => void;
 }) {
+  const { ui } = useAdminLabels();
   return (
     <div
       className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4"
@@ -226,7 +229,7 @@ function Dialog({
       >
         <div className="flex justify-between items-center">
           <h2 className="font-title text-title-lg text-primary-navy">{title}</h2>
-          <button aria-label="إغلاق" onClick={onClose}>
+          <button aria-label={ui("إغلاق")} onClick={onClose}>
             {icon('close')}
           </button>
         </div>
@@ -251,7 +254,7 @@ function Input({
   return (
     <label className="flex flex-col gap-1 font-label text-label-sm text-primary-navy">
       {label}
-      <input
+      <input dir={type === "text" ? "auto" : undefined}
         name={name}
         type={type}
         required={required}
@@ -263,6 +266,7 @@ function Input({
   );
 }
 export function AdminBatchA() {
+  const { errorText, ui, dir, language, code, level, number } = useAdminLabels();
   const params = useSearchParams();
   const screen =
     params.get('screen') ??
@@ -422,10 +426,10 @@ export function AdminBatchA() {
     setEditing(p);
     setDialog('edit');
   };
-  const statusButton = (p: Person) => <button type="button" className={secondary} disabled={p.id === user?.id} onClick={() => setStatusTarget(p)}>{p.suspendedAt ? 'إعادة التفعيل' : 'تعليق الحساب'}</button>;
+  const statusButton = (p: Person) => <button type="button" className={secondary} disabled={p.id === user?.id} onClick={() => setStatusTarget(p)}>{p.suspendedAt ? ui('إعادة التفعيل') : ui('تعليق الحساب')}</button>;
   return (
     <div
-      dir="rtl"
+      dir={dir}
       className="admin-stitch min-h-screen flex flex-col bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased"
     >
       <header className="sticky top-0 z-30 bg-light-surface dark:bg-dark-surface border-b border-light-outline-variant/40">
@@ -433,32 +437,32 @@ export function AdminBatchA() {
           <div className="flex items-center gap-gutter-sm">
             <MidadLogo className="h-9 w-auto" />
             <span className="px-gutter-md py-0.5 rounded-full bg-primary-navy text-light-on-primary font-label text-label-sm">
-              الإدارة
+              {ui("الإدارة")}
             </span>
           </div>
           <form action="/admin" className="hidden md:flex flex-1 max-w-[420px] relative">
             <input type="hidden" name="screen" value="people" />
-            <span className="material-symbols-outlined text-[20px] text-light-on-surface-variant absolute right-3 top-1/2 -translate-y-1/2">
+            <span className="material-symbols-outlined text-[20px] text-light-on-surface-variant absolute start-3 top-1/2 -translate-y-1/2">
               search
             </span>
             <input
               name="q"
               type="search"
-              placeholder="بحث شامل عن طالب، معلم، دورة، أو معاملة..."
-              className="w-full h-10 pr-10 pl-gutter-md rounded-full bg-light-surface-container-lowest border border-light-outline-variant/60 font-body text-body-md text-primary-navy"
+              placeholder={ui("بحث شامل عن طالب، معلم، دورة، أو معاملة...")}
+              className="w-full h-10 ps-10 pe-gutter-md rounded-full bg-light-surface-container-lowest border border-light-outline-variant/60 font-body text-body-md text-primary-navy"
             />
           </form>
           <div className="flex items-center gap-gutter-sm">
             <Link
               href="/admin/notifications"
-              aria-label="الإشعارات"
+              aria-label={ui("الإشعارات")}
               className="w-10 h-10 rounded-full bg-soft-canvas text-primary-navy flex items-center justify-center"
             >
               {icon('notifications')}
             </Link>
             <div className="inline-flex items-center gap-gutter-xs p-1 pl-gutter-md rounded-full bg-light-surface-container-lowest border border-light-outline-variant/50">
               <span className="w-8 h-8 rounded-full bg-primary-gold text-deep-navy font-title text-title-md flex items-center justify-center">
-                {user?.name?.charAt(0) || 'م'}
+                {user?.name?.charAt(0) || ui('م')}
               </span>
               <span className="hidden sm:inline font-label text-label-sm text-primary-navy">
                 {user?.name}
@@ -476,14 +480,14 @@ export function AdminBatchA() {
               className={`flex items-center gap-gutter-sm min-h-11 px-gutter-md rounded-xl font-label text-label-lg ${(screen === 'dashboard' && n.href === '/admin') || (['people', 'students', 'parents', 'teachers', 'student-profile', 'teacher-assignment'].includes(screen) && n.href.includes('people')) || (screen === 'security' && n.href.includes('security')) ? 'bg-soft-blue text-primary-navy' : 'text-light-on-surface-variant dark:text-dark-on-surface-variant'}`}
             >
               {icon(n.icon)}
-              <span>{n.label}</span>
+              <span>{ui(n.label)}</span>
             </Link>
           ))}
           <button
             onClick={() => void logout()}
             className="flex items-center gap-gutter-sm min-h-11 px-gutter-md text-light-on-surface-variant font-label text-label-lg"
           >
-            {icon('logout')}تسجيل الخروج
+            {icon('logout')}{ui("تسجيل الخروج")}
           </button>
         </aside>
         <main className="flex-1 px-page-margin lg:px-gutter-xl pt-gutter-lg pb-28 lg:pb-section-sm flex flex-col gap-gutter-lg min-w-0">
@@ -492,30 +496,30 @@ export function AdminBatchA() {
               role="alert"
               className="p-gutter-md rounded-xl bg-light-error-container text-light-on-error-container"
             >
-              {error}
+              {errorText(error)}
             </div>
           )}
           {screen === 'dashboard' && (
             <>
               <Heading
-                title="لوحة الإدارة الرئيسية"
-                subtitle="نظرة فورية على العمليات التعليمية والمالية والفصول المباشرة اليوم."
+                title={ui("لوحة الإدارة الرئيسية")}
+                subtitle={ui("نظرة فورية على العمليات التعليمية والمالية والفصول المباشرة اليوم.")}
                 action={
                   <div className="flex flex-wrap gap-gutter-xs">
                     <Link
                       href="/admin?screen=course-builder"
                       className={`${button} !px-gutter-md !text-label-sm`}
                     >
-                      + إنشاء دورة
+                      {ui("+ إنشاء دورة")}
                     </Link>
                     <Link
                       href="/admin?screen=people"
                       className="min-h-11 px-gutter-md rounded-full bg-primary-navy text-light-on-primary font-label text-label-sm inline-flex items-center"
                     >
-                      + إضافة مستخدم
+                      {ui("+ إضافة مستخدم")}
                     </Link>
                     <Link href="/admin?screen=scheduling" className={secondary}>
-                      جدولة حصة
+                      {ui("جدولة حصة")}
                     </Link>
                   </div>
                 }
@@ -523,29 +527,29 @@ export function AdminBatchA() {
               <section className="grid grid-cols-2 lg:grid-cols-4 gap-gutter-md">
                 {[
                   [
-                    'الطلاب / أولياء الأمور / المعلمون',
+                    ui('الطلاب / أولياء الأمور / المعلمون'),
                     dashboard
-                      ? `${dashboard.students.toLocaleString('ar')} / ${dashboard.parents.toLocaleString('ar')} / ${dashboard.teachers.toLocaleString('ar')}`
+                      ? `${dashboard.students.toLocaleString(language)} / ${dashboard.parents.toLocaleString(language)} / ${dashboard.teachers.toLocaleString(language)}`
                       : '—',
                   ],
                   [
-                    'الدورات والاشتراكات النشطة',
+                    ui('الدورات والاشتراكات النشطة'),
                     dashboard
-                      ? `${dashboard.courses} دورة • ${dashboard.activeEnrollments} اشتراكاً`
+                      ? `${number(dashboard.courses)} ${ui("دورة •")} ${number(dashboard.activeEnrollments)} ${ui("اشتراكاً")}`
                       : '—',
                   ],
                   [
-                    'حصص اليوم / الفصول النشطة',
+                    ui('حصص اليوم / الفصول النشطة'),
                     dashboard
-                      ? `${dashboard.todayLessons} حصة • ${dashboard.liveRooms} مباشرة الآن`
+                      ? `${number(dashboard.todayLessons)} ${ui("حصة •")} ${number(dashboard.liveRooms)} ${ui("مباشرة الآن")}`
                       : '—',
                   ],
                   [
-                    'مدفوعات مكتملة هذا الشهر',
+                    ui('مدفوعات مكتملة هذا الشهر'),
                     dashboard
                       ? dashboard.monthlyCompletedPayments.length
                         ? dashboard.monthlyCompletedPayments
-                            .map((p) => `${p.amount.toLocaleString('ar')} ${p.currency}`)
+                            .map((p) => `${p.amount.toLocaleString(language)} ${p.currency}`)
                             .join(' • ')
                         : '0'
                       : '—',
@@ -564,12 +568,12 @@ export function AdminBatchA() {
               <section className="grid grid-cols-1 lg:grid-cols-2 gap-gutter-md">
                 <div className={`${card} p-gutter-lg`}>
                   <h2 className="font-title text-title-lg text-primary-navy mb-gutter-md">
-                    قوائم بانتظار الإجراء
+                    {ui("قوائم بانتظار الإجراء")}
                   </h2>
                   {[
-                    ['طلبات التسجيل', dashboard?.applications, '/admin?screen=applications'],
-                    ['تقييمات تحديد المستوى', dashboard?.placements, '/admin?screen=placement'],
-                    ['طلبات الخدمة والدعم', dashboard?.requests, '/admin?screen=requests'],
+                    [ui('طلبات التسجيل'), dashboard?.applications, '/admin?screen=applications'],
+                    [ui('تقييمات تحديد المستوى'), dashboard?.placements, '/admin?screen=placement'],
+                    [ui('طلبات الخدمة والدعم'), dashboard?.requests, '/admin?screen=requests'],
                   ].map(([label, value, href], i) => (
                     <Link
                       key={label}
@@ -585,16 +589,16 @@ export function AdminBatchA() {
                 </div>
                 <div className={`${card} p-gutter-lg`}>
                   <h2 className="font-title text-title-lg text-primary-navy mb-gutter-md">
-                    تنبيهات تشغيلية مهمة
+                    {ui("تنبيهات تشغيلية مهمة")}
                   </h2>
                   {dashboard?.activity.length ? (
                     dashboard.activity.map((a) => (
                       <p key={a.id} className="p-gutter-md rounded-xl bg-soft-canvas mb-gutter-xs">
-                        {a.action} · {new Date(a.createdAt).toLocaleString('ar')}
+                        {code(a.action)} · {new Date(a.createdAt).toLocaleString(language)}
                       </p>
                     ))
                   ) : (
-                    <p>لا توجد أنشطة مسجلة.</p>
+                    <p>{ui("لا توجد أنشطة مسجلة.")}</p>
                   )}
                 </div>
               </section>
@@ -605,18 +609,18 @@ export function AdminBatchA() {
               <Heading
                 title={
                   screen === 'people'
-                    ? 'دليل المستخدمين الموحد'
+                    ? ui('دليل المستخدمين الموحد')
                     : screen === 'students'
-                      ? 'إدارة الطلاب'
+                      ? ui('إدارة الطلاب')
                       : screen === 'parents'
-                        ? 'دليل أولياء الأمور'
-                        : 'دليل المعلمين'
+                        ? ui('دليل أولياء الأمور')
+                        : ui('دليل المعلمين')
                 }
                 subtitle={
                   screen === 'people'
-                    ? 'إدارة حسابات الطلاب وأولياء الأمور والمعلمين والمسؤولين.'
+                    ? ui('إدارة حسابات الطلاب وأولياء الأمور والمعلمين والمسؤولين.')
                     : screen === 'students'
-                      ? 'المستويات التعليمية، المسارات، المعلمون المسندون، وحالة الاشتراك.'
+                      ? ui('المستويات التعليمية، المسارات، المعلمون المسندون، وحالة الاشتراك.')
                       : undefined
                 }
                 action={
@@ -625,7 +629,7 @@ export function AdminBatchA() {
                       className="min-h-11 px-gutter-lg rounded-full bg-primary-navy text-light-on-primary font-label text-label-sm"
                       onClick={() => void exportStudents().catch((e) => setError(e.message))}
                     >
-                      تصدير سجل الطلاب
+                      {ui("تصدير سجل الطلاب")}
                     </button>
                   ) : (
                     <button
@@ -636,7 +640,7 @@ export function AdminBatchA() {
                         setDialog('create');
                       }}
                     >
-                      + {screen === 'teachers' ? 'إضافة معلم' : 'إنشاء حساب جديد'}
+                      + {screen === 'teachers' ? ui('إضافة معلم') : ui('إنشاء حساب جديد')}
                     </button>
                   )
                 }
@@ -645,8 +649,8 @@ export function AdminBatchA() {
                 filters={(['ALL', 'STUDENT', 'PARENT', 'TEACHER', 'ADMIN'] as Role[]).map((key) => ({ key, label: roleLabel[key], englishLabel: ({ ALL: 'All', STUDENT: 'Students', PARENT: 'Parents', TEACHER: 'Teachers', ADMIN: 'Admins' } as Record<Role, string>)[key] }))}
                 selected={filter} onSelect={(key) => { setFilter(key as Role); setPage(1); }} placeholder="بحث بالاسم أو البريد" placeholderEnglish="Search by name or email" /> : <div className="flex flex-wrap items-center gap-gutter-xs">
                 <input
-                  aria-label="بحث"
-                  placeholder="بحث بالاسم أو البريد"
+                  aria-label={ui("بحث")}
+                  placeholder={ui("بحث بالاسم أو البريد")}
                   value={search}
                   onChange={(e) => {
                     setSearch(e.target.value);
@@ -678,16 +682,16 @@ export function AdminBatchA() {
                         </div>
                         <div className="grid grid-cols-3 gap-gutter-sm text-center">
                           {[
-                            ['الدورات', courses.length],
+                            [ui('الدورات'), courses.length],
                             [
-                              'الطلاب',
+                              ui('الطلاب'),
                               courses.reduce(
                                 (n, c) =>
                                   n + c.enrollments.filter((e) => e.status === 'ACTIVE').length,
                                 0
                               ),
                             ],
-                            ['الحساب', p.role === 'TEACHER' ? 'معلم' : '—'],
+                            [ui('الحساب'), p.role === 'TEACHER' ? ui('معلم') : '—'],
                           ].map(([label, value]) => (
                             <div key={label} className="p-gutter-sm rounded-xl bg-soft-canvas">
                               <span className="font-label text-label-sm">{label}</span>
@@ -699,7 +703,7 @@ export function AdminBatchA() {
                           className={`${button} mt-auto`}
                           href={`/admin?screen=teacher-assignment&id=${p.teacherProfile?.id}`}
                         >
-                          إدارة الملف والتكليف
+                          {ui("إدارة الملف والتكليف")}
                         </Link>
                         {statusButton(p)}
                       </article>
@@ -708,29 +712,29 @@ export function AdminBatchA() {
                 </section>
               ) : screen === 'students' ? (
                 <Table
-                  headers={['الطالب', 'المستوى', 'ولي الأمر', 'الحالة', 'إدارة']}
+                  headers={[ui('الطالب'), ui('المستوى'), ui('ولي الأمر'), ui('الحالة'), ui('إدارة')]}
                   rows={users.map((p) => [
                     getName(p),
-                    p.studentProfile?.level || 'غير محدد',
-                    p.studentProfile?.parent?.user.name || 'غير مرتبط',
-                    p.suspendedAt ? 'معلّق' : 'نشط',
+                    level(p.studentProfile?.level || '') || ui('غير محدد'),
+                    p.studentProfile?.parent?.user.name || ui('غير مرتبط'),
+                    p.suspendedAt ? ui('معلّق') : ui('نشط'),
                     <span key={`${p.id}-actions`} className="flex flex-wrap gap-2"><Link
                       key={p.id}
                       className={secondary}
                       href={`/admin?screen=student-profile&id=${p.studentProfile?.id}`}
                     >
-                      فتح الملف
+                      {ui("فتح الملف")}
                     </Link>{statusButton(p)}</span>,
                   ])}
                 />
               ) : screen === 'parents' ? (
                 <Table
                   headers={[
-                    'ولي الأمر',
-                    'الأطفال المرتبطون',
-                    'الاشتراكات والمدفوعات',
-                    'طلبات الخدمة',
-                    'الحالة',
+                    ui('ولي الأمر'),
+                    ui('الأطفال المرتبطون'),
+                    ui('الاشتراكات والمدفوعات'),
+                    ui('طلبات الخدمة'),
+                    ui('الحالة'),
                   ]}
                   rows={users.map((p) => [
                     <span key={p.id}>
@@ -749,23 +753,23 @@ export function AdminBatchA() {
                         (total, child) => total + child.enrollments.length,
                         0
                       ) ?? 0}{' '}
-                      نشط • {paymentSummary(p.payments)}
+                      {ui("نشط •")} {ui(paymentSummary(language, p.payments))}
                     </span>,
                     p.parentProfile?.children?.reduce(
                       (total, child) => total + child.serviceRequests.length,
                       0
                     ) ?? 0,
-                    p.suspendedAt ? 'معلّق' : 'نشط',
+                    p.suspendedAt ? ui('معلّق') : ui('نشط'),
                   ])}
                 />
               ) : (
                 <Table
-                  headers={['الاسم', 'الدور', 'الحالة', 'إجراءات']}
+                  headers={[ui('الاسم'), ui('الدور'), ui('الحالة'), ui('إجراءات')]}
                   rows={users.map((p) => [
                     p.name,
-                    roleLabel[p.role],
-                    p.suspendedAt ? 'معلّق' : 'نشط',
-                    <span key={p.id} className="flex flex-wrap gap-2"><button className={secondary} onClick={() => openEdit(p)}>تعديل</button>{statusButton(p)}</span>,
+                    ui(roleLabel[p.role]),
+                    p.suspendedAt ? ui('معلّق') : ui('نشط'),
+                    <span key={p.id} className="flex flex-wrap gap-2"><button className={secondary} onClick={() => openEdit(p)}>{ui("تعديل")}</button>{statusButton(p)}</span>,
                   ])}
                 />
               )}
@@ -781,17 +785,17 @@ export function AdminBatchA() {
                   >
                     <div className="flex items-center gap-gutter-md">
                       <span className="w-16 h-16 rounded-2xl bg-soft-blue text-primary-navy flex items-center justify-center font-title text-title-lg shrink-0">
-                        {String((detail.user as { name?: string })?.name || 'ط').charAt(0)}
+                        {String((detail.user as { name?: string })?.name || ui('ط')).charAt(0)}
                       </span>
                       <div>
                         <h1 className="font-headline text-headline-lg-mobile lg:text-headline-md text-primary-navy">
-                          {String((detail.user as { name?: string })?.name || 'ملف الطالب الإداري')}
+                          {String((detail.user as { name?: string })?.name || ui('ملف الطالب الإداري'))}
                         </h1>
                         <p className="font-body text-body-md text-light-on-surface-variant">
-                          ولي الأمر المرتبط:{' '}
+                          {ui("ولي الأمر المرتبط:")}{' '}
                           {(detail.parent as { user?: { name: string } } | null)?.user?.name ||
-                            'غير مرتبط'}{' '}
-                          • العمر: {String(detail.age)} سنوات • {String(detail.level)}
+                            ui('غير مرتبط')}{' '}
+                          {ui("• العمر:")} {number(Number(detail.age))} {ui("سنوات •")} {level(String(detail.level))}
                         </p>
                       </div>
                     </div>
@@ -804,29 +808,29 @@ export function AdminBatchA() {
                           setDialog('edit');
                         }}
                       >
-                        تعديل البيانات
+                        {ui("تعديل البيانات")}
                       </button>
                       <button type="button" onClick={() => { setError(''); setFamilyLinkOpen(true); }} className={secondary}>
-                        إدارة ارتباط الأسرة
+                        {ui("إدارة ارتباط الأسرة")}
                       </button>
                       <button
                         className="min-h-10 px-gutter-md rounded-full bg-primary-gold text-deep-navy font-label text-label-sm"
                         onClick={() => setGrantOpen(true)}
                       >
-                        منح مكافأة يدوية
+                        {ui("منح مكافأة يدوية")}
                       </button>
                     </div>
                   </section>
                   <section className="grid grid-cols-2 lg:grid-cols-4 gap-gutter-md">
                     {[
                       [
-                        'التقدم التعليمي',
-                        `${(detail.enrollments as unknown[] | undefined)?.filter(Boolean).length ?? 0} تسجيل`,
+                        ui('التقدم التعليمي'),
+                        `${(detail.enrollments as unknown[] | undefined)?.filter(Boolean).length ?? 0} ${ui("تسجيل")}`,
                       ],
-                      ['سجل الحضور', `${detail.attendance ?? 0} حصة`],
-                      ['الواجبات المنشورة', `${detail.homework ?? 0} واجب`],
+                      [ui('سجل الحضور'), `${detail.attendance ?? 0} ${ui("حصة")}`],
+                      [ui('الواجبات المنشورة'), `${detail.homework ?? 0} ${ui("واجب")}`],
                       [
-                        'نقاط XP / العملات',
+                        ui('نقاط XP / العملات'),
                         `${(detail.rewards as { xp?: number } | null)?.xp ?? 0} / ${(detail.rewards as { coins?: number } | null)?.coins ?? 0}`,
                       ],
                     ].map(([label, value]) => (
@@ -845,7 +849,7 @@ export function AdminBatchA() {
                       className={`${card} lg:col-span-7 p-gutter-lg flex flex-col gap-gutter-md`}
                     >
                       <h2 className="font-title text-title-lg text-primary-navy">
-                        التسجيلات والتقييمات ونشاط الألعاب
+                        {ui("التسجيلات والتقييمات ونشاط الألعاب")}
                       </h2>
                       {(
                         detail.enrollments as
@@ -866,20 +870,20 @@ export function AdminBatchA() {
                             <p className="font-title text-title-md text-primary-navy">
                               {e.course.title}
                             </p>
-                            <span>{e.status}</span>
+                            <span>{code(e.status)}</span>
                           </div>
                         ))
                       ) : (
-                        <p>لا توجد تسجيلات.</p>
+                        <p>{ui("لا توجد تسجيلات.")}</p>
                       )}
                       <div className="p-gutter-md rounded-xl bg-soft-canvas">
-                        {Number(detail.games ?? 0)} لعبة مكتملة
+                        {number(Number(detail.games ?? 0))} {ui("لعبة مكتملة")}
                       </div>
                     </div>
                     <div
                       className={`${card} lg:col-span-5 p-gutter-lg flex flex-col gap-gutter-md`}
                     >
-                      <h2 className="font-title text-title-lg text-primary-navy">ملاحظات إدارية</h2>
+                      <h2 className="font-title text-title-lg text-primary-navy">{ui("ملاحظات إدارية")}</h2>
                       <form
                         className="flex flex-col gap-gutter-sm"
                         onSubmit={async (event) => {
@@ -896,16 +900,16 @@ export function AdminBatchA() {
                           }
                         }}
                       >
-                        <textarea
+                        <textarea dir="auto"
                           name="text"
                           required
                           maxLength={1000}
                           rows={3}
                           className="w-full rounded-xl bg-soft-canvas border border-light-outline-variant/60 font-body text-body-md text-primary-navy p-gutter-md"
-                          placeholder="أضف ملاحظة إدارية موثقة"
+                          placeholder={ui("أضف ملاحظة إدارية موثقة")}
                         />
                         <button className="min-h-11 rounded-full bg-primary-navy text-light-on-primary font-label text-label-lg">
-                          حفظ الملاحظة
+                          {ui("حفظ الملاحظة")}
                         </button>
                       </form>
                       {notes.length ? (
@@ -916,13 +920,13 @@ export function AdminBatchA() {
                           >
                             {note.details.text}
                             <small className="block text-light-on-surface-variant">
-                              {note.actor?.name || 'الإدارة'} ·{' '}
-                              {new Date(note.createdAt).toLocaleString('ar')}
+                              {note.actor?.name || ui('الإدارة')} ·{' '}
+                              {new Date(note.createdAt).toLocaleString(language)}
                             </small>
                           </p>
                         ))
                       ) : (
-                        <p className="text-light-on-surface-variant">لا توجد ملاحظات.</p>
+                        <p className="text-light-on-surface-variant">{ui("لا توجد ملاحظات.")}</p>
                       )}
                     </div>
                   </section>
@@ -939,11 +943,11 @@ export function AdminBatchA() {
               >
                 <div className="flex items-center gap-gutter-md">
                   <span className="w-16 h-16 rounded-2xl bg-soft-blue text-primary-navy flex items-center justify-center font-title text-title-lg shrink-0">
-                    {teacherDetail?.user.name.charAt(0) || 'م'}
+                    {teacherDetail?.user.name.charAt(0) || ui('م')}
                   </span>
                   <div>
                     <h1 className="font-headline text-headline-lg-mobile lg:text-headline-md text-primary-navy">
-                      {teacherDetail?.user.name || 'ملف المعلم والتكليف'}
+                      {teacherDetail?.user.name || ui('ملف المعلم والتكليف')}
                     </h1>
                     <p className="font-body text-body-md text-light-on-surface-variant">
                       {teacherDetail?.qualifications.join(' • ') ||
@@ -954,48 +958,48 @@ export function AdminBatchA() {
                   </div>
                 </div>
                 <Link href="/admin?screen=courses" className={button}>
-                  إدارة الدورات والتكليف
+                  {ui("إدارة الدورات والتكليف")}
                 </Link>
               </section>
               <section className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-stretch">
                 <div className={`${card} lg:col-span-7 p-gutter-lg flex flex-col gap-gutter-md`}>
                   <h2 className="font-title text-title-lg text-primary-navy">
-                    الدورات والطلاب المسندون
+                    {ui("الدورات والطلاب المسندون")}
                   </h2>
                   {teacherDetail?.courses.length ? (
                     teacherDetail.courses.map((c) => (
                       <div
                         key={c.id}
-                        className="p-gutter-md rounded-xl bg-soft-canvas flex items-center justify-between gap-gutter-sm"
+                        className="p-gutter-md rounded-xl bg-soft-canvas flex flex-wrap items-center justify-between gap-gutter-sm"
                       >
                         <div>
                           <p className="font-title text-title-md text-primary-navy">{c.title}</p>
                           <p className="font-label text-label-sm text-light-on-surface-variant">
-                            {c._count.enrollments} طالباً • {c.format}
+                            {number(c._count.enrollments)} {ui("طالباً •")} {code(c.format)}
                           </p>
                         </div>
                         <form className="flex flex-wrap gap-2 items-center" onSubmit={async (event) => {
                           event.preventDefault();
                           const teacherId = String(new FormData(event.currentTarget).get('teacherId'));
-                          if (!teacherId || !confirm('نقل الدورة والحصص المجدولة إلى المعلم البديل؟')) return;
+                          if (!teacherId || !confirm(ui('نقل الدورة والحصص المجدولة إلى المعلم البديل؟'))) return;
                           try { await api(`/courses/${c.id}`, 'PATCH', { teacherId }); setRefresh(value => value + 1); }
                           catch (error) { setError((error as Error).message); }
                         }}>
-                          <select name="teacherId" aria-label={`المعلم البديل لدورة ${c.title}`} required className="min-h-10 rounded-xl border border-light-outline-variant bg-light-surface-container-lowest px-2">
-                            <option value="">اختر معلمًا بديلًا</option>
+                          <select name="teacherId" aria-label={`${ui("المعلم البديل لدورة")} ${c.title}`} required className="min-h-10 rounded-xl border border-light-outline-variant bg-light-surface-container-lowest px-2">
+                            <option value="">{ui("اختر معلمًا بديلًا")}</option>
                             {overview?.teachers.filter(candidate => candidate.id !== teacherDetail?.id && !candidate.user.suspendedAt).map(candidate => <option key={candidate.id} value={candidate.id}>{candidate.user.name}</option>)}
                           </select>
-                          <button className={secondary}>نقل التكليف</button>
+                          <button className={secondary}>{ui("نقل التكليف")}</button>
                         </form>
                       </div>
                     ))
                   ) : (
-                    <p>لا توجد دورات مسندة.</p>
+                    <p>{ui("لا توجد دورات مسندة.")}</p>
                   )}
                 </div>
                 <div className={`${card} lg:col-span-5 p-gutter-lg flex flex-col gap-gutter-md`}>
                   <h2 className="font-title text-title-lg text-primary-navy">
-                    أوقات التفرغ الأسبوعية
+                    {ui("أوقات التفرغ الأسبوعية")}
                   </h2>
                   {teacherDetail?.lessonSlots.length ? (
                     teacherDetail.lessonSlots.map((slot) => (
@@ -1005,16 +1009,16 @@ export function AdminBatchA() {
                       >
                         <span>{slot.course.title}</span>
                         <span>
-                          {new Date(slot.startsAt).toLocaleString('ar')} · {slot.durationMinutes}{' '}
-                          دقيقة
+                          {new Date(slot.startsAt).toLocaleString(language)} · {number(slot.durationMinutes)}{' '}
+                          {ui("دقيقة")}
                         </span>
                       </div>
                     ))
                   ) : (
-                    <p>لا توجد مواعيد معتمدة قادمة.</p>
+                    <p>{ui("لا توجد مواعيد معتمدة قادمة.")}</p>
                   )}
                   <p className="font-label text-label-sm text-light-on-surface-variant">
-                    الحصص المسجلة: {teacherDetail?._count.classSessions ?? '—'}
+                    {ui("الحصص المسجلة:")} {teacherDetail?._count.classSessions ?? '—'}
                   </p>
                 </div>
               </section>
@@ -1022,25 +1026,25 @@ export function AdminBatchA() {
           )}
           {screen === 'security' && (
             <>
-              <Heading title="أمان حساب الإدارة" subtitle="حماية الدخول والجلسات لحساب الإدارة" />
+              <Heading title={ui("أمان حساب الإدارة")} subtitle={ui("حماية الدخول والجلسات لحساب الإدارة")} />
               <section className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
                 <div className={`${card} p-gutter-lg`}>
                   <h2 className="font-title text-title-lg text-primary-navy">
-                    التحقق الثنائي (2FA)
+                    {ui("التحقق الثنائي (2FA)")}
                   </h2>
                   <p className="my-gutter-md">
-                    {security?.mfaEnabledAt ? 'مفعّل بواسطة تطبيق المصادقة' : 'إعداد التحقق مطلوب'}
+                    {security?.mfaEnabledAt ? ui('مفعّل بواسطة تطبيق المصادقة') : ui('إعداد التحقق مطلوب')}
                   </p>
-                  <p>رموز الاسترداد المتبقية: {security?.remainingRecoveryCodes ?? '—'}</p>
-                  <button type="button" onClick={() => { setError(''); setPasswordOpen(true); }} className={`${secondary} mt-gutter-md`}>تحديث كلمة المرور</button>
+                  <p>{ui("رموز الاسترداد المتبقية:")} {security?.remainingRecoveryCodes ?? '—'}</p>
+                  <button type="button" onClick={() => { setError(''); setPasswordOpen(true); }} className={`${secondary} mt-gutter-md`}>{ui("تحديث كلمة المرور")}</button>
                 </div>
                 <div className={`${card} p-gutter-lg`}>
-                  <h2 className="font-title text-title-lg text-primary-navy">الجلسات النشطة</h2>
-                  {security?.sessions?.length ? security.sessions.map(session => <div key={session.id} className="p-gutter-md rounded-xl bg-soft-canvas flex items-center justify-between gap-2 my-gutter-sm"><div className="min-w-0"><p className="font-title text-title-md text-primary-navy break-words">{session.userAgent || 'جهاز غير معروف'}</p><p className="font-body text-body-md text-light-on-surface-variant">{new Date(session.createdAt).toLocaleString('ar')} {session.current ? '• الجلسة الحالية' : ''}</p></div>{session.current ? <span className="text-light-success">نشطة الآن</span> : <button className={secondary} onClick={async () => { try { await api(`/batch-a/security/sessions/${session.id}/revoke`, 'POST'); setRefresh(value => value + 1); } catch (error) { setError((error as Error).message); } }}>إنهاء</button>}</div>) : <p className="my-gutter-md">لا توجد جلسات جديدة مسجلة. يمكن إنهاء الجلسات القديمة من الزر أدناه.</p>}
+                  <h2 className="font-title text-title-lg text-primary-navy">{ui("الجلسات النشطة")}</h2>
+                  {security?.sessions?.length ? security.sessions.map(session => <div key={session.id} className="p-gutter-md rounded-xl bg-soft-canvas flex items-center justify-between gap-2 my-gutter-sm"><div className="min-w-0"><p className="font-title text-title-md text-primary-navy break-words">{session.userAgent || ui('جهاز غير معروف')}</p><p className="font-body text-body-md text-light-on-surface-variant">{new Date(session.createdAt).toLocaleString(language)} {session.current ? ui('• الجلسة الحالية') : ''}</p></div>{session.current ? <span className="text-light-success">{ui("نشطة الآن")}</span> : <button className={secondary} onClick={async () => { try { await api(`/batch-a/security/sessions/${session.id}/revoke`, 'POST'); setRefresh(value => value + 1); } catch (error) { setError((error as Error).message); } }}>{ui("إنهاء")}</button>}</div>) : <p className="my-gutter-md">{ui("لا توجد جلسات جديدة مسجلة. يمكن إنهاء الجلسات القديمة من الزر أدناه.")}</p>}
                   <button
                     className={secondary}
                     onClick={async () => {
-                      if (!confirm('إنهاء جميع جلسات الإدارة؟ ستحتاج إلى تسجيل الدخول مجددًا.'))
+                      if (!confirm(ui('إنهاء جميع جلسات الإدارة؟ ستحتاج إلى تسجيل الدخول مجددًا.')))
                         return;
                       try {
                         await api('/batch-a/security/logout-all', 'POST');
@@ -1050,12 +1054,12 @@ export function AdminBatchA() {
                       }
                     }}
                   >
-                    إنهاء جميع الجلسات
+                    {ui("إنهاء جميع الجلسات")}
                   </button>
                 </div>
               </section>
               <button type="button" onClick={() => { setError(''); setAccountOpen(true); }} className={secondary}>
-                إعدادات الحساب
+                {ui("إعدادات الحساب")}
               </button>
             </>
           )}
@@ -1063,14 +1067,14 @@ export function AdminBatchA() {
       </div>
       <nav
         className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-light-surface dark:bg-dark-surface border-t border-light-outline-variant/40 px-gutter-sm h-20 grid grid-cols-5 items-center"
-        aria-label="تنقل الجوال للإدارة"
+        aria-label={ui("تنقل الجوال للإدارة")}
       >
         {[
-          { icon: 'dashboard', label: 'الرئيسية', href: '/admin' },
-          { icon: 'group', label: 'الحسابات', href: '/admin?screen=people' },
-          { icon: 'school', label: 'التعليم', href: '/admin?screen=curricula' },
-          { icon: 'payments', label: 'المالية', href: '/admin?screen=finance' },
-          { icon: 'tune', label: 'المزيد', href: '/admin?screen=security' },
+          { icon: 'dashboard', label: ui('الرئيسية'), href: '/admin' },
+          { icon: 'group', label: ui('الحسابات'), href: '/admin?screen=people' },
+          { icon: 'school', label: ui('التعليم'), href: '/admin?screen=curricula' },
+          { icon: 'payments', label: ui('المالية'), href: '/admin?screen=finance' },
+          { icon: 'tune', label: ui('المزيد'), href: '/admin?screen=security' },
         ].map((n) => (
           <Link
             key={n.label}
@@ -1097,8 +1101,8 @@ export function AdminBatchA() {
           </Link>
         ))}
       </nav>
-      {familyLinkOpen && detail && <Dialog title="ارتباط الطالب بولي الأمر" onClose={() => setFamilyLinkOpen(false)}>
-        {error && <p role="alert" className="text-red-700">{error}</p>}
+      {familyLinkOpen && detail && <Dialog title={ui("ارتباط الطالب بولي الأمر")} onClose={() => setFamilyLinkOpen(false)}>
+        {error && <p role="alert" className="text-red-700">{errorText(error)}</p>}
         <form className="flex flex-col gap-gutter-md" onSubmit={async event => {
           event.preventDefault();
           const parentId = String(new FormData(event.currentTarget).get('parentId'));
@@ -1108,17 +1112,17 @@ export function AdminBatchA() {
             setRefresh(value => value + 1);
           } catch (cause) { setError((cause as Error).message); }
         }}>
-          <label className="font-label text-label-sm text-primary-navy">ولي الأمر المعتمد
+          <label className="font-label text-label-sm text-primary-navy">{ui("ولي الأمر المعتمد")}
             <select name="parentId" required defaultValue={(detail.parent as { id?: string } | null)?.id || ''} className="w-full min-h-11 rounded-xl border border-light-outline-variant bg-light-surface-container-lowest px-gutter-sm">
-              <option value="" disabled>اختر ولي الأمر</option>
+              <option value="" disabled>{ui("اختر ولي الأمر")}</option>
               {overview?.parents.map(parent => <option key={parent.id} value={parent.id}>{parent.user.name}</option>)}
             </select>
           </label>
-          <button className={button}>حفظ الارتباط</button>
+          <button className={button}>{ui("حفظ الارتباط")}</button>
         </form>
       </Dialog>}
-      {passwordOpen && <Dialog title="تغيير كلمة مرور الإدارة" onClose={() => setPasswordOpen(false)}>
-        {error && <p role="alert" className="text-red-700">{error}</p>}
+      {passwordOpen && <Dialog title={ui("تغيير كلمة مرور الإدارة")} onClose={() => setPasswordOpen(false)}>
+        {error && <p role="alert" className="text-red-700">{errorText(error)}</p>}
         <form className="flex flex-col gap-gutter-md" onSubmit={async event => {
           event.preventDefault();
           const values = new FormData(event.currentTarget);
@@ -1129,15 +1133,15 @@ export function AdminBatchA() {
             window.location.replace('/login');
           } catch (cause) { setError((cause as Error).message); }
         }}>
-          <Input label="كلمة المرور الحالية" name="currentPassword" type="password" required />
-          <Input label="كلمة المرور الجديدة" name="password" type="password" required />
-          <Input label="تأكيد كلمة المرور" name="confirmPassword" type="password" required />
-          <p className="font-body text-body-md">سيُطلب تسجيل الدخول مجددًا بعد التغيير.</p>
-          <button className={button}>تغيير كلمة المرور</button>
+          <Input label={ui("كلمة المرور الحالية")} name="currentPassword" type="password" required />
+          <Input label={ui("كلمة المرور الجديدة")} name="password" type="password" required />
+          <Input label={ui("تأكيد كلمة المرور")} name="confirmPassword" type="password" required />
+          <p className="font-body text-body-md">{ui("سيُطلب تسجيل الدخول مجددًا بعد التغيير.")}</p>
+          <button className={button}>{ui("تغيير كلمة المرور")}</button>
         </form>
       </Dialog>}
-      {accountOpen && <Dialog title="إعدادات حساب الإدارة" onClose={() => setAccountOpen(false)}>
-        {error && <p role="alert" className="text-red-700">{error}</p>}
+      {accountOpen && <Dialog title={ui("إعدادات حساب الإدارة")} onClose={() => setAccountOpen(false)}>
+        {error && <p role="alert" className="text-red-700">{errorText(error)}</p>}
         <form className="flex flex-col gap-gutter-md" onSubmit={async event => {
           event.preventDefault();
           try {
@@ -1146,15 +1150,15 @@ export function AdminBatchA() {
             setAccountOpen(false);
           } catch (cause) { setError((cause as Error).message); }
         }}>
-          <Input label="الاسم" name="name" defaultValue={user?.name || ''} required />
+          <Input label={ui("الاسم")} name="name" defaultValue={user?.name || ''} required />
           <p className="font-body text-body-md text-light-on-surface-variant">{security?.email}</p>
-          <button className={button}>حفظ الاسم</button>
+          <button className={button}>{ui("حفظ الاسم")}</button>
         </form>
-        <button type="button" className={secondary} onClick={() => { setAccountOpen(false); setPasswordOpen(true); }}>تغيير كلمة المرور</button>
+        <button type="button" className={secondary} onClick={() => { setAccountOpen(false); setPasswordOpen(true); }}>{ui("تغيير كلمة المرور")}</button>
       </Dialog>}
-      {statusTarget && <Dialog title={statusTarget.suspendedAt ? 'إعادة تفعيل الحساب' : 'تعليق الحساب'} onClose={() => setStatusTarget(null)}><form className="flex flex-col gap-gutter-md" onSubmit={async event => { event.preventDefault(); const reason = String(new FormData(event.currentTarget).get('reason')); try { await api(`/batch-a/users/${statusTarget.id}/status`, 'PATCH', { suspended: !statusTarget.suspendedAt, reason }); setStatusTarget(null); setRefresh(value => value + 1); } catch (error) { setError((error as Error).message); } }}><p>{statusTarget.name}</p><label>سبب الإجراء<textarea name="reason" required minLength={10} maxLength={500} className="w-full min-h-20 rounded-xl border border-light-outline-variant p-2"/></label><button className={button}>تأكيد</button></form></Dialog>}
+      {statusTarget && <Dialog title={statusTarget.suspendedAt ? ui('إعادة تفعيل الحساب') : ui('تعليق الحساب')} onClose={() => setStatusTarget(null)}><form className="flex flex-col gap-gutter-md" onSubmit={async event => { event.preventDefault(); const reason = String(new FormData(event.currentTarget).get('reason')); try { await api(`/batch-a/users/${statusTarget.id}/status`, 'PATCH', { suspended: !statusTarget.suspendedAt, reason }); setStatusTarget(null); setRefresh(value => value + 1); } catch (error) { setError((error as Error).message); } }}><p>{statusTarget.name}</p><label>{ui("سبب الإجراء")}<textarea dir="auto" name="reason" required minLength={10} maxLength={500} className="w-full min-h-20 rounded-xl border border-light-outline-variant p-2"/></label><button className={button}>{ui("تأكيد")}</button></form></Dialog>}
       {grantOpen && id && (
-        <Dialog title="منح مكافأة معتمدة" onClose={() => setGrantOpen(false)}>
+        <Dialog title={ui("منح مكافأة معتمدة")} onClose={() => setGrantOpen(false)}>
           <form
             className="flex flex-col gap-gutter-md"
             onSubmit={async (e) => {
@@ -1179,13 +1183,13 @@ export function AdminBatchA() {
             }}
           >
             <label className="font-label text-label-sm text-primary-navy">
-              المكافأة
+              {ui("المكافأة")}
               <select
                 name="definitionId"
                 required
                 className="block w-full min-h-11 rounded-xl border border-light-outline-variant p-2"
               >
-                <option value="">اختر مكافأة منشورة</option>
+                <option value="">{ui("اختر مكافأة منشورة")}</option>
                 {specials.map((item) => (
                   <option key={item.id} value={item.id}>
                     {item.name}
@@ -1193,16 +1197,16 @@ export function AdminBatchA() {
                 ))}
               </select>
             </label>
-            {!specials.length && <p>لا توجد مكافآت منشورة قابلة للمنح.</p>}
+            {!specials.length && <p>{ui("لا توجد مكافآت منشورة قابلة للمنح.")}</p>}
             <button disabled={busy || !specials.length} className={button}>
-              تأكيد المنح
+              {ui("تأكيد المنح")}
             </button>
           </form>
         </Dialog>
       )}
       {dialog && (
         <Dialog
-          title={dialog === 'edit' ? 'تعديل الحساب' : 'إنشاء حساب جديد'}
+          title={dialog === 'edit' ? ui('تعديل الحساب') : ui('إنشاء حساب جديد')}
           onClose={() => setDialog(null)}
         >
           <form
@@ -1214,23 +1218,23 @@ export function AdminBatchA() {
           >
             {dialog === 'create' && (
               <label>
-                نوع الحساب
+                {ui("نوع الحساب")}
                 <select
                   className="w-full min-h-11 rounded-xl border p-2"
                   value={createRole}
                   onChange={(e) => setCreateRole(e.target.value as typeof createRole)}
                 >
-                  <option value="PARENT">ولي الأمر</option>
-                  <option value="TEACHER">معلم</option>
-                  <option value="STUDENT">طالب</option>
+                  <option value="PARENT">{ui("ولي الأمر")}</option>
+                  <option value="TEACHER">{ui("معلم")}</option>
+                  <option value="STUDENT">{ui("طالب")}</option>
                 </select>
               </label>
             )}
-            <Input name="name" label="الاسم" defaultValue={editing?.name} />
+            <Input name="name" label={ui("الاسم")} defaultValue={editing?.name} />
             {(dialog === 'edit' || createRole !== 'STUDENT') && (
               <Input
                 name="email"
-                label="البريد الإلكتروني"
+                label={ui("البريد الإلكتروني")}
                 type="email"
                 defaultValue={editing?.email}
               />
@@ -1238,25 +1242,25 @@ export function AdminBatchA() {
             {dialog === 'edit' ? (
               <Input
                 name="whatsappPhone"
-                label="رقم واتساب"
+                label={ui("رقم واتساب")}
                 required={false}
                 defaultValue={editing?.whatsappPhone || ''}
               />
             ) : (
               <>
-                <Input name="password" label="كلمة المرور" type="password" />
+                <Input name="password" label={ui("كلمة المرور")} type="password" />
                 {createRole === 'STUDENT' && (
                   <>
-                    <Input name="username" label="اسم المستخدم" />
-                    <Input name="age" label="العمر" type="number" />
+                    <Input name="username" label={ui("اسم المستخدم")} />
+                    <Input name="age" label={ui("العمر")} type="number" />
                     <label>
-                      ولي الأمر
+                      {ui("ولي الأمر")}
                       <select
                         name="parentId"
                         required
                         className="w-full min-h-11 rounded-xl border p-2"
                       >
-                        <option value="">اختر ولي الأمر</option>
+                        <option value="">{ui("اختر ولي الأمر")}</option>
                         {overview?.parents.map((p) => (
                           <option key={p.id} value={p.id}>
                             {p.user.name}
@@ -1269,7 +1273,7 @@ export function AdminBatchA() {
               </>
             )}
             <button disabled={busy} className={button}>
-              {busy ? 'جارٍ الحفظ…' : 'حفظ'}
+              {busy ? ui('جارٍ الحفظ…') : ui('حفظ')}
             </button>
           </form>
         </Dialog>
