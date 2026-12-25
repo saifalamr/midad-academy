@@ -1,4 +1,6 @@
 'use client';
+import { enrollmentError } from '@/lib/enrollment-errors';
+import { useLanguage } from '@/components/shared/LanguageProvider';
 import { PopupNotice } from '@/components/FeedbackProvider';
 import { useEffect, useRef, useState } from 'react';
 import { API_URL } from '@/lib/config';
@@ -6,6 +8,7 @@ const authorization = () => ({
   Authorization: 'Bearer ' + (localStorage.getItem('token') ?? sessionStorage.getItem('token')),
 });
 export function AudioPlayback({ audioId }: { audioId: string }) {
+  const { english: en } = useLanguage();
   const [url, setUrl] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -27,7 +30,10 @@ export function AudioPlayback({ audioId }: { audioId: string }) {
       if (!res.ok) throw new Error(json.error);
       if (!request.signal.aborted) setUrl(json.data.url);
     } catch (e) {
-      if (!request.signal.aborted) setError(e instanceof Error ? e.message : 'تعذر تشغيل التسجيل');
+      if (!request.signal.aborted)
+        setError(
+          e instanceof Error ? e.message : en ? 'Could not play recording' : 'تعذر تشغيل التسجيل'
+        );
     } finally {
       if (!request.signal.aborted) setBusy(false);
     }
@@ -40,17 +46,33 @@ export function AudioPlayback({ audioId }: { audioId: string }) {
         disabled={busy}
         onClick={() => void load()}
       >
-        {busy ? 'جارٍ تحميل الصوت…' : url ? 'تجديد رابط التسجيل' : 'تحميل التسجيل للاستماع'}
+        {busy
+          ? en
+            ? 'Loading audio…'
+            : 'جارٍ تحميل الصوت…'
+          : url
+            ? en
+              ? 'Refresh recording link'
+              : 'تجديد رابط التسجيل'
+            : en
+              ? 'Load recording to listen'
+              : 'تحميل التسجيل للاستماع'}
       </button>
       {url && (
         <audio
           controls
           src={url}
           preload="none"
-          onError={() => setError('الرابط قد انتهى. اضغط تجديد رابط التسجيل.')}
+          onError={() =>
+            setError(
+              en
+                ? 'This link has expired. Refresh the recording link.'
+                : 'الرابط قد انتهى. اضغط تجديد رابط التسجيل.'
+            )
+          }
         />
       )}
-      {error && <PopupNotice role="alert">{error}</PopupNotice>}
+      {error && <PopupNotice role="alert">{enrollmentError(error, en)}</PopupNotice>}
     </div>
   );
 }
@@ -71,6 +93,7 @@ export default function AudioAnswer({
   onUploaded: (id: string) => void;
   onBusy: (busy: boolean) => void;
 }) {
+  const { english: en } = useLanguage();
   const [blob, setBlob] = useState<Blob | null>(null);
   const [preview, setPreview] = useState('');
   const [recording, setRecording] = useState(false);
@@ -123,13 +146,21 @@ export default function AudioAnswer({
   }
   async function start() {
     if (disabled || recording || requesting || uploading) return;
-    if (blob && !window.confirm('استبدال التسجيل الذي لم تحفظه؟')) return;
+    if (
+      blob &&
+      !window.confirm(en ? 'Replace the unsaved recording?' : 'استبدال التسجيل الذي لم تحفظه؟')
+    )
+      return;
     const attempt = ++revision.current;
     setRequesting(true);
     setError('');
     try {
       if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined')
-        throw new Error('التسجيل غير مدعوم هنا؛ ارفع ملفًا صوتيًا من جهازك.');
+        throw new Error(
+          en
+            ? 'Recording is unavailable here. Upload an audio file from your device.'
+            : 'التسجيل غير مدعوم هنا؛ ارفع ملفًا صوتيًا من جهازك.'
+        );
       const media = await navigator.mediaDevices.getUserMedia({ audio: true });
       if (attempt !== revision.current) {
         media.getTracks().forEach((t) => t.stop());
@@ -162,7 +193,11 @@ export default function AudioAnswer({
         stream.current = null;
         setRecording(false);
         if (bytes > 5 * 1024 * 1024) {
-          setError('التسجيل أكبر من ٥ ميجابايت؛ أعد التسجيل.');
+          setError(
+            en
+              ? 'Recording exceeds 5 MB. Record again.'
+              : 'التسجيل أكبر من ٥ ميجابايت؛ أعد التسجيل.'
+          );
           return;
         }
         setBlob(new Blob(chunks, { type: capture.mimeType || mime || 'audio/webm' }));
@@ -170,7 +205,11 @@ export default function AudioAnswer({
       capture.onerror = () => {
         if (attempt === revision.current) {
           stop();
-          setError('توقف التسجيل. أعد المحاولة أو ارفع ملفًا صوتيًا.');
+          setError(
+            en
+              ? 'Recording stopped. Retry or upload an audio file.'
+              : 'توقف التسجيل. أعد المحاولة أو ارفع ملفًا صوتيًا.'
+          );
         }
       };
       setBlob(null);
@@ -182,7 +221,13 @@ export default function AudioAnswer({
       if (attempt === revision.current) {
         stream.current?.getTracks().forEach((t) => t.stop());
         stream.current = null;
-        setError(e instanceof Error ? e.message : 'اسمح باستخدام الميكروفون ثم أعد المحاولة');
+        setError(
+          e instanceof Error
+            ? e.message
+            : en
+              ? 'Allow microphone access and try again'
+              : 'اسمح باستخدام الميكروفون ثم أعد المحاولة'
+        );
       }
     } finally {
       if (attempt === revision.current) setRequesting(false);
@@ -220,7 +265,13 @@ export default function AudioAnswer({
       }
     } catch (e) {
       if (!controller.signal.aborted)
-        setError(e instanceof Error ? e.message : 'تعذر رفع التسجيل؛ أعد المحاولة');
+        setError(
+          e instanceof Error
+            ? e.message
+            : en
+              ? 'Could not upload recording. Try again'
+              : 'تعذر رفع التسجيل؛ أعد المحاولة'
+        );
     } finally {
       if (!controller.signal.aborted) setUploading(false);
     }
@@ -229,20 +280,22 @@ export default function AudioAnswer({
     <div className="homework-audio">
       {audioId && (
         <>
-          <p>التسجيل محفوظ.</p>
+          <p>{en ? 'Recording saved.' : 'التسجيل محفوظ.'}</p>
           <AudioPlayback key={audioId} audioId={audioId} />
         </>
       )}
       {!disabled && (
         <>
           <p>
-            سجل صوتك حتى {maxSeconds} ثانية، أو ارفع ملفًا صوتيًا حتى ٥ ميجابايت. اضغط حفظ التسجيل
-            قبل تسليم الواجب.
+            {en ? 'Record for up to' : 'سجل صوتك حتى'} {maxSeconds}{' '}
+            {en
+              ? 'seconds or upload an audio file up to 5 MB. Save your recording before submitting homework.'
+              : 'ثانية، أو ارفع ملفًا صوتيًا حتى ٥ ميجابايت. اضغط حفظ التسجيل قبل تسليم الواجب.'}
           </p>
           <div className="homework-actions">
             {recording ? (
               <button type="button" className="btn btn-gold" onClick={stop}>
-                إيقاف التسجيل · {seconds} ث
+                {en ? 'Stop recording ·' : 'إيقاف التسجيل ·'} {seconds} {en ? 's' : 'ث'}
               </button>
             ) : (
               <button
@@ -251,7 +304,13 @@ export default function AudioAnswer({
                 disabled={uploading || requesting}
                 onClick={() => void start()}
               >
-                {requesting ? 'بانتظار إذن الميكروفون…' : 'بدء التسجيل'}
+                {requesting
+                  ? en
+                    ? 'Waiting for microphone access…'
+                    : 'بانتظار إذن الميكروفون…'
+                  : en
+                    ? 'Start recording'
+                    : 'بدء التسجيل'}
               </button>
             )}
             {requesting && (
@@ -263,12 +322,12 @@ export default function AudioAnswer({
                   setRequesting(false);
                 }}
               >
-                إلغاء طلب التسجيل
+                {en ? 'Cancel recording request' : 'إلغاء طلب التسجيل'}
               </button>
             )}
           </div>
           <label className="field">
-            رفع ملف صوتي
+            {en ? 'Upload audio file' : 'رفع ملف صوتي'}
             <input
               type="file"
               accept="audio/*,.m4a,.mp3,.wav,.webm,.ogg"
@@ -276,7 +335,8 @@ export default function AudioAnswer({
               onChange={(e) => {
                 const file = e.target.files?.[0];
                 if (file) {
-                  if (file.size > 5 * 1024 * 1024) setError('الحد الأقصى ٥ ميجابايت');
+                  if (file.size > 5 * 1024 * 1024)
+                    setError(en ? 'Maximum size is 5 MB' : 'الحد الأقصى ٥ ميجابايت');
                   else {
                     setBlob(file);
                     setError('');
@@ -295,7 +355,13 @@ export default function AudioAnswer({
                 disabled={uploading}
                 onClick={() => void upload()}
               >
-                {uploading ? 'جارٍ حفظ التسجيل…' : 'حفظ التسجيل الصوتي'}
+                {uploading
+                  ? en
+                    ? 'Saving recording…'
+                    : 'جارٍ حفظ التسجيل…'
+                  : en
+                    ? 'Save audio recording'
+                    : 'حفظ التسجيل الصوتي'}
               </button>
               <button
                 type="button"
@@ -303,13 +369,13 @@ export default function AudioAnswer({
                 disabled={uploading}
                 onClick={() => setBlob(null)}
               >
-                تجاهل التسجيل الجديد
+                {en ? 'Discard new recording' : 'تجاهل التسجيل الجديد'}
               </button>
             </div>
           )}
         </>
       )}
-      {error && <PopupNotice role="alert">{error}</PopupNotice>}
+      {error && <PopupNotice role="alert">{enrollmentError(error, en)}</PopupNotice>}
     </div>
   );
 }

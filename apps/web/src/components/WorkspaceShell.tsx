@@ -14,7 +14,12 @@ export default function WorkspaceShell({ children }: { children: React.ReactNode
   const { user, logout } = useAuth();
   const path = usePathname();
   const { english } = useLanguage();
-  const en = english && (path === '/academy' || path === '/courses');
+  const en =
+    english &&
+    (path === '/academy' ||
+      path === '/courses' ||
+      path.startsWith('/student') ||
+      path.startsWith('/parent'));
   const router = useRouter();
   const [navOpen, setNavOpen] = useState(false);
   const [adminLocation, setAdminLocation] = useState('');

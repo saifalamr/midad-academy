@@ -1,4 +1,7 @@
 'use client';
+import { enrollmentError } from '@/lib/enrollment-errors';
+import { useLanguage } from '@/components/shared/LanguageProvider';
+import { studentText } from '@/components/student-stitch/localization';
 import { PopupNotice } from '@/components/FeedbackProvider';
 import { AudioPlayback } from './AudioAnswer';
 import { useEffect, useState } from 'react';
@@ -24,6 +27,7 @@ type Item = {
   submissions?: number;
 };
 export default function HomeworkList() {
+  const { english: en, dir } = useLanguage();
   const { user } = useAuth();
   const [items, setItems] = useState<Item[]>([]);
   const [loading, setLoading] = useState(true);
@@ -46,28 +50,34 @@ export default function HomeworkList() {
     return () => controller.abort();
   }, [retry]);
   return (
-    <main className="homework-page" dir="rtl">
+    <main className="homework-page" dir={dir}>
       <header>
-        <span className="tag">متابعة التعلم</span>
+        <span className="tag">{en ? 'Learning progress' : 'متابعة التعلم'}</span>
         <h1>
           {user?.role === 'TEACHER'
             ? 'تصحيح واجبات الحصص'
             : user?.role === 'PARENT'
-              ? 'واجبات أبنائي'
-              : 'واجباتي'}
+              ? en
+                ? 'My children’s homework'
+                : 'واجبات أبنائي'
+              : studentText('واجباتي', en)}
         </h1>
         <p>
           {user?.role === 'PARENT'
-            ? 'التسليم والنتائج المعتمدة من المعلم، لكل ابن على حدة.'
-            : 'واجبات الحصص المنتهية. تظهر النتيجة بعد اعتماد المعلم.'}
+            ? en
+              ? 'Submissions and teacher-approved results for each child.'
+              : 'التسليم والنتائج المعتمدة من المعلم، لكل ابن على حدة.'
+            : en
+              ? 'Homework from completed classes. Results appear after teacher approval.'
+              : 'واجبات الحصص المنتهية. تظهر النتيجة بعد اعتماد المعلم.'}
         </p>
       </header>
-      {loading && <p role="status">جارٍ تحميل الواجبات…</p>}
+      {loading && <p role="status">{studentText('جارٍ تحميل الواجبات…', en)}</p>}
       {error && (
         <PopupNotice role="alert" className="homework-error">
-          {error}
+          {enrollmentError(error, en)}
           <button className="btn btn-outline btn-sm" onClick={() => setRetry((n) => n + 1)}>
-            إعادة المحاولة
+            {studentText('إعادة المحاولة', en)}
           </button>
         </PopupNotice>
       )}
@@ -75,8 +85,12 @@ export default function HomeworkList() {
         <section className="card pad">
           <p>
             {user?.role === 'PARENT'
-              ? 'لا توجد واجبات حصص متاحة للأبناء بعد.'
-              : 'لا توجد واجبات حصص متاحة بعد.'}
+              ? en
+                ? 'No class homework available for your children yet.'
+                : 'لا توجد واجبات حصص متاحة للأبناء بعد.'
+              : en
+                ? 'No class homework available yet.'
+                : 'لا توجد واجبات حصص متاحة بعد.'}
           </p>
         </section>
       )}
@@ -92,10 +106,14 @@ export default function HomeworkList() {
               <>
                 <p>
                   {item.publishedAt
-                    ? `الدرجة: ${Object.values(item.grades ?? {}).reduce((sum, v) => sum + v, 0)} / ${item.maxPoints}`
+                    ? `${en ? 'Score:' : 'الدرجة:'} ${Object.values(item.grades ?? {}).reduce((sum, v) => sum + v, 0)} / ${item.maxPoints}`
                     : item.status === 'NOT_SUBMITTED'
-                      ? 'لم يسلم الواجب بعد'
-                      : 'تم التسليم · بانتظار مراجعة المعلم'}
+                      ? en
+                        ? 'Homework not submitted yet'
+                        : 'لم يسلم الواجب بعد'
+                      : en
+                        ? 'Submitted · Awaiting teacher review'
+                        : 'تم التسليم · بانتظار مراجعة المعلم'}
                 </p>
                 {item.publishedAt &&
                   item.audioAnswers?.map((id) => <AudioPlayback key={id} audioId={id} />)}
@@ -110,9 +128,11 @@ export default function HomeworkList() {
                     ? `${item.submissions} تسليم · ${item.pending} بانتظار الاعتماد`
                     : (
                         {
-                          NOT_SUBMITTED: 'لم تسلم بعد',
-                          PENDING: 'تم التسليم · بانتظار المعلم',
-                          GRADED: 'نتيجة معتمدة',
+                          NOT_SUBMITTED: en ? 'Not submitted yet' : 'لم تسلم بعد',
+                          PENDING: en
+                            ? 'Submitted · Awaiting teacher'
+                            : 'تم التسليم · بانتظار المعلم',
+                          GRADED: en ? 'Approved result' : 'نتيجة معتمدة',
                         } as Record<string, string>
                       )[item.status ?? '']}
                 </p>
@@ -123,15 +143,21 @@ export default function HomeworkList() {
                   {user?.role === 'TEACHER'
                     ? 'مراجعة وتسليم الدرجات'
                     : item.status === 'NOT_SUBMITTED'
-                      ? 'حل الواجب'
-                      : 'عرض الواجب والنتيجة'}
+                      ? en
+                        ? 'Do homework'
+                        : 'حل الواجب'
+                      : en
+                        ? 'View homework and result'
+                        : 'عرض الواجب والنتيجة'}
                 </Link>
               </>
             )}
           </article>
         ))}
       </div>
-      <p>تُعرض أحدث ١٠٠ حصة أو تسليم.</p>
+      <p>
+        {en ? 'Showing the latest 100 classes or submissions.' : 'تُعرض أحدث ١٠٠ حصة أو تسليم.'}
+      </p>
       <WritingHomework />
     </main>
   );

@@ -3,7 +3,7 @@ import Link from 'next/link';
 import React, { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { useAuth } from '@/components/AuthProvider';
 import { academyApi } from '@/lib/academy-workflow';
-import { writingVerdicts, type WritingAttempt, type WritingGuideResult, type WritingStrokes, type WritingTask } from '@/lib/writing';
+import { writingVerdict, type WritingAttempt, type WritingGuideResult, type WritingStrokes, type WritingTask } from '@/lib/writing';
 import { studentError, localizeStudent, useStudentLanguage } from './localization';
 import './student-stitch.css';
 
@@ -151,7 +151,7 @@ export default function HandwritingPracticeStitch({ taskId }: { taskId: string }
             </svg>}
             <canvas ref={canvasRef} aria-label="لوحة تتبع الحرف" className="absolute inset-0 w-full h-full cursor-crosshair" onPointerDown={(event) => { if (!detail?.canSubmit || attempt || busy || active.current || event.button !== 0) return; if (strokes.length >= 64 || strokes.reduce((sum, line) => sum + line.length, 0) >= 7744) { setError('وصلت لحد الحركات؛ تراجع أو امسح بعض الحركات.'); return; } event.preventDefault(); event.currentTarget.setPointerCapture(event.pointerId); active.current = { id: event.pointerId, points: [point(event)] }; setCurrent([...active.current.points]); }} onPointerMove={(event) => { if (active.current?.id !== event.pointerId) return; const next = point(event); const line = active.current.points; const last = line[line.length - 1]; if (Math.hypot(next.x-last.x, next.y-last.y) < 2) return; if (line.length >= 256) line.splice(0, line.length, ...line.filter((_, index) => index % 2 === 0)); line.push(next); setCurrent([...line]); }} onPointerUp={(event) => finish(event)} onPointerCancel={(event) => finish(event, true)} onLostPointerCapture={(event) => { if (active.current?.id === event.pointerId) { active.current = null; setCurrent([]); } }} />
           </div>
-          {attempt && <p role="status" className="font-body text-body-md text-primary-navy dark:text-dark-on-surface">{writingVerdicts[attempt.verdict]}{attempt.feedback ? ` • ${attempt.feedback}` : ''}</p>}
+          {attempt && <p role="status" className="font-body text-body-md text-primary-navy dark:text-dark-on-surface">{writingVerdict(attempt.verdict, english)}{attempt.feedback ? ` • ${attempt.feedback}` : ''}</p>}
           {attempt?.guidance && <div role="status" className="font-body text-body-md text-primary-navy dark:text-dark-on-surface"><p>{attempt.guidance.note}</p><ul>{attempt.guidance.steps.map((step) => <li key={step.index}>{step.message}</li>)}</ul></div>}
           {guidance && <div role="status" className="font-body text-body-md text-primary-navy dark:text-dark-on-surface">{guidance.note}<ul>{guidance.steps.map((step) => <li key={step.index}>{step.message}</li>)}</ul></div>}
           <div className="flex flex-wrap items-center justify-between gap-gutter-md pt-gutter-xs">

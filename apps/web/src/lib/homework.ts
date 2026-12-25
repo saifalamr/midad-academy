@@ -32,7 +32,13 @@ export type HomeworkData = {
     course: { title: string };
     materials?: { title: string; contentUrl: string }[];
   };
-  homework: { title: string; instructions?: string; dueAt?: string | null; questions: HomeworkQuestion[]; version: number } | null;
+  homework: {
+    title: string;
+    instructions?: string;
+    dueAt?: string | null;
+    questions: HomeworkQuestion[];
+    version: number;
+  } | null;
   submission?: Submission | null;
   submissions?: Submission[];
 };
@@ -50,11 +56,15 @@ export async function homeworkApi(path: string, options: RequestInit = {}) {
     throw new Error(result.issues?.[0]?.message || result.error || 'تعذر تحميل الواجب');
   return result.data;
 }
-export const answerLabel = (answer: HomeworkAnswer) =>
+export const answerLabel = (answer: HomeworkAnswer, english = false) =>
   Array.isArray(answer)
     ? answer.join(' · ')
     : answer === 'true'
-      ? 'صح'
+      ? english
+        ? 'True'
+        : 'صح'
       : answer === 'false'
-        ? 'خطأ'
+        ? english
+          ? 'False'
+          : 'خطأ'
         : answer;

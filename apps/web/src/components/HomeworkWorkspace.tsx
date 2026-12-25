@@ -1,4 +1,7 @@
 'use client';
+import { enrollmentError } from '@/lib/enrollment-errors';
+import { useLanguage } from '@/components/shared/LanguageProvider';
+import { studentText } from '@/components/student-stitch/localization';
 import Image from 'next/image';
 import { PopupNotice } from '@/components/FeedbackProvider';
 import AudioAnswer, { AudioPlayback } from './AudioAnswer';
@@ -23,6 +26,7 @@ const kind = {
   AUDIO: 'تسجيل صوتي',
 };
 export default function HomeworkWorkspace({ sessionId }: { sessionId: string }) {
+  const { english: en, dir } = useLanguage();
   const { user } = useAuth();
   const [data, setData] = useState<HomeworkData | null>(null);
   const [error, setError] = useState('');
@@ -46,7 +50,7 @@ export default function HomeworkWorkspace({ sessionId }: { sessionId: string }) 
     return () => controller.abort();
   }, [sessionId, retry]);
   return (
-    <main className="homework-page" dir="rtl">
+    <main className="homework-page" dir={dir}>
       <Link
         href={
           user?.role === 'ADMIN'
@@ -57,19 +61,19 @@ export default function HomeworkWorkspace({ sessionId }: { sessionId: string }) 
         }
         className="btn btn-outline btn-sm"
       >
-        العودة
+        {studentText('العودة', en)}
       </Link>
       <header>
-        <span className="tag">واجب الحصة</span>
-        <h1>{data?.session.title ?? 'واجب الحصة'}</h1>
+        <span className="tag">{studentText('واجب الحصة', en)}</span>
+        <h1>{data?.session.title ?? studentText('واجب الحصة', en)}</h1>
         <p>{data?.session.course.title}</p>
       </header>
-      {loading && <p role="status">جارٍ تحميل الواجب…</p>}
+      {loading && <p role="status">{en ? 'Loading homework…' : 'جارٍ تحميل الواجب…'}</p>}
       {error && (
         <PopupNotice className="homework-error" role="alert">
-          {error}
+          {enrollmentError(error, en)}
           <button className="btn btn-outline btn-sm" onClick={() => setRetry((v) => v + 1)}>
-            إعادة المحاولة
+            {studentText('إعادة المحاولة', en)}
           </button>
         </PopupNotice>
       )}
@@ -85,7 +89,10 @@ export default function HomeworkWorkspace({ sessionId }: { sessionId: string }) 
           />
         ) : user?.role === 'TEACHER' ? (
           <>
-            <h2>{data.homework?.title ?? 'لا يوجد واجب لهذه الحصة'}</h2>
+            <h2>
+              {data.homework?.title ??
+                (en ? 'No homework for this class' : 'لا يوجد واجب لهذه الحصة')}
+            </h2>
             <p>
               الدرجات المقترحة محسوبة تلقائيًا. راجع الإجابات ثم اعتمد النتيجة لولي الأمر والطالب.
             </p>
@@ -468,6 +475,7 @@ function HomeworkSolver({
   sessionId: string;
   userId: string;
 }) {
+  const { english: en } = useLanguage();
   const hw = data.homework!;
   const storageKey = `midad.homework:${userId}:${sessionId}:${hw.version}`;
   const [answers, setAnswers] = useState<Record<string, HomeworkAnswer>>(
@@ -512,32 +520,44 @@ function HomeworkSolver({
         localStorage.removeItem(storageKey);
       } catch {}
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'تعذر التسليم. إجاباتك باقية؛ أعد المحاولة');
+      setError(
+        e instanceof Error
+          ? e.message
+          : en
+            ? 'Could not submit. Your answers are saved. Try again'
+            : 'تعذر التسليم. إجاباتك باقية؛ أعد المحاولة'
+      );
     } finally {
       setBusy(false);
     }
   }
   return (
-    <section aria-label="حل واجب الحصة">
+    <section aria-label={en ? 'Do class homework' : 'حل واجب الحصة'}>
       <h2>{hw.title}</h2>
       {!submission && (
         <p>
-          إجاباتك تحفظ تلقائيًا على هذا الجهاز. راجعها قبل التسليم؛ لا يمكن تغييرها بعد التسليم.
+          {en
+            ? 'Your answers are automatically saved on this device. Review them before submitting. You cannot change them afterwards.'
+            : 'إجاباتك تحفظ تلقائيًا على هذا الجهاز. راجعها قبل التسليم؛ لا يمكن تغييرها بعد التسليم.'}
         </p>
       )}
       {submission && (
         <div role="status" className="homework-success">
           {submission.publishedAt
-            ? `اعتمد المعلم نتيجتك: ${Object.values(submission.grades ?? {}).reduce((a, b) => a + b, 0)} / ${hw.questions.reduce((sum, q) => sum + q.points, 0)}`
-            : 'تم تسليم الواجب. بانتظار مراجعة المعلم.'}
+            ? `${en ? 'Teacher-approved result:' : 'اعتمد المعلم نتيجتك:'} ${Object.values(submission.grades ?? {}).reduce((a, b) => a + b, 0)} / ${hw.questions.reduce((sum, q) => sum + q.points, 0)}`
+            : en
+              ? 'Homework submitted. Awaiting teacher review.'
+              : 'تم تسليم الواجب. بانتظار مراجعة المعلم.'}
         </div>
       )}
       {submission?.publishedAt && submission.feedback && (
-        <p className="card pad">ملاحظة المعلم: {submission.feedback}</p>
+        <p className="card pad">
+          {en ? 'Teacher feedback:' : 'ملاحظة المعلم:'} {submission.feedback}
+        </p>
       )}
       {error && (
         <PopupNotice role="alert" className="homework-error">
-          {error}
+          {enrollmentError(error, en)}
         </PopupNotice>
       )}
       <form onSubmit={submit}>
@@ -545,7 +565,10 @@ function HomeworkSolver({
           {hw.questions.map((q, index) => (
             <fieldset key={q.id} className="card pad homework-question">
               <legend>
-                {index + 1}. {q.text} <small>({q.points} درجات)</small>
+                {index + 1}. {q.text}{' '}
+                <small>
+                  ({q.points} {en ? 'points)' : 'درجات)'}
+                </small>
               </legend>
               {q.type === 'AUDIO' ? (
                 <AudioAnswer
@@ -633,16 +656,24 @@ function HomeworkSolver({
                     />
                     <span>
                       {q.optionImages?.[v] && (
-                        <Image width={96} height={72} unoptimized loading="eager" src={q.optionImages[v]} alt={v} className="matching-preview" />
+                        <Image
+                          width={96}
+                          height={72}
+                          unoptimized
+                          loading="eager"
+                          src={q.optionImages[v]}
+                          alt={v}
+                          className="matching-preview"
+                        />
                       )}
-                      {answerLabel(v)}
+                      {answerLabel(v, en)}
                     </span>
                   </label>
                 ))
               )}
               {submission?.publishedAt && (
                 <p>
-                  درجتك: {submission.grades?.[q.id]} / {q.points}
+                  {en ? 'Your score:' : 'درجتك:'} {submission.grades?.[q.id]} / {q.points}
                 </p>
               )}
             </fieldset>
@@ -653,7 +684,11 @@ function HomeworkSolver({
               type="submit"
               disabled={Object.values(audioBusy).some(Boolean)}
             >
-              {busy ? 'جارٍ تسليم الواجب…' : 'تسليم الواجب'}
+              {busy
+                ? en
+                  ? 'Submitting homework…'
+                  : 'جارٍ تسليم الواجب…'
+                : studentText('تسليم الواجب', en)}
             </button>
           )}
         </fieldset>

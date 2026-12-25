@@ -33,3 +33,12 @@ export const writingVerdicts = {
   ACHIEVED: 'أتقن التمرين',
   PRACTICE: 'يحتاج تدريبًا إضافيًا',
 };
+
+const englishVerdicts = {
+  PENDING: 'Awaiting teacher review',
+  ACHIEVED: 'Mastered',
+  PRACTICE: 'Needs more practice',
+};
+export function writingVerdict(value: keyof typeof writingVerdicts, english: boolean) {
+  return (english ? englishVerdicts : writingVerdicts)[value];
+}

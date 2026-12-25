@@ -7,7 +7,7 @@ import Link from 'next/link';
 import React from 'react';
 import { usePathname } from 'next/navigation';
 import type { StudentOverview } from './data';
-import { localizeStudent, useStudentLanguage } from './localization';
+import { studentText, localizeStudent, useStudentLanguage } from './localization';
 export function StudentChrome({
   data,
   children,
@@ -30,7 +30,7 @@ export function StudentChrome({
           <div className="max-w-[1240px] mx-auto px-gutter-lg lg:px-gutter-xl h-20 flex items-center justify-between gap-gutter-md">
             <div className="flex items-center gap-gutter-sm shrink-0">
               <Link prefetch={false} href="/student" className="flex items-center gap-gutter-sm">
-                <MidadLogo className="h-11 w-auto" />
+                <MidadLogo alt={studentText('أكاديمية مداد', english)} className="h-11 w-auto" />
               </Link>
               <span className="hidden sm:inline-flex items-center px-gutter-md py-gutter-xs rounded-full bg-pastel-butter text-on-pastel-butter font-label text-label-sm">
                 واحة الطالب

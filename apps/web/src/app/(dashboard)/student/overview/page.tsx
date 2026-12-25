@@ -1,4 +1,7 @@
 'use client';
+import { levelLabel } from '@/components/shared/locale';
+import { useLanguage } from '@/components/shared/LanguageProvider';
+import { studentText } from '@/components/student-stitch/localization';
 
 import { PopupNotice } from '@/components/FeedbackProvider';
 import Icon from '@/components/Icon';
@@ -111,6 +114,7 @@ function authFetch(path: string, options: RequestInit = {}) {
 const THUMBS = ['th-1', 'th-2', 'th-3', 'th-4', 'th-5', 'th-6'];
 
 export default function StudentDashboard() {
+  const { english: en, dir, language } = useLanguage();
   const router = useRouter();
   const { user } = useAuth();
   const [enrollments, setEnrollments] = useState<Enrollment[]>([]);
@@ -121,7 +125,7 @@ export default function StudentDashboard() {
   const [upcomingSessions, setUpcomingSessions] = useState<UpcomingSession[]>([]);
   const [stats, setStats] = useState<StudentStats | null>(null);
   const [showProgress, setShowProgress] = useState(false);
-  const userName = user?.name ?? 'الطالب';
+  const userName = user?.name ?? (en ? 'Student' : 'الطالب');
 
   useEffect(() => {
     const controller = new AbortController();
@@ -146,12 +150,14 @@ export default function StudentDashboard() {
       if (controller.signal.aborted) return;
       if (results.some((result) => result.status === 'rejected'))
         setError(
-          'تعذر تحديث بعض بياناتك. يمكنك إعادة المحاولة؛ البيانات التي تم تحميلها تبقى متاحة.'
+          en
+            ? 'Some data could not be refreshed. Try again. Previously loaded data is still available.'
+            : 'تعذر تحديث بعض بياناتك. يمكنك إعادة المحاولة؛ البيانات التي تم تحميلها تبقى متاحة.'
         );
       setLoading(false);
     });
     return () => controller.abort();
-  }, [router, reload]);
+  }, [router, reload, en]);
 
   function handleJoinClass(courseId: string) {
     router.push(`/classroom/${courseId}`);
@@ -194,7 +200,7 @@ export default function StudentDashboard() {
       (s) => s.attended && new Date(s.scheduledAt).toISOString().split('T')[0] === key
     );
     return {
-      letter: ['S', 'M', 'T', 'W', 'T', 'F', 'S'][d.getDay()],
+      letter: d.toLocaleDateString(language, { weekday: 'narrow' }),
       attended,
       isToday: key === todayKey,
     };
@@ -217,12 +223,12 @@ export default function StudentDashboard() {
     .slice(0, 7)
     .reverse() // recentSessions is newest-first; show oldest → newest
     .map((s) => ({
-      name: new Date(s.scheduledAt).toLocaleDateString(undefined, { weekday: 'short' }),
+      name: new Date(s.scheduledAt).toLocaleDateString(language, { weekday: 'short' }),
       attended: s.attended ? 1 : 0,
     }));
 
   return (
-    <div className="midad" dir="rtl" style={{ minHeight: '100vh', background: 'var(--cream)' }}>
+    <div className="midad" dir={dir} style={{ minHeight: '100vh', background: 'var(--cream)' }}>
       {/* ── App bar ── */}
 
       <main className="dash" aria-busy={loading}>
@@ -230,22 +236,38 @@ export default function StudentDashboard() {
         <div className="dash-hero card">
           <div>
             <p className="dh-hi">
-              أهلًا، <b>{userName}</b>
+              {en ? 'Hello,' : 'أهلًا،'} <b>{userName}</b>
             </p>
-            <h1 className="dh-title">خطوتك التالية</h1>
+            <h1 className="dh-title">{en ? 'Your next step' : 'خطوتك التالية'}</h1>
             <p className="dh-sub">
               {liveEnrollments.length > 0 ? (
                 <>
                   {liveEnrollments.length === 1
-                    ? 'حصتك المباشرة بانتظارك الآن.'
-                    : `${liveEnrollments.length} حصص مباشرة بانتظارك الآن.`}
+                    ? en
+                      ? 'Your live class is waiting.'
+                      : 'حصتك المباشرة بانتظارك الآن.'
+                    : `${liveEnrollments.length} ${en ? 'live classes are waiting.' : 'حصص مباشرة بانتظارك الآن.'}`}
                 </>
               ) : loading ? (
-                'نجهّز حصصك وخطوتك التالية…'
+                en ? (
+                  'Preparing your classes and next step…'
+                ) : (
+                  'نجهّز حصصك وخطوتك التالية…'
+                )
               ) : nextSession ? (
-                'موعد حصتك القادمة واضح هنا. تظهر لك دعوة الدخول عندما يبدأ المعلم.'
+                en ? (
+                  'Your next class appears here. You can join when your teacher starts it.'
+                ) : (
+                  'موعد حصتك القادمة واضح هنا. تظهر لك دعوة الدخول عندما يبدأ المعلم.'
+                )
               ) : enrollments.length ? (
-                'لا توجد حصة مباشرة الآن. تستطيع متابعة مواد دورتك.'
+                en ? (
+                  'No live class now. You can continue with your course materials.'
+                ) : (
+                  'لا توجد حصة مباشرة الآن. تستطيع متابعة مواد دورتك.'
+                )
+              ) : en ? (
+                'Choose a course to see your classes and materials here.'
               ) : (
                 'ابدأ باختيار دورة تناسبك، ثم تظهر حصصك وموادك هنا.'
               )}
@@ -256,33 +278,41 @@ export default function StudentDashboard() {
                 style={{ marginTop: 16 }}
                 onClick={() => handleJoinClass(activeCourseId)}
               >
-                تجهيز ودخول الحصة
+                {en ? 'Prepare and join class' : 'تجهيز ودخول الحصة'}
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4">
                   <path d="M5 12h14M13 6l6 6-6 6" />
                 </svg>
               </button>
             )}
             {!loading && nextSession && (
-              <div className="student-next-session" dir="rtl">
+              <div className="student-next-session" dir={dir}>
                 <span className="pill">
                   <Icon name="calendar" />
-                  {nextSession.status === 'LIVE' ? 'حصة مباشرة الآن' : 'الحصة القادمة'}
+                  {nextSession.status === 'LIVE'
+                    ? en
+                      ? 'Live class now'
+                      : 'حصة مباشرة الآن'
+                    : en
+                      ? 'Next class'
+                      : 'الحصة القادمة'}
                 </span>
                 <h2>{nextSession.title}</h2>
                 <p>
                   {nextSession.course.title} · {nextSession.teacherName}
                 </p>
                 <p>
-                  {new Date(nextSession.scheduledAt).toLocaleString('ar', {
+                  {new Date(nextSession.scheduledAt).toLocaleString(language, {
                     weekday: 'long',
                     month: 'short',
                     day: 'numeric',
                     hour: '2-digit',
                     minute: '2-digit',
                   })}{' '}
-                  · {nextSession.durationMinutes} دقيقة
+                  · {nextSession.durationMinutes} {en ? 'minutes' : 'دقيقة'}
                 </p>
-                <small>الموعد حسب توقيت جهازك</small>
+                <small>
+                  {en ? 'Times are shown in your device time zone' : 'الموعد حسب توقيت جهازك'}
+                </small>
               </div>
             )}
             {!loading && !activeCourseId && (
@@ -293,11 +323,17 @@ export default function StudentDashboard() {
                     enrollments.length ? `/courses/${enrollments[0].course.id}/lessons` : '/courses'
                   }
                 >
-                  {enrollments.length ? 'متابعة مواد الدورة' : 'استكشف الدورات'}
+                  {enrollments.length
+                    ? en
+                      ? 'Continue course materials'
+                      : 'متابعة مواد الدورة'
+                    : en
+                      ? 'Explore courses'
+                      : 'استكشف الدورات'}
                 </Link>
                 {enrollments.length > 0 && (
                   <a className="btn btn-outline" href="#student-agenda">
-                    مواعيد حصصي
+                    {en ? 'My class schedule' : 'مواعيد حصصي'}
                   </a>
                 )}
               </div>
@@ -308,12 +344,12 @@ export default function StudentDashboard() {
         {/* ── Stats row ── */}
         {!loading && stats && (
           <details className="student-metrics">
-            <summary>إنجازاتي بالأرقام</summary>
+            <summary>{en ? 'My achievements in numbers' : 'إنجازاتي بالأرقام'}</summary>
             <div className="dh-level">
               <div className="lvl-ring" style={{ '--p': `${xpPct}%` } as React.CSSProperties}>
                 <div className="lvl-in">
-                  <b>{level}</b>
-                  <span>المستوى</span>
+                  <b>{levelLabel(level, en)}</b>
+                  <span>{studentText('المستوى', en)}</span>
                 </div>
               </div>
               <div className="lvl-meta">
@@ -325,7 +361,11 @@ export default function StudentDashboard() {
                   <i style={{ width: `${xpPct}%` }}></i>
                 </div>
                 <p className="lvl-note">
-                  بقي <b>{xpToNext} نقطة</b> للمستوى التالي
+                  {en ? 'Remaining' : 'بقي'}{' '}
+                  <b>
+                    {xpToNext} {en ? 'points' : 'نقطة'}
+                  </b>{' '}
+                  {en ? 'to the next level' : 'للمستوى التالي'}
                 </p>
               </div>
             </div>
@@ -336,7 +376,7 @@ export default function StudentDashboard() {
                 </div>
                 <div>
                   <b>{totalPoints}</b>
-                  <span>مجموع النقاط</span>
+                  <span>{en ? 'Total points' : 'مجموع النقاط'}</span>
                 </div>
               </div>
               <div className="stat card">
@@ -344,8 +384,10 @@ export default function StudentDashboard() {
                   <Icon name="flame" />
                 </div>
                 <div>
-                  <b>{streak} أيام</b>
-                  <span>المواظبة</span>
+                  <b>
+                    {streak} {en ? 'days' : 'أيام'}
+                  </b>
+                  <span>{en ? 'Streak' : 'المواظبة'}</span>
                 </div>
               </div>
               <div className="stat card">
@@ -354,7 +396,7 @@ export default function StudentDashboard() {
                 </div>
                 <div>
                   <b>{lessonsCompleted}</b>
-                  <span>مواد مكتملة</span>
+                  <span>{en ? 'Completed materials' : 'مواد مكتملة'}</span>
                 </div>
               </div>
               <div className="stat card">
@@ -363,7 +405,7 @@ export default function StudentDashboard() {
                 </div>
                 <div>
                   <b>{enrollments.length}</b>
-                  <span>دورات مسجلة</span>
+                  <span>{en ? 'Enrolled courses' : 'دورات مسجلة'}</span>
                 </div>
               </div>
             </div>
@@ -371,14 +413,14 @@ export default function StudentDashboard() {
         )}
 
         {error && (
-          <PopupNotice className="auth-error student-data-error" role="alert" dir="rtl">
+          <PopupNotice className="auth-error student-data-error" role="alert" dir={dir}>
             <span>{error}</span>
             <button
               className="btn btn-outline btn-sm"
               disabled={loading}
               onClick={() => setReload((value) => value + 1)}
             >
-              {loading ? 'جارٍ التحديث…' : 'إعادة المحاولة'}
+              {loading ? (en ? 'Updating…' : 'جارٍ التحديث…') : studentText('إعادة المحاولة', en)}
             </button>
           </PopupNotice>
         )}
@@ -388,10 +430,12 @@ export default function StudentDashboard() {
             <section
               className="card pad"
               style={{ gridColumn: '1 / -1' }}
-              dir="rtl"
-              aria-label="تابع التعلم"
+              dir={dir}
+              aria-label={en ? 'Keep learning' : 'تابع التعلم'}
             >
-              <h2 style={{ fontSize: 22, marginBottom: 12 }}>تابع من حيث توقفت</h2>
+              <h2 style={{ fontSize: 22, marginBottom: 12 }}>
+                {en ? 'Continue where you left off' : 'تابع من حيث توقفت'}
+              </h2>
               <div className="learning-actions">
                 {stats.materialProgress
                   .filter((course) => course.total > 0)
@@ -399,10 +443,11 @@ export default function StudentDashboard() {
                     <div key={course.courseId} style={{ flex: '1 1 220px', minWidth: 0 }}>
                       <h3 style={{ fontSize: 16 }}>{course.title}</h3>
                       <p className="muted">
-                        {course.completed}/{course.total} مواد مكتملة
+                        {course.completed}/{course.total}{' '}
+                        {en ? 'Completed materials' : 'مواد مكتملة'}
                       </p>
                       <progress
-                        aria-label={`إنجاز مواد ${course.title}`}
+                        aria-label={`${en ? 'Material progress for' : 'إنجاز مواد'} ${course.title}`}
                         max={course.total}
                         value={course.completed}
                         style={{ width: '100%', accentColor: 'var(--gold)', marginBottom: 12 }}
@@ -412,10 +457,13 @@ export default function StudentDashboard() {
                         href={`/courses/${course.courseId}/lessons${course.nextLesson ? `#lesson-${course.nextLesson.id}` : ''}`}
                       >
                         {course.nextLesson ? (
-                          `تابع: ${course.nextLesson.title}`
+                          `${en ? 'Continue:' : 'تابع:'} ${course.nextLesson.title}`
                         ) : (
                           <>
-                            <Icon name="check" /> اكتملت المواد · مراجعة الدورة
+                            <Icon name="check" />{' '}
+                            {en
+                              ? 'Materials complete · Review course'
+                              : 'اكتملت المواد · مراجعة الدورة'}
                           </>
                         )}
                       </Link>
@@ -428,9 +476,9 @@ export default function StudentDashboard() {
           {/* ── My Classes column ── */}
           <div className="dash-col">
             <div className="col-head">
-              <h2>صفوفي</h2>
+              <h2>{en ? 'My classes' : 'صفوفي'}</h2>
               <Link href="/courses" className="link-gold">
-                عرض دوراتي <Icon name="right" />
+                {en ? 'View my courses' : 'عرض دوراتي'} <Icon name="right" />
               </Link>
             </div>
 
@@ -439,17 +487,21 @@ export default function StudentDashboard() {
                 className="card pad"
                 style={{ textAlign: 'center', color: 'var(--ink-3)', fontSize: 14 }}
               >
-                جارٍ تحميل صفوفك…
+                {en ? 'Loading your classes…' : 'جارٍ تحميل صفوفك…'}
               </div>
             ) : enrollments.length === 0 ? (
               <div className="card pad" style={{ textAlign: 'center' }}>
                 <p style={{ color: 'var(--ink-3)', fontSize: 14, marginBottom: 14 }}>
                   {error
-                    ? 'تعذر تأكيد صفوفك. أعد المحاولة أعلاه.'
-                    : 'لا توجد دورة معيّنة لك بعد. يتواصل ولي أمرك مع الأكاديمية لتسجيلك.'}
+                    ? en
+                      ? 'Could not confirm your classes. Retry above.'
+                      : 'تعذر تأكيد صفوفك. أعد المحاولة أعلاه.'
+                    : en
+                      ? 'No courses assigned yet. Your parent can contact the academy to enroll you.'
+                      : 'لا توجد دورة معيّنة لك بعد. يتواصل ولي أمرك مع الأكاديمية لتسجيلك.'}
                 </p>
                 <Link href="/courses" className="btn btn-gold btn-sm">
-                  عرض دوراتي
+                  {en ? 'View my courses' : 'عرض دوراتي'}
                 </Link>
               </div>
             ) : (
@@ -463,7 +515,7 @@ export default function StudentDashboard() {
                     {enrollment.isLive && (
                       <div className="cc-badge">
                         <span className="badge-live">
-                          <span className="dot"></span> مباشرة الآن
+                          <span className="dot"></span> {en ? 'Live now' : 'مباشرة الآن'}
                         </span>
                       </div>
                     )}
@@ -473,7 +525,9 @@ export default function StudentDashboard() {
                       </div>
                       <div className="cc-info">
                         <div className="cc-title ar">{course.title}</div>
-                        <div className="cc-en">الأعمار {course.ageGroup}</div>
+                        <div className="cc-en">
+                          {en ? 'Ages' : 'الأعمار'} {course.ageGroup}
+                        </div>
                         <div className="cc-meta">
                           <span className="avatar" style={{ width: 24, height: 24 }}>
                             {course.teacherName.charAt(0)}
@@ -486,7 +540,7 @@ export default function StudentDashboard() {
                           href={`/courses/${course.id}/lessons`}
                           className="btn btn-sm btn-outline"
                         >
-                          مواد الدورة
+                          {en ? 'Course materials' : 'مواد الدورة'}
                         </Link>
                         {enrollment.isLive ? (
                           <button
@@ -494,7 +548,7 @@ export default function StudentDashboard() {
                             onClick={() => handleJoinClass(course.id)}
                             disabled={loading}
                           >
-                            تجهيز ودخول الحصة
+                            {en ? 'Prepare and join class' : 'تجهيز ودخول الحصة'}
                             <svg
                               viewBox="0 0 24 24"
                               fill="none"
@@ -507,8 +561,12 @@ export default function StudentDashboard() {
                         ) : (
                           <span className="cc-soon">
                             {upcomingSessions.some((session) => session.course.id === course.id)
-                              ? 'الحصة لم تبدأ بعد'
-                              : 'لا يوجد موعد جديد'}
+                              ? en
+                                ? 'Class has not started'
+                                : 'الحصة لم تبدأ بعد'
+                              : en
+                                ? 'No new date'
+                                : 'لا يوجد موعد جديد'}
                           </span>
                         )}
                       </div>
@@ -523,15 +581,21 @@ export default function StudentDashboard() {
           <div className="dash-col">
             <div id="student-agenda" className="card pad">
               <div className="col-head sm">
-                <h3>الحصص القادمة</h3>
+                <h3>{en ? 'Upcoming classes' : 'الحصص القادمة'}</h3>
               </div>
               {upcomingSessions.length === 0 ? (
                 <p style={{ fontSize: 14, color: 'var(--ink-3)' }}>
                   {loading
-                    ? 'جارٍ تحميل مواعيدك…'
+                    ? en
+                      ? 'Loading your schedule…'
+                      : 'جارٍ تحميل مواعيدك…'
                     : error
-                      ? 'تعذر تأكيد المواعيد. أعد المحاولة أعلاه.'
-                      : 'لم يحدد المعلم موعدًا جديدًا بعد. مواد دورتك متاحة في صفوفك.'}
+                      ? en
+                        ? 'Could not confirm your schedule. Retry above.'
+                        : 'تعذر تأكيد المواعيد. أعد المحاولة أعلاه.'
+                      : en
+                        ? 'Your teacher has not scheduled another class yet. Materials are available in My classes.'
+                        : 'لم يحدد المعلم موعدًا جديدًا بعد. مواد دورتك متاحة في صفوفك.'}
                 </p>
               ) : (
                 <ul className="agenda">
@@ -540,17 +604,17 @@ export default function StudentDashboard() {
                     return (
                       <li key={session.id}>
                         <span className="ag-time">
-                          {dt.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+                          {dt.toLocaleDateString(language, { month: 'short', day: 'numeric' })}
                           <br />
-                          {dt.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}
+                          {dt.toLocaleTimeString(language, { hour: 'numeric', minute: '2-digit' })}
                         </span>
                         <div>
                           <b>{session.title}</b>
                           <span>
                             {session.course.title} · {session.teacherName} ·{' '}
-                            {session.durationMinutes} دقيقة
+                            {session.durationMinutes} {en ? 'minutes' : 'دقيقة'}
                           </span>
-                          <AddToCalendar session={session} />
+                          <AddToCalendar english={en} session={session} />
                         </div>
                       </li>
                     );
@@ -565,13 +629,16 @@ export default function StudentDashboard() {
               onToggle={(event) => setShowProgress(event.currentTarget.open)}
             >
               <summary>
-                تقدمي وإنجازاتي <small>الأوسمة والأداء والحضور</small>
+                {en ? 'My progress and achievements' : 'تقدمي وإنجازاتي'}{' '}
+                <small>
+                  {en ? 'Badges, performance and attendance' : 'الأوسمة والأداء والحضور'}
+                </small>
               </summary>
               {showProgress && (
                 <div className="student-progress-content">
                   <div className="card pad">
                     <div className="col-head sm">
-                      <h3>أوسمتي</h3>
+                      <h3>{en ? 'My badges' : 'أوسمتي'}</h3>
                     </div>
                     <div className="badge-grid">
                       {stats?.badges?.length ? (
@@ -584,16 +651,20 @@ export default function StudentDashboard() {
                           </div>
                         ))
                       ) : (
-                        <p className="muted">أكمل اختبارًا بدرجة كاملة لتحصل على أول وسام.</p>
+                        <p className="muted">
+                          {en
+                            ? 'Get a perfect quiz score to earn your first badge.'
+                            : 'أكمل اختبارًا بدرجة كاملة لتحصل على أول وسام.'}
+                        </p>
                       )}
                     </div>
                   </div>
 
                   <div className="card pad">
                     <div className="col-head sm">
-                      <h3>المواظبة</h3>
+                      <h3>{en ? 'Streak' : 'المواظبة'}</h3>
                       <span className="pill">
-                        <Icon name="flame" /> {streak} أيام
+                        <Icon name="flame" /> {streak} {en ? 'days' : 'أيام'}
                       </span>
                     </div>
                     <div className="streak-week">
@@ -610,8 +681,11 @@ export default function StudentDashboard() {
                     <p className="streak-note">
                       {streak > 0 ? (
                         <>
-                          <Icon name="flame" /> مواظبة {streak} أيام، واصل التقدّم!
+                          <Icon name="flame" /> {en ? 'Streak of' : 'مواظبة'} {streak}{' '}
+                          {en ? 'days. Keep going!' : 'أيام، واصل التقدّم!'}
                         </>
+                      ) : en ? (
+                        'Attend a class to start your streak.'
                       ) : (
                         'احضر حصة لتبدأ سلسلة مواظبتك.'
                       )}
@@ -621,11 +695,11 @@ export default function StudentDashboard() {
                   {/* ── Quiz performance (LineChart) ── */}
                   <div className="card pad">
                     <div className="col-head sm">
-                      <h3>أداء الاختبارات</h3>
+                      <h3>{en ? 'Quiz performance' : 'أداء الاختبارات'}</h3>
                     </div>
                     {quizChart.length === 0 ? (
                       <p style={{ fontSize: 14, color: 'var(--ink-3)' }}>
-                        لا توجد نتائج اختبارات بعد.
+                        {en ? 'No quiz results yet.' : 'لا توجد نتائج اختبارات بعد.'}
                       </p>
                     ) : (
                       <ResponsiveContainer width="100%" height={200}>
@@ -652,11 +726,11 @@ export default function StudentDashboard() {
                   {/* ── Lesson progress by course (BarChart) ── */}
                   <div className="card pad">
                     <div className="col-head sm">
-                      <h3>التقدّم في الدورات</h3>
+                      <h3>{en ? 'Course progress' : 'التقدّم في الدورات'}</h3>
                     </div>
                     {courseChart.length === 0 ? (
                       <p style={{ fontSize: 14, color: 'var(--ink-3)' }}>
-                        لا توجد بيانات تقدّم بعد.
+                        {en ? 'No progress data yet.' : 'لا توجد بيانات تقدّم بعد.'}
                       </p>
                     ) : (
                       <ResponsiveContainer width="100%" height={200}>
@@ -683,11 +757,11 @@ export default function StudentDashboard() {
                   {/* ── Recent attendance (BarChart, green = attended / red = missed) ── */}
                   <div className="card pad">
                     <div className="col-head sm">
-                      <h3>الحضور الأخير</h3>
+                      <h3>{en ? 'Recent attendance' : 'الحضور الأخير'}</h3>
                     </div>
                     {attendanceChart.length === 0 ? (
                       <p style={{ fontSize: 14, color: 'var(--ink-3)' }}>
-                        لا توجد بيانات حضور بعد.
+                        {en ? 'No attendance data yet.' : 'لا توجد بيانات حضور بعد.'}
                       </p>
                     ) : (
                       <ResponsiveContainer width="100%" height={200}>
@@ -720,10 +794,12 @@ export default function StudentDashboard() {
             {/* ── Quiz results feed ── */}
             <div className="card pad">
               <div className="col-head sm">
-                <h3>نتائج الاختبارات</h3>
+                <h3>{en ? 'Quiz results' : 'نتائج الاختبارات'}</h3>
               </div>
               {quizResults.length === 0 ? (
-                <p style={{ fontSize: 14, color: 'var(--ink-3)' }}>لم تُكمل اختبارًا بعد.</p>
+                <p style={{ fontSize: 14, color: 'var(--ink-3)' }}>
+                  {en ? 'You have not completed a quiz yet.' : 'لم تُكمل اختبارًا بعد.'}
+                </p>
               ) : (
                 <ul className="feed">
                   {quizResults.map((r) => {
@@ -746,11 +822,21 @@ export default function StudentDashboard() {
                           <span style={{ fontSize: 12, color: 'var(--ink-3)' }}>
                             {r.status === 'PENDING_REVIEW' ? (
                               <>
-                                <Icon name="clock" /> بانتظار مراجعة المعلم · {r.score}% حتى الآن
+                                <Icon name="clock" />{' '}
+                                {en ? 'Awaiting teacher review ·' : 'بانتظار مراجعة المعلم ·'}{' '}
+                                {r.score}
+                                {en ? '% so far' : '% حتى الآن'}
                               </>
                             ) : (
                               <>
-                                الدرجة: {r.score}% · {r.passed ? 'ناجح' : 'يحتاج مراجعة'}
+                                {en ? 'Score:' : 'الدرجة:'} {r.score}% ·{' '}
+                                {r.passed
+                                  ? en
+                                    ? 'Passed'
+                                    : 'ناجح'
+                                  : en
+                                    ? 'Needs review'
+                                    : 'يحتاج مراجعة'}
                               </>
                             )}
                           </span>
