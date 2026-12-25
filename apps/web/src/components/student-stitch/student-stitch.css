@@ -5,6 +5,10 @@
   font-weight: 400;
   font-display: block;
 }
+/* Only direction-sensitive navigation and sequence icons mirror. */
+.student-stitch[dir="ltr"] .reading-arrow {
+  transform: scaleX(-1);
+}
 .student-stitch .material-symbols-outlined,
 .student-stitch .material-symbols-rounded,
 .student-stitch .material-symbols-sharp,

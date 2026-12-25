@@ -165,7 +165,7 @@ export default function StudentScheduleStitch() {
                     <p
                       className={`font-body ${join ? 'text-body-md' : 'text-label-sm'} text-light-on-surface-variant dark:text-dark-on-surface-variant`}
                     >
-                      {s.teacher.user.name} • {s.course.title}
+                      <bdi dir="auto">{s.teacher.user.name}</bdi> • <bdi dir="auto">{s.course.title}</bdi>
                     </p>
                     {s.status === 'SCHEDULED' && (
                       <AddToCalendar english={english} session={{

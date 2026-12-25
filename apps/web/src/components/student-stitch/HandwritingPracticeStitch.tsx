@@ -122,8 +122,8 @@ export default function HandwritingPracticeStitch({ taskId }: { taskId: string }
     <div className="min-h-[1024px] flex flex-col">
       <header className="bg-light-surface-container-lowest dark:bg-dark-surface-container border-b border-light-outline-variant/40">
         <div className="max-w-[1140px] mx-auto px-gutter-lg h-20 flex items-center justify-between gap-gutter-md">
-          <Link prefetch={false} href="/student/homework" className="inline-flex items-center gap-gutter-xs min-h-11 px-gutter-md rounded-full bg-soft-blue text-primary-navy font-label text-label-sm"><span className="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span><span>العودة</span></Link>
-          <h1 className="font-title text-title-lg text-primary-navy dark:text-dark-on-surface text-center">{task?.title || 'تدريب الكتابة والخط'}</h1>
+          <Link prefetch={false} href="/student/homework" className="inline-flex items-center gap-gutter-xs min-h-11 px-gutter-md rounded-full bg-soft-blue text-primary-navy font-label text-label-sm"><span className="material-symbols-outlined reading-arrow text-[18px]" aria-hidden="true">arrow_forward</span><span>العودة</span></Link>
+          <h1 className="font-title text-title-lg text-primary-navy dark:text-dark-on-surface text-center">{task?.title ? <bdi dir="auto">{task.title}</bdi> : 'تدريب الكتابة والخط'}</h1>
           <span className="px-gutter-md py-gutter-xs rounded-full bg-pastel-butter text-on-pastel-butter font-label text-label-sm tabular-nums shrink-0">1 / 1</span>
         </div>
       </header>
@@ -131,7 +131,7 @@ export default function HandwritingPracticeStitch({ taskId }: { taskId: string }
         {error && <p role="alert" className="lg:col-span-12 text-red-700">{studentError(error, english)} <button type="button" onClick={() => setRevision((old) => old + 1)} className="underline">إعادة التحميل</button></p>}
         <aside className="lg:col-span-4 bg-light-surface-container-lowest dark:bg-dark-surface-container rounded-2xl p-gutter-lg border border-light-outline-variant/50 flex flex-col items-center text-center gap-gutter-md">
           <span className="px-gutter-md py-gutter-xs rounded-full bg-warm-cream text-primary-navy font-label text-label-sm">الحرف المرجعي</span>
-          <div className="w-36 h-36 rounded-2xl bg-warm-cream border-2 border-primary-gold/40 flex items-center justify-center"><span className="font-display text-display-lg text-primary-navy">{task?.word || 'ش'}</span></div>
+          <div className="w-36 h-36 rounded-2xl bg-warm-cream border-2 border-primary-gold/40 flex items-center justify-center"><span className="font-display text-display-lg text-primary-navy"><bdi lang="ar" dir="rtl">{task?.word || 'ش'}</bdi></span></div>
           <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">{task?.mode === 'GUIDED' ? 'اتبع المسارات التي راجعها معلمك ثم أرسل محاولتك.' : 'تتبّع الحرف المرجعي بإصبعك أو قلمك ثم أرسل محاولتك لمراجعة المعلم.'}</p>
           <button type="button" onClick={speak} disabled={!task} className="w-full inline-flex items-center justify-center gap-gutter-xs min-h-12 px-gutter-lg rounded-full bg-primary-navy text-light-on-primary font-label text-label-lg"><span className="material-symbols-outlined text-[22px] text-bright-gold" aria-hidden="true">volume_up</span><span>استمع لنطق الحرف</span></button>
         </aside>
@@ -141,7 +141,7 @@ export default function HandwritingPracticeStitch({ taskId }: { taskId: string }
             <button type="button" onClick={() => setStrokes([])} disabled={!strokes.length || !!attempt || busy} className="inline-flex items-center gap-gutter-xs min-h-11 px-gutter-md rounded-full bg-pastel-peach text-on-pastel-peach font-label text-label-sm"><span className="material-symbols-outlined text-[18px]" aria-hidden="true">ink_eraser</span><span>مسح اللوحة</span></button>
           </div><span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">يدعم اللمس والقلم الذكي والفأرة</span></div>
           <div className="relative w-full h-80 sm:h-96 rounded-xl bg-warm-cream border-2 border-dashed border-primary-navy/25 overflow-hidden touch-none flex items-center justify-center">
-            <span aria-hidden="true" className="font-display text-[200px] leading-none text-primary-navy/45 select-none pointer-events-none">{task?.word || 'ش'}</span>
+            <span aria-hidden="true" className="font-display text-[200px] leading-none text-primary-navy/45 select-none pointer-events-none"><bdi lang="ar" dir="rtl">{task?.word || 'ش'}</bdi></span>
             {task?.mode === 'GUIDED' && <svg viewBox="0 0 1000 400" aria-hidden="true" className="absolute inset-0 w-full h-full pointer-events-none">
               {task.guides.map((line, index) => <g key={index}>
                 {line.length > 1 && <polyline points={line.map((point) => `${point.x},${point.y}`).join(' ')} fill="none" stroke="#b7892e" strokeWidth="8" strokeDasharray="14 12" opacity="0.65" />}

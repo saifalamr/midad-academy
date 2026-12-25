@@ -4,6 +4,7 @@ import Link from 'next/link';
 import './student-stitch.css';
 import React from 'react';
 import type { StudentOverview, StudentCourse } from './data';
+import { formatNumber, levelLabel } from '../shared/locale';
 import { localizeStudent, useStudentLanguage } from './localization';
 export default function CourseWorkspaceStitch({ data, course }: { data: StudentOverview; course: StudentCourse }){
   const current = course.contents.find(item => !item.completed && item.unlocked);
@@ -16,7 +17,7 @@ export default function CourseWorkspaceStitch({ data, course }: { data: StudentO
       <div className="max-w-[1240px] mx-auto px-gutter-lg lg:px-gutter-xl h-20 flex items-center justify-between gap-gutter-md">
         <div className="flex items-center gap-gutter-md">
           <Link prefetch={false} href="/student/courses" className="inline-flex items-center gap-gutter-xs min-h-11 px-gutter-md rounded-full bg-soft-blue text-primary-navy font-label text-label-sm hover:bg-light-surface-container-high">
-            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+            <span className="material-symbols-outlined reading-arrow text-[18px]" aria-hidden="true">arrow_forward</span>
             <span>دوراتي</span>
           </Link>
           <span className="font-title text-title-md text-primary-navy dark:text-dark-on-surface hidden sm:inline"><bdi dir="auto">{course.title}</bdi></span>
@@ -25,10 +26,10 @@ export default function CourseWorkspaceStitch({ data, course }: { data: StudentO
         <div className="flex items-center gap-gutter-sm shrink-0">
           <span className="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-pastel-butter text-on-pastel-butter font-label text-label-sm tabular-nums">
             <span className="material-symbols-outlined text-[18px] text-light-secondary" style={{ fontVariationSettings: "'FILL' 1" }} aria-hidden="true">star</span>
-            {course.total ? Math.round(course.completed / course.total * 100) : 0}% مكتمل
+            {formatNumber(english ? 'en' : 'ar', course.total ? Math.round(course.completed / course.total * 100) : 0)}% مكتمل
           </span>
           <Link prefetch={false} href="/student/profile" className="inline-flex items-center p-1 rounded-full bg-light-surface-container-lowest border border-light-outline-variant/50">
-            {data.student.user.avatarUrl ? <Image width={36} height={36} unoptimized loading="eager" src={data.student.user.avatarUrl} alt={data.student.user.name} className="w-9 h-9 rounded-full object-cover" /> : <span className="w-9 h-9 rounded-full bg-soft-blue text-primary-navy flex items-center justify-center font-label">{data.student.user.name.slice(0, 1)}</span>}
+            {data.student.user.avatarUrl ? <Image width={36} height={36} unoptimized loading="eager" src={data.student.user.avatarUrl} dir="auto" alt={data.student.user.name} className="w-9 h-9 rounded-full object-cover" /> : <span className="w-9 h-9 rounded-full bg-soft-blue text-primary-navy flex items-center justify-center font-label">{data.student.user.name.slice(0, 1)}</span>}
           </Link>
         </div>
       </div>
@@ -40,8 +41,8 @@ export default function CourseWorkspaceStitch({ data, course }: { data: StudentO
       <section className="bg-warm-cream dark:bg-dark-surface-container rounded-2xl p-gutter-lg lg:p-gutter-xl border border-primary-gold/25 flex flex-col lg:flex-row lg:items-center justify-between gap-gutter-lg">
         <div className="flex flex-col gap-gutter-sm max-w-2xl">
           <div className="flex flex-wrap items-center gap-gutter-sm">
-            <span className="px-gutter-md py-gutter-xs rounded-full bg-pastel-mint text-on-pastel-mint font-label text-label-sm">{course.level || "دورة تعليمية"}</span>
-            <span className="px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-lowest text-primary-navy font-label text-label-sm">مع {course.teacherName}</span>
+            <span className="px-gutter-md py-gutter-xs rounded-full bg-pastel-mint text-on-pastel-mint font-label text-label-sm">{course.level ? levelLabel(course.level, english) : "دورة تعليمية"}</span>
+            <span className="px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-lowest text-primary-navy font-label text-label-sm">مع <bdi dir="auto">{course.teacherName}</bdi></span>
           </div>
           <h1 data-design-text-token="headline-lg" className="font-headline text-headline-lg-mobile lg:text-headline-lg text-primary-navy dark:text-dark-on-surface">
             <bdi dir="auto">{course.title}</bdi>
@@ -50,7 +51,7 @@ export default function CourseWorkspaceStitch({ data, course }: { data: StudentO
             <div className="flex-1 max-w-md h-3.5 rounded-full bg-light-surface-container-lowest overflow-hidden">
               <div className="h-full rounded-full bg-primary-gold" style={{ width: `${course.total ? course.completed / course.total * 100 : 0}%` }}></div>
             </div>
-            <span className="font-label text-label-sm text-primary-navy dark:text-dark-on-surface tabular-nums">{course.completed} من {course.total} درساً</span>
+            <span className="font-label text-label-sm text-primary-navy dark:text-dark-on-surface tabular-nums">{formatNumber(english ? 'en' : 'ar', course.completed)} من {formatNumber(english ? 'en' : 'ar', course.total)} درساً</span>
           </div>
         </div>
         <a href={current ? `/student/lessons/${current.id}` : `/student/courses/${course.id}`} className="inline-flex items-center justify-center gap-gutter-sm min-h-[52px] px-gutter-xl rounded-full bg-primary-gold text-deep-navy font-label text-label-lg shadow-[0_4px_0_#C9810B] shrink-0">
@@ -67,7 +68,7 @@ export default function CourseWorkspaceStitch({ data, course }: { data: StudentO
           {course.completed > 0 && <div className="bg-light-surface-container-lowest dark:bg-dark-surface-container rounded-xl p-gutter-lg border border-light-outline-variant/50 flex flex-col gap-gutter-md">
             <div className="flex items-center justify-between gap-gutter-sm">
               <div>
-                <span className="font-label text-label-sm text-light-success">{course.completed} من {course.total} دروس مكتملة</span>
+                <span className="font-label text-label-sm text-light-success">{formatNumber(english ? 'en' : 'ar', course.completed)} من {formatNumber(english ? 'en' : 'ar', course.total)} دروس مكتملة</span>
                 <h2 data-design-text-token="title-lg" className="font-title text-title-lg text-primary-navy dark:text-dark-on-surface">الدروس المكتملة</h2>
               </div>
               <span className="material-symbols-outlined text-light-success text-[28px]" aria-hidden="true">verified</span>
@@ -79,14 +80,14 @@ export default function CourseWorkspaceStitch({ data, course }: { data: StudentO
                 <span className="font-label text-label-sm text-light-secondary">{course.completed === course.total && course.total ? "مكتملة" : "قيد التعلم"}</span>
                 <h2 data-design-text-token="title-lg" className="font-title text-title-lg text-primary-navy dark:text-dark-on-surface">دروس الدورة</h2>
               </div>
-              <span className="px-gutter-md py-gutter-xs rounded-full bg-pastel-butter text-on-pastel-butter font-label text-label-sm tabular-nums">{course.completed} / {course.total} دروس</span>
+              <span className="px-gutter-md py-gutter-xs rounded-full bg-pastel-butter text-on-pastel-butter font-label text-label-sm tabular-nums">{formatNumber(english ? 'en' : 'ar', course.completed)} / {formatNumber(english ? 'en' : 'ar', course.total)} دروس</span>
             </div>
             <div className="flex flex-col gap-gutter-sm">
               {course.contents.length ? course.contents.map((lesson, index) => <div key={lesson.id} className={`p-gutter-md rounded-lg flex items-center justify-between gap-gutter-md ${lesson.completed ? "bg-light-surface-container-low dark:bg-dark-surface-container-high" : lesson.unlocked ? "bg-warm-cream dark:bg-dark-surface-container-high border border-primary-gold" : "bg-light-surface-container dark:bg-dark-surface-container-low"}`}>
                 <div className="flex items-center gap-gutter-md">
                   {lesson.unlocked && !lesson.completed ? <span className="w-10 h-10 rounded-full bg-primary-gold text-deep-navy flex items-center justify-center shrink-0"><span className="material-symbols-outlined text-[22px]" aria-hidden="true">play_arrow</span></span> : <span className={`material-symbols-outlined text-[24px] ${lesson.completed ? 'text-light-success' : 'text-light-on-surface-variant'}`} aria-hidden="true">{lesson.completed ? 'check_circle' : 'lock'}</span>}
                   <div>
-                    <p className={`font-title text-title-md ${lesson.unlocked ? 'text-primary-navy dark:text-dark-on-surface' : 'text-light-on-surface-variant dark:text-dark-on-surface-variant'}`}>{index + 1}. {lesson.title}</p>
+                    <p className={`font-title text-title-md ${lesson.unlocked ? 'text-primary-navy dark:text-dark-on-surface' : 'text-light-on-surface-variant dark:text-dark-on-surface-variant'}`}>{index + 1}. <bdi dir="auto">{lesson.title}</bdi></p>
                     <p className="font-body text-label-sm text-light-on-surface-variant">{lesson.completed ? "مكتمل" : lesson.unlocked ? "الدرس الحالي" : "مقفل"} • {lesson.duration} دقائق</p>
                   </div>
                 </div>

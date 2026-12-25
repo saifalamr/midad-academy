@@ -62,7 +62,7 @@ export default function LearningJourneyStitch({ data }: { data: StudentOverview 
             {data.unreadCount > 0 && <span className="absolute top-2.5 left-2.5 w-2.5 h-2.5 rounded-full bg-primary-gold ring-2 ring-light-surface"></span>}
           </Link>
           <Link prefetch={false} href="/student/profile" className="inline-flex items-center p-1 rounded-full bg-light-surface-container-lowest border border-light-outline-variant/50">
-            {data.student.user.avatarUrl ? <Image width={36} height={36} unoptimized loading="eager" src={data.student.user.avatarUrl} alt={data.student.user.name} className="w-9 h-9 rounded-full object-cover" /> : <span className="w-9 h-9 rounded-full bg-soft-blue text-primary-navy flex items-center justify-center font-label">{data.student.user.name.slice(0, 1)}</span>}
+            {data.student.user.avatarUrl ? <Image width={36} height={36} unoptimized loading="eager" src={data.student.user.avatarUrl} dir="auto" alt={data.student.user.name} className="w-9 h-9 rounded-full object-cover" /> : <span className="w-9 h-9 rounded-full bg-soft-blue text-primary-navy flex items-center justify-center font-label">{data.student.user.name.slice(0, 1)}</span>}
           </Link>
         </div>
       </div>
@@ -73,7 +73,7 @@ export default function LearningJourneyStitch({ data }: { data: StudentOverview 
 
       <section className="bg-soft-blue dark:bg-dark-surface-container rounded-2xl p-gutter-lg lg:p-gutter-xl grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-center border border-primary-navy/10">
         <div className="lg:col-span-7 flex flex-col gap-gutter-sm">
-          <span className="self-start px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-lowest text-primary-navy font-label text-label-sm">{course?.title || "رحلة التعلم"}</span>
+          <span className="self-start px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-lowest text-primary-navy font-label text-label-sm">{course?.title ? <bdi dir="auto">{course.title}</bdi> : "رحلة التعلم"}</span>
           <h1 data-design-text-token="headline-lg" className="font-headline text-headline-lg-mobile lg:text-headline-lg text-primary-navy dark:text-dark-on-surface">
             خريطة رحلة التعلم
           </h1>
@@ -101,7 +101,7 @@ export default function LearningJourneyStitch({ data }: { data: StudentOverview 
 
         <div className="lg:col-span-8 bg-warm-cream dark:bg-dark-surface-container rounded-2xl p-gutter-lg lg:p-gutter-xl border border-primary-gold/25 flex flex-col gap-gutter-lg">
           <div className="flex items-center justify-between gap-gutter-md batch-a-journey-section-heading">
-            <h2 data-design-text-token="title-lg" className="font-title text-title-lg text-primary-navy dark:text-dark-on-surface">محطات {course?.title || "رحلتك"}</h2>
+            <h2 data-design-text-token="title-lg" className="font-title text-title-lg text-primary-navy dark:text-dark-on-surface">محطات {course?.title ? <bdi dir="auto">{course.title}</bdi> : "رحلتك"}</h2>
             <div className="flex items-center gap-gutter-sm text-label-sm">
               <span className="px-gutter-md py-gutter-xs rounded-full bg-light-success-container text-light-on-success-container">مكتمل</span>
               <span className="px-gutter-md py-gutter-xs rounded-full bg-primary-gold text-deep-navy font-label">الحالي</span>
@@ -133,7 +133,7 @@ export default function LearningJourneyStitch({ data }: { data: StudentOverview 
             <Image width={1024} height={1024} sizes="112px" loading="eager" src="/stitch/pet_fox_companion.png" alt="الثعلب نور" className="w-28 h-28 rounded-full object-cover border-4 border-warm-cream" />
             <h3 data-design-text-token="title-lg" className="font-title text-title-lg text-primary-navy dark:text-dark-on-surface">رسالة من صديقك نور</h3>
             <p data-design-text-token="body-md" className="font-body text-body-md text-light-on-surface-variant">
-              «واصل رحلتك يا {data.student.user.name}! الدروس الجديدة بانتظارك.»
+              «واصل رحلتك يا <bdi dir="auto">{data.student.user.name}</bdi>! الدروس الجديدة بانتظارك.»
             </p>
           </div>
 
@@ -141,7 +141,7 @@ export default function LearningJourneyStitch({ data }: { data: StudentOverview 
             <h3 data-design-text-token="title-md" className="font-title text-title-md text-primary-navy dark:text-dark-on-surface">دوراتي التعليمية</h3>
             <div className="flex flex-col gap-gutter-xs">
               {data.courses.map((item, index) => <a key={item.id} href={`/student/courses/${item.id}`} className={`p-gutter-sm rounded-md flex items-center justify-between ${index === 0 ? "bg-soft-blue text-primary-navy border border-primary-navy/20" : "bg-pastel-mint text-on-pastel-mint"}`}>
-                <span className="font-label text-label-sm">{index + 1}. {item.title}</span>
+                <span className="font-label text-label-sm">{index + 1}. <bdi dir="auto">{item.title}</bdi></span>
                 <span className="font-label text-label-sm tabular-nums">{item.total ? Math.round(item.completed / item.total * 100) : 0}%</span>
               </a>)}
             </div>

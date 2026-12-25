@@ -1,6 +1,7 @@
 'use client';
 import Image from 'next/image';
 import React, { useEffect, useState } from 'react';
+import { formatNumber } from '../shared/locale';
 import { useParams, useRouter } from 'next/navigation';
 import { studentFetch } from './data';
 import { studentText, studentError, localizeStudent, useStudentLanguage } from './localization';
@@ -231,7 +232,7 @@ export default function InteractiveLessonStitch() {
               <div>
                 <p className="font-title text-title-md">{result ? 'أحسنت!' : 'واصل التعلم!'}</p>
                 <p className="font-body text-label-sm">
-                  {result ? `النتيجة: ${result.score}%` : 'اختر إجابتك ثم انتقل إلى السؤال التالي.'}
+                  {result ? `${studentText('النتيجة:', english)} ${formatNumber(english ? 'en' : 'ar', result.score)}%` : 'اختر إجابتك ثم انتقل إلى السؤال التالي.'}
                 </p>
               </div>
             </div>
@@ -242,7 +243,7 @@ export default function InteractiveLessonStitch() {
                 disabled={index === 0}
                 className="inline-flex items-center justify-center gap-gutter-xs min-h-12 px-gutter-lg rounded-full bg-light-surface-container-lowest text-primary-navy border border-light-outline-variant font-label text-label-lg"
               >
-                <span className="material-symbols-outlined text-[20px]">arrow_forward</span>السابق
+                <span className="material-symbols-outlined reading-arrow text-[20px]" aria-hidden="true">arrow_forward</span>السابق
               </button>
               {!lesson?.quiz && lesson ? <button type="button" onClick={completeMaterial} disabled={busy} className="inline-flex items-center justify-center gap-gutter-xs min-h-12 px-gutter-xl rounded-full bg-primary-gold text-deep-navy font-label text-label-lg shadow-[0_4px_0_#C9810B]">{busy ? 'جارٍ الحفظ…' : 'إكمال الدرس'}</button> : quiz && index < quiz.questions.length - 1 ? (
                 <button
@@ -252,7 +253,7 @@ export default function InteractiveLessonStitch() {
                   className="inline-flex items-center justify-center gap-gutter-xs min-h-12 px-gutter-xl rounded-full bg-primary-gold text-deep-navy font-label text-label-lg shadow-[0_4px_0_#C9810B]"
                 >
                   البطاقة التالية
-                  <span className="material-symbols-outlined text-[20px]">arrow_back</span>
+                  <span className="material-symbols-outlined reading-arrow text-[20px]" aria-hidden="true">arrow_back</span>
                 </button>
               ) : (
                 <button

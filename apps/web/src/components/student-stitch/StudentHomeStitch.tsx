@@ -66,7 +66,7 @@ export default function StudentHomeStitch({ data }: { data: StudentOverview }){
             {data.unreadCount > 0 && <span className="absolute top-2.5 left-2.5 w-2.5 h-2.5 rounded-full bg-primary-gold ring-2 ring-light-surface"></span>}
           </Link>
           <Link prefetch={false} href="/student/profile" className="inline-flex items-center gap-gutter-xs p-1 rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant/50">
-            {data.student.user.avatarUrl ? <Image width={36} height={36} unoptimized loading="eager" src={data.student.user.avatarUrl} alt={data.student.user.name} className="w-9 h-9 rounded-full object-cover" /> : <span className="w-9 h-9 rounded-full bg-soft-blue text-primary-navy flex items-center justify-center font-label">{data.student.user.name.slice(0, 1)}</span>}
+            {data.student.user.avatarUrl ? <Image width={36} height={36} unoptimized loading="eager" src={data.student.user.avatarUrl} dir="auto" alt={data.student.user.name} className="w-9 h-9 rounded-full object-cover" /> : <span className="w-9 h-9 rounded-full bg-soft-blue text-primary-navy flex items-center justify-center font-label">{data.student.user.name.slice(0, 1)}</span>}
           </Link>
         </div>
       </div>
@@ -89,7 +89,7 @@ export default function StudentHomeStitch({ data }: { data: StudentOverview }){
           </div>
 
           <h1 data-design-text-token="headline-lg" className="font-headline text-headline-lg-mobile lg:text-headline-lg text-primary-navy dark:text-dark-on-surface text-balance">
-            أهلاً يا {data.student.user.name}! مغامرة اليوم بانتظارك
+            أهلاً يا <bdi dir="auto">{data.student.user.name}</bdi>! مغامرة اليوم بانتظارك
           </h1>
           <p data-design-text-token="body-lg" className="font-body text-body-md lg:text-body-lg text-light-on-surface-variant dark:text-dark-on-surface-variant text-pretty max-w-xl">
             {primary ? `تابع ${primary.title} من حيث توقفت، واكتشف درسك التالي.` : "استكشف دوراتك وابدأ رحلة التعلم."}
@@ -190,7 +190,7 @@ export default function StudentHomeStitch({ data }: { data: StudentOverview }){
           </div>
           <Link prefetch={false} href="/student/homework" className="inline-flex items-center justify-center gap-gutter-xs min-h-12 px-gutter-lg rounded-full bg-soft-blue text-primary-navy font-label text-label-lg self-start hover:bg-light-surface-container-high">
             <span>ابدأ الواجب</span>
-            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+            <span className="material-symbols-outlined reading-arrow text-[18px]" aria-hidden="true">arrow_back</span>
           </Link>
         </article>
 

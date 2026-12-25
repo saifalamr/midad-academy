@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { formatNumber } from '../shared/locale';
 import { useEffect, useState } from 'react';
 import { activeChallenges, type Challenge } from '../game-city/data';
 
@@ -108,7 +109,7 @@ export default function DashboardChallenge({ english }: { english: boolean }) {
           <div className="flex items-center justify-between text-label-sm tabular-nums">
             <span>{metric}</span>
             <bdi dir="ltr">
-              {challenge.progress} / {challenge.target}
+              {formatNumber(english ? 'en' : 'ar', challenge.progress)} / {formatNumber(english ? 'en' : 'ar', challenge.target)}
             </bdi>
           </div>
           <div
@@ -142,7 +143,7 @@ export default function DashboardChallenge({ english }: { english: boolean }) {
           : english
             ? 'View challenges'
             : 'عرض التحديات'}
-        <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+        <span className="material-symbols-outlined reading-arrow text-[18px]" aria-hidden="true">
           arrow_back
         </span>
       </Link>

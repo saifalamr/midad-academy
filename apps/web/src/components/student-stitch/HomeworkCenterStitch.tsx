@@ -133,7 +133,7 @@ export default function HomeworkCenterStitch() {
                       </span>
                     </div>
                     <h3 className="font-title text-title-lg text-primary-navy dark:text-dark-on-surface">
-                      {item.title}
+                      <bdi dir="auto">{item.title}</bdi>
                     </h3>
                     <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
                       {item.questionCount} {english ? 'questions' : 'أسئلة'}{' '}

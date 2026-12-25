@@ -113,7 +113,7 @@ export default function HomeworkActivityStitch() {
               aria-label="العودة إلى الواجبات"
               className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-soft-blue text-primary-navy"
             >
-              <span className="material-symbols-outlined text-[24px]">arrow_forward</span>
+              <span className="material-symbols-outlined reading-arrow text-[24px]" aria-hidden="true">arrow_forward</span>
             </Link>
             <div className="flex-1 max-w-md flex items-center gap-gutter-md">
               <div className="flex-1 h-4 rounded-full bg-soft-blue overflow-hidden">
@@ -274,7 +274,7 @@ export default function HomeworkActivityStitch() {
                 <section className="bg-light-surface-container-lowest dark:bg-dark-surface-container rounded-2xl p-gutter-lg border border-light-outline-variant/40 flex flex-col gap-gutter-md">
                   <div className="flex items-center justify-between gap-gutter-sm">
                     <h2 className="font-title text-title-md text-primary-navy dark:text-dark-on-surface">
-                      {next.text}
+                      <bdi dir="auto">{next.text}</bdi>
                     </h2>
                     <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                       اضغط على الكلمات بالترتيب
@@ -371,7 +371,7 @@ export default function HomeworkActivityStitch() {
           </div>
           {data?.submission?.publishedAt && data.submission.feedback && (
             <p className="font-body text-body-md text-primary-navy">
-              {english ? 'Teacher feedback: ' : 'ملاحظة المعلم: '}{data.submission.feedback}
+              {english ? 'Teacher feedback: ' : 'ملاحظة المعلم: '}<bdi dir="auto">{data.submission.feedback}</bdi>
             </p>
           )}
           {error && (

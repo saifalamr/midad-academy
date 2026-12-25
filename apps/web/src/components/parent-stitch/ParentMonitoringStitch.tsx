@@ -1,11 +1,12 @@
 'use client';
+import { formatNumber } from '../shared/locale';
 import { statusLabel } from './statusLabel';
 import { GameHomeworkReport } from '../game-city/GameHomework';
 import Image from 'next/image';
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { academyApi } from '@/lib/academy-workflow';
-import { useStudentLanguage } from '@/components/student-stitch/localization';
+import { studentError, useStudentLanguage } from '@/components/student-stitch/localization';
 import { ParentShell } from './ParentShell';
 import { useParentOverview } from './data';
 
@@ -314,7 +315,7 @@ export default function ParentMonitoringStitch({ screen }: { screen: Screen }) {
         )}
         {(error || familyError) && (
           <p role="alert" className="text-light-error">
-            {error || familyError}
+            {studentError(error || familyError, en)}
           </p>
         )}
         {!data && !error && !familyError && (
@@ -367,7 +368,7 @@ export default function ParentMonitoringStitch({ screen }: { screen: Screen }) {
                     <div className="flex justify-between gap-gutter-sm">
                       <span className={title}>{item.title}</span>
                       <span className={muted}>
-                        {item.completed}/{item.total}
+                        {formatNumber(en ? 'en' : 'ar', item.completed)}/{formatNumber(en ? 'en' : 'ar', item.total)}
                       </span>
                     </div>
                     <div className="w-full h-2.5 rounded-full bg-soft-blue mt-gutter-sm overflow-hidden">

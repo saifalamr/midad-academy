@@ -203,16 +203,36 @@ const words: Record<string, string> = {
   'الدورة غير متاحة': 'Course unavailable',
   'جارٍ تحميل الدورة…': 'Loading course…',
   'جارٍ تحميل محتوى الدورة…': 'Loading course content…',
+  'تعذر تحميل التحديات': 'Could not load challenges',
+  'تعذر تحميل الألعاب': 'Could not load games',
+  'تعذر تحميل اللعبة': 'Could not load game',
   'تعذر تحميل البيانات': 'Could not load data',
   'أكاديمية مداد': 'MIDAD Academy',
   'نور': 'Noor',
 };
 export function studentText(label: string, english: boolean) {
-  return english ? words[label] ?? label : label;
+  return english && Object.hasOwn(words, label) ? words[label] : label;
 }
 
+const arabicErrors: Record<string, string> = {
+  'Active course required': 'يلزم التسجيل في دورة نشطة',
+  'Challenge reward is not configured': 'لم تُحدّد مكافأة التحدي بعد',
+  'Challenge target not reached': 'لم يتحقق هدف التحدي بعد',
+  'Challenge unavailable': 'التحدي غير متاح',
+  'Eligible course required for course points': 'يلزم اختيار دورة مؤهلة للحصول على نقاط الدورة',
+  'Student access required': 'يلزم الدخول بحساب طالب',
+  'Student profile not found': 'لم يتم العثور على ملف الطالب',
+  'World entitlement required': 'يلزم امتلاك صلاحية دخول هذا العالم',
+  'Item already purchased': 'سبق شراء هذا العنصر',
+  'Store item not found': 'لم يتم العثور على العنصر في المتجر',
+  'Purchase not found': 'لم يتم العثور على عملية الشراء',
+  'Upload failed': 'تعذر رفع الملف',
+};
+
 export function studentError(message: string, english: boolean) {
-  return enrollmentError(studentText(message.replace(/^Error: /, ''), english), english);
+  const text = message.replace(/^Error: /, '');
+  if (!english && Object.hasOwn(arabicErrors, text)) return arabicErrors[text];
+  return enrollmentError(studentText(text, english), english);
 }
 
 export function localizeStudent(node: React.ReactNode, english: boolean): React.ReactNode {
@@ -220,7 +240,8 @@ export function localizeStudent(node: React.ReactNode, english: boolean): React.
   if (typeof node === 'string') {
     const trimmed = node.trim();
     if (!trimmed) return node;
-    const translated = words[trimmed.replace(/\s+/g, ' ')] || (trimmed.startsWith('الدرس ') ? trimmed.replace('الدرس ', 'Lesson ') : trimmed.startsWith('الكل (') ? trimmed.replace('الكل (', 'All (') : trimmed.startsWith('شاهد أوسمتي (') ? trimmed.replace('شاهد أوسمتي (', 'View my badges (') : trimmed.startsWith('واصل التعلم: ') ? trimmed.replace('واصل التعلم: ', 'Continue learning: ') : trimmed.startsWith('تابع ') ? trimmed.replace('تابع ', 'Continue ').replace(' من حيث توقفت، واكتشف درسك التالي.', ' where you left off and discover your next lesson.') : undefined);
+    const key = trimmed.replace(/\s+/g, ' ');
+    const translated = Object.hasOwn(words, key) ? words[key] : (trimmed.startsWith('الدرس ') ? trimmed.replace('الدرس ', 'Lesson ') : trimmed.startsWith('الكل (') ? trimmed.replace('الكل (', 'All (') : trimmed.startsWith('شاهد أوسمتي (') ? trimmed.replace('شاهد أوسمتي (', 'View my badges (') : trimmed.startsWith('واصل التعلم: ') ? trimmed.replace('واصل التعلم: ', 'Continue learning: ') : trimmed.startsWith('تابع ') ? trimmed.replace('تابع ', 'Continue ').replace(' من حيث توقفت، واكتشف درسك التالي.', ' where you left off and discover your next lesson.') : undefined);
     return translated ? node.replace(trimmed, translated) : node;
   }
   if (Array.isArray(node)) return node.map(child => localizeStudent(child, english));
@@ -229,7 +250,7 @@ export function localizeStudent(node: React.ReactNode, english: boolean): React.
   const props: LocalizedProps = {};
   for (const key of ['aria-label', 'title', 'placeholder', 'alt'] as const) {
     const label = node.props[key];
-    if (label && words[label]) props[key] = words[label];
+    if (label && Object.hasOwn(words, label)) props[key] = words[label];
   }
   if (node.props.dir === 'rtl') { props.dir = 'ltr'; props.lang = 'en'; }
   if (node.props.children !== undefined) props.children = localizeStudent(node.props.children, english);

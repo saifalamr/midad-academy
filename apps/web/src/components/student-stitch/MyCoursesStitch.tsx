@@ -1,6 +1,5 @@
 'use client';
-import { levelLabel } from '../shared/locale';
-import { formatNumber } from '../shared/locale';
+import { levelLabel, formatNumber } from '../shared/locale';
 import MidadLogo from '@/components/MidadLogo';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -61,7 +60,7 @@ export default function MyCoursesStitch({ data }: { data: StudentOverview }){
             {data.unreadCount > 0 && <span className="absolute top-2.5 left-2.5 w-2.5 h-2.5 rounded-full bg-primary-gold ring-2 ring-light-surface"></span>}
           </Link>
           <Link prefetch={false} href="/student/profile" className="inline-flex items-center p-1 rounded-full bg-light-surface-container-lowest border border-light-outline-variant/50">
-            {data.student.user.avatarUrl ? <Image width={36} height={36} unoptimized loading="eager" src={data.student.user.avatarUrl} alt={data.student.user.name} className="w-9 h-9 rounded-full object-cover" /> : <span className="w-9 h-9 rounded-full bg-soft-blue text-primary-navy flex items-center justify-center font-label">{data.student.user.name.slice(0, 1)}</span>}
+            {data.student.user.avatarUrl ? <Image width={36} height={36} unoptimized loading="eager" src={data.student.user.avatarUrl} dir="auto" alt={data.student.user.name} className="w-9 h-9 rounded-full object-cover" /> : <span className="w-9 h-9 rounded-full bg-soft-blue text-primary-navy flex items-center justify-center font-label">{data.student.user.name.slice(0, 1)}</span>}
           </Link>
         </div>
       </div>
@@ -92,10 +91,10 @@ export default function MyCoursesStitch({ data }: { data: StudentOverview }){
         {shown.length ? shown.map((course, index) => (        <article key={course.id} className="bg-light-surface-container-lowest dark:bg-dark-surface-container rounded-xl overflow-hidden border border-light-outline-variant/50 shadow-[0_12px_32px_-8px_rgba(9,59,84,0.08)] flex flex-col justify-between h-full">
           <div>
             <div className={`${["bg-pastel-mint", "bg-pastel-peach", "bg-pastel-lavender"][index % 3]} p-gutter-md flex flex-col gap-gutter-sm`}>
-              <Image width={640} height={176} unoptimized loading="eager" src={course.coverImageUrl || ["/stitch/game_world_letters.png", "/stitch/game_world_stories.png", "/stitch/game_world_pet.png"][index % 3]} alt={course.title} className="w-full h-44 object-cover rounded-md" />
+              <Image width={640} height={176} unoptimized loading="eager" src={course.coverImageUrl || ["/stitch/game_world_letters.png", "/stitch/game_world_stories.png", "/stitch/game_world_pet.png"][index % 3]} dir="auto" alt={course.title} className="w-full h-44 object-cover rounded-md" />
               <div className="flex items-center justify-between gap-gutter-sm">
                 <span className="px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-lowest text-on-pastel-mint font-label text-label-sm">{course.format === "GROUP" ? "دورة جماعية" : course.format === "INDIVIDUAL" ? "حصة فردية" : "دورة تعليمية"}</span>
-                <span className="font-label text-label-sm text-on-pastel-mint tabular-nums">{course.total ? Math.round(course.completed / course.total * 100) : 0}% مكتمل</span>
+                <span className="font-label text-label-sm text-on-pastel-mint tabular-nums">{formatNumber(english ? 'en' : 'ar', course.total ? Math.round(course.completed / course.total * 100) : 0)}% مكتمل</span>
               </div>
             </div>
             <div className="p-gutter-lg flex flex-col gap-gutter-md">
@@ -106,8 +105,8 @@ export default function MyCoursesStitch({ data }: { data: StudentOverview }){
               <div className="flex items-center gap-gutter-sm">
                 <Image width={40} height={40} unoptimized loading="eager" src={course.teacherAvatarUrl || "/stitch/teacher_sara_avatar.png"} alt={course.teacherName} className="w-10 h-10 rounded-full object-cover shrink-0" />
                 <div>
-                  <p className="font-label text-label-sm text-primary-navy dark:text-dark-on-surface">{course.teacherName}</p>
-                  <p className="font-body text-label-sm text-light-on-surface-variant">{course.completed} من {course.total} دروس مكتملة</p>
+                  <p className="font-label text-label-sm text-primary-navy dark:text-dark-on-surface"><bdi dir="auto">{course.teacherName}</bdi></p>
+                  <p className="font-body text-label-sm text-light-on-surface-variant">{formatNumber(english ? 'en' : 'ar', course.completed)} من {formatNumber(english ? 'en' : 'ar', course.total)} دروس مكتملة</p>
                 </div>
               </div>
             </div>
