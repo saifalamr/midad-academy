@@ -6,8 +6,8 @@ import { useRouter } from 'next/navigation';
 import { Shell, icon, request, useData } from './TeacherBatchA';
 import { useStudentLanguage } from '@/components/student-stitch/localization';
 import { useLanguage } from '../shared/LanguageProvider';
-import { formatDate } from '../shared/locale';
-import { localizeTeacher } from './teacher-localization';
+import { levelLabel, formatDate, formatNumber } from '../shared/locale';
+import { teacherError, localizeTeacher, teacherText } from './teacher-localization';
 
 const root = '/api/teacher/batch-c';
 const card =
@@ -30,7 +30,7 @@ function State({ loading, error, empty }: { loading: boolean; error: string; emp
     <p role="status">{english ? 'Loading data…' : 'جارٍ تحميل البيانات…'}</p>
   ) : error ? (
     <p role="alert" className="text-light-error">
-      {error}
+      {teacherError(error, english)}
     </p>
   ) : empty ? (
     <p className={small}>{english ? 'No data available yet.' : 'لا توجد بيانات متاحة بعد.'}</p>
@@ -40,7 +40,7 @@ function Feedback({ error, message }: { error: string; message: string }) {
   const english = useStudentLanguage();
   return error ? (
     <p role="alert" className="text-light-error">
-      {localizeTeacher(error, english)}
+      {teacherError(error, english)}
     </p>
   ) : message ? (
     <p role="status" className="text-light-success">
@@ -97,7 +97,7 @@ export function HandwritingQueue() {
             >
               <div>
                 <h2 className="font-title text-title-md text-primary-navy">
-                  {a.student.user.name} — {a.task.title}
+                  <bdi dir="auto">{a.student.user.name}</bdi> — <bdi dir="auto">{a.task.title}</bdi>
                 </h2>
                 <p className={small}>{time(a.submittedAt)}</p>
               </div>
@@ -110,6 +110,7 @@ export function HandwritingQueue() {
   );
 }
 export function HandwritingAssessment({ attemptId }: { attemptId: string }) {
+  const english = useStudentLanguage();
   const { data, error, loading, setData } = useData<Writing>(`${root}/writing/${attemptId}`);
   const [feedback, setFeedback] = useState('');
   const [busy, setBusy] = useState(false);
@@ -142,7 +143,7 @@ export function HandwritingAssessment({ attemptId }: { attemptId: string }) {
       contextual={{
         width: 1140,
         naturalTitle: true,
-        title: `تقييم الخط: ${data?.student.user.name ?? ''}`,
+        title: `${teacherText('تقييم الخط:', english)} ${data?.student.user.name ?? ''}`,
         back: '/teacher/handwriting',
         backLabel: 'الواجبات',
         action: data?.guidance ? (
@@ -193,7 +194,7 @@ export function HandwritingAssessment({ attemptId }: { attemptId: string }) {
                     الحرف المرجعي
                   </span>
                   <span className="font-display text-display-lg text-primary-navy">
-                    {data.task.word}
+                    <bdi dir="auto">{data.task.word}</bdi>
                   </span>
                 </div>
                 <div className="rounded-xl bg-soft-canvas p-gutter-lg flex flex-col items-center justify-center min-h-[200px] border-2 border-dashed border-primary-navy/30">
@@ -282,6 +283,7 @@ type Slot = {
   } | null;
 };
 export function PlacementSchedule() {
+  const english = useStudentLanguage();
   const time = useLessonTime();
   const { data, error, loading } = useData<{ slots: Slot[]; attempts: Placement[] }>(
     `${root}/placements`
@@ -348,20 +350,20 @@ export function PlacementSchedule() {
                     className={`px-gutter-sm py-0.5 rounded-full font-label text-label-sm ${entry.status ? 'bg-light-success-container text-light-on-success-container' : 'bg-light-warning-container text-light-on-warning-container'}`}
                   >
                     {entry.status
-                      ? `مكتمل • ${time(entry.status)}`
+                      ? `${teacherText('مكتمل •', english)} ${time(entry.status)}`
                       : entry.at
-                        ? `قادم • ${time(entry.at)}`
+                        ? `${teacherText('قادم •', english)} ${time(entry.at)}`
                         : 'بانتظار التقييم'}
                   </span>
                   {entry.level ? (
-                    <span className={small}>التوصية: {entry.level}</span>
+                    <span className={small}>التوصية: {levelLabel(entry.level, english)}</span>
                   ) : (
                     <span className={small}>الاختبار: غير مصحح</span>
                   )}
                 </div>
                 <h2 className="font-title text-title-md text-primary-navy mt-1">
-                  {entry.student?.user.name}{' '}
-                  {entry.student?.age ? `(${entry.student.age} سنوات)` : ''}
+                  <bdi dir="auto">{entry.student?.user.name}</bdi>{' '}
+                  {entry.student?.age ? `(${formatNumber(english ? 'en' : 'ar', entry.student.age)} ${teacherText('سنوات)', english)}` : ''}
                 </h2>
                 {!entry.status && (
                   <p className="font-body text-body-md text-light-on-surface-variant">
@@ -400,6 +402,7 @@ type Rubric = {
   levels: string[];
 };
 export function PlacementWorkspace({ attemptId }: { attemptId: string }) {
+  const english = useStudentLanguage();
   const { data, error, loading, setData } = useData<{ attempt: Placement; rubric: Rubric | null }>(
     `${root}/placements/${attemptId}`
   );
@@ -438,7 +441,7 @@ export function PlacementWorkspace({ attemptId }: { attemptId: string }) {
       active="schedule"
       contextual={{
         width: 1140,
-        title: `تقييم تحديد المستوى: ${data?.attempt.student.user.name ?? ''}`,
+        title: `${teacherText('تقييم تحديد المستوى:', english)} ${data?.attempt.student.user.name ?? ''}`,
         naturalTitle: true,
         back: '/teacher/placement',
         backLabel: 'جدول التقييمات',
@@ -512,7 +515,7 @@ export function PlacementWorkspace({ attemptId }: { attemptId: string }) {
                   التوصية المعتمدة
                 </span>
                 <p className="font-title text-title-lg text-primary-navy mt-1">
-                  {level || 'اختر المستوى'}
+                  {level ? levelLabel(level, english) : 'اختر المستوى'}
                 </p>
                 <select
                   aria-label="المستوى التعليمي الموصى به"
@@ -524,7 +527,7 @@ export function PlacementWorkspace({ attemptId }: { attemptId: string }) {
                   <option value="">اختر المستوى</option>
                   {data.rubric?.levels.map((x) => (
                     <option key={x} value={x}>
-                      {x}
+                      {levelLabel(x, english)}
                     </option>
                   ))}
                 </select>
@@ -572,6 +575,7 @@ type Progress = {
   recommendation: string;
 };
 export function LevelProgression({ studentId }: { studentId: string }) {
+  const english = useStudentLanguage();
   const { data, error, loading, setData } = useData<Progress>(`${root}/progression/${studentId}`);
   const [ruleId, setRuleId] = useState('');
   const [note, setNote] = useState('');
@@ -633,7 +637,7 @@ export function LevelProgression({ studentId }: { studentId: string }) {
         title: 'ترقية مستوى الطالب',
         back: `/teacher/students/${studentId}`,
         backLabel: 'ملف الطالب',
-        action: <span className={small}>{data?.student.user.name}</span>,
+        action: <span className={small}><bdi dir="auto">{data?.student.user.name}</bdi></span>,
       }}
     >
       <main className="flex-1 max-w-[960px] w-full mx-auto px-page-margin lg:px-gutter-lg py-gutter-xl flex flex-col gap-gutter-lg">
@@ -644,12 +648,12 @@ export function LevelProgression({ studentId }: { studentId: string }) {
               <div>
                 <span className={small}>المستوى الحالي</span>
                 <h2 className="font-headline text-headline-md text-primary-navy">
-                  {data.student.level}
+                  {levelLabel(data.student.level, english)}
                 </h2>
               </div>
               {selected && (
                 <span className="px-gutter-md py-gutter-xs rounded-full bg-pastel-mint text-on-pastel-mint font-label text-label-sm tabular-nums">
-                  الدروس المكتملة: {selected.completedLessons}
+                  الدروس المكتملة: {formatNumber(english ? 'en' : 'ar', selected.completedLessons)}
                 </span>
               )}
             </div>
@@ -667,7 +671,7 @@ export function LevelProgression({ studentId }: { studentId: string }) {
                     >
                       {data.progress.map((p) => (
                         <option key={p.rule.id} value={p.rule.id}>
-                          {p.rule.course.title} — {p.rule.toLevel}
+                          {p.rule.course.title} — {levelLabel(p.rule.toLevel, english)}
                         </option>
                       ))}
                     </select>
@@ -678,7 +682,7 @@ export function LevelProgression({ studentId }: { studentId: string }) {
                     <div className="p-gutter-md rounded-xl bg-soft-canvas">
                       <span className={small}>الدروس المكتملة</span>
                       <p className="font-title text-title-md text-primary-navy tabular-nums">
-                        {selected.completedLessons} / {selected.rule.minCompletedLessons}
+                        {formatNumber(english ? 'en' : 'ar', selected.completedLessons)} / {formatNumber(english ? 'en' : 'ar', selected.rule.minCompletedLessons)}
                       </p>
                     </div>
                     <div className="p-gutter-md rounded-xl bg-soft-canvas">
@@ -690,7 +694,7 @@ export function LevelProgression({ studentId }: { studentId: string }) {
                     <div className="p-gutter-md rounded-xl bg-soft-canvas">
                       <span className={small}>المستوى المقترح</span>
                       <p className="font-title text-title-md text-primary-navy">
-                        {selected.rule.toLevel}
+                        {levelLabel(selected.rule.toLevel, english)}
                       </p>
                     </div>
                   </div>
@@ -712,13 +716,13 @@ export function LevelProgression({ studentId }: { studentId: string }) {
                     onClick={() => void approve()}
                     className={`${gold} w-full sm:w-auto sm:flex-1`}
                   >
-                    اعتماد الترقية ل{selected?.rule.toLevel.split(' —')[0]}
+                    اعتماد الترقية ل{levelLabel(selected?.rule.toLevel.split(' —')[0] ?? '', english)}
                   </button>
                   <button
                     type="button"
                     title={
                       selected
-                        ? `التقارير المنشورة: ${selected.publishedReports} / ${selected.rule.minPublishedReports}`
+                        ? `${teacherText('التقارير المنشورة:', english)} ${formatNumber(english ? 'en' : 'ar', selected.publishedReports)} / ${formatNumber(english ? 'en' : 'ar', selected.rule.minPublishedReports)}`
                         : undefined
                     }
                     disabled={busy || note.trim().length < 3}
@@ -852,6 +856,7 @@ function AttendanceEditor({
   disabled: boolean;
   onSave: (row: AttendanceRow, status: string, note: string) => void;
 }) {
+  const english = useStudentLanguage();
   const [status, setStatus] = useState(row.status);
   const [note, setNote] = useState(row.note);
   const [editing, setEditing] = useState(false);
@@ -871,18 +876,18 @@ function AttendanceEditor({
     ABSENT: 'bg-light-error-container text-light-on-error-container',
     EXCUSED: 'bg-soft-blue text-primary-navy',
   };
-  return (
+  return localizeTeacher(
     <article className="p-gutter-md rounded-xl bg-soft-canvas flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
       <div>
-        <h2 className="font-title text-title-md text-primary-navy">{row.name}</h2>
+        <h2 className="font-title text-title-md text-primary-navy"><bdi dir="auto">{row.name}</bdi></h2>
         <span className="font-label text-label-sm text-light-on-surface-variant tabular-nums">
-          مدة الحضور التلقائية: {row.verifiedMinutes} / {duration} دقيقة
+          مدة الحضور التلقائية: {formatNumber(english ? 'en' : 'ar', row.verifiedMinutes)} / {formatNumber(english ? 'en' : 'ar', duration)} دقيقة
         </span>
       </div>
       {!editing ? (
         <button
           type="button"
-          aria-label={`تعديل حضور ${row.name}`}
+          aria-label={`${teacherText('تعديل حضور', english)} ${row.name}`}
           onClick={() => setEditing(true)}
           className={`px-gutter-md py-gutter-xs rounded-full font-label text-label-sm ${statusColor[row.status] ?? statusColor.ABSENT}`}
         >
@@ -891,7 +896,7 @@ function AttendanceEditor({
       ) : (
         <div className="flex flex-wrap items-center gap-gutter-xs">
           <select
-            aria-label={`حضور ${row.name}`}
+            aria-label={`${teacherText('حضور', english)} ${row.name}`}
             value={status}
             onChange={(e) => setStatus(e.target.value)}
             className="px-gutter-md py-gutter-xs rounded-full bg-light-success-container text-light-on-success-container font-label text-label-sm"
@@ -902,7 +907,7 @@ function AttendanceEditor({
             <option value="EXCUSED">بعذر</option>
           </select>
           <input
-            aria-label={`ملاحظة ${row.name}`}
+            aria-label={`${teacherText('ملاحظة', english)} ${row.name}`}
             placeholder="ملاحظة"
             value={note}
             onChange={(e) => setNote(e.target.value)}
@@ -924,7 +929,8 @@ function AttendanceEditor({
           </button>
         </div>
       )}
-    </article>
+    </article>,
+    english
   );
 }
 
@@ -947,6 +953,7 @@ type ReportData = {
   gameAttempts: { score: number; maxScore: number }[];
 };
 export function LessonReport({ sessionId, studentId }: { sessionId: string; studentId: string }) {
+  const english = useStudentLanguage();
   const { data, error, loading, setData } = useData<ReportData>(
     `${root}/sessions/${sessionId}/report/${studentId}`
   );
@@ -1000,13 +1007,13 @@ export function LessonReport({ sessionId, studentId }: { sessionId: string; stud
       contextual={{
         width: 1040,
         naturalTitle: true,
-        title: `تقرير الحصة: ${data?.student.name ?? ''}`,
+        title: `${teacherText('تقرير الحصة:', english)} ${data?.student.name ?? ''}`,
         back: '/teacher/progress-reports',
         backLabel: 'الرئيسية',
         action: (
           <span className="px-gutter-md py-gutter-xs rounded-full bg-pastel-mint text-on-pastel-mint font-label text-label-sm">
             {data?.student.status === 'PRESENT' || data?.student.status === 'LATE'
-              ? `حضر ${data.student.verifiedMinutes} دقيقة`
+              ? `${teacherText('حضر', english)} ${formatNumber(english ? 'en' : 'ar', data.student.verifiedMinutes)} ${teacherText('دقيقة', english)}`
               : 'لم يؤكد الحضور'}
           </span>
         ),
@@ -1027,7 +1034,7 @@ export function LessonReport({ sessionId, studentId }: { sessionId: string; stud
               <div className="p-gutter-md rounded-xl bg-soft-canvas">
                 <span className={small}>أداء الألعاب</span>
                 <p className="font-title text-title-md text-light-success tabular-nums">
-                  {total ? `${Math.round((score * 100) / total)}% دقة` : 'لا توجد نتائج'}
+                  {total ? `${Math.round((score * 100) / total)}${teacherText('% دقة', english)}` : 'لا توجد نتائج'}
                 </p>
               </div>
               <div className="p-gutter-md rounded-xl bg-soft-canvas">

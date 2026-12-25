@@ -10,7 +10,7 @@ import Icon from '@/components/Icon';
 import { API_URL } from '@/lib/config';
 import { academyContactUrl, sessionDate } from '@/lib/academy-contact';
 import '../parent.css';
-import { type Report } from '@/lib/session-reports';
+import { homeworkLabels, type Report } from '@/lib/session-reports';
 import { academyApi, enrollmentStatus, type Application } from '@/lib/academy-workflow';
 import ParentWritingProgress from '@/components/ParentWritingProgress';
 
@@ -584,7 +584,7 @@ export default function ParentDashboard() {
                     </div>
                     <div>
                       <dt>{en ? 'Homework' : 'الواجب'}</dt>
-                      <dd>{statusLabel(report.homework, en)}</dd>
+                      <dd>{en ? statusLabel(report.homework, en) : homeworkLabels[report.homework]}</dd>
                     </div>
                   </dl>
                   <p className="family-report-note">{report.note}</p>

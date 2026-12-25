@@ -1,4 +1,7 @@
 'use client';
+import { teacherError, teacherText, localizeTeacher } from '@/components/teacher/teacher-localization';
+import { answerLabel } from '@/lib/homework';
+import { levelLabel, formatNumber } from '../shared/locale';
 import { GameHomeworkReport } from '../game-city/GameHomework';
 import Image from 'next/image';
 import { useEffect, useState } from 'react';
@@ -100,13 +103,14 @@ const input =
 const textarea =
   'p-gutter-md rounded-md bg-light-surface dark:bg-dark-surface-container border border-light-outline-variant text-body-md';
 function Notice({ error, message }: { error?: string; message?: string }) {
+  const english = useStudentLanguage();
   return error ? (
     <p role="alert" className="text-light-error">
-      {error}
+      {teacherError(error, english)}
     </p>
   ) : message ? (
     <p role="status" className="text-light-success">
-      {message}
+      {teacherText(message, english)}
     </p>
   ) : null;
 }
@@ -131,21 +135,16 @@ function Intro({
     </div>
   );
 }
-function sessionTime(session: Session) {
+function sessionTime(session: Session, english: boolean) {
   const zone = session.course.timeZone;
   const date = new Date(session.scheduledAt);
   const day = date.toLocaleDateString('en-CA', { timeZone: zone });
   const today = new Date().toLocaleDateString('en-CA', { timeZone: zone });
-  const time = date
-    .toLocaleTimeString('en-US', {
-      timeZone: zone,
-      hour: 'numeric',
-      minute: '2-digit',
-      hour12: true,
-    })
-    .replace('PM', 'م')
-    .replace('AM', 'ص');
-  return `الحصة القادمة • ${day === today ? 'اليوم' : day} ${time} (${session.individualStudentId ? 'فردية' : 'جماعية'})`;
+  const locale = english ? 'en' : 'ar';
+  const time = date.toLocaleTimeString(locale, {timeZone:zone, timeStyle:'short'});
+  const label = day === today ? teacherText('اليوم', english) : date.toLocaleDateString(locale,{timeZone:zone, dateStyle:'medium'});
+  const kind = teacherText(session.individualStudentId ? 'فردية' : 'جماعية', english);
+  return teacherText('الحصة القادمة •', english) + ' ' + label + ' ' + time + ' (' + kind + ')';
 }
 function loading(error: string, busy: boolean) {
   return <TeacherLoading busy={busy} error={error} />;
@@ -175,8 +174,8 @@ export function TeacherSessionPicker({ kind, courseId }: { kind: 'library' | 'ga
             .filter((row) => row.status === 'SCHEDULED' && (!courseId || row.courseId === courseId))
             .map((row) => (
               <Link key={row.id} href={`/teacher/${kind}?sessionId=${row.id}`} className={card}>
-                <h2 className="font-title text-title-md text-primary-navy">{row.title}</h2>
-                <p>{row.course.title}</p>
+                <h2 className="font-title text-title-md text-primary-navy"><bdi dir="auto">{row.title}</bdi></h2>
+                <p><bdi dir="auto">{row.course.title}</bdi></p>
               </Link>
             ))}
         </section>
@@ -188,6 +187,7 @@ export function TeacherSessionPicker({ kind, courseId }: { kind: 'library' | 'ga
   );
 }
 export function LessonPreparation({ sessionId }: { sessionId: string }) {
+  const english = useStudentLanguage();
   const { data, error, loading: busy } = useData<Session>(`${root}/sessions/${sessionId}/prepare`);
   const router = useRouter();
   const [startError, setStartError] = useState('');
@@ -209,7 +209,7 @@ export function LessonPreparation({ sessionId }: { sessionId: string }) {
     <Shell
       active="schedule"
       contextual={{
-        title: `تحضير الدرس: ${data?.title ?? ''}`,
+        title: `${teacherText('تحضير الدرس:', english)} ${data?.title ?? ''}`,
         naturalTitle: true,
         back: '/teacher/calendar',
         backLabel: 'العودة',
@@ -237,16 +237,16 @@ export function LessonPreparation({ sessionId }: { sessionId: string }) {
             <section className="lg:col-span-7 flex flex-col gap-gutter-md">
               <div className="bg-warm-cream rounded-2xl p-gutter-lg border border-primary-gold/30 flex flex-col gap-gutter-xs">
                 <span className="font-label text-label-sm text-light-secondary">
-                  {sessionTime(data)}
+                  {sessionTime(data, english)}
                 </span>
                 <h2 className="font-title text-title-lg text-primary-navy">
                   {data.individualStudent?.user.name
                     ? `${data.individualStudent.user.name} — `
                     : ''}
-                  {data.title}
+                  <bdi dir="auto">{data.title}</bdi>
                 </h2>
                 <p className="font-body text-body-md text-light-on-surface-variant">
-                  {data.description || data.course.title}
+                  <bdi dir="auto">{data.description || data.course.title}</bdi>
                 </p>
               </div>
               <div className={card}>
@@ -269,7 +269,7 @@ export function LessonPreparation({ sessionId }: { sessionId: string }) {
                         className="p-gutter-md rounded-xl bg-soft-canvas flex items-center justify-between"
                       >
                         <span className="font-title text-title-md text-primary-navy">
-                          {item.title}
+                          <bdi dir="auto">{item.title}</bdi>
                         </span>
                         <span
                           className={`px-gutter-sm py-0.5 rounded-full font-label text-label-sm ${item.type === 'VIDEO' ? 'bg-soft-blue text-primary-navy' : 'bg-pastel-mint text-on-pastel-mint'}`}
@@ -308,7 +308,7 @@ export function LessonPreparation({ sessionId }: { sessionId: string }) {
                       className="p-gutter-md rounded-xl bg-pastel-butter text-on-pastel-butter flex items-center justify-between"
                     >
                       <div>
-                        <p className="font-title text-title-md">{row.game.title}</p>
+                        <p className="font-title text-title-md"><bdi dir="auto">{row.game.title}</bdi></p>
                         <span className="font-label text-label-sm">
                           {row.mode === 'CLASSROOM' ? 'نشاط الفصل' : 'واجب منزلي'}
                           {row.student ? ` • ${row.student.user.name}` : ''}
@@ -340,6 +340,7 @@ export function LessonPreparation({ sessionId }: { sessionId: string }) {
   );
 }
 export function EducationalContentLibrary({ sessionId }: { sessionId: string }) {
+  const english = useStudentLanguage();
   const {
     data,
     error,
@@ -414,11 +415,11 @@ export function EducationalContentLibrary({ sessionId }: { sessionId: string }) 
         {loading('', busy)}
         {data && (
           <section className={card} aria-label="مواد الحصة المرتبة">
-            <h2 className="font-title text-title-lg text-primary-navy">{data.session.title}</h2>
+            <h2 className="font-title text-title-lg text-primary-navy"><bdi dir="auto">{data.session.title}</bdi></h2>
             <ol className="flex flex-col gap-gutter-sm">
               {data.session.materials.map((item) => (
                 <li key={item.id} className="flex flex-wrap items-center justify-between gap-gutter-sm">
-                  <span>{item.title}</span>
+                  <span><bdi dir="auto">{item.title}</bdi></span>
                   <a href={item.contentUrl} target="_blank" rel="noopener noreferrer" className={soft}>
                     فتح المادة
                   </a>
@@ -433,9 +434,9 @@ export function EducationalContentLibrary({ sessionId }: { sessionId: string }) 
               <div className="flex items-center justify-between">
                 <span className="px-gutter-sm py-0.5 rounded-full bg-pastel-mint text-on-pastel-mint font-label text-label-sm">
                   {row.category === 'LETTERS_VOCABULARY'
-                    ? `حروف ومفردات • ${data?.session.course.level ?? ''}`
+                    ? `${teacherText('حروف ومفردات •', english)} ${levelLabel(data?.session.course.level ?? '', english)}`
                     : row.category === 'AUDIO'
-                      ? `صوتيات • ${data?.session.course.level ?? ''}`
+                      ? `${teacherText('صوتيات •', english)} ${levelLabel(data?.session.course.level ?? '', english)}`
                       : row.category === 'READING'
                         ? 'قراءة'
                         : row.category === 'WORKSHEET'
@@ -444,9 +445,9 @@ export function EducationalContentLibrary({ sessionId }: { sessionId: string }) 
                 </span>
                 {icon(row.type === 'VIDEO' ? 'graphic_eq' : 'style')}
               </div>
-              <h2 className="font-title text-title-md text-primary-navy">{row.title}</h2>
+              <h2 className="font-title text-title-md text-primary-navy"><bdi dir="auto">{row.title}</bdi></h2>
               <p className="font-body text-body-md text-light-on-surface-variant">
-                {row.description}
+                <bdi dir="auto">{row.description}</bdi>
               </p>
               <div className="mt-auto flex gap-gutter-sm">
                 <a href={row.contentUrl} target="_blank" rel="noopener noreferrer" className={soft}>
@@ -471,7 +472,17 @@ export function EducationalContentLibrary({ sessionId }: { sessionId: string }) 
     </Shell>
   );
 }
+const gameTypes: Record<string, [string, string]> = {
+  LETTER_RECOGNITION: ['تمييز الحرف والصوت', 'Letter recognition'],
+  LISTENING_SOUND: ['الاستماع', 'Listening'],
+  WORD_MATCHING: ['مطابقة الكلمات', 'Word matching'],
+  SENTENCE_BUILDING: ['ترتيب الجمل', 'Sentence building'],
+  VOWEL_MADD: ['الحركات والمدود', 'Vowels and long vowels'],
+  MEMORY_MATCHING: ['ألعاب الذاكرة', 'Memory matching'],
+};
+
 export function EducationalGameLibrary({ sessionId }: { sessionId: string }) {
+  const english = useStudentLanguage();
   const {
     data,
     error,
@@ -525,15 +536,15 @@ export function EducationalGameLibrary({ sessionId }: { sessionId: string }) {
               <div className="p-gutter-lg flex flex-col gap-gutter-sm flex-1">
                 <div className="flex items-center justify-between">
                   <span className="px-gutter-sm py-0.5 rounded-full bg-pastel-mint text-on-pastel-mint font-label text-label-sm">
-                    {game.world.title}
+                    <bdi dir="auto">{game.world.title}</bdi>
                   </span>
                   <span className="font-label text-label-sm text-light-on-surface-variant">
-                    صعوبة: {game.difficulty || game.type}
+                    {game.difficulty ? teacherText('صعوبة:', english) + ' ' + game.difficulty : gameTypes[game.type]?.[english ? 1 : 0] ?? game.type}
                   </span>
                 </div>
-                <h2 className="font-title text-title-md text-primary-navy">{game.title}</h2>
+                <h2 className="font-title text-title-md text-primary-navy"><bdi dir="auto">{game.title}</bdi></h2>
                 <p className="font-body text-body-md text-light-on-surface-variant">
-                  {game.description}
+                  <bdi dir="auto">{game.description}</bdi>
                 </p>
                 <div className="mt-auto flex flex-wrap gap-gutter-xs pt-gutter-sm">
                   <button
@@ -576,7 +587,7 @@ export function EducationalGameLibrary({ sessionId }: { sessionId: string }) {
                 >
                   <option value="">جميع طلاب الحصة</option>
                   {data?.session.course.enrollments.map((row) => (
-                    <option key={row.studentId} value={row.studentId}>
+                    <option dir="auto" key={row.studentId} value={row.studentId}>
                       {row.student.user.name}
                     </option>
                   ))}
@@ -669,12 +680,12 @@ export function HomeworkManagement() {
                       {status(row)}
                     </span>
                     <span className="font-label text-label-sm text-light-on-surface-variant">
-                      {row.session.course.title}
+                      <bdi dir="auto">{row.session.course.title}</bdi>
                       {row.submission?.studentName ? ` • ${row.submission.studentName}` : ''}
                     </span>
                   </div>
                   <h2 className="font-title text-title-md text-primary-navy mt-1">
-                    {row.homework.title}
+                    <bdi dir="auto">{row.homework.title}</bdi>
                   </h2>
                 </div>
                 <Link
@@ -733,8 +744,9 @@ function QuestionEditor({
   update: (value: Question) => void;
   remove: () => void;
 }) {
+  const english = useStudentLanguage();
   const change = (patch: Partial<Question>) => update({ ...question, ...patch });
-  return (
+  return localizeTeacher(
     <article className={card}>
       <div className="flex items-center justify-between">
         <label className="font-title text-title-md text-primary-navy">
@@ -799,7 +811,7 @@ function QuestionEditor({
           >
             <option value="">اختر</option>
             {question.options?.filter(Boolean).map((option) => (
-              <option key={option} value={option}>
+              <option dir="auto" key={option} value={option}>
                 {option}
               </option>
             ))}
@@ -861,7 +873,8 @@ function QuestionEditor({
           />
         </label>
       )}
-    </article>
+    </article>,
+    english
   );
 }
 export function HomeworkCreation({ initialSessionId }: { initialSessionId?: string }) {
@@ -961,7 +974,7 @@ export function HomeworkCreation({ initialSessionId }: { initialSessionId?: stri
                 {overview.data?.sessions
                   .filter((row) => row.status === 'SCHEDULED')
                   .map((row) => (
-                    <option key={row.id} value={row.id}>
+                    <option dir="auto" key={row.id} value={row.id}>
                       {row.title} — {row.course.title}
                     </option>
                   ))}
@@ -1056,7 +1069,7 @@ export function HomeworkCreation({ initialSessionId }: { initialSessionId?: stri
               <p>{instructions}</p>
               {questions.map((q, i) => (
                 <p key={q.id}>
-                  {i + 1}. {q.text}
+                  {i + 1}. <bdi dir="auto">{q.text}</bdi>
                 </p>
               ))}
               <button type="button" className={soft} onClick={() => setPreview(false)}>
@@ -1076,6 +1089,7 @@ export function HomeworkGrading({
   sessionId: string;
   submissionId: string;
 }) {
+  const english = useStudentLanguage();
   const router = useRouter();
   const {
     data,
@@ -1122,7 +1136,7 @@ export function HomeworkGrading({
     <Shell
       active="content"
       contextual={{
-        title: `تصحيح واجب: ${submission?.studentName ?? ''}`,
+        title: `${teacherText('تصحيح واجب:', english)} ${submission?.studentName ?? ''}`,
         back: '/teacher/homework',
         backLabel: 'الواجبات',
         width: 1040,
@@ -1145,7 +1159,7 @@ export function HomeworkGrading({
                 <div key={question.id} className={`${card} gap-gutter-sm`}>
                   <div className="flex items-center justify-between">
                     <span className="font-title text-title-md text-primary-navy">
-                      السؤال {index + 1} — {question.text}
+                      السؤال {formatNumber(english ? 'en' : 'ar', index + 1)} — <bdi dir="auto">{question.text}</bdi>
                     </span>
                     <span className="px-gutter-sm py-0.5 rounded-full bg-light-info-container text-light-on-info-container font-label text-label-sm">
                       {effectiveGrades[question.id] === question.points
@@ -1174,10 +1188,10 @@ export function HomeworkGrading({
                   ) : (
                     <p className="font-body text-body-md text-light-on-surface-variant">
                       إجابة الطالب:{' '}
-                      {Array.isArray(submission.answers[question.id])
-                        ? (submission.answers[question.id] as string[]).join('، ')
-                        : submission.answers[question.id]}
-                      {question.type === 'MCQ' ? ` — الصحيح: ${question.correctAnswer ?? ''}` : ''}
+                      <bdi dir="auto">{Array.isArray(submission.answers[question.id])
+                        ? (submission.answers[question.id] as string[]).join(english ? ', ' : '، ')
+                        : question.type === 'TRUE_FALSE' ? answerLabel(submission.answers[question.id], english) : submission.answers[question.id]}</bdi>
+                      {question.type === 'MCQ' ? ` ${teacherText('— الصحيح:', english)} ${question.correctAnswer ?? ''}` : ''}
                     </p>
                   )}
                   {expanded && (

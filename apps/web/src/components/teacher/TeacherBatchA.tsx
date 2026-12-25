@@ -1,4 +1,6 @@
 'use client';
+import { statusLabel } from '../parent-stitch/statusLabel';
+import { levelLabel, formatNumber } from '../shared/locale';
 import MidadLogo from '@/components/MidadLogo';
 import Image from 'next/image';
 import { useEffect, useMemo, useState } from 'react';
@@ -8,7 +10,7 @@ import { useAuth } from '@/components/AuthProvider';
 import { API_URL } from '@/lib/config';
 import '@/components/student-stitch/student-stitch.css';
 import { useStudentLanguage } from '@/components/student-stitch/localization';
-import { localizeTeacher } from './teacher-localization';
+import { teacherError, localizeTeacher, teacherText } from './teacher-localization';
 
 type Session = {
   id: string;
@@ -131,7 +133,7 @@ const card =
   'bg-light-surface-container-lowest dark:bg-dark-surface-container rounded-2xl p-gutter-lg border border-light-outline-variant/40 flex flex-col gap-gutter-md';
 const button =
   'inline-flex items-center justify-center gap-gutter-xs min-h-11 px-gutter-md rounded-full bg-soft-blue text-primary-navy font-label text-label-sm';
-const dateText = (value: string, timeZone = 'Europe/Istanbul') => {
+const dateText = (english: boolean, value: string, timeZone = 'Europe/Istanbul') => {
   const date = new Date(value);
   const day = new Intl.DateTimeFormat('en-CA', {
     year: 'numeric',
@@ -145,33 +147,15 @@ const dateText = (value: string, timeZone = 'Europe/Istanbul') => {
     day: '2-digit',
     timeZone,
   }).format(new Date());
-  const time = new Intl.DateTimeFormat('en-US', {
-    hour: 'numeric',
-    minute: '2-digit',
-    hour12: true,
-    timeZone,
-  })
-    .format(date)
-    .replace('AM', 'صباحاً')
-    .replace('PM', 'مساءً');
-  return `${day === today ? 'اليوم' : day} ${time}`;
+  const locale = english ? 'en' : 'ar';
+  const time = date.toLocaleTimeString(locale, { timeStyle: 'short', timeZone });
+  const label = day === today ? teacherText('اليوم', english) : date.toLocaleDateString(locale, {dateStyle:'medium', timeZone});
+  return label + ' ' + time;
 };
-const timeRange = (value: string, duration: number, timeZone: string) => {
-  const format = (date: Date) =>
-    new Intl.DateTimeFormat('en-US', {
-      hour: 'numeric',
-      minute: '2-digit',
-      hour12: true,
-      timeZone,
-    }).format(date);
-  const start = format(new Date(value)).replace(/ [AP]M$/, '');
-  const end = format(new Date(new Date(value).getTime() + duration * 60000))
-    .replace(' PM', ' مساءً')
-    .replace(' AM', ' صباحاً');
-  return `${start} – ${end}`;
+const timeRange = (english: boolean, value: string, duration: number, timeZone: string) => {
+  const format = new Intl.DateTimeFormat(english ? 'en' : 'ar', { timeStyle: 'short', timeZone });
+  return format.formatRange(new Date(value), new Date(new Date(value).getTime() + duration * 60000));
 };
-const levelText = (level: string) =>
-  ({ beginner: 'مبتدئ', intermediate: 'متوسط', advanced: 'متقدم' })[level as 'beginner'] ?? level;
 export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(API_URL + path, {
     ...init,
@@ -217,7 +201,7 @@ export function Shell({
 }: {
   active: string;
   children: React.ReactNode;
-  contextual?: { title: string; back: string; backLabel: string; action?: React.ReactNode; width?: 960 | 1040 | 1140 | 1240; naturalTitle?: boolean };
+  contextual?: { title: React.ReactNode; back: string; backLabel: string; action?: React.ReactNode; width?: 960 | 1040 | 1140 | 1240; naturalTitle?: boolean };
 }) {
   const { user } = useAuth();
   const english = useStudentLanguage();
@@ -258,7 +242,7 @@ export function Shell({
               href={contextual.back}
               className="inline-flex items-center gap-gutter-xs min-h-11 px-gutter-md rounded-full bg-soft-blue text-primary-navy font-label text-label-sm"
             >
-              {icon('arrow_forward')}
+              {icon(english ? 'arrow_back' : 'arrow_forward')}
               <span>{contextual.backLabel}</span>
             </Link>
             <h1 className={`font-title text-title-lg text-primary-navy ${contextual.naturalTitle ? '' : 'text-center leading-tight'}`}>
@@ -276,7 +260,7 @@ export function Shell({
           <div className="max-w-[1240px] mx-auto px-gutter-lg lg:px-gutter-xl h-20 flex items-center justify-between gap-gutter-md">
             <div className="flex items-center gap-gutter-sm shrink-0">
               <Link href="/teacher" className="flex items-center gap-gutter-sm">
-                <MidadLogo className="h-11 w-11" />
+                <MidadLogo alt={teacherText('أكاديمية مداد', english)} className="h-11 w-11" />
               </Link>
               <span className="hidden sm:inline-flex items-center px-gutter-md py-gutter-xs rounded-full bg-pastel-mint text-on-pastel-mint font-label text-label-sm">
                 بوابة المعلم
@@ -315,7 +299,7 @@ export function Shell({
                   </span>
                 )}
                 <span className="hidden sm:inline font-label text-label-sm text-primary-navy dark:text-dark-on-surface">
-                  {user?.name}
+                  <bdi dir="auto">{user?.name}</bdi>
                 </span>
               </Link>
             </div>
@@ -353,7 +337,7 @@ function State({ loading, error, empty }: { loading: boolean; error: string; emp
     </p>
   ) : error ? (
     <p role="alert" className="text-light-error">
-      {error}
+      {teacherError(error, english)}
     </p>
   ) : empty ? (
     <p className="font-body text-body-md text-light-on-surface-variant">{localizeTeacher(empty, english)}</p>
@@ -390,7 +374,7 @@ export function TeacherDashboard() {
         <State loading={loading} error={error} />
         {actionError && (
           <p role="alert" className="text-light-error">
-            {actionError}
+            {teacherError(actionError, english)}
           </p>
         )}
         <section
@@ -407,24 +391,24 @@ export function TeacherDashboard() {
                           (new Date(next.scheduledAt).getTime() - Date.now()) / 60000
                         );
                         return minutes > 0 && minutes <= 60
-                          ? `تبدأ خلال ${minutes} دقيقة`
-                          : dateText(next.scheduledAt, next.course.timeZone);
+                          ? `${teacherText('تبدأ خلال', english)} ${formatNumber(english ? 'en' : 'ar', minutes)} ${teacherText('دقيقة', english)}`
+                          : dateText(english, next.scheduledAt, next.course.timeZone);
                       })()}
                 </span>
               )}
               <span className="font-label text-label-sm text-light-on-surface-variant">
-                مرحباً، {user?.name}
+                مرحباً، <bdi dir="auto">{user?.name}</bdi>
               </span>
             </div>
             <h1 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-primary-navy dark:text-dark-on-surface text-balance">
-              {next ? `الحصة القادمة: ${next.title}` : 'لا توجد حصة قادمة'}
+              {next ? `${teacherText('الحصة القادمة:', english)} ${next.title}` : 'لا توجد حصة قادمة'}
             </h1>
             {next && (
               <p className="font-body text-body-md text-light-on-surface-variant">
-                {next.individualStudent?.user.name || next.course.title} •{' '}
+                <bdi dir="auto">{next.individualStudent?.user.name || next.course.title}</bdi> •{' '}
                 {next.individualStudentId ? 'حصة فردية' : 'حصة جماعية'}
-                {next.course.level ? ` (${levelText(next.course.level)})` : ''} •{' '}
-                {timeRange(next.scheduledAt, next.durationMinutes, next.course.timeZone)}
+                {next.course.level ? ` (${levelLabel(next.course.level, english)})` : ''} •{' '}
+                {timeRange(english, next.scheduledAt, next.durationMinutes, next.course.timeZone)}
               </p>
             )}
           </div>
@@ -504,10 +488,10 @@ export function TeacherDashboard() {
                   >
                     <div>
                       <span className="font-label text-label-sm text-light-secondary tabular-nums">
-                        {dateText(s.scheduledAt, s.course.timeZone)} •{' '}
+                        {dateText(english, s.scheduledAt, s.course.timeZone)} •{' '}
                         {s.individualStudentId ? 'فردية' : 'مجموعة'}
                       </span>
-                      <h3 className="font-title text-title-md text-primary-navy">{s.title}</h3>
+                      <h3 className="font-title text-title-md text-primary-navy"><bdi dir="auto">{s.title}</bdi></h3>
                     </div>
                     <span className="px-gutter-md py-gutter-xs rounded-full bg-pastel-mint text-on-pastel-mint font-label text-label-sm self-start sm:self-center">
                       عرض التحضير
@@ -525,10 +509,10 @@ export function TeacherDashboard() {
                   >
                     <div>
                       <span className="font-label text-label-sm text-light-on-surface-variant tabular-nums">
-                        {dateText(p.startsAt)} • تحديد مستوى
+                        {dateText(english, p.startsAt)} • تحديد مستوى
                       </span>
                       <h3 className="font-title text-title-md text-primary-navy">
-                        تقييم مجاني: الطالب {p.student?.user.name}
+                        تقييم مجاني: الطالب <bdi dir="auto">{p.student?.user.name}</bdi>
                       </h3>
                     </div>
                     <span className="min-h-10 px-gutter-md rounded-full bg-soft-blue text-primary-navy font-label text-label-sm self-start sm:self-center inline-flex items-center">
@@ -558,9 +542,9 @@ export function TeacherDashboard() {
                   className="p-gutter-sm rounded-xl bg-soft-blue/50 flex flex-col gap-gutter-xs"
                 >
                   <span className="font-title text-title-md text-primary-navy">
-                    {m.parent.user.name} (ولي أمر {m.student.user.name})
+                    <bdi dir="auto">{m.parent.user.name}</bdi> (ولي أمر <bdi dir="auto">{m.student.user.name}</bdi>)
                   </span>
-                  <p className="font-label text-label-sm text-light-on-surface-variant">{m.body}</p>
+                  <p className="font-label text-label-sm text-light-on-surface-variant"><bdi dir="auto">{m.body}</bdi></p>
                 </div>
               ))}
               {!data?.messages.length && (
@@ -571,10 +555,10 @@ export function TeacherDashboard() {
             <section className={card}>
               <h2 className="font-title text-title-md text-primary-navy">إجراءات سريعة</h2>
               <Link href="/teacher/homework" className={`${button} w-full justify-between`}>
-                تصحيح الواجبات المعلقة {icon('arrow_back')}
+                تصحيح الواجبات المعلقة {icon(english ? 'arrow_forward' : 'arrow_back')}
               </Link>
               <Link href="/teacher/progress-reports" className={`${button} w-full justify-between`}>
-                تقارير الحصص {icon('arrow_back')}
+                تقارير الحصص {icon(english ? 'arrow_forward' : 'arrow_back')}
               </Link>
             </section>
           </aside>
@@ -602,6 +586,7 @@ type CalendarData = {
   }[];
 };
 export function TeacherCalendar() {
+  const english = useStudentLanguage();
   const { data, loading, error } = useData<CalendarData>('/api/teacher/experience/calendar');
   const courses =
     useData<Overview>('/api/teacher/experience').data?.courses.filter(
@@ -623,15 +608,15 @@ export function TeacherCalendar() {
         id: s.id,
         date: s.scheduledAt,
         title: s.title,
-        detail: `${s.course.title} • ${s.durationMinutes} د`,
+        detail: `${s.course.title} • ${formatNumber(english ? 'en' : 'ar', s.durationMinutes)} ${teacherText('د', english)}`,
         status: s.status,
         href: `/teacher/lessons/${s.id}/prepare`,
       })),
       ...(data?.placements ?? []).map((p) => ({
         id: p.id,
         date: p.startsAt,
-        title: `تقييم الطالب ${p.student?.user.name ?? ''}`,
-        detail: `تحديد مستوى • ${p.durationMinutes} د`,
+        title: `${teacherText('تقييم الطالب', english)} ${p.student?.user.name ?? ''}`,
+        detail: `${teacherText('تحديد مستوى •', english)} ${formatNumber(english ? 'en' : 'ar', p.durationMinutes)} ${teacherText('د', english)}`,
         status: 'PLACEMENT',
         href: '/teacher/placement',
       })),
@@ -639,7 +624,7 @@ export function TeacherCalendar() {
         id: p.id,
         date: p.startsAt,
         title: p.course.title,
-        detail: 'وقت تفرغ مقترح',
+        detail: teacherText('وقت تفرغ مقترح', english),
         status: p.approvedAt ? 'APPROVED' : 'PENDING',
         href: '/teacher/calendar',
       })),
@@ -650,7 +635,7 @@ export function TeacherCalendar() {
           new Date(x.date) < end
       )
       .sort((a, b) => a.date.localeCompare(b.date));
-  }, [data, view]);
+  }, [data, view, english]);
   async function propose(e: React.FormEvent) {
     e.preventDefault();
     if (!courseId || !startsAt) return;
@@ -714,7 +699,7 @@ export function TeacherCalendar() {
         <State loading={loading} error={error} />
         {notice && (
           <p role="status" className="font-label text-label-sm">
-            {notice}
+            {teacherError(notice, english)}
           </p>
         )}
         {form && (
@@ -733,7 +718,7 @@ export function TeacherCalendar() {
               >
                 <option value="">اختر الدورة</option>
                 {courses.map((c) => (
-                  <option key={c.id} value={c.id}>
+                  <option dir="auto" key={c.id} value={c.id}>
                     {c.title}
                   </option>
                 ))}
@@ -788,10 +773,10 @@ export function TeacherCalendar() {
                           : 'قادمة'}
                 </span>
                 <span className="font-label text-label-sm text-light-on-surface-variant tabular-nums">
-                  {dateText(entry.date)}
+                  {dateText(english, entry.date)}
                 </span>
               </div>
-              <h2 className="font-title text-title-md text-primary-navy">{entry.title}</h2>
+              <h2 className="font-title text-title-md text-primary-navy"><bdi dir="auto">{entry.title}</bdi></h2>
               <p className="font-label text-label-sm text-light-on-surface-variant">
                 {entry.detail}
               </p>
@@ -808,6 +793,7 @@ export function TeacherCalendar() {
   );
 }
 export function TeacherCourses() {
+  const english = useStudentLanguage();
   const { data, loading, error } = useData<Overview>('/api/teacher/experience');
   return (
     <Shell active="content">
@@ -836,23 +822,23 @@ export function TeacherCourses() {
               <article key={c.id} className={`${card} h-full`}>
                 <div className="flex items-center justify-between">
                   <span className="px-gutter-md py-0.5 rounded-full bg-soft-blue text-primary-navy font-label text-label-sm">
-                    {c.format === 'INDIVIDUAL' ? 'دورة فردية' : 'مجموعة'} • {levelText(c.level)}
+                    {c.format === 'INDIVIDUAL' ? 'دورة فردية' : 'مجموعة'} • {levelLabel(c.level, english)}
                   </span>
                   <span className="font-label text-label-sm text-light-on-surface-variant tabular-nums">
-                    {c._count.enrollments === 1 ? 'طالب واحد' : `${c._count.enrollments} طلاب`}
+                    {c._count.enrollments === 1 ? 'طالب واحد' : `${formatNumber(english ? 'en' : 'ar', c._count.enrollments)} ${teacherText('طلاب', english)}`}
                   </span>
                 </div>
-                <h2 className="font-title text-title-lg text-primary-navy">{c.title}</h2>
+                <h2 className="font-title text-title-lg text-primary-navy"><bdi dir="auto">{c.title}</bdi></h2>
                 <p className="font-body text-body-md text-light-on-surface-variant">
-                  {c.description}
+                  <bdi dir="auto">{c.description}</bdi>
                   {c.classSessions[0] &&
-                    ` • الحصة القادمة: ${dateText(c.classSessions[0].scheduledAt, c.timeZone)}`}
+                    ` ${teacherText('• الحصة القادمة:', english)} ${dateText(english, c.classSessions[0].scheduledAt, c.timeZone)}`}
                 </p>
                 <div className="flex flex-col gap-gutter-xs">
                   <div className="flex justify-between font-label text-label-sm">
                     <span>تقدم المنهج</span>
                     <span className="tabular-nums">
-                      {taught} / {c._count.content} وحدة ({pct}%)
+                      {formatNumber(english ? 'en' : 'ar', taught)} / {formatNumber(english ? 'en' : 'ar', c._count.content)} وحدة ({formatNumber(english ? 'en' : 'ar', pct)}%)
                     </span>
                   </div>
                   <div className="w-full h-3 rounded-full bg-soft-blue overflow-hidden">
@@ -886,7 +872,15 @@ export function TeacherCourses() {
     </Shell>
   );
 }
+const materialTypes: Record<string, [string, string]> = {
+  VIDEO: ['فيديو', 'Video'],
+  IMAGE: ['صورة', 'Image'],
+  PDF: ['PDF', 'PDF'],
+  EXERCISE: ['تمرين', 'Exercise'],
+};
+
 export function TeacherCourseWorkspace({ courseId }: { courseId: string }) {
+  const english = useStudentLanguage();
   const { data, loading, error } = useData<CourseDetail>(
     `/api/teacher/experience/courses/${courseId}`
   );
@@ -895,7 +889,7 @@ export function TeacherCourseWorkspace({ courseId }: { courseId: string }) {
     <Shell
       active="content"
       contextual={{
-        title: data?.course.title || 'مساحة الدورة',
+        title: data?.course.title ? <bdi dir="auto">{data.course.title}</bdi> : 'مساحة الدورة',
         back: '/teacher/courses',
         backLabel: 'دوراتي',
       }}
@@ -918,7 +912,7 @@ export function TeacherCourseWorkspace({ courseId }: { courseId: string }) {
                         <span className="font-label text-label-sm">
                           الدرس {index + 1} • {item.taught ? 'تم تدريسه' : 'قادم'}
                         </span>
-                        <h3 className="font-title text-title-md text-primary-navy">{item.title}</h3>
+                        <h3 className="font-title text-title-md text-primary-navy"><bdi dir="auto">{item.title}</bdi></h3>
                       </div>
                       {item.taught ? (
                         icon('check_circle')
@@ -926,7 +920,7 @@ export function TeacherCourseWorkspace({ courseId }: { courseId: string }) {
                         <span className="inline-flex items-center justify-center min-h-11 px-gutter-md rounded-full bg-primary-gold text-deep-navy font-label text-label-sm">{nextSession ? 'تحضير الدرس' : 'عرض المحتوى'}</span>
                       ) : (
                         <span className="font-label text-label-sm text-light-on-surface-variant">
-                          {item.type}
+                          {materialTypes[item.type]?.[english ? 1 : 0] ?? item.type}
                         </span>
                       )}
                     </Link>
@@ -965,7 +959,7 @@ export function TeacherCourseWorkspace({ courseId }: { courseId: string }) {
                         href={item.href}
                         className="p-gutter-md rounded-xl bg-soft-canvas"
                       >
-                        <p className="font-title text-title-md text-primary-navy">{item.title}</p>
+                        <p className="font-title text-title-md text-primary-navy"><bdi dir="auto">{item.title}</bdi></p>
                         <span className="font-label text-label-sm text-light-on-surface-variant">
                           {item.detail}
                         </span>
@@ -991,7 +985,7 @@ export function TeacherCourseWorkspace({ courseId }: { courseId: string }) {
                         className="p-gutter-sm rounded-xl bg-soft-canvas flex items-center justify-between"
                       >
                         <span className="font-title text-title-md text-primary-navy">
-                          {e.student.user.name}
+                          <bdi dir="auto">{e.student.user.name}</bdi>
                         </span>
                         <span className="font-label text-label-sm text-light-on-surface-variant">
                           {p?.completed ?? 0}/{p?.total ?? 0}
@@ -1010,6 +1004,7 @@ export function TeacherCourseWorkspace({ courseId }: { courseId: string }) {
 }
 
 export function TeacherStudents() {
+  const english = useStudentLanguage();
   const { data, loading, error } = useData<StudentRow[]>('/api/teacher/experience/students');
   const [search, setSearch] = useState('');
   const [level, setLevel] = useState('');
@@ -1051,7 +1046,7 @@ export function TeacherStudents() {
               <option value="">كل المستويات</option>
               {levels.map((l) => (
                 <option key={l} value={l}>
-                  {levelText(l)}
+                  {levelLabel(l, english)}
                 </option>
               ))}
             </select>
@@ -1082,21 +1077,21 @@ export function TeacherStudents() {
                     </span>
                   )}
                   <div>
-                    <h2 className="font-title text-title-md text-primary-navy">{s.name}</h2>
+                    <h2 className="font-title text-title-md text-primary-navy"><bdi dir="auto">{s.name}</bdi></h2>
                     <p
                       className="font-label text-label-sm text-light-on-surface-variant line-clamp-1"
-                      title={s.courses.map((c) => c.title).join('، ')}
+                      title={s.courses.map((c) => c.title).join(english ? ', ' : '، ')}
                     >
-                      {levelText(s.level)} • {s.courses.map((c) => c.title).join('، ')}
+                      {levelLabel(s.level, english)} • {s.courses.map((c) => c.title).join(english ? ', ' : '، ')}
                     </p>
                   </div>
                 </div>
                 <div className="flex items-center justify-between font-label text-label-sm">
                   <span className="px-gutter-sm py-0.5 rounded-full bg-light-success-container text-light-on-success-container tabular-nums">
-                    {pct === null ? 'لا توجد حصص مكتملة' : `حضور ${pct}%`}
+                    {pct === null ? 'لا توجد حصص مكتملة' : `${teacherText('حضور', english)} ${formatNumber(english ? 'en' : 'ar', pct)}%`}
                   </span>
                   <span className="px-gutter-sm py-0.5 rounded-full bg-light-warning-container text-light-on-warning-container">
-                    {s.pendingReports ? `${s.pendingReports} تقييم معلق` : 'التقارير محدّثة'}
+                    {s.pendingReports ? `${formatNumber(english ? 'en' : 'ar', s.pendingReports)} ${teacherText('تقييم معلق', english)}` : 'التقارير محدّثة'}
                   </span>
                 </div>
                 <div className="w-full h-2.5 rounded-full bg-soft-blue overflow-hidden">
@@ -1126,6 +1121,7 @@ export function TeacherStudentProfile({
   studentId: string;
   courseId?: string;
 }) {
+  const english = useStudentLanguage();
   const { data, loading, error, setData } = useData<StudentDetail>(
     `/api/teacher/experience/students/${studentId}${courseId ? `?courseId=${encodeURIComponent(courseId)}` : ''}`
   );
@@ -1161,7 +1157,7 @@ export function TeacherStudentProfile({
     <Shell
       active="students"
       contextual={{
-        title: data ? `الملف التعليمي: ${data.student.user.name}` : 'الملف التعليمي',
+        title: data ? `${teacherText('الملف التعليمي:', english)} ${data.student.user.name}` : 'الملف التعليمي',
         back: '/teacher/students',
         backLabel: 'دليل الطلاب',
         action: (
@@ -1193,11 +1189,11 @@ export function TeacherStudentProfile({
                 )}
                 <div>
                   <h1 className="font-headline text-headline-md text-primary-navy">
-                    {data.student.user.name} ({data.student.age} سنوات)
+                    <bdi dir="auto">{data.student.user.name}</bdi> ({formatNumber(english ? 'en' : 'ar', data.student.age)} سنوات)
                   </h1>
                   <p className="font-label text-label-sm text-light-on-surface-variant">
-                    {levelText(data.student.level)} • {data.course.title}
-                    {data.student.parent ? ` • ولي الأمر: ${data.student.parent.user.name}` : ''}
+                    {levelLabel(data.student.level, english)} • <bdi dir="auto">{data.course.title}</bdi>
+                    {data.student.parent ? ` ${teacherText('• ولي الأمر:', english)} ${data.student.parent.user.name}` : ''}
                   </p>
                 </div>
               </div>
@@ -1206,10 +1202,10 @@ export function TeacherStudentProfile({
                   الحضور: {attendancePct === null ? 'لا توجد حصص' : `${attendancePct}%`}
                 </span>
                 <span className="px-gutter-md py-gutter-xs rounded-full bg-soft-blue text-primary-navy">
-                  الواجبات: {data.homework.graded}/{data.homework.submitted}
+                  الواجبات: {formatNumber(english ? 'en' : 'ar', data.homework.graded)}/{formatNumber(english ? 'en' : 'ar', data.homework.submitted)}
                 </span>
                 <span className="px-gutter-md py-gutter-xs rounded-full bg-pastel-butter text-on-pastel-butter">
-                  نشاط الألعاب: {data.games.completed} لعبة
+                  نشاط الألعاب: {formatNumber(english ? 'en' : 'ar', data.games.completed)} لعبة
                 </span>
               </div>
             </section>
@@ -1221,9 +1217,9 @@ export function TeacherStudentProfile({
                 <div className="grid grid-cols-2 gap-gutter-sm tabular-nums">
                   {data.skills.map((skill) => (
                     <div key={skill.skill.title} className="p-gutter-md rounded-xl bg-soft-canvas">
-                      <span className="font-label text-label-sm">{skill.skill.title}</span>
-                      <p className="font-title text-title-lg text-primary-navy">{skill.status}</p>
-                      {skill.note && <p className="font-label text-label-sm">{skill.note}</p>}
+                      <span className="font-label text-label-sm"><bdi dir="auto">{skill.skill.title}</bdi></span>
+                      <p className="font-title text-title-lg text-primary-navy">{statusLabel(skill.status, english)}</p>
+                      {skill.note && <p className="font-label text-label-sm"><bdi dir="auto">{skill.note}</bdi></p>}
                     </div>
                   ))}
                   {!data.skills.length && (
@@ -1238,7 +1234,7 @@ export function TeacherStudentProfile({
                     key={r.id}
                     className="p-gutter-md rounded-xl bg-pastel-mint text-on-pastel-mint font-label text-label-sm"
                   >
-                    {r.session.title} ({dateText(r.session.scheduledAt)}): {r.note || r.performance}
+                    <bdi dir="auto">{r.session.title}</bdi> ({dateText(english, r.session.scheduledAt)}): <bdi dir="auto">{r.note || statusLabel(r.performance, english)}</bdi>
                   </div>
                 ))}
                 {!data.reports.length && <p>لا توجد تقارير منشورة بعد.</p>}
@@ -1272,14 +1268,14 @@ export function TeacherStudentProfile({
                     </Link>
                   </div>
                 </form>
-                {notice && <p role="status">{notice}</p>}
+                {notice && <p role="status">{teacherError(notice, english)}</p>}
                 {data.notes.length > 1 && (
                   <details className="font-label text-label-sm">
                     <summary>الملاحظات السابقة</summary>
                     {data.notes.slice(1).map((n) => (
                       <div key={n.id} className="p-gutter-md rounded-xl bg-soft-canvas">
-                        <p>{n.body}</p>
-                        <small>{dateText(n.createdAt)}</small>
+                        <p><bdi dir="auto">{n.body}</bdi></p>
+                        <small>{dateText(english, n.createdAt)}</small>
                       </div>
                     ))}
                   </details>

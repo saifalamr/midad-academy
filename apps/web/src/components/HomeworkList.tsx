@@ -1,4 +1,5 @@
 'use client';
+import { teacherText } from '@/components/teacher/teacher-localization';
 import { enrollmentError } from '@/lib/enrollment-errors';
 import { useLanguage } from '@/components/shared/LanguageProvider';
 import { studentText } from '@/components/student-stitch/localization';
@@ -55,7 +56,7 @@ export default function HomeworkList() {
         <span className="tag">{en ? 'Learning progress' : 'متابعة التعلم'}</span>
         <h1>
           {user?.role === 'TEACHER'
-            ? 'تصحيح واجبات الحصص'
+            ? teacherText('تصحيح واجبات الحصص', en)
             : user?.role === 'PARENT'
               ? en
                 ? 'My children’s homework'
@@ -98,9 +99,9 @@ export default function HomeworkList() {
         {items.map((item) => (
           <article className="card pad" key={item.id}>
             <span className="tag">{item.studentName ?? item.courseTitle}</span>
-            <h2>{item.title}</h2>
+            <h2><bdi dir="auto">{item.title}</bdi></h2>
             <p>
-              {item.sessionTitle} · {item.courseTitle}
+              {item.sessionTitle} · <bdi dir="auto">{item.courseTitle}</bdi>
             </p>
             {user?.role === 'PARENT' ? (
               <>
@@ -118,14 +119,14 @@ export default function HomeworkList() {
                 {item.publishedAt &&
                   item.audioAnswers?.map((id) => <AudioPlayback key={id} audioId={id} />)}
                 {item.publishedAt && item.feedback && (
-                  <p className="homework-feedback">{item.feedback}</p>
+                  <p className="homework-feedback"><bdi dir="auto">{item.feedback}</bdi></p>
                 )}
               </>
             ) : (
               <>
                 <p>
                   {user?.role === 'TEACHER'
-                    ? `${item.submissions} تسليم · ${item.pending} بانتظار الاعتماد`
+                    ? `${item.submissions} ${teacherText('تسليم ·', en)} ${item.pending} ${teacherText('بانتظار الاعتماد', en)}`
                     : (
                         {
                           NOT_SUBMITTED: en ? 'Not submitted yet' : 'لم تسلم بعد',
@@ -141,7 +142,7 @@ export default function HomeworkList() {
                   href={`/${user?.role === 'TEACHER' ? 'teacher' : 'student'}/homework/${item.id}`}
                 >
                   {user?.role === 'TEACHER'
-                    ? 'مراجعة وتسليم الدرجات'
+                    ? teacherText('مراجعة وتسليم الدرجات', en)
                     : item.status === 'NOT_SUBMITTED'
                       ? en
                         ? 'Do homework'

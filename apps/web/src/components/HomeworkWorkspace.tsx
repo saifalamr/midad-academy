@@ -1,4 +1,6 @@
 'use client';
+import { localizeTeacher, teacherText } from '@/components/teacher/teacher-localization';
+import { useStudentLanguage } from '@/components/student-stitch/localization';
 import { enrollmentError } from '@/lib/enrollment-errors';
 import { useLanguage } from '@/components/shared/LanguageProvider';
 import { studentText } from '@/components/student-stitch/localization';
@@ -66,7 +68,7 @@ export default function HomeworkWorkspace({ sessionId }: { sessionId: string }) 
       <header>
         <span className="tag">{studentText('واجب الحصة', en)}</span>
         <h1>{data?.session.title ?? studentText('واجب الحصة', en)}</h1>
-        <p>{data?.session.course.title}</p>
+        <p><bdi dir="auto">{data?.session.course.title}</bdi></p>
       </header>
       {loading && <p role="status">{en ? 'Loading homework…' : 'جارٍ تحميل الواجب…'}</p>}
       {error && (
@@ -87,10 +89,10 @@ export default function HomeworkWorkspace({ sessionId }: { sessionId: string }) 
             sessionId={sessionId}
             userId={user.id}
           />
-        ) : user?.role === 'TEACHER' ? (
+        ) : user?.role === 'TEACHER' ? localizeTeacher(
           <>
             <h2>
-              {data.homework?.title ??
+              {data.homework?.title ? <bdi dir="auto">{data.homework.title}</bdi> :
                 (en ? 'No homework for this class' : 'لا يوجد واجب لهذه الحصة')}
             </h2>
             <p>
@@ -105,7 +107,7 @@ export default function HomeworkWorkspace({ sessionId }: { sessionId: string }) 
                   questions={data.homework!.questions}
                 />
               ))}
-          </>
+          </>, en
         ) : null)}
     </main>
   );
@@ -703,6 +705,7 @@ function GradeEditor({
   initial: Submission;
   questions: HomeworkQuestion[];
 }) {
+  const english = useStudentLanguage();
   const [submission, setSubmission] = useState(initial);
   const [grades, setGrades] = useState(initial.grades ?? {});
   const [feedback, setFeedback] = useState(initial.feedback ?? '');
@@ -714,7 +717,7 @@ function GradeEditor({
     if (busy) return;
     if (
       publish &&
-      !window.confirm('اعتماد النتيجة وإظهارها للطالب وولي الأمر؟ بعد الاعتماد لا يمكن تعديلها.')
+      !window.confirm(teacherText('اعتماد النتيجة وإظهارها للطالب وولي الأمر؟ بعد الاعتماد لا يمكن تعديلها.', english))
     )
       return;
     setBusy(true);
@@ -739,12 +742,12 @@ function GradeEditor({
       setBusy(false);
     }
   }
-  return (
-    <article className="card pad homework-question" aria-label={`تصحيح ${initial.studentName}`}>
-      <h2>{initial.studentName}</h2>
+  return localizeTeacher(
+    <article className="card pad homework-question" aria-label={`${teacherText('تصحيح', english)} ${initial.studentName}`}>
+      <h2><bdi dir="auto">{initial.studentName}</bdi></h2>
       <p>
         {submission.publishedAt ? 'نتيجة معتمدة' : 'بانتظار الاعتماد'} ·{' '}
-        {new Date(initial.submittedAt).toLocaleString('ar')}
+        {new Date(initial.submittedAt).toLocaleString(english ? 'en' : 'ar')}
       </p>
       {error && (
         <PopupNotice role="alert" className="homework-error">
@@ -759,7 +762,7 @@ function GradeEditor({
       <fieldset disabled={busy} className="homework-fields">
         {questions.map((q) => (
           <div className="homework-grade" key={q.id}>
-            <b>{q.text}</b>
+            <b><bdi dir="auto">{q.text}</bdi></b>
             {q.type === 'AUDIO' ? (
               <>
                 <AudioPlayback audioId={initial.answers[q.id] as string} />
@@ -778,7 +781,7 @@ function GradeEditor({
                 </label>
               </>
             ) : (
-              <p>إجابة الطالب: {answerLabel(initial.answers[q.id])}</p>
+              <p>إجابة الطالب: {answerLabel(initial.answers[q.id], english)}</p>
             )}
             <p>
               الإجابة الصحيحة:{' '}
@@ -786,10 +789,10 @@ function GradeEditor({
                 ? 'تصحيح يدوي بعد الاستماع'
                 : q.type === 'MATCHING'
                   ? q.pairs!.map((p) => `${p.left} ← ${p.right}`).join(' · ')
-                  : answerLabel(q.correctAnswer!)}
+                  : answerLabel(q.correctAnswer!, english)}
             </p>
             <label className="field">
-              الدرجة — {q.text}
+              الدرجة — <bdi dir="auto">{q.text}</bdi>
               <input
                 className="input"
                 type="number"
@@ -825,6 +828,7 @@ function GradeEditor({
           </div>
         )}
       </fieldset>
-    </article>
+    </article>,
+    english
   );
 }

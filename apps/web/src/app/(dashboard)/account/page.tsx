@@ -1,4 +1,7 @@
 'use client';
+import { useAuth } from '@/components/AuthProvider';
+import { useLanguage } from '@/components/shared/LanguageProvider';
+import { localizeTeacher, teacherText } from '@/components/teacher/teacher-localization';
 
 import Icon from '@/components/Icon';
 import { PopupNotice, showPopup } from '@/components/FeedbackProvider';
@@ -11,6 +14,9 @@ import './account.css';
 type Profile = { name: string; email: string; role: string };
 
 export default function AccountPage() {
+  const { user: identity } = useAuth();
+  const { english } = useLanguage();
+  const en = english && identity?.role === 'TEACHER';
   const router = useRouter();
   const [user, setUser] = useState<Profile | null>(null);
   const [name, setName] = useState('');
@@ -98,7 +104,7 @@ export default function AccountPage() {
       setCurrentPassword('');
       setPassword('');
       setConfirmPassword('');
-      showPopup('تم تغيير كلمة المرور. سجّل الدخول مجددًا بالكلمة الجديدة.');
+      showPopup(teacherText('تم تغيير كلمة المرور. سجّل الدخول مجددًا بالكلمة الجديدة.', en));
       window.dispatchEvent(new Event('midad-auth'));
       router.replace('/login');
     } catch {
@@ -108,10 +114,10 @@ export default function AccountPage() {
     }
   }
 
-  return (
+  return localizeTeacher(
     <main className="midad account-page" dir="rtl">
       <Link href={user ? `/${user.role.toLowerCase()}` : '/'} className="account-back">
-        <Icon name="right" /> العودة للوحة التحكم
+        <Icon name={en ? 'left' : 'right'} /> العودة للوحة التحكم
       </Link>
       <header className="account-heading">
         <span className="eyebrow">إعدادات الحساب</span>
@@ -213,6 +219,7 @@ export default function AccountPage() {
           <p>إدارة الأكاديمية تتولى ربط حسابك بولي أمرك وتسجيلك في الدورات.</p>
         </section>
       )}
-    </main>
+    </main>,
+    en
   );
 }

@@ -1,4 +1,6 @@
 'use client';
+import { teacherError, localizeTeacher, teacherText } from '@/components/teacher/teacher-localization';
+import { useStudentLanguage } from '@/components/student-stitch/localization';
 import { use, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -22,6 +24,7 @@ type Data = {
   })[];
 };
 export default function WritingSession({ params }: { params: Promise<{ id: string }> }) {
+  const english = useStudentLanguage();
   const { user } = useAuth();
   const { id } = use(params);
   const embedded = useSearchParams().get('embedded') === '1';
@@ -76,7 +79,7 @@ export default function WritingSession({ params }: { params: Promise<{ id: strin
       setBusy(false);
     }
   }
-  return (
+  return localizeTeacher(
     <main className="writing-page" dir="rtl" data-writing-embedded={embedded}>
       {!embedded && <Link href={'/sessions/' + id}>العودة إلى الحصة</Link>}
       <h1>نتدرّب على الكتابة</h1>
@@ -85,7 +88,7 @@ export default function WritingSession({ params }: { params: Promise<{ id: strin
       </button>
       {error && (
         <PopupNotice>
-          {error}
+          {teacherError(error, english)}
           <button
             className="btn btn-outline"
             onClick={() => {
@@ -102,7 +105,7 @@ export default function WritingSession({ params }: { params: Promise<{ id: strin
       ) : (
         <>
           <p>
-            {data.session.courseTitle} · {data.session.title}
+            <bdi dir="auto">{data.session.courseTitle}</bdi> · <bdi dir="auto">{data.session.title}</bdi>
           </p>
           {data.staff && data.session.status !== 'CANCELLED' && (
             <>
@@ -126,7 +129,7 @@ export default function WritingSession({ params }: { params: Promise<{ id: strin
                         pathsReviewed: checked,
                       });
                       setSelected(template.id);
-                      showPopup('حُفظت الكلمة في مكتبتك؛ اختر إضافتها للحصة أدناه');
+                      showPopup(teacherText('حُفظت الكلمة في مكتبتك؛ اختر إضافتها للحصة أدناه', english));
                     });
                   }}
                 >
@@ -295,7 +298,7 @@ export default function WritingSession({ params }: { params: Promise<{ id: strin
                           useAs,
                           title: 'كتابة «' + library.find((t) => t.id === selected)?.word + '»',
                         });
-                        showPopup('أُضيف التمرين؛ النشاط يتاح عند بدء الحصة والواجب بعد انتهائها');
+                        showPopup(teacherText('أُضيف التمرين؛ النشاط يتاح عند بدء الحصة والواجب بعد انتهائها', english));
                       });
                     }}
                   >
@@ -401,7 +404,7 @@ export default function WritingSession({ params }: { params: Promise<{ id: strin
                       onClick={() =>
                         void action(async () => {
                           await api('/writing/tasks/' + t.id, 'DELETE');
-                          showPopup('أزيل التمرين الذي لم تُسلّم فيه محاولات');
+                          showPopup(teacherText('أزيل التمرين الذي لم تُسلّم فيه محاولات', english));
                         })
                       }
                     >
@@ -414,6 +417,7 @@ export default function WritingSession({ params }: { params: Promise<{ id: strin
           </section>
         </>
       )}
-    </main>
+    </main>,
+    english
   );
 }

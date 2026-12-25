@@ -18,6 +18,8 @@ export default function WorkspaceShell({ children }: { children: React.ReactNode
     english &&
     (path === '/academy' ||
       path === '/courses' ||
+      path.startsWith('/teacher/') ||
+      (path === '/account' && user?.role === 'TEACHER') ||
       path.startsWith('/student') ||
       path.startsWith('/parent'));
   const router = useRouter();

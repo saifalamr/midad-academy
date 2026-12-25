@@ -1,4 +1,6 @@
 'use client';
+import { teacherError, localizeTeacher, teacherText } from '@/components/teacher/teacher-localization';
+import { useStudentLanguage } from '@/components/student-stitch/localization';
 import { PopupNotice } from '@/components/FeedbackProvider';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -55,6 +57,7 @@ function ReportEditor({
   sessionId: string;
   onSaved: (report: Report) => void;
 }) {
+  const english = useStudentLanguage();
   const [values, setValues] = useState({
     performance: student.report?.performance ?? 'NOT_ASSESSED',
     participationCount: student.report?.participationCount ?? 0,
@@ -84,7 +87,7 @@ function ReportEditor({
     if (busy || published) return;
     if (
       publish &&
-      !window.confirm('اعتماد التقرير وإظهاره لولي الأمر؟ بعد الاعتماد لا يمكن تعديله.')
+      !window.confirm(teacherText('اعتماد التقرير وإظهاره لولي الأمر؟ بعد الاعتماد لا يمكن تعديله.', english))
     )
       return;
     setBusy(true);
@@ -111,15 +114,15 @@ function ReportEditor({
       setBusy(false);
     }
   }
-  return (
+  return localizeTeacher(
     <article
       className="card pad report-student"
       data-dirty={dirty}
-      aria-label={'تقرير ' + student.name}
+      aria-label={teacherText('تقرير', english) + ' ' + student.name}
     >
       <header>
         <div>
-          <h3>{student.name}</h3>
+          <h3><bdi dir="auto">{student.name}</bdi></h3>
           <span className={student.attended ? 'report-attended' : 'muted'}>
             {student.attended ? 'حضر الحصة' : 'لا يوجد حضور مسجل'}
           </span>
@@ -137,14 +140,14 @@ function ReportEditor({
         <label className="report-comment">
           قالب التقرير
           <select
-            aria-label={'قالب ' + student.name}
+            aria-label={teacherText('قالب', english) + ' ' + student.name}
             value=""
             onChange={(e) => {
               const template = reportTemplates.find((t) => t.id === e.target.value);
               if (
                 !template ||
                 (values.note.trim() &&
-                  !window.confirm('استبدال الملاحظة بالقالب؟ تقدر تعدله قبل الحفظ.'))
+                  !window.confirm(teacherText('استبدال الملاحظة بالقالب؟ تقدر تعدله قبل الحفظ.', english)))
               )
                 return;
               change({
@@ -168,7 +171,7 @@ function ReportEditor({
           <label>
             المستوى في هذه الحصة
             <select
-              aria-label={'مستوى ' + student.name}
+              aria-label={teacherText('مستوى', english) + ' ' + student.name}
               disabled={!student.attended}
               value={values.performance}
               onChange={(e) => change({ performance: e.target.value as Report['performance'] })}
@@ -183,7 +186,7 @@ function ReportEditor({
           <label>
             عدد المشاركات
             <input
-              aria-label={'مشاركات ' + student.name}
+              aria-label={teacherText('مشاركات', english) + ' ' + student.name}
               type="number"
               min={0}
               max={200}
@@ -196,7 +199,7 @@ function ReportEditor({
           <label>
             حالة الواجب
             <select
-              aria-label={'واجب ' + student.name}
+              aria-label={teacherText('واجب', english) + ' ' + student.name}
               value={values.homework}
               onChange={(e) => change({ homework: e.target.value as Report['homework'] })}
             >
@@ -211,7 +214,7 @@ function ReportEditor({
         <label className="report-comment">
           ملاحظة لولي الأمر
           <textarea
-            aria-label={'ملاحظة ' + student.name}
+            aria-label={teacherText('ملاحظة', english) + ' ' + student.name}
             rows={4}
             maxLength={3000}
             placeholder="ما الذي أتقنه الطفل؟ وما الذي يحتاج إلى مراجعته في البيت؟"
@@ -246,13 +249,15 @@ function ReportEditor({
       )}
       {error && (
         <PopupNotice role="alert" className="auth-error">
-          {error}
+          {teacherError(error, english)}
         </PopupNotice>
       )}
-    </article>
+    </article>,
+    english
   );
 }
 export default function SessionReports() {
+  const english = useStudentLanguage();
   const [sessions, setSessions] = useState<Session[]>([]);
   const [selected, setSelected] = useState('');
   const [detail, setDetail] = useState<Detail | null>(null);
@@ -310,13 +315,13 @@ export default function SessionReports() {
     if (id === selected) return;
     if (
       document.querySelector('.report-student[data-dirty="true"]') &&
-      !window.confirm('هناك تغييرات لم تُحفظ. الانتقال لحصة أخرى؟')
+      !window.confirm(teacherText('هناك تغييرات لم تُحفظ. الانتقال لحصة أخرى؟', english))
     )
       return;
     setSelected(id);
   }
   const published = detail?.students.filter((s) => s.report?.publishedAt).length ?? 0;
-  return (
+  return localizeTeacher(
     <main className="wrap reports-page" dir="rtl">
       <header className="report-heading">
         <div>
@@ -332,7 +337,7 @@ export default function SessionReports() {
         <p role="status">جارٍ تحميل الحصص…</p>
       ) : error ? (
         <PopupNotice className="card pad" role="alert">
-          <p>{error}</p>
+          <p>{teacherError(error, english)}</p>
           <button className="btn btn-outline" onClick={() => setReload((v) => v + 1)}>
             إعادة المحاولة
           </button>
@@ -348,8 +353,8 @@ export default function SessionReports() {
             <label htmlFor="report-session">اختر الحصة المكتملة</label>
             <select id="report-session" value={selected} onChange={(e) => choose(e.target.value)}>
               {sessions.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.courseTitle} · {s.title} · {sessionDate(s.scheduledAt, s.timeZone)} ·{' '}
+                <option dir="auto" key={s.id} value={s.id}>
+                  {s.courseTitle} · {s.title} · {sessionDate(s.scheduledAt, s.timeZone, english ? 'en' : 'ar')} ·{' '}
                   {s.pending} تقرير متبقٍ
                 </option>
               ))}
@@ -362,7 +367,7 @@ export default function SessionReports() {
             <p role="status">جارٍ تحميل طلاب الحصة…</p>
           ) : detailError ? (
             <PopupNotice className="card pad" role="alert">
-              <p>{detailError}</p>
+              <p>{teacherError(detailError, english)}</p>
               <button className="btn btn-outline" onClick={() => setDetailReload((v) => v + 1)}>
                 إعادة تحميل الطلاب
               </button>
@@ -372,10 +377,10 @@ export default function SessionReports() {
               <>
                 <section className="report-summary">
                   <div>
-                    <h2>{detail.title}</h2>
+                    <h2><bdi dir="auto">{detail.title}</bdi></h2>
                     <p>
-                      {detail.course.title} ·{' '}
-                      {sessionDate(detail.scheduledAt, detail.course.timeZone)}
+                      <bdi dir="auto">{detail.course.title}</bdi> ·{' '}
+                      {sessionDate(detail.scheduledAt, detail.course.timeZone, english ? 'en' : 'ar')}
                     </p>
                   </div>
                   <strong>
@@ -425,6 +430,7 @@ export default function SessionReports() {
           )}
         </>
       )}
-    </main>
+    </main>,
+    english
   );
 }

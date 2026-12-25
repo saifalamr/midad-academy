@@ -1,4 +1,6 @@
 'use client';
+import { localizeTeacher } from '@/components/teacher/teacher-localization';
+import { useStudentLanguage } from '@/components/student-stitch/localization';
 import { useEffect, useId, useRef, useState, type PointerEvent } from 'react';
 import type { WritingStrokes, WritingPoint } from '@/lib/writing';
 import './writing.css';
@@ -22,6 +24,7 @@ export default function WritingBoard({
   label?: string;
   demonstrate?: boolean;
 }) {
+  const english = useStudentLanguage();
   const svg = useRef<SVGSVGElement>(null);
   const active = useRef<{ id: number; points: WritingPoint[] } | null>(null);
   const [current, setCurrent] = useState<WritingPoint[]>([]);
@@ -62,7 +65,7 @@ export default function WritingBoard({
         <polyline key={i} points={s.map((p) => p.x + ',' + p.y).join(' ')} className={className} />
       )
     );
-  return (
+  return localizeTeacher(
     <div className="writing-board-wrap">
       <svg
         ref={svg}
@@ -187,6 +190,7 @@ export default function WritingBoard({
           </button>
         )}
       </div>
-    </div>
+    </div>,
+    english
   );
 }

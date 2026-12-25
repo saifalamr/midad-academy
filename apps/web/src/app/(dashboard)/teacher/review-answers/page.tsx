@@ -1,4 +1,6 @@
 'use client';
+import { teacherError, localizeTeacher, teacherText } from '@/components/teacher/teacher-localization';
+import { useStudentLanguage } from '@/components/student-stitch/localization';
 
 import { PopupNotice } from '@/components/FeedbackProvider';
 import Icon from '@/components/Icon';
@@ -34,6 +36,7 @@ function authFetch(path: string, options: RequestInit = {}) {
 }
 
 export default function ReviewAnswersPage() {
+  const english = useStudentLanguage();
   const router = useRouter();
   const [pending, setPending] = useState<PendingAnswer[]>([]);
   const [loading, setLoading] = useState(true);
@@ -86,7 +89,7 @@ export default function ReviewAnswersPage() {
       pointsAwarded < 0 ||
       pointsAwarded > a.points
     ) {
-      setError(`درجة «${a.questionText}» يجب أن تكون بين 0 و${a.points}.`);
+      setError(`${teacherText('درجة «', english)}${a.questionText}${teacherText('» يجب أن تكون بين 0 و', english)}${a.points}.`);
       return;
     }
     if (savingId) return;
@@ -105,7 +108,7 @@ export default function ReviewAnswersPage() {
       }
       setPending((prev) => prev.filter((p) => p.id !== a.id));
       setSavedMessage(
-        `حُفظ تصحيح إجابة ${a.studentName}. ستظهر النتيجة للطالب وولي أمره بعد اكتمال تصحيح الاختبار.`
+        `${teacherText('حُفظ تصحيح إجابة', english)} ${a.studentName}${teacherText('. ستظهر النتيجة للطالب وولي أمره بعد اكتمال تصحيح الاختبار.', english)}`
       );
     } catch {
       setError('تعذر الاتصال بالخادم. أعد المحاولة.');
@@ -114,7 +117,7 @@ export default function ReviewAnswersPage() {
     }
   }
 
-  return (
+  return localizeTeacher(
     <div className="midad" dir="rtl" style={{ background: 'var(--paper)', minHeight: '100vh' }}>
       <div className="wrap" style={{ paddingTop: 32, paddingBottom: 48 }}>
         <button
@@ -134,7 +137,7 @@ export default function ReviewAnswersPage() {
 
         {error && (
           <PopupNotice role="alert" className="auth-error" style={{ marginBottom: 16 }}>
-            {error}
+            {teacherError(error, english)}
           </PopupNotice>
         )}
         {savedMessage && (
@@ -163,7 +166,7 @@ export default function ReviewAnswersPage() {
             return (
               <div key={a.id} className="card pad" style={{ marginBottom: 16 }}>
                 <div style={{ fontSize: 12, color: 'var(--ink-3)', marginBottom: 6 }}>
-                  {a.courseTitle} · {a.quizTitle} · {a.studentName}
+                  <bdi dir="auto">{a.courseTitle}</bdi> · {a.quizTitle} · <bdi dir="auto">{a.studentName}</bdi>
                 </div>
                 <b style={{ fontSize: 14, display: 'block', marginBottom: 8 }}>{a.questionText}</b>
                 <div
@@ -228,6 +231,7 @@ export default function ReviewAnswersPage() {
           })
         )}
       </div>
-    </div>
+    </div>,
+    english
   );
 }

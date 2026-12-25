@@ -1,4 +1,6 @@
 'use client';
+import { teacherError, localizeTeacher } from '@/components/teacher/teacher-localization';
+import { useStudentLanguage } from '@/components/student-stitch/localization';
 import { PopupNotice } from '@/components/FeedbackProvider';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -35,6 +37,7 @@ async function api(path: string, method = 'GET') {
   return json.data;
 }
 export default function TeacherDashboard() {
+  const english = useStudentLanguage();
   const { user } = useAuth();
   const router = useRouter();
   const [courses, setCourses] = useState<Course[]>([]);
@@ -74,21 +77,21 @@ export default function TeacherDashboard() {
     }
   }
   const nextSession = sessions.find((session) => session.status === 'LIVE') ?? sessions[0];
-  return (
+  return localizeTeacher(
     <main className="wrap teacher-home" dir="rtl">
       <header className="dash-head">
         <div>
           <p className="dh-hi">
-            أهلاً، <b>{user?.name}</b>
+            أهلاً، <b><bdi dir="auto">{user?.name}</bdi></b>
           </p>
           <h1 className="dh-title">ما التالي في حصصك؟</h1>
           <p>الحصة الأقرب أولًا. أدوات التحضير والمتابعة متاحة تحتها.</p>
         </div>
       </header>
-      <Link className="btn btn-outline" href="/placement/manage">مراجعة تقييمات المستوى المسندة إليك</Link>
+      <Link className="btn btn-outline max-w-full whitespace-normal text-center" href="/placement/manage">مراجعة تقييمات المستوى المسندة إليك</Link>
       {error && (
         <PopupNotice className="auth-error" role="alert">
-          {error}
+          {teacherError(error, english)}
         </PopupNotice>
       )}
       {loading ? (
@@ -100,10 +103,10 @@ export default function TeacherDashboard() {
               <span className="pill">
                 {nextSession.status === 'LIVE' ? 'مباشرة الآن' : 'حصتك القادمة'}
               </span>
-              <h2>{nextSession.title}</h2>
+              <h2><bdi dir="auto">{nextSession.title}</bdi></h2>
               <p>
-                {nextSession.course.title} ·{' '}
-                {new Date(nextSession.scheduledAt).toLocaleString('ar', {
+                <bdi dir="auto">{nextSession.course.title}</bdi> ·{' '}
+                {new Date(nextSession.scheduledAt).toLocaleString(english ? 'en' : 'ar', {
                   dateStyle: 'full',
                   timeStyle: 'short',
                 })}
@@ -172,9 +175,9 @@ export default function TeacherDashboard() {
                 .map((s) => (
                   <div className="teacher-session-row" key={s.id}>
                     <div>
-                      <b>{s.title}</b>
+                      <b><bdi dir="auto">{s.title}</bdi></b>
                       <p>
-                        {s.course.title} · {new Date(s.scheduledAt).toLocaleString('ar')}
+                        <bdi dir="auto">{s.course.title}</bdi> · {new Date(s.scheduledAt).toLocaleString(english ? 'en' : 'ar')}
                       </p>
                     </div>
                     <button
@@ -203,8 +206,8 @@ export default function TeacherDashboard() {
                 <span className="tag">
                   {c.month || 'دورة سابقة'} · الأعمار {c.ageGroup}
                 </span>
-                <h3>{c.title}</h3>
-                <p>{c.description}</p>
+                <h3><bdi dir="auto">{c.title}</bdi></h3>
+                <p><bdi dir="auto">{c.description}</bdi></p>
                 <p>{c._count.enrollments} طلاب مسجلين</p>
                 <Link className="btn btn-outline" href={`/courses/${c.id}/lessons`}>
                   <Icon name="book" /> عرض المنهج
@@ -220,6 +223,7 @@ export default function TeacherDashboard() {
           )}
         </>
       )}
-    </main>
+    </main>,
+    english
   );
 }

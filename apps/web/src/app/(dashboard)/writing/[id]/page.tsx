@@ -1,4 +1,6 @@
 'use client';
+import { teacherError, localizeTeacher, teacherText } from '@/components/teacher/teacher-localization';
+import { useStudentLanguage } from '@/components/student-stitch/localization';
 import { use, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -8,7 +10,7 @@ import { PopupNotice, showPopup } from '@/components/FeedbackProvider';
 import WritingBoard from '@/components/WritingBoard';
 import WritingGuidance from '@/components/WritingGuidance';
 import {
-  writingVerdicts,
+  writingVerdict,
   type WritingTask,
   type WritingAttempt,
   type WritingStrokes,
@@ -31,18 +33,19 @@ function Review({
   task: WritingTask;
   refresh: () => void;
 }) {
+  const english = useStudentLanguage();
   const [verdict, setVerdict] = useState<'ACHIEVED' | 'PRACTICE'>(
     attempt.verdict === 'PENDING' ? 'PRACTICE' : attempt.verdict
   );
   const [feedback, setFeedback] = useState(attempt.feedback),
     [busy, setBusy] = useState(false),
     [error, setError] = useState('');
-  return (
+  return localizeTeacher(
     <article className="card pad">
-      <h2>محاولة {attempt.student.user.name}</h2>
+      <h2>محاولة <bdi dir="auto">{attempt.student.user.name}</bdi></h2>
       <p>
-        {writingVerdicts[attempt.verdict]} · سُلّمت{' '}
-        {new Date(attempt.submittedAt).toLocaleString('ar')}
+        {writingVerdict(attempt.verdict, english)} · سُلّمت{' '}
+        {new Date(attempt.submittedAt).toLocaleString(english ? 'en' : 'ar')}
       </p>
       <WritingBoard
         word={task.word}
@@ -52,7 +55,7 @@ function Review({
         label={'محاولة ' + attempt.student.user.name}
       />
       {attempt.guidance && <WritingGuidance result={attempt.guidance} />}
-      {error && <PopupNotice>{error}</PopupNotice>}
+      {error && <PopupNotice>{teacherError(error, english)}</PopupNotice>}
       <form
         onSubmit={async (e) => {
           e.preventDefault();
@@ -64,7 +67,7 @@ function Review({
               verdict,
               feedback,
             });
-            showPopup('نُشر تقييم الكتابة للطالب وولي الأمر');
+            showPopup(teacherText('نُشر تقييم الكتابة للطالب وولي الأمر', english));
             refresh();
           } catch (e) {
             setError(e instanceof Error ? e.message : 'تعذر الحفظ');
@@ -75,7 +78,7 @@ function Review({
       >
         <fieldset disabled={busy}>
           <label className="field">
-            تقييم {attempt.student.user.name}
+            تقييم <bdi dir="auto">{attempt.student.user.name}</bdi>
             <select
               className="input"
               value={verdict}
@@ -86,7 +89,7 @@ function Review({
             </select>
           </label>
           <label className="field">
-            ملاحظة {attempt.student.user.name}
+            ملاحظة <bdi dir="auto">{attempt.student.user.name}</bdi>
             <textarea
               className="input"
               required
@@ -99,10 +102,12 @@ function Review({
           <button className="btn btn-gold">اعتماد تقييم الكتابة</button>
         </fieldset>
       </form>
-    </article>
+    </article>,
+    english
   );
 }
 export default function WritingExercise({ params }: { params: Promise<{ id: string }> }) {
+  const english = useStudentLanguage();
   const { id } = use(params);
   const embedded = useSearchParams().get('embedded') === '1';
   const { user } = useAuth();
@@ -203,7 +208,7 @@ export default function WritingExercise({ params }: { params: Promise<{ id: stri
       setBusy(false);
     }
   }
-  return (
+  return localizeTeacher(
     <main className="writing-page" dir="rtl" data-writing-embedded={embedded}>
       <Link
         href={
@@ -218,7 +223,7 @@ export default function WritingExercise({ params }: { params: Promise<{ id: stri
       </Link>
       {error && (
         <PopupNotice>
-          {error}
+          {teacherError(error, english)}
           <button
             className="btn btn-outline"
             onClick={() => {
@@ -237,7 +242,7 @@ export default function WritingExercise({ params }: { params: Promise<{ id: stri
           <span className="tag">
             {data.task.useAs === 'HOMEWORK' ? 'واجب كتابة' : 'نشاط الحصة'}
           </span>
-          <h1>{data.task.title}</h1>
+          <h1><bdi dir="auto">{data.task.title}</bdi></h1>
           <p>{data.sessionTitle}</p>
           {data.staff ? (
             <>
@@ -265,7 +270,7 @@ export default function WritingExercise({ params }: { params: Promise<{ id: stri
             <>
               {data.attempts.map((a) => (
                 <article key={a.id} className="card pad">
-                  <h2>{a.student.user.name}</h2>
+                  <h2><bdi dir="auto">{a.student.user.name}</bdi></h2>
                   <p>حُفظت المحاولة وسُلّمت للمعلم.</p>
                   <WritingBoard
                     word={data.task.word}
@@ -275,8 +280,8 @@ export default function WritingExercise({ params }: { params: Promise<{ id: stri
                     label={'محاولة ' + a.student.user.name}
                   />
                   {a.guidance && <WritingGuidance result={a.guidance} />}
-                  <h3>{writingVerdicts[a.verdict]}</h3>
-                  {a.feedback && <p>{a.feedback}</p>}
+                  <h3>{writingVerdict(a.verdict, english)}</h3>
+                  {a.feedback && <p><bdi dir="auto">{a.feedback}</bdi></p>}
                 </article>
               ))}
             </>
@@ -337,7 +342,7 @@ export default function WritingExercise({ params }: { params: Promise<{ id: stri
                       sessionStorage.removeItem(storageKey);
                     } catch {}
                     setRevision((v) => v + 1);
-                    showPopup('حُفظت محاولتك وأُرسلت للمعلم');
+                    showPopup(teacherText('حُفظت محاولتك وأُرسلت للمعلم', english));
                   })
                 }
               >
@@ -353,6 +358,7 @@ export default function WritingExercise({ params }: { params: Promise<{ id: stri
           )}
         </>
       )}
-    </main>
+    </main>,
+    english
   );
 }
