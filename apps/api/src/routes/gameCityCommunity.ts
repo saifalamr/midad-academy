@@ -92,7 +92,15 @@ export async function gameCityCommunityRoutes(app: FastifyInstance) {
       select: { studentId: true, student: { select: { user: { select: { name: true } } } } },
     });
     const ids = [...new Set([...consent.map((row) => row.studentId), student.id])];
-    const earned = await prisma.studentRewardEvent.groupBy({ by: ['studentId'], where: { studentId: { in: ids }, ...(scope === 'COURSE' ? { courseId } : { createdAt: window ? { gte: window.start, lt: window.end } : { gte: new Date(8640000000000000) } }) }, _sum: { xp: true, coursePoints: true } });
+    // No academy ranking period exists until a time zone is configured.
+    const earned = scope === 'ACADEMY' && !window ? [] : await prisma.studentRewardEvent.groupBy({
+      by: ['studentId'],
+      where: {
+        studentId: { in: ids },
+        ...(window ? { createdAt: { gte: window.start, lt: window.end } } : { courseId }),
+      },
+      _sum: { xp: true, coursePoints: true },
+    });
     const scores = new Map(ids.map((id) => [id, 0]));
     for (const row of earned) scores.set(row.studentId, scope === 'COURSE' ? row._sum.coursePoints ?? 0 : row._sum.xp ?? 0);
     if (scope === 'ACADEMY' && window) { const legacy = await prisma.pointTransaction.groupBy({ by: ['studentId'], where: { studentId: { in: ids }, createdAt: { gte: window.start, lt: window.end } }, _sum: { points: true } }); for (const row of legacy) scores.set(row.studentId, (scores.get(row.studentId) ?? 0) + (row._sum.points ?? 0)); }

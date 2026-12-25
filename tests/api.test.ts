@@ -4176,6 +4176,11 @@ test('Phase 5 Batch A gates worlds, versions, assignments and leaderboard consen
   assert.equal((await call('POST', `/api/game-city/games/${listeningId}/versions/1/publish`, 'admin')).statusCode, 200);
   assert.equal((await call('PUT', `/api/game-city/leaderboard-consent/${profile.id}`, 'student', { consent: true })).statusCode, 403);
   assert.equal((await call('PUT', `/api/game-city/leaderboard-consent/${profile.id}`, 'otherParent', { consent: true })).statusCode, 404);
+  const unconfigured = await call('GET', '/api/game-city/leaderboards?scope=ACADEMY', 'student');
+  assert.equal(unconfigured.statusCode, 200, unconfigured.body);
+  assert.equal(unconfigured.json().data.periodEndsAt, null);
+  assert.equal(unconfigured.json().data.self.points, 0);
+  assert.deepEqual(unconfigured.json().data.entries, []);
   assert.equal((await call('PUT', '/api/game-city/settings', 'admin', { timeZone: 'Asia/Riyadh' })).statusCode, 200);
   await prisma.studentRewardEvent.create({ data: { studentId: profile.id, event: 'test_game', sourceKey: `phase5:${randomUUID()}`, xp: 7 } });
   assert.equal((await call('GET', '/api/game-city/catalog', 'student')).json().data.leaderboard.entries.some((entry: { studentId: string }) => entry.studentId === profile.id), false);
@@ -4413,6 +4418,11 @@ test('Phase 5 Batch D persists pause and verified results, claims challenges onc
   const sharedBoard = await call('GET', '/api/game-city/leaderboards?scope=ACADEMY', 'student');
   assert.equal(sharedBoard.json().data.self.shared, true);
   assert.ok(sharedBoard.json().data.entries.some((entry: { isSelf: boolean; firstName: string }) => entry.isSelf && entry.firstName === 'student'));
+  const courseBoard = await call('GET', `/api/game-city/leaderboards?scope=COURSE&courseId=${courseId}`, 'student');
+  assert.equal(courseBoard.statusCode, 200, courseBoard.body);
+  assert.equal(courseBoard.json().data.courseId, courseId);
+  assert.equal(courseBoard.json().data.self.shared, true);
+  assert.equal((await call('GET', '/api/game-city/leaderboards?scope=COURSE&courseId=preview-arabic', 'student')).statusCode, 400);
   assert.equal((await call('GET', `/api/game-city/leaderboards?scope=COURSE&courseId=${courseId}`, 'outsider')).statusCode, 403);
   assert.equal((await call('PUT', `/api/game-city/leaderboard-consent/${student.id}`, 'parent', { consent: false })).statusCode, 200);
   assert.equal((await call('GET', '/api/game-city/leaderboards?scope=ACADEMY', 'student')).json().data.entries.some((entry: { isSelf: boolean }) => entry.isSelf), false);
