@@ -1,4 +1,5 @@
 'use client';
+import { useAdminLabels } from '@/components/admin/admin-labels';
 import { PopupNotice } from '@/components/FeedbackProvider';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -45,6 +46,7 @@ export default function SessionPlan({
   sessionId: string;
   editable: boolean;
 }) {
+  const { errorText, ui, dir, language, number } = useAdminLabels();
   const [session, setSession] = useState<Session | null>(null);
   const [library, setLibrary] = useState<LibraryItem[]>([]);
   const [ids, setIds] = useState<string[]>([]);
@@ -113,83 +115,83 @@ export default function SessionPlan({
       setSession(updated);
       setMessage('حُفظت مواد الحصة وترتيبها');
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'تعذر الحفظ؛ اختياراتك باقية');
+      setError(e instanceof Error ? e.message : ui('تعذر الحفظ؛ اختياراتك باقية'));
     } finally {
       setSaving(false);
     }
   }
   return (
-    <main className="session-plan" dir="rtl">
+    <main className="session-plan" dir={dir}>
       <Link
         className="btn btn-outline btn-sm"
         href={editable ? `/admin/sessions/${sessionId}/details` : '/teacher'}
         onClick={(e) => {
-          if (dirty && !window.confirm('عندك تعديلات لم تُحفظ. تخرج من الصفحة؟'))
+          if (dirty && !window.confirm(ui('عندك تعديلات لم تُحفظ. تخرج من الصفحة؟')))
             e.preventDefault();
         }}
       >
-        العودة إلى {editable ? 'تفاصيل الحصة' : 'حصصي'}
+        {ui("العودة إلى")} {editable ? ui('تفاصيل الحصة') : ui('حصصي')}
       </Link>
       <header>
         <span className="tag">
-          <Icon name="book" /> منهج الحصة
+          <Icon name="book" /> {ui("منهج الحصة")}
         </span>
-        <h1>{session?.title || 'مواد الحصة'}</h1>
-        <p>مواد تجهزها الإدارة للمعلم، مرتبة حسب خطوات الشرح.</p>
+        <h1>{session?.title || ui('مواد الحصة')}</h1>
+        <p>{ui("مواد تجهزها الإدارة للمعلم، مرتبة حسب خطوات الشرح.")}</p>
       </header>
-      {loading && <p role="status">جارٍ تحميل خطة الحصة…</p>}
+      {loading && <p role="status">{ui("جارٍ تحميل خطة الحصة…")}</p>}
       {error && (
         <PopupNotice className="plan-error" role="alert">
-          {error}
+          {errorText(error)}
           <button
             className="btn btn-outline btn-sm"
             disabled={saving}
             onClick={() => {
-              if (!dirty || window.confirm('إعادة التحميل ستستبدل تعديلاتك غير المحفوظة. تكمل؟')) {
+              if (!dirty || window.confirm(ui('إعادة التحميل ستستبدل تعديلاتك غير المحفوظة. تكمل؟'))) {
                 setMessage('');
                 setReload((n) => n + 1);
               }
             }}
           >
-            إعادة تحميل الخطة
+            {ui("إعادة تحميل الخطة")}
           </button>
         </PopupNotice>
       )}
       {message && (
         <p role="status" className="plan-success">
-          {message}
+          {ui(message)}
         </p>
       )}
       {!loading && session && (
         <>
           <p>
-            {new Date(session.scheduledAt).toLocaleString('ar', {
+            {new Date(session.scheduledAt).toLocaleString(language, {
               timeZone: session.course?.timeZone,
             })}{' '}
             ·{' '}
             {
               (
                 {
-                  SCHEDULED: 'مجدولة',
-                  LIVE: 'مباشرة',
-                  COMPLETED: 'منتهية',
-                  CANCELLED: 'ملغاة',
+                  SCHEDULED: ui('مجدولة'),
+                  LIVE: ui('مباشرة'),
+                  COMPLETED: ui('منتهية'),
+                  CANCELLED: ui('ملغاة'),
                 } as Record<string, string>
               )[session.status]
             }
           </p>
           {editable && !canEdit && (
             <p className="plan-info">
-              مواد هذه الحصة محفوظة للعرض فقط. التعديل متاح قبل بداية الحصة.
+              {ui("مواد هذه الحصة محفوظة للعرض فقط. التعديل متاح قبل بداية الحصة.")}
             </p>
           )}
           <div className="plan-columns">
-            <section className="card pad" aria-label="ترتيب مواد الحصة">
-              <h2>مواد الحصة ({ids.length})</h2>
-              <p>المعلم يشوف هذا الترتيب داخل الحصة.</p>
+            <section className="card pad" aria-label={ui("ترتيب مواد الحصة")}>
+              <h2>{ui("مواد الحصة (")}{number(ids.length)})</h2>
+              <p>{ui("المعلم يشوف هذا الترتيب داخل الحصة.")}</p>
               {!ids.length && (
                 <p>
-                  لم تُخصص مواد لهذه الحصة بعد.{editable && ' اختر مواد من المنهج، ثم احفظ الخطة.'}
+                  {ui("لم تُخصص مواد لهذه الحصة بعد.")}{editable && ui(' اختر مواد من المنهج، ثم احفظ الخطة.')}
                 </p>
               )}
               <ol className="plan-list">
@@ -198,15 +200,15 @@ export default function SessionPlan({
                   if (!item) return null;
                   return (
                     <li key={id} className="plan-item">
-                      <span className="plan-number">{index + 1}</span>
+                      <span className="plan-number">{number(index + 1)}</span>
                       <div className="plan-copy">
                         <b>{item.title}</b>
                         <small>
                           {item.type === 'PDF'
-                            ? 'ملف PDF'
+                            ? ui('ملف PDF')
                             : item.type === 'IMAGE'
-                              ? 'صورة'
-                              : 'فيديو'}
+                              ? ui('صورة')
+                              : ui('فيديو')}
                         </small>
                         {item.description && <p>{item.description}</p>}
                         {!editable &&
@@ -218,7 +220,7 @@ export default function SessionPlan({
                               target="_blank"
                               rel="noopener noreferrer"
                             >
-                              فتح المادة
+                              {ui("فتح المادة")}
                             </a>
                           )}
                       </div>
@@ -226,27 +228,27 @@ export default function SessionPlan({
                         <div className="plan-actions">
                           <button
                             disabled={saving || index === 0}
-                            aria-label={`تقديم ${item.title}`}
+                            aria-label={`${ui("تقديم")} ${item.title}`}
                             onClick={() => move(index, -1)}
                           >
-                            تقديم
+                            {ui("تقديم")}
                           </button>
                           <button
                             disabled={saving || index === ids.length - 1}
-                            aria-label={`تأخير ${item.title}`}
+                            aria-label={`${ui("تأخير")} ${item.title}`}
                             onClick={() => move(index, 1)}
                           >
-                            تأخير
+                            {ui("تأخير")}
                           </button>
                           <button
                             disabled={saving}
-                            aria-label={`إزالة ${item.title}`}
+                            aria-label={`${ui("إزالة")} ${item.title}`}
                             onClick={() => {
                               setIds((previous) => previous.filter((v) => v !== id));
                               setMessage('');
                             }}
                           >
-                            إزالة
+                            {ui("إزالة")}
                           </button>
                         </div>
                       )}
@@ -260,28 +262,28 @@ export default function SessionPlan({
                   disabled={saving || !dirty || loading}
                   onClick={() => void save()}
                 >
-                  {saving ? 'جارٍ الحفظ…' : 'حفظ مواد الحصة'}
+                  {saving ? ui('جارٍ الحفظ…') : ui('حفظ مواد الحصة')}
                 </button>
               )}
-              {dirty && <p className="plan-info">عندك تغييرات لم تُحفظ بعد.</p>}
+              {dirty && <p className="plan-info">{ui("عندك تغييرات لم تُحفظ بعد.")}</p>}
             </section>
             {canEdit && (
-              <section className="card pad" aria-label="مواد منهج الدورة">
-                <h2>منهج الدورة</h2>
-                <p>اختر حتى ٥٠ مادة. رفع الملفات والصور والفيديو من إدارة المنهج.</p>
+              <section className="card pad" aria-label={ui("مواد منهج الدورة")}>
+                <h2>{ui("منهج الدورة")}</h2>
+                <p>{ui("اختر حتى ٥٠ مادة. رفع الملفات والصور والفيديو من إدارة المنهج.")}</p>
                 <Link
                   className="btn btn-outline btn-sm"
                   href={`/courses/${session.courseId}/content`}
                   onClick={(e) => {
-                    if (dirty && !window.confirm('احفظ تعديلاتك أولًا، أو اخرج بدون حفظ؟'))
+                    if (dirty && !window.confirm(ui('احفظ تعديلاتك أولًا، أو اخرج بدون حفظ؟')))
                       e.preventDefault();
                   }}
                 >
-                  إدارة المنهج والمواد
+                  {ui("إدارة المنهج والمواد")}
                 </Link>
                 {!library.length && (
                   <p>
-                    أضف ملفات PDF أو صورًا أو فيديو إلى منهج الدورة أولًا، ثم أعد تحميل هذه الصفحة.
+                    {ui("أضف ملفات PDF أو صورًا أو فيديو إلى منهج الدورة أولًا، ثم أعد تحميل هذه الصفحة.")}
                   </p>
                 )}
                 <ul className="plan-list">
@@ -291,19 +293,19 @@ export default function SessionPlan({
                       <div className="plan-copy">
                         <b>{item.title}</b>
                         <small>
-                          {item.type === 'PDF' ? 'PDF' : item.type === 'IMAGE' ? 'صورة' : 'فيديو'}
+                          {item.type === 'PDF' ? 'PDF' : item.type === 'IMAGE' ? ui('صورة') : ui('فيديو')}
                         </small>
                       </div>
                       <button
                         className="btn btn-outline btn-sm"
                         disabled={saving || ids.includes(item.id) || ids.length >= 50}
-                        aria-label={`إضافة ${item.title}`}
+                        aria-label={`${ui("إضافة")} ${item.title}`}
                         onClick={() => {
                           setIds((previous) => [...previous, item.id]);
                           setMessage('');
                         }}
                       >
-                        {ids.includes(item.id) ? 'مضافة' : 'إضافة'}
+                        {ids.includes(item.id) ? ui('مضافة') : ui('إضافة')}
                       </button>
                     </li>
                   ))}

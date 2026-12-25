@@ -1,4 +1,5 @@
 'use client';
+import { useAdminLabels } from '@/components/admin/admin-labels';
 import { PopupNotice } from '@/components/FeedbackProvider';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -98,14 +99,15 @@ function Field({
   );
 }
 function CourseFields({ item, teachers }: { item?: Course; teachers: Teacher[] }) {
+  const { ui } = useAdminLabels();
   const [ageMin = 5, ageMax = 7] = item?.ageGroup.split(/[–-]/).map(Number) ?? [];
   const [bankEnabled, setBankEnabled] = useState(item?.bankTransferEnabled ?? false);
   return (
     <>
-      <Field label="اسم الدورة" name="title" value={item?.title} />
+      <Field label={ui("اسم الدورة")} name="title" value={item?.title} />
       <label className="field">
-        وصف الدورة
-        <textarea
+        {ui("وصف الدورة")}
+        <textarea dir="auto"
           className="input"
           name="description"
           required
@@ -116,16 +118,16 @@ function CourseFields({ item, teachers }: { item?: Course; teachers: Teacher[] }
       </label>
       <div className="admin-fields">
         <label className="field">
-          المعلم المسؤول
+          {ui("المعلم المسؤول")}
           <select
-            aria-label="المعلم المسؤول"
+            aria-label={ui("المعلم المسؤول")}
             className="input"
             name="teacherId"
             required
             defaultValue={item?.teacher.id ?? ''}
           >
             <option value="" disabled>
-              اختر المعلم
+              {ui("اختر المعلم")}
             </option>
             {teachers.map((t) => (
               <option key={t.id} value={t.id}>
@@ -135,14 +137,14 @@ function CourseFields({ item, teachers }: { item?: Course; teachers: Teacher[] }
           </select>
         </label>
         <Field
-          label="شهر الدورة"
+          label={ui("شهر الدورة")}
           name="month"
           type="month"
           disabled={!!item && !item.month && item.classSessions.length > 0}
           value={item?.month ?? new Date().toISOString().slice(0, 7)}
         />
         <Field
-          label="العمر من (سنوات)"
+          label={ui("العمر من (سنوات)")}
           name="ageMin"
           type="number"
           value={ageMin}
@@ -150,7 +152,7 @@ function CourseFields({ item, teachers }: { item?: Course; teachers: Teacher[] }
           max={15}
         />
         <Field
-          label="العمر إلى (سنوات)"
+          label={ui("العمر إلى (سنوات)")}
           name="ageMax"
           type="number"
           value={ageMax}
@@ -158,7 +160,7 @@ function CourseFields({ item, teachers }: { item?: Course; teachers: Teacher[] }
           max={15}
         />
         <Field
-          label="السعر الشهري بالدولار"
+          label={ui("السعر الشهري بالدولار")}
           name="price"
           type="number"
           value={item?.price ?? 0}
@@ -166,21 +168,21 @@ function CourseFields({ item, teachers }: { item?: Course; teachers: Teacher[] }
           max={100000}
         />
         <Field
-          label="عدد المقاعد"
+          label={ui("عدد المقاعد")}
           name="maxStudents"
           type="number"
           value={item?.maxStudents ?? 10}
           min={1}
           max={100}
         />
-        <label className="field">صيغة الدورة<select name="format" className="input" defaultValue={item?.format ?? 'UNSPECIFIED'}><option value="UNSPECIFIED">تحددها الإدارة لاحقاً</option><option value="GROUP">مجموعة صغيرة</option><option value="INDIVIDUAL">حصة فردية</option></select></label>
-        <label className="field"><input type="checkbox" name="onlinePaymentEnabled" defaultChecked={item?.onlinePaymentEnabled ?? false} /> تفعيل دفع Stripe لهذه الدورة</label>
-        <label className="field"><input type="checkbox" name="bankTransferEnabled" checked={bankEnabled} onChange={e=>setBankEnabled(e.target.checked)} /> تفعيل التحويل البنكي لهذه الدورة</label>
-        <label className="field">تعليمات التحويل البنكي<textarea name="bankTransferInstructions" className="input" rows={3} maxLength={3000} required={bankEnabled} defaultValue={item?.bankTransferInstructions ?? ''} /></label>
+        <label className="field">{ui("صيغة الدورة")}<select name="format" className="input" defaultValue={item?.format ?? 'UNSPECIFIED'}><option value="UNSPECIFIED">{ui("تحددها الإدارة لاحقاً")}</option><option value="GROUP">{ui("مجموعة صغيرة")}</option><option value="INDIVIDUAL">{ui("حصة فردية")}</option></select></label>
+        <label className="field"><input type="checkbox" name="onlinePaymentEnabled" defaultChecked={item?.onlinePaymentEnabled ?? false} /> {ui("تفعيل دفع Stripe لهذه الدورة")}</label>
+        <label className="field"><input type="checkbox" name="bankTransferEnabled" checked={bankEnabled} onChange={e=>setBankEnabled(e.target.checked)} /> {ui("تفعيل التحويل البنكي لهذه الدورة")}</label>
+        <label className="field">{ui("تعليمات التحويل البنكي")}<textarea dir="auto" name="bankTransferInstructions" className="input" rows={3} maxLength={3000} required={bankEnabled} defaultValue={item?.bankTransferInstructions ?? ''} /></label>
         <label className="field">
-          المنطقة الزمنية للدورة
+          {ui("المنطقة الزمنية للدورة")}
           <select
-            aria-label="المنطقة الزمنية للدورة"
+            aria-label={ui("المنطقة الزمنية للدورة")}
             className="input"
             name="timeZone"
             defaultValue={item?.timeZone ?? 'Europe/Istanbul'}
@@ -205,6 +207,7 @@ function CourseFields({ item, teachers }: { item?: Course; teachers: Teacher[] }
   );
 }
 export default function AdminPage() {
+  const { errorText, ui, dir, language, number } = useAdminLabels();
   const [data, setData] = useState<Overview>(empty);
   const [tab, setTab] = useState('overview');
   const [selected, setSelected] = useState('');
@@ -272,7 +275,7 @@ export default function AdminPage() {
       setMessage('تم حفظ التعديل.');
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'تعذر الاتصال');
+      setError(e instanceof Error ? e.message : ui('تعذر الاتصال'));
     } finally {
       mutation.current = false;
       setBusy(false);
@@ -299,31 +302,31 @@ export default function AdminPage() {
   const sections = [
     {
       id: 'courses',
-      label: 'الدورات والمواعيد',
+      label: ui('الدورات والمواعيد'),
       count: data.courses.length,
       icon: 'book' as const,
-      description: 'إعداد الدورات، التسجيلات، ومواعيد الحصص.',
+      description: ui('إعداد الدورات، التسجيلات، ومواعيد الحصص.'),
     },
     {
       id: 'students',
-      label: 'الطلاب',
+      label: ui('الطلاب'),
       count: data.students.length,
       icon: 'graduate' as const,
-      description: 'حسابات الطلاب وربط كل طفل بولي أمره.',
+      description: ui('حسابات الطلاب وربط كل طفل بولي أمره.'),
     },
     {
       id: 'parents',
-      label: 'أولياء الأمور',
+      label: ui('أولياء الأمور'),
       count: data.parents.length,
       icon: 'family' as const,
-      description: 'دليل الأسر وحسابات أولياء الأمور.',
+      description: ui('دليل الأسر وحسابات أولياء الأمور.'),
     },
     {
       id: 'teachers',
-      label: 'المعلمون',
+      label: ui('المعلمون'),
       count: data.teachers.length,
       icon: 'graduate' as const,
-      description: 'أنشئ حسابات المعلمين وراجع من يمكن تعيينه للدورات.',
+      description: ui('أنشئ حسابات المعلمين وراجع من يمكن تعيينه للدورات.'),
     },
   ];
   const activeSection = sections.find((section) => section.id === tab);
@@ -331,12 +334,12 @@ export default function AdminPage() {
     value.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase());
 
   return (
-    <main className="admin-page" dir="rtl">
+    <main className="admin-page" dir={dir}>
       <header className="admin-heading">
         <div>
           <span className="eyebrow">MIDAD ACADEMY</span>
-          <h1>{activeSection?.label || 'إدارة الأكاديمية'}</h1>
-          <p>{activeSection?.description || 'ملخص العمل اليومي وخطوات المتابعة.'}</p>
+          <h1>{activeSection?.label || ui('إدارة الأكاديمية')}</h1>
+          <p>{activeSection?.description || ui('ملخص العمل اليومي وخطوات المتابعة.')}</p>
         </div>
         <button
           className="btn btn-outline"
@@ -353,39 +356,39 @@ export default function AdminPage() {
             }
           }}
         >
-          <Icon name="refresh" /> تحديث
+          <Icon name="refresh" /> {ui("تحديث")}
         </button>
       </header>
-      <Link className="btn btn-outline" href="/placement/manage">أسئلة تحديد المستوى ومواعيد التقييم</Link>
+      <Link className="btn btn-outline" href="/placement/manage">{ui("أسئلة تحديد المستوى ومواعيد التقييم")}</Link>
       {!loading && !error && tab === 'overview' && (
-        <section className="admin-overview" aria-label="أرقام الأكاديمية">
+        <section className="admin-overview" aria-label={ui("أرقام الأكاديمية")}>
           {[
             {
-              label: 'الدورات',
+              label: ui('الدورات'),
               count: data.courses.length,
               icon: 'book' as const,
               destination: 'courses',
             },
             {
-              label: 'حصص مباشرة',
+              label: ui('حصص مباشرة'),
               count: liveSessions,
               icon: 'video' as const,
               destination: 'courses',
             },
             {
-              label: 'أولياء الأمور',
+              label: ui('أولياء الأمور'),
               count: data.parents.length,
               icon: 'family' as const,
               destination: 'parents',
             },
             {
-              label: 'الطلاب',
+              label: ui('الطلاب'),
               count: data.students.length,
               icon: 'graduate' as const,
               destination: 'students',
             },
             {
-              label: 'المعلمون',
+              label: ui('المعلمون'),
               count: data.teachers.length,
               icon: 'edit' as const,
               destination: 'teachers',
@@ -398,53 +401,53 @@ export default function AdminPage() {
               onClick={() => openSection(metric.destination)}
             >
               <Icon name={metric.icon} />
-              <strong>{metric.count}</strong>
+              <strong>{number(metric.count)}</strong>
               <span>{metric.label}</span>
             </button>
           ))}
         </section>
       )}
       {!loading && !error && tab === 'overview' && (
-        <section className="card pad admin-next" aria-label="الخطوة التالية للإدارة">
+        <section className="card pad admin-next" aria-label={ui("الخطوة التالية للإدارة")}>
           <div>
-            <span className="eyebrow">الخطوة التالية</span>
+            <span className="eyebrow">{ui("الخطوة التالية")}</span>
             <h2>
               {!data.teachers.length
-                ? 'أضف المعلم الأول'
+                ? ui('أضف المعلم الأول')
                 : !data.courses.length
-                  ? 'جهّز أول دورة'
-                  : 'تابع طلبات الأسر'}
+                  ? ui('جهّز أول دورة')
+                  : ui('تابع طلبات الأسر')}
             </h2>
             <p>
               {!data.teachers.length
-                ? 'أنشئ حساب المعلم، ثم عيّنه على دورة.'
+                ? ui('أنشئ حساب المعلم، ثم عيّنه على دورة.')
                 : !data.courses.length
-                  ? 'أنشئ الدورة وحدد المعلم والمواعيد ليظهر التسجيل للأسر.'
-                  : 'راجع طلبات التسجيل، ثم ارجع هنا لإدارة الدورات والحصص.'}
+                  ? ui('أنشئ الدورة وحدد المعلم والمواعيد ليظهر التسجيل للأسر.')
+                  : ui('راجع طلبات التسجيل، ثم ارجع هنا لإدارة الدورات والحصص.')}
             </p>
           </div>
           {!data.teachers.length ? (
             <button className="btn btn-gold" onClick={() => openSection('teachers')}>
-              إضافة معلم
+              {ui("إضافة معلم")}
             </button>
           ) : !data.courses.length ? (
             <button className="btn btn-gold" onClick={() => openSection('courses')}>
-              إنشاء دورة
+              {ui("إنشاء دورة")}
             </button>
           ) : (
             <Link className="btn btn-gold" href="/academy">
-              طلبات التسجيل
+              {ui("طلبات التسجيل")}
             </Link>
           )}
         </section>
       )}
       {tab === 'overview' && (
-        <nav className="admin-quick-links" aria-label="أقسام الإدارة">
+        <nav className="admin-quick-links" aria-label={ui("أقسام الإدارة")}>
           {sections.map((section) => (
             <button key={section.id} type="button" onClick={() => openSection(section.id)}>
               <Icon name={section.icon} />
               <span>{section.label}</span>
-              <small>{section.count}</small>
+              <small>{number(section.count)}</small>
             </button>
           ))}
         </nav>
@@ -452,17 +455,17 @@ export default function AdminPage() {
       {activeSection && (
         <div className="admin-section-tools">
           <button type="button" className="admin-back" onClick={() => openSection('overview')}>
-            العودة للملخص
+            {ui("العودة للملخص")}
           </button>
           <label className="field">
-            بحث في {activeSection.label}
+            {ui("بحث في")} {activeSection.label}
             <input
               className="input"
               type="search"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder={
-                tab === 'courses' ? 'اسم الدورة أو المعلم' : 'الاسم أو البريد الإلكتروني'
+                tab === 'courses' ? ui('اسم الدورة أو المعلم') : ui('الاسم أو البريد الإلكتروني')
               }
             />
           </label>
@@ -470,27 +473,27 @@ export default function AdminPage() {
       )}
       {error && (
         <PopupNotice className="auth-error" role="alert">
-          {error}
+          {errorText(error)}
         </PopupNotice>
       )}
       {message && (
         <p className="admin-success" role="status">
-          {message}
+          {ui(message)}
         </p>
       )}
-      {loading && <p role="status">جارٍ تحميل بيانات الأكاديمية…</p>}
+      {loading && <p role="status">{ui("جارٍ تحميل بيانات الأكاديمية…")}</p>}
       {!loading && (
         <fieldset disabled={busy} className="admin-body">
           {tab === 'teachers' && (
             <div className="admin-columns">
               <section className="card pad">
-                <span className="eyebrow">حساب جديد</span>
-                <h2>إضافة معلم</h2>
+                <span className="eyebrow">{ui("حساب جديد")}</span>
+                <h2>{ui("إضافة معلم")}</h2>
                 <details className="admin-create-panel" open={!data.teachers.length}>
                   <summary>
-                    إضافة معلم جديد <Icon name="plus" />
+                    {ui("إضافة معلم جديد")} <Icon name="plus" />
                   </summary>
-                  <p>سلّم المعلم بيانات دخوله بعد إنشاء الحساب.</p>
+                  <p>{ui("سلّم المعلم بيانات دخوله بعد إنشاء الحساب.")}</p>
                   <form
                     onSubmit={(e) => {
                       e.preventDefault();
@@ -498,20 +501,20 @@ export default function AdminPage() {
                       void save('/teachers', 'POST', values(form), form);
                     }}
                   >
-                    <Field label="اسم المعلم" name="name" />
-                    <Field label="البريد الإلكتروني" name="email" type="email" />
+                    <Field label={ui("اسم المعلم")} name="name" />
+                    <Field label={ui("البريد الإلكتروني")} name="email" type="email" />
                     <Field
-                      label="كلمة المرور (10 أحرف على الأقل)"
+                      label={ui("كلمة المرور (10 أحرف على الأقل)")}
                       name="password"
                       type="password"
                     />
-                    <button className="btn btn-gold">إنشاء حساب المعلم</button>
+                    <button className="btn btn-gold">{ui("إنشاء حساب المعلم")}</button>
                   </form>
                 </details>
               </section>
               <section className="card pad">
-                <span className="eyebrow">دليل المعلمين</span>
-                <h2>المعلمون ({data.teachers.length})</h2>
+                <span className="eyebrow">{ui("دليل المعلمين")}</span>
+                <h2>{ui("المعلمون (")}{number(data.teachers.length)})</h2>
                 {data.teachers
                   .filter((t) => matches(`${t.user.name} ${t.user.email}`))
                   .map((t) => (
@@ -519,15 +522,15 @@ export default function AdminPage() {
                       <b>{t.user.name}</b>
                       <span dir="ltr">{t.user.email}</span>
                       <small>
-                        {data.courses.filter((c) => c.teacher.id === t.id).length} دورات
+                        {number(data.courses.filter((c) => c.teacher.id === t.id).length)} {ui("دورات")}
                       </small>
                     </div>
                   ))}
                 {!data.teachers.length ? (
-                  <p>أضف أول معلم لتعيينه على دورة.</p>
+                  <p>{ui("أضف أول معلم لتعيينه على دورة.")}</p>
                 ) : (
                   !data.teachers.some((t) => matches(`${t.user.name} ${t.user.email}`)) && (
-                    <p>لا يوجد معلم يطابق البحث.</p>
+                    <p>{ui("لا يوجد معلم يطابق البحث.")}</p>
                   )
                 )}
               </section>
@@ -538,13 +541,13 @@ export default function AdminPage() {
               {tab === 'students' && (
                 <div className="admin-student-layout">
                   <section className="card pad">
-                    <span className="eyebrow">حساب الطالب</span>
-                    <h2>إضافة ابن لولي الأمر</h2>
+                    <span className="eyebrow">{ui("حساب الطالب")}</span>
+                    <h2>{ui("إضافة ابن لولي الأمر")}</h2>
                     <details className="admin-create-panel" open={!data.students.length}>
                       <summary>
-                        إنشاء حساب طالب <Icon name="plus" />
+                        {ui("إنشاء حساب طالب")} <Icon name="plus" />
                       </summary>
-                      <p>ولي الأمر يسجّل بنفسه؛ هنا ننشئ حساب الطفل ونربطه بأسرته.</p>
+                      <p>{ui("ولي الأمر يسجّل بنفسه؛ هنا ننشئ حساب الطفل ونربطه بأسرته.")}</p>
                       <form
                         onSubmit={(e) => {
                           e.preventDefault();
@@ -554,16 +557,16 @@ export default function AdminPage() {
                         }}
                       >
                         <label className="field">
-                          ولي الأمر
+                          {ui("ولي الأمر")}
                           <select
-                            aria-label="ولي الأمر"
+                            aria-label={ui("ولي الأمر")}
                             name="parentId"
                             className="input"
                             required
                             defaultValue=""
                           >
                             <option value="" disabled>
-                              اختر ولي الأمر
+                              {ui("اختر ولي الأمر")}
                             </option>
                             {data.parents.map((p) => (
                               <option value={p.id} key={p.id}>
@@ -572,26 +575,26 @@ export default function AdminPage() {
                             ))}
                           </select>
                         </label>
-                        <Field label="اسم الطالب" name="name" />
-                        <Field label="اسم المستخدم (حروف إنجليزية وأرقام)" name="username" />
+                        <Field label={ui("اسم الطالب")} name="name" />
+                        <Field label={ui("اسم المستخدم (حروف إنجليزية وأرقام)")} name="username" />
                         <Field
-                          label="كلمة المرور (10 أحرف على الأقل)"
+                          label={ui("كلمة المرور (10 أحرف على الأقل)")}
                           name="password"
                           type="password"
                         />
-                        <Field label="العمر" name="age" type="number" min={5} max={15} />
+                        <Field label={ui("العمر")} name="age" type="number" min={5} max={15} />
                         <button className="btn btn-gold" disabled={!data.parents.length}>
-                          إنشاء حساب الطالب
+                          {ui("إنشاء حساب الطالب")}
                         </button>
                       </form>
                       {!data.parents.length && (
-                        <p>لا يوجد أولياء أمور بعد. يبدأ ولي الأمر من صفحة التسجيل.</p>
+                        <p>{ui("لا يوجد أولياء أمور بعد. يبدأ ولي الأمر من صفحة التسجيل.")}</p>
                       )}
                     </details>
                   </section>
                   <section className="card pad admin-student-list">
-                    <span className="eyebrow">حسابات الطلاب</span>
-                    <h2>الطلاب وربط الأسرة ({data.students.length})</h2>
+                    <span className="eyebrow">{ui("حسابات الطلاب")}</span>
+                    <h2>{ui("الطلاب وربط الأسرة (")}{number(data.students.length)})</h2>
                     {data.students
                       .filter((s) =>
                         matches(
@@ -604,11 +607,11 @@ export default function AdminPage() {
                             <b>{s.user.name}</b>
                             <span dir="ltr">{s.user.username || s.user.email}</span>
                             <small>
-                              {s.age} سنوات · {s.parent?.user.name || 'غير مرتبط بولي أمر'}
+                              {s.age} {ui("سنوات ·")} {s.parent?.user.name || ui('غير مرتبط بولي أمر')}
                             </small>
                           </div>
                           <details className="admin-student-link">
-                            <summary>تعديل ربط ولي الأمر</summary>
+                            <summary>{ui("تعديل ربط ولي الأمر")}</summary>
                             <form
                               onSubmit={(e) => {
                                 e.preventDefault();
@@ -620,16 +623,16 @@ export default function AdminPage() {
                               }}
                             >
                               <label className="field">
-                                ولي أمر {s.user.name}
+                                {ui("ولي أمر")} {s.user.name}
                                 <select
-                                  aria-label="ولي الأمر"
+                                  aria-label={ui("ولي الأمر")}
                                   className="input"
                                   name="parentId"
                                   defaultValue={s.parent?.id ?? ''}
                                   required
                                 >
                                   <option value="" disabled>
-                                    اختر ولي الأمر
+                                    {ui("اختر ولي الأمر")}
                                   </option>
                                   {data.parents.map((p) => (
                                     <option key={p.id} value={p.id}>
@@ -638,28 +641,28 @@ export default function AdminPage() {
                                   ))}
                                 </select>
                               </label>
-                              <button className="btn btn-outline btn-sm">حفظ الربط</button>
+                              <button className="btn btn-outline btn-sm">{ui("حفظ الربط")}</button>
                             </form>
                           </details>
                         </div>
                       ))}
                     {!data.students.length ? (
-                      <p>لم تُضف حسابات الطلاب بعد.</p>
+                      <p>{ui("لم تُضف حسابات الطلاب بعد.")}</p>
                     ) : (
                       !data.students.some((s) =>
                         matches(
                           `${s.user.name} ${s.user.username || ''} ${s.parent?.user.name || ''}`
                         )
-                      ) && <p>لا يوجد طالب يطابق البحث.</p>
+                      ) && <p>{ui("لا يوجد طالب يطابق البحث.")}</p>
                     )}
                   </section>
                 </div>
               )}
               {tab === 'parents' && (
                 <section className="card pad">
-                  <h2>أولياء الأمور ({data.parents.length})</h2>
+                  <h2>{ui("أولياء الأمور (")}{number(data.parents.length)})</h2>
                   <p>
-                    ينشئ ولي الأمر حسابه من صفحة التسجيل. أنشئ حساب الطفل من قسم الطلاب بعد ذلك.
+                    {ui("ينشئ ولي الأمر حسابه من صفحة التسجيل. أنشئ حساب الطفل من قسم الطلاب بعد ذلك.")}
                   </p>
                   {data.parents
                     .filter((p) =>
@@ -669,13 +672,13 @@ export default function AdminPage() {
                       <div className="admin-row" key={p.id}>
                         <b>{p.user.name}</b>
                         <span dir="ltr">{p.user.email}</span>
-                        <span dir="ltr">{p.user.whatsappPhone || 'رقم واتساب غير مضاف'}</span>
-                        <small>{p._count.children} أبناء</small>
+                        <span dir="ltr">{p.user.whatsappPhone || ui('رقم واتساب غير مضاف')}</span>
+                        <small>{p._count.children} {ui("أبناء")}</small>
                       </div>
                     ))}
                   {!data.parents.some((p) =>
                     matches(`${p.user.name} ${p.user.email} ${p.user.whatsappPhone || ''}`)
-                  ) && <p>لا توجد أسرة تطابق البحث.</p>}
+                  ) && <p>{ui("لا توجد أسرة تطابق البحث.")}</p>}
                 </section>
               )}
             </>
@@ -684,11 +687,11 @@ export default function AdminPage() {
             <div className="admin-course-workspace">
               <div className="admin-columns admin-courses-columns">
                 <section className="card pad">
-                  <span className="eyebrow">إنشاء جديد</span>
-                  <h2>إنشاء دورة شهرية</h2>
+                  <span className="eyebrow">{ui("إنشاء جديد")}</span>
+                  <h2>{ui("إنشاء دورة شهرية")}</h2>
                   <details className="admin-create-panel" open={!data.courses.length}>
                     <summary>
-                      إنشاء دورة جديدة <Icon name="plus" />
+                      {ui("إنشاء دورة جديدة")} <Icon name="plus" />
                     </summary>
                     <form
                       onSubmit={(e) => {
@@ -699,15 +702,15 @@ export default function AdminPage() {
                     >
                       <CourseFields teachers={data.teachers} />
                       <button className="btn btn-gold" disabled={!data.teachers.length}>
-                        إنشاء الدورة
+                        {ui("إنشاء الدورة")}
                       </button>
                     </form>
-                    {!data.teachers.length && <p>أضف المعلم من قسم المعلمين أولًا.</p>}
+                    {!data.teachers.length && <p>{ui("أضف المعلم من قسم المعلمين أولًا.")}</p>}
                   </details>
                 </section>
                 <section className="card pad">
-                  <span className="eyebrow">اختر دورة لإدارتها</span>
-                  <h2>الدورات ({data.courses.length})</h2>
+                  <span className="eyebrow">{ui("اختر دورة لإدارتها")}</span>
+                  <h2>{ui("الدورات (")}{number(data.courses.length)})</h2>
                   <div className="admin-course-list">
                     {data.courses
                       .filter((c) => matches(`${c.title} ${c.teacher.user.name}`))
@@ -720,20 +723,20 @@ export default function AdminPage() {
                         >
                           <b>{c.title}</b>
                           <span>
-                            {c.month || 'دورة سابقة'} · {c.teacher.user.name}
+                            {c.month || ui('دورة سابقة')} · {c.teacher.user.name}
                           </span>
                           <small>
-                            {c.enrollments.filter((e) => e.status === 'ACTIVE').length} /{' '}
-                            {c.maxStudents} طالب · ${c.price} / شهر
+                            {number(c.enrollments.filter((e) => e.status === 'ACTIVE').length)} /{' '}
+                            {number(c.maxStudents)} {ui("طالب · $")}{number(c.price)} {ui("/ شهر")}
                           </small>
                         </button>
                       ))}
                   </div>
                   {!data.courses.length ? (
-                    <p>ابدأ بإنشاء أول دورة شهرية.</p>
+                    <p>{ui("ابدأ بإنشاء أول دورة شهرية.")}</p>
                   ) : (
                     !data.courses.some((c) => matches(`${c.title} ${c.teacher.user.name}`)) && (
-                      <p>لا توجد دورة تطابق البحث.</p>
+                      <p>{ui("لا توجد دورة تطابق البحث.")}</p>
                     )
                   )}
                 </section>
@@ -742,15 +745,15 @@ export default function AdminPage() {
                 <section className="card pad admin-detail" key={course.id}>
                   <div className="admin-heading">
                     <div>
-                      <span className="eyebrow">الدورة المختارة</span>
+                      <span className="eyebrow">{ui("الدورة المختارة")}</span>
                       <h2>{course.title}</h2>
                     </div>
                     <Link className="btn btn-outline" href={`/courses/${course.id}/content`}>
-                      <Icon name="book" /> إدارة المنهج والمواد
+                      <Icon name="book" /> {ui("إدارة المنهج والمواد")}
                     </Link>
                   </div>
                   <details>
-                    <summary>تعديل بيانات الدورة وتعيين المعلم</summary>
+                    <summary>{ui("تعديل بيانات الدورة وتعيين المعلم")}</summary>
                     <form
                       onSubmit={(e) => {
                         e.preventDefault();
@@ -758,7 +761,7 @@ export default function AdminPage() {
                       }}
                     >
                       <CourseFields key={course.id} item={course} teachers={data.teachers} />
-                      <button className="btn btn-gold">حفظ بيانات الدورة</button>
+                      <button className="btn btn-gold">{ui("حفظ بيانات الدورة")}</button>
                     </form>
                   </details>
                   <div className="admin-columns">
@@ -767,9 +770,8 @@ export default function AdminPage() {
                       open={!course.enrollments.some((en) => en.status === 'ACTIVE')}
                     >
                       <summary>
-                        الطلاب المسجلون (
-                        {course.enrollments.filter((en) => en.status === 'ACTIVE').length}) · إضافة
-                        طالب
+                        {ui("الطلاب المسجلون (")}
+                        {number(course.enrollments.filter((en) => en.status === 'ACTIVE').length)}{ui(") · إضافة طالب")}
                       </summary>
                       {course.enrollments
                         .filter((e) => e.status === 'ACTIVE')
@@ -781,7 +783,7 @@ export default function AdminPage() {
                               onClick={() => {
                                 if (
                                   window.confirm(
-                                    `إلغاء تسجيل ${en.student.user.name} في هذه الدورة؟`
+                                    `${ui("إلغاء تسجيل")} ${en.student.user.name} ${ui("في هذه الدورة؟")}`
                                   )
                                 )
                                   void save(
@@ -790,7 +792,7 @@ export default function AdminPage() {
                                   );
                               }}
                             >
-                              إلغاء التسجيل
+                              {ui("إلغاء التسجيل")}
                             </button>
                           </div>
                         ))}
@@ -805,16 +807,16 @@ export default function AdminPage() {
                         }}
                       >
                         <label className="field">
-                          تسجيل طالب في الدورة
+                          {ui("تسجيل طالب في الدورة")}
                           <select
-                            aria-label="تسجيل طالب في الدورة"
+                            aria-label={ui("تسجيل طالب في الدورة")}
                             className="input"
                             name="studentId"
                             required
                             defaultValue=""
                           >
                             <option value="" disabled>
-                              اختر الطالب المرتبط بأسرته
+                              {ui("اختر الطالب المرتبط بأسرته")}
                             </option>
                             {data.students
                               .filter(
@@ -831,14 +833,14 @@ export default function AdminPage() {
                               ))}
                           </select>
                         </label>
-                        <button className="btn btn-gold">تسجيل الطالب</button>
+                        <button className="btn btn-gold">{ui("تسجيل الطالب")}</button>
                       </form>
                     </details>
                     <details className="admin-work-panel" open={!course.classSessions.length}>
-                      <summary>إضافة موعد حصة</summary>
+                      <summary>{ui("إضافة موعد حصة")}</summary>
                       <p>
-                        أدخل الموعد بتوقيت جهازك ({Intl.DateTimeFormat().resolvedOptions().timeZone}
-                        ). تُراجع حدود الشهر بتوقيت الدورة: {course.timeZone}.
+                        {ui("أدخل الموعد بتوقيت جهازك (")}{Intl.DateTimeFormat().resolvedOptions().timeZone}
+                        {ui("). تُراجع حدود الشهر بتوقيت الدورة:")} {course.timeZone}.
                       </p>
                       <form
                         onSubmit={(e) => {
@@ -857,43 +859,43 @@ export default function AdminPage() {
                           );
                         }}
                       >
-                        <Field label="عنوان الحصة" name="title" />
+                        <Field label={ui("عنوان الحصة")} name="title" />
                         <Field
-                          label="التاريخ والوقت بتوقيت جهازك"
+                          label={ui("التاريخ والوقت بتوقيت جهازك")}
                           name="scheduledAt"
                           type="datetime-local"
                         />
                         <Field
-                          label="المدة بالدقائق"
+                          label={ui("المدة بالدقائق")}
                           name="durationMinutes"
                           type="number"
                           value={50}
                           min={5}
                           max={240}
                         />
-                        <button className="btn btn-gold">إضافة الموعد</button>
+                        <button className="btn btn-gold">{ui("إضافة الموعد")}</button>
                       </form>
                     </details>
                   </div>
-                  <h3>مواعيد الدورة</h3>
+                  <h3>{ui("مواعيد الدورة")}</h3>
                   {course.classSessions.map((s) => (
                     <div className="admin-session" key={s.id}>
                       <div>
                         <b>{s.title}</b>
                         <span>
-                          {new Date(s.scheduledAt).toLocaleString('ar', {
+                          {new Date(s.scheduledAt).toLocaleString(language, {
                             timeZone: course.timeZone,
                           })}{' '}
-                          · {course.timeZone} · {s.durationMinutes} دقيقة
+                          · {course.timeZone} · {number(s.durationMinutes)} {ui("دقيقة")}
                         </span>
                       </div>
                       <span className="admin-session-status">
                         {(
                           {
-                            SCHEDULED: 'مجدولة',
-                            LIVE: 'مباشرة',
-                            COMPLETED: 'منتهية',
-                            CANCELLED: 'ملغاة',
+                            SCHEDULED: ui('مجدولة'),
+                            LIVE: ui('مباشرة'),
+                            COMPLETED: ui('منتهية'),
+                            CANCELLED: ui('ملغاة'),
                           } as Record<string, string>
                         )[s.status] || s.status}
                       </span>
@@ -902,47 +904,47 @@ export default function AdminPage() {
                           className="btn btn-gold btn-sm"
                           href={`/admin/sessions/${s.id}/details`}
                         >
-                          تفاصيل الحصة والحضور
+                          {ui("تفاصيل الحصة والحضور")}
                         </Link>
                         <Link
                           className="btn btn-outline btn-sm"
                           href={`/admin/sessions/${s.id}/materials`}
                         >
-                          مواد الحصة
+                          {ui("مواد الحصة")}
                         </Link>
                         <Link
                           className="btn btn-outline btn-sm"
                           href={`/admin/sessions/${s.id}/homework`}
                         >
-                          واجب الحصة
+                          {ui("واجب الحصة")}
                         </Link>
                         {s.status === 'LIVE' && (
                           <Link className="btn btn-gold btn-sm" href={`/classroom/${course.id}`}>
-                            مراقبة الحصة
+                            {ui("مراقبة الحصة")}
                           </Link>
                         )}
                         {s.status === 'SCHEDULED' && (
                           <button
                             className="btn btn-outline btn-sm"
                             onClick={() => {
-                              if (window.confirm('إلغاء هذا الموعد؟'))
+                              if (window.confirm(ui('إلغاء هذا الموعد؟')))
                                 void save(`/sessions/${s.id}/cancel`, 'PATCH');
                             }}
                           >
-                            إلغاء الموعد
+                            {ui("إلغاء الموعد")}
                           </button>
                         )}
                       </div>
                     </div>
                   ))}
-                  {!course.classSessions.length && <p>لا توجد مواعيد لهذه الدورة بعد.</p>}
+                  {!course.classSessions.length && <p>{ui("لا توجد مواعيد لهذه الدورة بعد.")}</p>}
                 </section>
               )}
             </div>
           )}
         </fieldset>
       )}
-      {busy && <p role="status">جارٍ حفظ التعديل…</p>}
+      {busy && <p role="status">{ui("جارٍ حفظ التعديل…")}</p>}
     </main>
   );
 }

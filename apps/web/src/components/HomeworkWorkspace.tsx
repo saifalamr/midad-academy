@@ -1,4 +1,5 @@
 'use client';
+import { useAdminLabels } from '@/components/admin/admin-labels';
 import { localizeTeacher, teacherText } from '@/components/teacher/teacher-localization';
 import { useStudentLanguage } from '@/components/student-stitch/localization';
 import { enrollmentError } from '@/lib/enrollment-errors';
@@ -113,6 +114,7 @@ export default function HomeworkWorkspace({ sessionId }: { sessionId: string }) 
   );
 }
 function HomeworkEditor({ data, sessionId }: { data: HomeworkData; sessionId: string }) {
+  const { errorText, ui, language, number } = useAdminLabels();
   const [title, setTitle] = useState(data.homework?.title ?? 'واجب ' + data.session.title);
   const [dueAt, setDueAt] = useState(() => {
     const raw = data.homework?.dueAt;
@@ -163,32 +165,32 @@ function HomeworkEditor({ data, sessionId }: { data: HomeworkData; sessionId: st
       setDirty(false);
       setMessage('حُفظ الواجب. يفتح للطلاب بعد انتهاء الحصة.');
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'تعذر الحفظ؛ بياناتك باقية');
+      setError(e instanceof Error ? e.message : ui('تعذر الحفظ؛ بياناتك باقية'));
     } finally {
       setBusy(false);
     }
   }
   return (
-    <section aria-label="إعداد واجب الحصة">
+    <section aria-label={ui("إعداد واجب الحصة")}>
       <p>
         {readOnly
-          ? 'الحصة بدأت؛ الواجب محفوظ للعرض فقط.'
-          : 'جهز الواجب قبل بداية الحصة. كل سؤال له درجة، والواجب يُسلم مرة واحدة.'}
+          ? ui('الحصة بدأت؛ الواجب محفوظ للعرض فقط.')
+          : ui('جهز الواجب قبل بداية الحصة. كل سؤال له درجة، والواجب يُسلم مرة واحدة.')}
       </p>
       {error && (
         <PopupNotice className="homework-error" role="alert">
-          {error}
+          {errorText(error)}
         </PopupNotice>
       )}
       {message && (
         <p role="status" className="homework-success">
-          {message}
+          {ui(message)}
         </p>
       )}
       <fieldset disabled={readOnly || busy} className="homework-fields">
         <label className="field">
-          عنوان الواجب
-          <input
+          {ui("عنوان الواجب")}
+          <input dir="auto"
             className="input"
             value={title}
             maxLength={200}
@@ -200,7 +202,7 @@ function HomeworkEditor({ data, sessionId }: { data: HomeworkData; sessionId: st
           />
         </label>
         <label className="field">
-          موعد التسليم (اختياري)
+          {ui("موعد التسليم (اختياري)")}
           <input
             className="input"
             type="datetime-local"
@@ -215,12 +217,12 @@ function HomeworkEditor({ data, sessionId }: { data: HomeworkData; sessionId: st
           <article
             key={q.id}
             className="card pad homework-question"
-            aria-label={`سؤال ${index + 1}`}
+            aria-label={`${ui("سؤال")} ${index + 1}`}
           >
-            <h2>السؤال {index + 1}</h2>
+            <h2>{ui("السؤال")} {number(index + 1)}</h2>
             <div className="homework-row">
               <label className="field">
-                نوع السؤال
+                {ui("نوع السؤال")}
                 <select
                   className="input"
                   value={q.type}
@@ -238,13 +240,13 @@ function HomeworkEditor({ data, sessionId }: { data: HomeworkData; sessionId: st
                 >
                   {Object.entries(kind).map(([key, label]) => (
                     <option key={key} value={key}>
-                      {label}
+                      {ui(label)}
                     </option>
                   ))}
                 </select>
               </label>
               <label className="field">
-                الدرجة
+                {ui("الدرجة")}
                 <input
                   className="input"
                   type="number"
@@ -256,8 +258,8 @@ function HomeworkEditor({ data, sessionId }: { data: HomeworkData; sessionId: st
               </label>
             </div>
             <label className="field">
-              نص السؤال
-              <textarea
+              {ui("نص السؤال")}
+              <textarea dir="auto"
                 className="input"
                 rows={2}
                 value={q.text}
@@ -267,8 +269,8 @@ function HomeworkEditor({ data, sessionId }: { data: HomeworkData; sessionId: st
             </label>
             {(q.type === 'MCQ' || q.type === 'ORDERING') && (
               <label className="field">
-                الخيارات — كل خيار بسطر
-                <textarea
+                {ui("الخيارات — كل خيار بسطر")}
+                <textarea dir="auto"
                   className="input"
                   rows={4}
                   value={q.options?.join('\n') ?? ''}
@@ -279,7 +281,7 @@ function HomeworkEditor({ data, sessionId }: { data: HomeworkData; sessionId: st
             {q.type === 'MCQ' &&
               q.options?.filter(Boolean).map((option) => (
                 <label key={option} className="field">
-                  صورة «{option}» (اختيارية)
+                  {ui("صورة «")}{option}{ui("» (اختيارية)")}
                   <select
                     className="input"
                     value={q.optionImages?.[option] ?? ''}
@@ -292,7 +294,7 @@ function HomeworkEditor({ data, sessionId }: { data: HomeworkData; sessionId: st
                       })
                     }
                   >
-                    <option value="">نص فقط</option>
+                    <option value="">{ui("نص فقط")}</option>
                     {data.session.materials?.map((material) => (
                       <option key={material.contentUrl} value={material.contentUrl}>
                         {material.title}
@@ -303,8 +305,8 @@ function HomeworkEditor({ data, sessionId }: { data: HomeworkData; sessionId: st
               ))}
             {q.type === 'ORDERING' ? (
               <label className="field">
-                الترتيب الصحيح — كل كلمة بسطر
-                <textarea
+                {ui("الترتيب الصحيح — كل كلمة بسطر")}
+                <textarea dir="auto"
                   className="input"
                   rows={4}
                   value={q.correctOrder?.join('\n') ?? ''}
@@ -313,7 +315,7 @@ function HomeworkEditor({ data, sessionId }: { data: HomeworkData; sessionId: st
               </label>
             ) : q.type === 'AUDIO' ? (
               <label className="field">
-                الحد الأقصى للتسجيل بالثواني
+                {ui("الحد الأقصى للتسجيل بالثواني")}
                 <input
                   className="input"
                   type="number"
@@ -322,13 +324,13 @@ function HomeworkEditor({ data, sessionId }: { data: HomeworkData; sessionId: st
                   value={q.maxSeconds ?? 60}
                   onChange={(e) => change(q.id, { maxSeconds: Number(e.target.value) })}
                 />
-                <small>التسجيل يصححه المعلم يدويًا بعد الاستماع.</small>
+                <small>{ui("التسجيل يصححه المعلم يدويًا بعد الاستماع.")}</small>
               </label>
             ) : q.type === 'MATCHING' ? (
               <div>
                 <label className="field">
-                  الأزواج الصحيحة — كل زوج بسطر، مثل: أ = أسد
-                  <textarea
+                  {ui("الأزواج الصحيحة — كل زوج بسطر، مثل: أ = أسد")}
+                  <textarea dir="auto"
                     className="input"
                     rows={4}
                     value={
@@ -355,14 +357,14 @@ function HomeworkEditor({ data, sessionId }: { data: HomeworkData; sessionId: st
                     }}
                   />
                   <small>
-                    من زوجين إلى ٨ أزواج، بدون تكرار. يمكن ربط المقابل بصورة من مواد هذه الحصة.
+                    {ui("من زوجين إلى ٨ أزواج، بدون تكرار. يمكن ربط المقابل بصورة من مواد هذه الحصة.")}
                   </small>
                 </label>
                 {q.pairs?.map(
                   (pair, index) =>
                     pair.right && (
                       <label className="field" key={index}>
-                        صورة «{pair.right}» (اختيارية)
+                        {ui("صورة «")}{pair.right}{ui("» (اختيارية)")}
                         <select
                           className="input"
                           value={pair.rightImageUrl ?? ''}
@@ -376,7 +378,7 @@ function HomeworkEditor({ data, sessionId }: { data: HomeworkData; sessionId: st
                             })
                           }
                         >
-                          <option value="">نص فقط</option>
+                          <option value="">{ui("نص فقط")}</option>
                           {data.session.materials?.map((material) => (
                             <option key={material.contentUrl} value={material.contentUrl}>
                               {material.title}
@@ -389,7 +391,7 @@ function HomeworkEditor({ data, sessionId }: { data: HomeworkData; sessionId: st
                           <img
                             className="matching-preview"
                             src={pair.rightImageUrl}
-                            alt={`معاينة صورة ${pair.right}`}
+                            alt={`${ui("معاينة صورة")} ${pair.right}`}
                           />
                         )}
                       </label>
@@ -398,20 +400,20 @@ function HomeworkEditor({ data, sessionId }: { data: HomeworkData; sessionId: st
               </div>
             ) : (
               <label className="field">
-                الإجابة الصحيحة
+                {ui("الإجابة الصحيحة")}
                 <select
                   className="input"
                   value={q.correctAnswer ?? ''}
                   onChange={(e) => change(q.id, { correctAnswer: e.target.value })}
                 >
                   <option value="" disabled>
-                    اختر الإجابة
+                    {ui("اختر الإجابة")}
                   </option>
                   {(q.type === 'TRUE_FALSE' ? ['true', 'false'] : (q.options ?? []))
                     .filter(Boolean)
                     .map((v, i) => (
                       <option key={i} value={v.trim()}>
-                        {answerLabel(v.trim())}
+                        {answerLabel(v.trim(), language === 'en')}
                       </option>
                     ))}
                 </select>
@@ -426,7 +428,7 @@ function HomeworkEditor({ data, sessionId }: { data: HomeworkData; sessionId: st
                   setMessage('');
                 }}
               >
-                حذف السؤال {index + 1}
+                {ui("حذف السؤال")} {number(index + 1)}
               </button>
             )}
           </article>
@@ -452,18 +454,18 @@ function HomeworkEditor({ data, sessionId }: { data: HomeworkData; sessionId: st
                 setMessage('');
               }}
             >
-              إضافة سؤال
+              {ui("إضافة سؤال")}
             </button>
             <button
               className="btn btn-gold"
               disabled={!dirty || !questions.length}
               onClick={() => void save()}
             >
-              {busy ? 'جارٍ الحفظ…' : 'حفظ الواجب'}
+              {busy ? ui('جارٍ الحفظ…') : ui('حفظ الواجب')}
             </button>
           </div>
         )}
-        {dirty && <p>تعديلاتك لم تُحفظ بعد.</p>}
+        {dirty && <p>{ui("تعديلاتك لم تُحفظ بعد.")}</p>}
       </fieldset>
     </section>
   );

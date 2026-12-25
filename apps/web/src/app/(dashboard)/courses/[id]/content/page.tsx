@@ -1,4 +1,5 @@
 'use client';
+import { useAdminLabels } from '@/components/admin/admin-labels';
 
 import { PopupNotice } from '@/components/FeedbackProvider';
 import Icon from '@/components/Icon';
@@ -87,6 +88,7 @@ function authFetch(path: string, options: RequestInit = {}) {
 }
 
 export default function CourseContentPage() {
+  const { errorText, ui, dir, number } = useAdminLabels();
   const router = useRouter();
   const { user } = useAuth();
   useEffect(() => {
@@ -167,7 +169,7 @@ export default function CourseContentPage() {
       });
       const json = await res.json();
       if (!res.ok) {
-        setFormError('تعذر إضافة المادة. راجع الحقول وحاول مرة أخرى.');
+        setFormError(ui('تعذر إضافة المادة. راجع الحقول وحاول مرة أخرى.'));
         return;
       }
       setLessons((prev) => [...prev, json.data]);
@@ -178,7 +180,7 @@ export default function CourseContentPage() {
       setContentUrl('');
       setDuration('');
     } catch {
-      setFormError('تعذر الاتصال بالخدمة. حاول مرة أخرى.');
+      setFormError(ui('تعذر الاتصال بالخدمة. حاول مرة أخرى.'));
     } finally {
       setSubmitting(false);
     }
@@ -208,7 +210,7 @@ export default function CourseContentPage() {
       });
       const json = await res.json();
       if (!res.ok) {
-        setUploadError(json.error || 'تعذر رفع الملف. أعد المحاولة.');
+        setUploadError(json.error || ui('تعذر رفع الملف. أعد المحاولة.'));
         return;
       }
 
@@ -223,7 +225,7 @@ export default function CourseContentPage() {
       setFormError('');
       setShowModal(true);
     } catch {
-      setUploadError('تعذر الاتصال بخدمة الملفات. أعد المحاولة.');
+      setUploadError(ui('تعذر الاتصال بخدمة الملفات. أعد المحاولة.'));
     } finally {
       setUploading(false);
     }
@@ -231,7 +233,7 @@ export default function CourseContentPage() {
 
   async function handleDelete(id: string) {
     const lesson = lessons.find((item) => item.id === id);
-    if (!window.confirm(`حذف ${lesson?.title || 'المادة'} من المنهج؟`)) return;
+    if (!window.confirm(`${ui("حذف")} ${lesson?.title || ui('المادة')} ${ui("من المنهج؟")}`)) return;
     const prev = lessons;
     setLessons((cur) => cur.filter((l) => l.id !== id));
     try {
@@ -239,7 +241,7 @@ export default function CourseContentPage() {
       if (!res.ok) throw new Error();
     } catch {
       setLessons(prev);
-      setUploadError('تعذر حذف المادة. حاول مرة أخرى.');
+      setUploadError(ui('تعذر حذف المادة. حاول مرة أخرى.'));
     }
   }
 
@@ -275,7 +277,7 @@ export default function CourseContentPage() {
       } catch {
         setLessons(lessons);
       }
-      setUploadError('تعذر تغيير الترتيب. أعد المحاولة.');
+      setUploadError(ui('تعذر تغيير الترتيب. أعد المحاولة.'));
     }
   }
 
@@ -308,7 +310,7 @@ export default function CourseContentPage() {
       const res = await authFetch(`/api/quiz/${lesson.quiz.id}`);
       const json = await res.json();
       if (!res.ok) {
-        setQuizError('تعذر تحميل الاختبار. حاول مرة أخرى.');
+        setQuizError(ui('تعذر تحميل الاختبار. حاول مرة أخرى.'));
         return;
       }
 
@@ -331,7 +333,7 @@ export default function CourseContentPage() {
       setQuestions(drafts.length ? drafts : [emptyQuestion()]);
       setOriginalQuestionIds(drafts.map((d) => d.id).filter((id): id is string => Boolean(id)));
     } catch {
-      setQuizError('تعذر الاتصال بالخدمة. حاول مرة أخرى.');
+      setQuizError(ui('تعذر الاتصال بالخدمة. حاول مرة أخرى.'));
     } finally {
       setQuizLoading(false);
     }
@@ -385,7 +387,7 @@ export default function CourseContentPage() {
     setQuizError('');
 
     if (!quizTitle.trim()) {
-      setQuizError('أدخل عنوان الاختبار.');
+      setQuizError(ui('أدخل عنوان الاختبار.'));
       return;
     }
     for (const [i, q] of questions.entries()) {
@@ -422,7 +424,7 @@ export default function CourseContentPage() {
           body: JSON.stringify({ title: quizTitle.trim(), passingScore: nextPassingScore }),
         });
         if (!metaRes.ok) {
-          setQuizError('تعذر تحديث الاختبار. راجع البيانات وحاول مرة أخرى.');
+          setQuizError(ui('تعذر تحديث الاختبار. راجع البيانات وحاول مرة أخرى.'));
           return;
         }
 
@@ -434,7 +436,7 @@ export default function CourseContentPage() {
             method: 'DELETE',
           });
           if (!delRes.ok && delRes.status !== 204) {
-            setQuizError('تعذر حذف السؤال. حاول مرة أخرى.');
+            setQuizError(ui('تعذر حذف السؤال. حاول مرة أخرى.'));
             return;
           }
         }
@@ -452,7 +454,7 @@ export default function CourseContentPage() {
                 body: JSON.stringify(payload),
               });
           if (!res.ok) {
-            setQuizError('تعذر حفظ السؤال. راجع البيانات وحاول مرة أخرى.');
+            setQuizError(ui('تعذر حفظ السؤال. راجع البيانات وحاول مرة أخرى.'));
             return;
           }
         }
@@ -478,7 +480,7 @@ export default function CourseContentPage() {
       });
       const quizJson = await quizRes.json();
       if (!quizRes.ok) {
-        setQuizError('تعذر إنشاء الاختبار. راجع البيانات وحاول مرة أخرى.');
+        setQuizError(ui('تعذر إنشاء الاختبار. راجع البيانات وحاول مرة أخرى.'));
         return;
       }
 
@@ -490,7 +492,7 @@ export default function CourseContentPage() {
           body: JSON.stringify(buildQuestionPayload(q)),
         });
         if (!qRes.ok) {
-          setQuizError('تعذر إضافة السؤال. راجع البيانات وحاول مرة أخرى.');
+          setQuizError(ui('تعذر إضافة السؤال. راجع البيانات وحاول مرة أخرى.'));
           return;
         }
       }
@@ -504,30 +506,30 @@ export default function CourseContentPage() {
       );
       setQuizLesson(null);
     } catch {
-      setQuizError('تعذر الاتصال بالخدمة. حاول مرة أخرى.');
+      setQuizError(ui('تعذر الاتصال بالخدمة. حاول مرة أخرى.'));
     } finally {
       setQuizSubmitting(false);
     }
   }
 
   if (user?.role !== 'ADMIN')
-    return <p role="status">هذه الصفحة لإدارة المنهج بواسطة الأكاديمية.</p>;
+    return <p role="status">{ui("هذه الصفحة لإدارة المنهج بواسطة الأكاديمية.")}</p>;
 
   return (
-    <div className="midad" style={{ background: 'var(--paper)', minHeight: '100vh' }}>
+    <div className="midad" dir={dir} style={{ background: 'var(--paper)', minHeight: '100vh' }}>
       <div className="wrap" style={{ paddingTop: 32, paddingBottom: 48 }}>
         <button
           className="btn btn-sm btn-outline"
           onClick={() => router.push(`/admin?section=courses&course=${courseId}`)}
           style={{ marginBottom: 16 }}
         >
-          <Icon name="left" /> العودة إلى الإدارة
+          <Icon name={dir === "rtl" ? "right" : "left"} /> {ui("العودة إلى الإدارة")}
         </button>
 
         <div className="page-head admin-content-head" style={{ marginBottom: 24 }}>
           <div>
-            <h1 className="dh-title">إدارة المنهج والمواد</h1>
-            <p className="dh-hi">أضف الملفات والوسائط هنا، ثم خصصها للحصة من خطة موادها.</p>
+            <h1 className="dh-title">{ui("إدارة المنهج والمواد")}</h1>
+            <p className="dh-hi">{ui("أضف الملفات والوسائط هنا، ثم خصصها للحصة من خطة موادها.")}</p>
           </div>
           <div className="admin-content-head-actions">
             <input
@@ -546,7 +548,7 @@ export default function CourseContentPage() {
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4">
                 <path d="M12 16V4M6 10l6-6 6 6M4 20h16" />
               </svg>
-              {uploading ? 'جارٍ الرفع…' : 'رفع ملف أو وسيط'}
+              {uploading ? ui('جارٍ الرفع…') : ui('رفع ملف أو وسيط')}
             </button>
             <button
               className="btn btn-gold btn-lg"
@@ -563,14 +565,14 @@ export default function CourseContentPage() {
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4">
                 <path d="M12 5v14M5 12h14" />
               </svg>
-              إضافة مادة
+              {ui("إضافة مادة")}
             </button>
           </div>
         </div>
 
         {uploadError && (
           <PopupNotice className="auth-error" style={{ marginBottom: 16 }}>
-            {uploadError}
+            {errorText(uploadError)}
           </PopupNotice>
         )}
 
@@ -579,14 +581,14 @@ export default function CourseContentPage() {
             className="card pad"
             style={{ textAlign: 'center', color: 'var(--ink-3)', fontSize: 14 }}
           >
-            جارٍ تحميل مواد المنهج…
+            {ui("جارٍ تحميل مواد المنهج…")}
           </div>
         ) : lessons.length === 0 ? (
           <div
             className="card pad"
             style={{ textAlign: 'center', color: 'var(--ink-3)', fontSize: 14 }}
           >
-            لا توجد مواد بعد. أضف أول مادة للمنهج من الزر أعلاه.
+            {ui("لا توجد مواد بعد. أضف أول مادة للمنهج من الزر أعلاه.")}
           </div>
         ) : (
           <div className="card" style={{ overflow: 'hidden' }}>
@@ -599,13 +601,13 @@ export default function CourseContentPage() {
                     idx < lessons.length - 1 ? '1px solid var(--line, #e5e7eb)' : 'none',
                 }}
               >
-                <div className="admin-curriculum-order" aria-label={`ترتيب ${lesson.title}`}>
+                <div className="admin-curriculum-order" aria-label={`${ui("ترتيب")} ${lesson.title}`}>
                   <button
                     className="btn btn-sm btn-outline"
                     style={{ padding: '2px 8px', lineHeight: 1 }}
                     onClick={() => handleMove(idx, -1)}
                     disabled={idx === 0}
-                    aria-label={`تقديم ${lesson.title}`}
+                    aria-label={`${ui("تقديم")} ${lesson.title}`}
                   >
                     ▲
                   </button>
@@ -614,7 +616,7 @@ export default function CourseContentPage() {
                     style={{ padding: '2px 8px', lineHeight: 1 }}
                     onClick={() => handleMove(idx, 1)}
                     disabled={idx === lessons.length - 1}
-                    aria-label={`تأخير ${lesson.title}`}
+                    aria-label={`${ui("تأخير")} ${lesson.title}`}
                   >
                     ▼
                   </button>
@@ -633,14 +635,14 @@ export default function CourseContentPage() {
                   <span className="pill pill-navy">
                     {(
                       {
-                        VIDEO: 'فيديو',
-                        PDF: 'ملف PDF',
-                        IMAGE: 'صورة',
-                        EXERCISE: 'تمرين',
+                        VIDEO: ui('فيديو'),
+                        PDF: ui('ملف PDF'),
+                        IMAGE: ui('صورة'),
+                        EXERCISE: ui('تمرين'),
                       } as Record<string, string>
                     )[lesson.type] || lesson.type}
                   </span>
-                  <span>{lesson.duration} دقيقة</span>
+                  <span>{lesson.duration} {ui("دقيقة")}</span>
                 </div>
                 <div className="admin-curriculum-actions">
                   {lesson.quiz ? (
@@ -653,13 +655,13 @@ export default function CourseContentPage() {
                           whiteSpace: 'nowrap',
                         }}
                       >
-                        <Icon name="check" /> اختبار مضاف
+                        <Icon name="check" /> {ui("اختبار مضاف")}
                       </span>
                       <button
                         className="btn btn-sm btn-outline"
                         onClick={() => openEditQuiz(lesson)}
                       >
-                        تعديل الاختبار
+                        {ui("تعديل الاختبار")}
                       </button>
                     </>
                   ) : (
@@ -667,7 +669,7 @@ export default function CourseContentPage() {
                       className="btn btn-sm btn-outline"
                       onClick={() => openQuizModal(lesson)}
                     >
-                      إضافة اختبار
+                      {ui("إضافة اختبار")}
                     </button>
                   )}
                   <button
@@ -675,7 +677,7 @@ export default function CourseContentPage() {
                     style={{ color: '#dc2626', boxShadow: 'inset 0 0 0 1.5px #dc2626' }}
                     onClick={() => handleDelete(lesson.id)}
                   >
-                    حذف
+                    {ui("حذف")}
                   </button>
                 </div>
               </div>
@@ -697,15 +699,15 @@ export default function CourseContentPage() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="lesson-dialog-title"
-            dir="rtl"
+            dir={dir}
           >
             <div className="modal-head">
               <div>
-                <h3 id="lesson-dialog-title">إضافة مادة للمنهج</h3>
+                <h3 id="lesson-dialog-title">{ui("إضافة مادة للمنهج")}</h3>
               </div>
               <button
                 className="modal-x"
-                aria-label="إغلاق نافذة إضافة المادة"
+                aria-label={ui("إغلاق نافذة إضافة المادة")}
                 onClick={() => setShowModal(false)}
               >
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -716,27 +718,27 @@ export default function CourseContentPage() {
 
             <form ref={formRef} onSubmit={handleAddLesson} className="modal-body">
               <div className="field">
-                <label htmlFor="l-title">اسم المادة</label>
-                <input
+                <label htmlFor="l-title">{ui("اسم المادة")}</label>
+                <input dir="auto"
                   id="l-title"
                   className="input"
                   type="text"
                   required
                   autoFocus
-                  placeholder="مثال: مقدمة في الحروف العربية"
+                  placeholder={ui("مثال: مقدمة في الحروف العربية")}
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                 />
               </div>
 
               <div className="field">
-                <label htmlFor="l-desc">الوصف</label>
-                <textarea
+                <label htmlFor="l-desc">{ui("الوصف")}</label>
+                <textarea dir="auto"
                   id="l-desc"
                   className="input"
                   rows={3}
                   required
-                  placeholder="ما الذي تتناوله هذه المادة؟"
+                  placeholder={ui("ما الذي تتناوله هذه المادة؟")}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   style={{ height: 78, padding: '12px 16px' }}
@@ -745,21 +747,21 @@ export default function CourseContentPage() {
 
               <div className="grid-2">
                 <div className="field">
-                  <label htmlFor="l-type">نوع المادة</label>
+                  <label htmlFor="l-type">{ui("نوع المادة")}</label>
                   <select
                     id="l-type"
                     className="input"
                     value={type}
                     onChange={(e) => setType(e.target.value as ContentType)}
                   >
-                    <option value="VIDEO">فيديو</option>
-                    <option value="PDF">ملف PDF</option>
-                    <option value="IMAGE">صورة</option>
-                    <option value="EXERCISE">تمرين</option>
+                    <option value="VIDEO">{ui("فيديو")}</option>
+                    <option value="PDF">{ui("ملف PDF")}</option>
+                    <option value="IMAGE">{ui("صورة")}</option>
+                    <option value="EXERCISE">{ui("تمرين")}</option>
                   </select>
                 </div>
                 <div className="field">
-                  <label htmlFor="l-duration">المدة بالدقائق</label>
+                  <label htmlFor="l-duration">{ui("المدة بالدقائق")}</label>
                   <input
                     id="l-duration"
                     className="input"
@@ -774,7 +776,7 @@ export default function CourseContentPage() {
               </div>
 
               <div className="field">
-                <label htmlFor="l-url">رابط المادة</label>
+                <label htmlFor="l-url">{ui("رابط المادة")}</label>
                 <input
                   id="l-url"
                   className="input"
@@ -786,12 +788,12 @@ export default function CourseContentPage() {
                 />
               </div>
 
-              {formError && <PopupNotice className="auth-error">{formError}</PopupNotice>}
+              {formError && <PopupNotice className="auth-error">{errorText(formError)}</PopupNotice>}
             </form>
 
             <div className="modal-foot">
               <button className="btn btn-outline" type="button" onClick={() => setShowModal(false)}>
-                إلغاء
+                {ui("إلغاء")}
               </button>
               <button
                 className="btn btn-gold"
@@ -800,7 +802,7 @@ export default function CourseContentPage() {
                 style={{ opacity: submitting ? 0.65 : 1 }}
                 onClick={() => formRef.current?.requestSubmit()}
               >
-                {submitting ? 'جارٍ الإضافة…' : 'إضافة المادة'}
+                {submitting ? ui('جارٍ الإضافة…') : ui('إضافة المادة')}
               </button>
             </div>
           </div>
@@ -820,21 +822,21 @@ export default function CourseContentPage() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="quiz-dialog-title"
-            dir="rtl"
+            dir={dir}
             style={{ maxWidth: 640 }}
           >
             <div className="modal-head">
               <div>
                 <h3 id="quiz-dialog-title">
-                  {quizMode === 'edit' ? 'تعديل الاختبار' : 'إضافة اختبار'}
+                  {quizMode === 'edit' ? ui('تعديل الاختبار') : ui('إضافة اختبار')}
                 </h3>
                 <p className="muted" style={{ fontSize: 13, margin: '4px 0 0' }}>
-                  للمادة: {quizLesson.title}
+                  {ui("للمادة:")} {quizLesson.title}
                 </p>
               </div>
               <button
                 className="modal-x"
-                aria-label="إغلاق نافذة الاختبار"
+                aria-label={ui("إغلاق نافذة الاختبار")}
                 onClick={() => setQuizLesson(null)}
               >
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -853,14 +855,14 @@ export default function CourseContentPage() {
                   padding: '32px 28px',
                 }}
               >
-                جارٍ تحميل الاختبار…
+                {ui("جارٍ تحميل الاختبار…")}
               </div>
             ) : (
               <div className="modal-body" style={{ maxHeight: '60vh', overflowY: 'auto' }}>
                 <div className="grid-2">
                   <div className="field">
-                    <label htmlFor="q-title">عنوان الاختبار</label>
-                    <input
+                    <label htmlFor="q-title">{ui("عنوان الاختبار")}</label>
+                    <input dir="auto"
                       id="q-title"
                       className="input"
                       type="text"
@@ -870,7 +872,7 @@ export default function CourseContentPage() {
                     />
                   </div>
                   <div className="field">
-                    <label htmlFor="q-pass">درجة النجاح (%)</label>
+                    <label htmlFor="q-pass">{ui("درجة النجاح (%)")}</label>
                     <input
                       id="q-pass"
                       className="input"
@@ -898,7 +900,7 @@ export default function CourseContentPage() {
                         marginBottom: 8,
                       }}
                     >
-                      <b style={{ fontSize: 14 }}>السؤال {qIdx + 1}</b>
+                      <b style={{ fontSize: 14 }}>{ui("السؤال")} {number(qIdx + 1)}</b>
                       {questions.length > 1 && (
                         <button
                           type="button"
@@ -910,24 +912,24 @@ export default function CourseContentPage() {
                           }}
                           onClick={() => removeQuestion(qIdx)}
                         >
-                          حذف السؤال
+                          {ui("حذف السؤال")}
                         </button>
                       )}
                     </div>
 
                     <div className="field">
-                      <label>نص السؤال</label>
-                      <input
+                      <label>{ui("نص السؤال")}</label>
+                      <input dir="auto"
                         className="input"
                         type="text"
                         value={q.text}
                         onChange={(e) => updateQuestion(qIdx, { text: e.target.value })}
-                        placeholder="مثال: ما الحرف الذي تبدأ به كلمة أسد؟"
+                        placeholder={ui("مثال: ما الحرف الذي تبدأ به كلمة أسد؟")}
                       />
                     </div>
 
                     <div className="field">
-                      <label>نوع السؤال</label>
+                      <label>{ui("نوع السؤال")}</label>
                       <select
                         className="input"
                         value={q.questionType}
@@ -950,15 +952,15 @@ export default function CourseContentPage() {
                           }
                         }}
                       >
-                        <option value="MCQ">اختيار من متعدد</option>
-                        <option value="TRUE_FALSE">صح أو خطأ</option>
-                        <option value="WRITTEN">إجابة كتابية</option>
+                        <option value="MCQ">{ui("اختيار من متعدد")}</option>
+                        <option value="TRUE_FALSE">{ui("صح أو خطأ")}</option>
+                        <option value="WRITTEN">{ui("إجابة كتابية")}</option>
                       </select>
                     </div>
 
                     {q.questionType === 'MCQ' && (
                       <div className="field">
-                        <label>الخيارات والإجابة الصحيحة</label>
+                        <label>{ui("الخيارات والإجابة الصحيحة")}</label>
                         {q.options.map((opt, oIdx) => (
                           <div
                             key={oIdx}
@@ -974,14 +976,14 @@ export default function CourseContentPage() {
                               name={`correct-${qIdx}`}
                               checked={!!opt && q.correctAnswer === opt}
                               onChange={() => updateQuestion(qIdx, { correctAnswer: opt })}
-                              aria-label={`تحديد الخيار ${oIdx + 1} إجابة صحيحة`}
+                              aria-label={`${ui("تحديد الخيار")} ${oIdx + 1} ${ui("إجابة صحيحة")}`}
                             />
-                            <input
+                            <input dir="auto"
                               className="input"
                               type="text"
                               style={{ flex: 1 }}
                               value={opt}
-                              placeholder={`الخيار ${oIdx + 1}`}
+                              placeholder={`${ui("الخيار")} ${oIdx + 1}`}
                               onChange={(e) => updateOption(qIdx, oIdx, e.target.value)}
                             />
                             {q.options.length > 2 && (
@@ -990,7 +992,7 @@ export default function CourseContentPage() {
                                 className="btn btn-sm btn-outline"
                                 style={{ padding: '4px 10px' }}
                                 onClick={() => removeOption(qIdx, oIdx)}
-                                aria-label="حذف الخيار"
+                                aria-label={ui("حذف الخيار")}
                               >
                                 <Icon name="close" />
                               </button>
@@ -1002,14 +1004,14 @@ export default function CourseContentPage() {
                           className="btn btn-sm btn-outline"
                           onClick={() => addOption(qIdx)}
                         >
-                          إضافة خيار
+                          {ui("إضافة خيار")}
                         </button>
                       </div>
                     )}
 
                     {q.questionType === 'TRUE_FALSE' && (
                       <div className="field">
-                        <label>الإجابة الصحيحة</label>
+                        <label>{ui("الإجابة الصحيحة")}</label>
                         {(['True', 'False'] as const).map((opt) => (
                           <label
                             key={opt}
@@ -1028,7 +1030,7 @@ export default function CourseContentPage() {
                               checked={q.correctAnswer === opt}
                               onChange={() => updateQuestion(qIdx, { correctAnswer: opt })}
                             />
-                            {opt === 'True' ? 'صح' : 'خطأ'}
+                            {opt === 'True' ? ui('صح') : ui('خطأ')}
                           </label>
                         ))}
                       </div>
@@ -1036,12 +1038,12 @@ export default function CourseContentPage() {
 
                     {q.questionType === 'WRITTEN' && (
                       <p className="muted" style={{ fontSize: 13 }}>
-                        يكتب الطالب إجابته، ثم يراجعها المعلم ويقيّمها.
+                        {ui("يكتب الطالب إجابته، ثم يراجعها المعلم ويقيّمها.")}
                       </p>
                     )}
 
                     <div className="field" style={{ maxWidth: 140 }}>
-                      <label>النقاط</label>
+                      <label>{ui("النقاط")}</label>
                       <input
                         className="input"
                         type="number"
@@ -1060,12 +1062,12 @@ export default function CourseContentPage() {
                   style={{ marginTop: 16 }}
                   onClick={addQuestion}
                 >
-                  إضافة سؤال
+                  {ui("إضافة سؤال")}
                 </button>
 
                 {quizError && (
                   <PopupNotice className="auth-error" style={{ marginTop: 16 }}>
-                    {quizError}
+                    {errorText(quizError)}
                   </PopupNotice>
                 )}
               </div>
@@ -1073,7 +1075,7 @@ export default function CourseContentPage() {
 
             <div className="modal-foot">
               <button className="btn btn-outline" type="button" onClick={() => setQuizLesson(null)}>
-                إلغاء
+                {ui("إلغاء")}
               </button>
               <button
                 className="btn btn-gold"
@@ -1083,10 +1085,10 @@ export default function CourseContentPage() {
                 onClick={handleSaveQuiz}
               >
                 {quizSubmitting
-                  ? 'جارٍ الحفظ…'
+                  ? ui('جارٍ الحفظ…')
                   : quizMode === 'edit'
-                    ? 'حفظ التعديلات'
-                    : 'حفظ الاختبار'}
+                    ? ui('حفظ التعديلات')
+                    : ui('حفظ الاختبار')}
               </button>
             </div>
           </div>

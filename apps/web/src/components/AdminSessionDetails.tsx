@@ -1,4 +1,5 @@
 'use client';
+import { useAdminLabels } from '@/components/admin/admin-labels';
 import { PopupNotice } from '@/components/FeedbackProvider';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
@@ -53,6 +54,7 @@ function attendanceLabel(person: Activity, live: boolean) {
         : 'لم يُسجّل دخوله';
 }
 export default function AdminSessionDetails({ sessionId }: { sessionId: string }) {
+  const { errorText, ui, dir, language, number } = useAdminLabels();
   const [data, setData] = useState<Detail>();
   const [error, setError] = useState('');
   const [retry, setRetry] = useState(0);
@@ -95,30 +97,30 @@ export default function AdminSessionDetails({ sessionId }: { sessionId: string }
     };
   }, [sessionId, retry]);
   const date = (value: string | null) =>
-    value ? new Date(value).toLocaleString('ar', { timeZone: data?.timeZone }) : 'غير مسجل';
+    value ? new Date(value).toLocaleString(language, { timeZone: data?.timeZone }) : ui('غير مسجل');
   function history(person: Activity) {
     return (
       <details className="session-visit-history">
-        <summary>سجل الدخول والخروج ({person.entryCount})</summary>
+        <summary>{ui("سجل الدخول والخروج (")}{number(person.entryCount)})</summary>
         {person.visits.length ? (
           <ol>
             {person.visits.map((visit) => (
               <li key={visit.id}>
-                <p>الدخول: {date(visit.joinedAt)}</p>
+                <p>{ui("الدخول:")} {date(visit.joinedAt)}</p>
                 <p>
                   {visit.exitSource === 'OBSERVED'
-                    ? 'رُصد الخروج:'
+                    ? ui('رُصد الخروج:')
                     : visit.exitSource === 'SESSION_END'
-                      ? 'إغلاق بنهاية الحصة:'
-                      : 'الخروج:'}{' '}
+                      ? ui('إغلاق بنهاية الحصة:')
+                      : ui('الخروج:')}{' '}
                   {visit.leftAt
                     ? date(visit.leftAt)
                     : data?.status === 'LIVE'
-                      ? 'لم يسجّل خروجًا بعد'
-                      : 'غير مسجل'}
+                      ? ui('لم يسجّل خروجًا بعد')
+                      : ui('غير مسجل')}
                 </p>
                 {visit.exitSource === 'OBSERVED' && (
-                  <small>وقت الرصد تقريبي؛ قد يكون الخروج قبل هذا الوقت.</small>
+                  <small>{ui("وقت الرصد تقريبي؛ قد يكون الخروج قبل هذا الوقت.")}</small>
                 )}
               </li>
             ))}
@@ -126,137 +128,135 @@ export default function AdminSessionDetails({ sessionId }: { sessionId: string }
         ) : (
           <p>
             {person.hasJoined
-              ? 'يوجد سجل حضور سابق، دون تفاصيل اتصال محفوظة.'
-              : 'لا يوجد دخول مسجّل.'}
+              ? ui('يوجد سجل حضور سابق، دون تفاصيل اتصال محفوظة.')
+              : ui('لا يوجد دخول مسجّل.')}
           </p>
         )}
       </details>
     );
   }
   return (
-    <main className="admin-session-page" dir="rtl">
+    <main className="admin-session-page" dir={dir}>
       <Link
         className="btn btn-outline"
         href={data ? `/admin?section=courses&course=${data.courseId}` : '/admin?section=courses'}
       >
-        العودة إلى مواعيد الدورة
+        {ui("العودة إلى مواعيد الدورة")}
       </Link>
       <header>
-        <span className="tag">متابعة الحصص</span>
-        <h1>{data?.title || 'تفاصيل الحصة'}</h1>
+        <span className="tag">{ui("متابعة الحصص")}</span>
+        <h1>{data?.title || ui('تفاصيل الحصة')}</h1>
         {data && (
           <p>
-            {data.courseTitle} · {labels[data.status] || data.status}
+            {data.courseTitle} · {ui(labels[data.status] || data.status)}
           </p>
         )}
       </header>
-      {!data && !error && <p role="status">جارٍ تحميل بيانات الحصة…</p>}
+      {!data && !error && <p role="status">{ui("جارٍ تحميل بيانات الحصة…")}</p>}
       {error && (
         <PopupNotice role="alert" className="session-detail-error">
-          {error}{' '}
+          {errorText(error)}{' '}
           <button className="btn btn-outline" onClick={() => setRetry((n) => n + 1)}>
-            إعادة المحاولة
+            {ui("إعادة المحاولة")}
           </button>
         </PopupNotice>
       )}
       {data && (
         <>
-          <section className="session-detail-card" aria-label="موعد الحصة">
-            <h2>موعد الحصة</h2>
+          <section className="session-detail-card" aria-label={ui("موعد الحصة")}>
+            <h2>{ui("موعد الحصة")}</h2>
             <dl className="session-detail-metadata">
               <div>
-                <dt>الموعد المحدد</dt>
+                <dt>{ui("الموعد المحدد")}</dt>
                 <dd>{date(data.scheduledAt)}</dd>
               </div>
               <div>
-                <dt>المدة</dt>
-                <dd>{data.durationMinutes} دقيقة</dd>
+                <dt>{ui("المدة")}</dt>
+                <dd>{number(data.durationMinutes)} {ui("دقيقة")}</dd>
               </div>
               <div>
-                <dt>بداية الحصة من المعلم</dt>
+                <dt>{ui("بداية الحصة من المعلم")}</dt>
                 <dd>{date(data.startedAt)}</dd>
               </div>
               <div>
-                <dt>نهاية الحصة</dt>
+                <dt>{ui("نهاية الحصة")}</dt>
                 <dd>{date(data.endedAt)}</dd>
               </div>
             </dl>
             <p>
-              الأوقات حسب منطقة الدورة: <span dir="ltr">{data.timeZone}</span>.
+              {ui("الأوقات حسب منطقة الدورة:")} <span dir="ltr">{data.timeZone}</span>.
             </p>
             <div className="session-detail-actions">
               <Link className="btn btn-outline" href={`/admin/sessions/${data.id}/materials`}>
-                مواد الحصة
+                {ui("مواد الحصة")}
               </Link>
               <Link className="btn btn-outline" href={`/admin/sessions/${data.id}/homework`}>
-                واجب الحصة
+                {ui("واجب الحصة")}
               </Link>
               {data.status === 'LIVE' && (
                 <Link className="btn btn-gold" href={`/classroom/${data.courseId}`}>
-                  مراقبة الحصة
+                  {ui("مراقبة الحصة")}
                 </Link>
               )}
             </div>
           </section>
           {data.status === 'LIVE' && !data.livePresenceAvailable && (
             <PopupNotice role="alert" className="session-detail-error">
-              تعذر التأكد من المتصلين الآن. نعرض سجل الدخول المحفوظ؛ هذا لا يعني أن المعلم أو الطلاب
-              غائبون.
+              {ui("تعذر التأكد من المتصلين الآن. نعرض سجل الدخول المحفوظ؛ هذا لا يعني أن المعلم أو الطلاب غائبون.")}
             </PopupNotice>
           )}
-          <section className="session-attendance-counts" aria-label="ملخص حضور الطلاب">
+          <section className="session-attendance-counts" aria-label={ui("ملخص حضور الطلاب")}>
             <article>
-              <b>{data.summary.registered}</b>
-              <span>طلاب الحصة</span>
+              <b>{number(data.summary.registered)}</b>
+              <span>{ui("طلاب الحصة")}</span>
             </article>
             <article>
-              <b>{data.summary.attended}</b>
-              <span>سُجّل دخولهم</span>
+              <b>{number(data.summary.attended)}</b>
+              <span>{ui("سُجّل دخولهم")}</span>
             </article>
             <article>
               <b>{data.summary.present ?? '—'}</b>
-              <span>داخل الحصة الآن</span>
+              <span>{ui("داخل الحصة الآن")}</span>
             </article>
             <article>
               <b>{data.summary.notJoined}</b>
-              <span>لم يُسجّل دخولهم</span>
+              <span>{ui("لم يُسجّل دخولهم")}</span>
             </article>
           </section>
-          <section className="session-detail-card" aria-label="حضور المعلم">
-            <h2>المعلم · {data.teacher.name}</h2>
+          <section className="session-detail-card" aria-label={ui("حضور المعلم")}>
+            <h2>{ui("المعلم ·")} {data.teacher.name}</h2>
             <b className={`session-presence ${data.teacher.present === true ? 'present' : ''}`}>
-              {attendanceLabel(data.teacher, data.status === 'LIVE')}
+              {ui(attendanceLabel(data.teacher, data.status === 'LIVE'))}
             </b>
             {data.startedAt && !data.teacher.hasJoined && (
-              <p>بدأ المعلم الحصة، لكن لم يُسجّل دخوله إلى المكالمة بعد.</p>
+              <p>{ui("بدأ المعلم الحصة، لكن لم يُسجّل دخوله إلى المكالمة بعد.")}</p>
             )}
-            <p>أول دخول: {date(data.teacher.firstJoinedAt)}</p>
+            <p>{ui("أول دخول:")} {date(data.teacher.firstJoinedAt)}</p>
             {history(data.teacher)}
           </section>
-          <section aria-label="حضور الطلاب">
-            <h2>طلاب الحصة</h2>
-            {!data.students.length && <p>لا يوجد طلاب في سجل هذه الحصة.</p>}
+          <section aria-label={ui("حضور الطلاب")}>
+            <h2>{ui("طلاب الحصة")}</h2>
+            {!data.students.length && <p>{ui("لا يوجد طلاب في سجل هذه الحصة.")}</p>}
             <div className="session-students-grid">
               {data.students.map((student) => (
                 <article
                   className="session-detail-card"
                   key={student.id}
-                  aria-label={`حضور ${student.name}`}
+                  aria-label={`${ui("حضور")} ${student.name}`}
                 >
                   <h3>{student.name}</h3>
                   {student.username && <p dir="ltr">{student.username}</p>}
                   <b className={`session-presence ${student.present === true ? 'present' : ''}`}>
-                    {attendanceLabel(student, data.status === 'LIVE')}
+                    {ui(attendanceLabel(student, data.status === 'LIVE'))}
                   </b>
-                  <p>أول دخول: {date(student.firstJoinedAt)}</p>
+                  <p>{ui("أول دخول:")} {date(student.firstJoinedAt)}</p>
                   {history(student)}
                 </article>
               ))}
             </div>
           </section>
           <p className="session-detail-footnote">
-            يُسجّل الدخول بعد تأكيد الاتصال من خدمة المكالمة، وليس بمجرد الضغط على الزر. تتحدث
-            الصفحة كل ١٥ ثانية. قد لا تتوفر تفاصيل الدخول والخروج للحصص السابقة.
+            {ui("يُسجّل الدخول بعد تأكيد الاتصال من خدمة المكالمة، وليس بمجرد الضغط على الزر. تتحدث الصفحة كل ١٥ ثانية. قد لا تتوفر تفاصيل الدخول والخروج للحصص السابقة.")}
           </p>
         </>
       )}
