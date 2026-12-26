@@ -172,6 +172,7 @@
 .midad .nav-user-menu button.logout:hover{background:#fde6df}
 
 /* mobile nav */
+.midad .nav-mobile-language{display:none}
 .midad .nav-burger{display:none;width:42px;height:42px;border-radius:11px;align-items:center;justify-content:center;
   color:var(--navy);border:1px solid var(--line);background:#fff}
 .midad .nav-mobile{display:none}
@@ -206,6 +207,7 @@
 @media(max-width:980px){
   .midad .nav-links{display:none}
   .midad .nav-cta{display:none}
+  .midad .nav-mobile-language{display:flex;margin-inline-start:auto}
   .midad .nav-burger{display:flex}
   .midad .foot-grid{grid-template-columns:1fr 1fr;gap:32px}
 }

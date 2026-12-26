@@ -1,4 +1,5 @@
 'use client';
+import LanguageSwitcher from '@/components/shared/LanguageSwitcher';
 import { levelLabel } from '../shared/locale';
 import { formatNumber } from '../shared/locale';
 import MidadLogo from '@/components/MidadLogo';
@@ -90,6 +91,7 @@ export function StudentChrome({
             </nav>
 
             <div className="flex items-center gap-gutter-sm shrink-0">
+              <LanguageSwitcher />
               <div className="hidden sm:inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-pastel-peach text-on-pastel-peach font-label tabular-nums">
                 <span
                   className="material-symbols-outlined text-[18px]"

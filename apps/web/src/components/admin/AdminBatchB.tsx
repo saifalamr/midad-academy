@@ -1,4 +1,5 @@
 'use client';
+import LanguageSwitcher from '@/components/shared/LanguageSwitcher';
 import { useAdminLabels } from '@/components/admin/admin-labels';
 import MidadLogo from '@/components/MidadLogo';
 import { useCallback, useEffect, useState } from 'react';
@@ -579,6 +580,7 @@ export function AdminBatchB() {
               </details>
             </div>
             <div className="flex items-center gap-2">
+              <LanguageSwitcher />
               {screen === 'curricula' ? (
                 <div className="inline-flex items-center gap-gutter-xs p-1 pl-gutter-md rounded-full bg-light-surface-container-lowest border border-light-outline-variant/50">
                   <span className="w-8 h-8 rounded-full bg-primary-gold text-deep-navy font-title text-title-md flex items-center justify-center">

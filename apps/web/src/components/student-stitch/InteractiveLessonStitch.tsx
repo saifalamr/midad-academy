@@ -1,4 +1,5 @@
 'use client';
+import LanguageSwitcher from '@/components/shared/LanguageSwitcher';
 import Image from 'next/image';
 import React, { useEffect, useState } from 'react';
 import { formatNumber } from '../shared/locale';
@@ -147,6 +148,7 @@ export default function InteractiveLessonStitch() {
                 {index + 1} / {quiz?.questions.length || 0}
               </span>
             </div>
+            <LanguageSwitcher />
             <span className="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-pastel-butter text-on-pastel-butter font-label text-label-sm tabular-nums shrink-0">
               <span className="material-symbols-outlined text-[18px] text-light-secondary">
                 bolt

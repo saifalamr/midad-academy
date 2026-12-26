@@ -124,6 +124,7 @@ export default function Navbar({ homeThemeControl }: { homeThemeControl?: ReactN
           )}
         </div>
 
+        <div className="nav-mobile-language">{homeThemeControl}</div>
         <button
           className="nav-burger"
           aria-label={en ? 'Toggle menu' : 'تبديل القائمة'}
@@ -145,7 +146,6 @@ export default function Navbar({ homeThemeControl }: { homeThemeControl?: ReactN
       </div>
 
       <div className={`nav-mobile${mobileOpen ? ' open' : ''}`}>
-        {homeThemeControl}
         {NAV_LINKS.map((link) => (
           <Link key={link.href} href={link.href} onClick={() => setMobileOpen(false)}>
             {en ? link.english : link.label}

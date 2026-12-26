@@ -1,4 +1,5 @@
 'use client';
+import LanguageSwitcher from '@/components/shared/LanguageSwitcher';
 import { PopupNotice } from '@/components/FeedbackProvider';
 
 import { useLanguage } from '@/components/shared/LanguageProvider';
@@ -81,6 +82,7 @@ function PaymentSuccessContent() {
   return (
     <div dir={dir} className="min-h-screen bg-gray-50 flex items-center justify-center p-6">
       <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-8 max-w-md w-full text-center">
+        <header className="flex justify-end"><LanguageSwitcher /></header>
         {status === 'confirming' && (
           <>
             <div className="w-10 h-10 border-2 border-primary-500 border-t-transparent rounded-full animate-spin mx-auto mb-4" />

@@ -1,4 +1,5 @@
 'use client';
+import LanguageSwitcher from '@/components/shared/LanguageSwitcher';
 
 import { useLanguage } from '@/components/shared/LanguageProvider';
 import Icon from '@/components/Icon';
@@ -11,6 +12,7 @@ export default function PaymentCancelPage() {
   return (
     <div dir={dir} className="min-h-screen bg-gray-50 flex items-center justify-center p-6">
       <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-8 max-w-md w-full text-center">
+        <header className="flex justify-end"><LanguageSwitcher /></header>
         <div className="text-5xl mb-3">
           <Icon name="smile" />
         </div>

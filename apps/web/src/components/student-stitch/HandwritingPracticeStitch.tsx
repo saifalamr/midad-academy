@@ -1,4 +1,5 @@
 'use client';
+import LanguageSwitcher from '@/components/shared/LanguageSwitcher';
 import Link from 'next/link';
 import React, { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { useAuth } from '@/components/AuthProvider';
@@ -124,6 +125,7 @@ export default function HandwritingPracticeStitch({ taskId }: { taskId: string }
         <div className="max-w-[1140px] mx-auto px-gutter-lg h-20 flex items-center justify-between gap-gutter-md">
           <Link prefetch={false} href="/student/homework" className="inline-flex items-center gap-gutter-xs min-h-11 px-gutter-md rounded-full bg-soft-blue text-primary-navy font-label text-label-sm"><span className="material-symbols-outlined reading-arrow text-[18px]" aria-hidden="true">arrow_forward</span><span>العودة</span></Link>
           <h1 className="font-title text-title-lg text-primary-navy dark:text-dark-on-surface text-center">{task?.title ? <bdi dir="auto">{task.title}</bdi> : 'تدريب الكتابة والخط'}</h1>
+          <LanguageSwitcher />
           <span className="px-gutter-md py-gutter-xs rounded-full bg-pastel-butter text-on-pastel-butter font-label text-label-sm tabular-nums shrink-0">1 / 1</span>
         </div>
       </header>

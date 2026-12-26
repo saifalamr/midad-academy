@@ -1,4 +1,5 @@
 'use client';
+import LanguageSwitcher from '@/components/shared/LanguageSwitcher';
 import Image from 'next/image';
 import Link from 'next/link';
 import './student-stitch.css';
@@ -23,6 +24,7 @@ export default function CourseWorkspaceStitch({ data, course }: { data: StudentO
           <span className="font-title text-title-md text-primary-navy dark:text-dark-on-surface hidden sm:inline"><bdi dir="auto">{course.title}</bdi></span>
         </div>
 
+        <LanguageSwitcher />
         <div className="flex items-center gap-gutter-sm shrink-0">
           <span className="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-pastel-butter text-on-pastel-butter font-label text-label-sm tabular-nums">
             <span className="material-symbols-outlined text-[18px] text-light-secondary" style={{ fontVariationSettings: "'FILL' 1" }} aria-hidden="true">star</span>

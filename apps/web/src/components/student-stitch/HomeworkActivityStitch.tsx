@@ -1,4 +1,5 @@
 'use client';
+import LanguageSwitcher from '@/components/shared/LanguageSwitcher';
 import Image from 'next/image';
 import Link from 'next/link';
 import React, { useEffect, useState } from 'react';
@@ -128,6 +129,7 @@ export default function HomeworkActivityStitch() {
                 {index + 1} / {questions.length}
               </span>
             </div>
+            <LanguageSwitcher />
             <span className="px-gutter-md py-gutter-xs rounded-full bg-pastel-butter text-on-pastel-butter font-label text-label-sm tabular-nums">
               {data?.homework?.title ? <bdi dir="auto">{data?.homework?.title}</bdi> : 'واجب الحصة'}
             </span>

@@ -1,4 +1,5 @@
 'use client';
+import LanguageSwitcher from '@/components/shared/LanguageSwitcher';
 import { statusLabel } from '../parent-stitch/statusLabel';
 import { levelLabel, formatNumber } from '../shared/locale';
 import MidadLogo from '@/components/MidadLogo';
@@ -248,6 +249,7 @@ export function Shell({
             <h1 className={`font-title text-title-lg text-primary-navy ${contextual.naturalTitle ? '' : 'text-center leading-tight'}`}>
               {contextual.title}
             </h1>
+            <LanguageSwitcher />
             {contextual.action ?? (
               <span className="px-gutter-md py-gutter-xs rounded-full bg-pastel-mint text-on-pastel-mint font-label text-label-sm">
                 منهج الأكاديمية المعتمد
@@ -280,6 +282,7 @@ export function Shell({
               ))}
             </nav>
             <div className="flex items-center gap-gutter-sm shrink-0">
+              <LanguageSwitcher />
               <Link
                 href="/teacher/notifications"
                 aria-label="رسائل أولياء الأمور"

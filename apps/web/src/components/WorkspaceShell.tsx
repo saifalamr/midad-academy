@@ -1,4 +1,5 @@
 'use client';
+import LanguageSwitcher from '@/components/shared/LanguageSwitcher';
 import { useLanguage } from '@/components/shared/LanguageProvider';
 import MidadLogo from '@/components/MidadLogo';
 import { useEffect, useState } from 'react';
@@ -281,6 +282,7 @@ export default function WorkspaceShell({ children }: { children: React.ReactNode
           </b>
         </Link>
         <div className="workspace-account">
+          <LanguageSwitcher />
           <HomeThemeToggle />
           {(user.role === 'ADMIN' || user.role === 'PARENT') && (
             <NotificationPopover english={en} userId={user.id} />

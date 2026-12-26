@@ -1,4 +1,5 @@
 'use client';
+import LanguageSwitcher from '@/components/shared/LanguageSwitcher';
 import { useAdminLabels } from '@/components/admin/admin-labels';
 import MidadLogo from '@/components/MidadLogo';
 import { useCallback, useEffect, useState } from 'react';
@@ -176,6 +177,7 @@ export function AdminBatchE() {
         <div className="max-w-[1440px] mx-auto px-page-margin lg:px-gutter-lg h-16 flex items-center justify-between gap-gutter-md">
           <div className="flex items-center gap-gutter-sm">
             <MidadLogo className="h-9 w-auto" />
+            <LanguageSwitcher />
             <span className="px-gutter-md py-0.5 rounded-full bg-primary-navy text-light-on-primary font-label text-label-sm">
               {ui("الإدارة")}
             </span>

@@ -1,4 +1,5 @@
 'use client';
+import LanguageSwitcher from '@/components/shared/LanguageSwitcher';
 import { levelLabel } from '../shared/locale';
 import { formatNumber } from '../shared/locale';
 import MidadLogo from '@/components/MidadLogo';
@@ -49,6 +50,7 @@ export default function LearningJourneyStitch({ data }: { data: StudentOverview 
         </nav>
 
         <div className="flex items-center gap-gutter-sm shrink-0">
+          <LanguageSwitcher />
           <div className="hidden sm:inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-pastel-peach text-on-pastel-peach font-label tabular-nums">
             <span className="material-symbols-outlined text-[18px]" style={{ fontVariationSettings: "'FILL' 1" }} aria-hidden="true">military_tech</span>
             <span className="text-label-sm">{levelLabel(data.student.level, english)}</span>

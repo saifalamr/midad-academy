@@ -1,4 +1,5 @@
 'use client';
+import LanguageSwitcher from '@/components/shared/LanguageSwitcher';
 import { useAdminLabels } from '@/components/admin/admin-labels';
 import MidadLogo from '@/components/MidadLogo';
 import { useCallback, useEffect, useState } from 'react';
@@ -453,6 +454,7 @@ export function AdminBatchA() {
             />
           </form>
           <div className="flex items-center gap-gutter-sm">
+            <LanguageSwitcher />
             <Link
               href="/admin/notifications"
               aria-label={ui("الإشعارات")}

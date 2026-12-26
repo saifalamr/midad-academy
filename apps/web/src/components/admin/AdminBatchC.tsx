@@ -1,4 +1,5 @@
 'use client';
+import LanguageSwitcher from '@/components/shared/LanguageSwitcher';
 import { useAdminLabels } from '@/components/admin/admin-labels';
 import MidadLogo from '@/components/MidadLogo';
 import { useCallback, useEffect, useState } from 'react';
@@ -511,6 +512,7 @@ export function AdminBatchC() {
               <Link href="/admin">
                 <MidadLogo className="h-9 w-auto" />
               </Link>
+              <LanguageSwitcher />
               <details className="relative">
                 <summary className="px-gutter-md py-0.5 rounded-full bg-primary-navy text-light-on-primary font-label text-label-sm cursor-pointer list-none">
                   {ui("الإدارة")}
