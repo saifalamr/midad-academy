@@ -1,4 +1,5 @@
 'use client';
+import { useClassroomLabels } from '@/components/classroom-labels';
 import { PopupNotice } from '@/components/FeedbackProvider';
 import { useEffect, useState } from 'react';
 import { API_URL } from '@/lib/config';
@@ -19,6 +20,7 @@ export default function ClassClock({
   courseId: string;
   editable: boolean;
 }) {
+  const { ui, dir, problem, count } = useClassroomLabels();
   const [clock, setClock] = useState<Clock | null>(null);
   const [offset, setOffset] = useState(0);
   const [now, setNow] = useState(Date.now());
@@ -94,29 +96,29 @@ export default function ClassClock({
   const total = draft.reduce((a, b) => a + b, 0);
   const valid = draft.length === 4 && draft.every((value) => Number.isInteger(value) && value >= 1 && value <= 240) && total === clock?.durationMinutes;
   const totalHint = valid
-    ? 'جاهز للحفظ'
+    ? ui('جاهز للحفظ')
     : draft.some((value) => !Number.isInteger(value) || value < 1 || value > 240)
-      ? 'أدخل عدد دقائق صحيحًا لكل مرحلة'
+      ? ui('أدخل عدد دقائق صحيحًا لكل مرحلة')
       : total < (clock?.durationMinutes ?? 0)
-        ? `المتبقي: ${(clock?.durationMinutes ?? 0) - total} د`
-        : `الزيادة: ${total - (clock?.durationMinutes ?? 0)} د`;
+        ? `${ui("المتبقي:")} ${(clock?.durationMinutes ?? 0) - total} ${ui("د")}`
+        : `${ui("الزيادة:")} ${total - (clock?.durationMinutes ?? 0)} ${ui("د")}`;
   const phase = clock?.startedAt ? phaseAt(clock.startedAt, clock.minutes, now + offset) : null;
   const format = (seconds: number) =>
     `${Math.floor(seconds / 60)
       .toString()
       .padStart(2, '0')}:${(seconds % 60).toString().padStart(2, '0')}`;
   return (
-    <section className="class-clock" aria-label="مؤقت مراحل الحصة" dir="rtl">
+    <section className="class-clock" aria-label={ui("مؤقت مراحل الحصة")} dir={dir}>
       <div className="class-clock-head">
         <strong>
           {phase?.ended
-            ? 'اكتملت مدة الحصة المخططة'
+            ? ui('اكتملت مدة الحصة المخططة')
             : phase
-              ? classPhases[phase.index]
-              : 'جارٍ تحميل مؤقت الحصة…'}
+              ? ui(classPhases[phase.index])
+              : ui('جارٍ تحميل مؤقت الحصة…')}
         </strong>
         {phase && (
-          <span className="class-clock-time" aria-label="الوقت المتبقي في المرحلة">
+          <span className="class-clock-time" aria-label={ui("الوقت المتبقي في المرحلة")}>
             {format(phase.remaining)}
           </span>
         )}
@@ -129,7 +131,7 @@ export default function ClassClock({
               setEditing((v) => !v);
             }}
           >
-            {editing ? 'إغلاق تعديل الوقت' : 'تعديل تقسيم الوقت'}
+            {editing ? ui('إغلاق تعديل الوقت') : ui('تعديل تقسيم الوقت')}
           </button>
         )}
       </div>
@@ -140,16 +142,16 @@ export default function ClassClock({
               key={index}
               aria-current={phase?.index === index && !phase.ended ? 'step' : undefined}
             >
-              {classPhases[index]} <span>{minutes} د</span>
+              {ui(classPhases[index])} <span>{count(minutes)} {ui("د")}</span>
             </li>
           ))}
         </ol>
       )}
       {error && (
         <PopupNotice role="alert">
-          {error}{' '}
+          {problem(error)}{' '}
           <button type="button" onClick={() => setRetry((v) => v + 1)}>
-            إعادة التحديث
+            {ui("إعادة التحديث")}
           </button>
         </PopupNotice>
       )}
@@ -161,12 +163,12 @@ export default function ClassClock({
           }}
         >
           <fieldset disabled={busy}>
-            <legend>توزيع {clock.durationMinutes} دقيقة على مراحل الحصة</legend>
-            <p id="class-clock-help">رتّب وقت المراجعة والشرح والتفاعل والواجب. يجب أن يساوي المجموع مدة الحصة. يستمر المؤقت من وقت بداية الحصة بعد الحفظ.</p>
+            <legend>{ui("توزيع")} {count(clock.durationMinutes)} {ui("دقيقة على مراحل الحصة")}</legend>
+            <p id="class-clock-help">{ui("رتّب وقت المراجعة والشرح والتفاعل والواجب. يجب أن يساوي المجموع مدة الحصة. يستمر المؤقت من وقت بداية الحصة بعد الحفظ.")}</p>
             <div className="class-clock-inputs">
               {classPhases.map((title, index) => (
                 <label key={title}>
-                  <span>{index + 1}. {title}</span>
+                  <span>{count(index + 1)}. {ui(title)}</span>
                   <input
                     type="number"
                     aria-describedby="class-clock-help"
@@ -184,16 +186,16 @@ export default function ClassClock({
               ))}
             </div>
             <p className="class-clock-total" role="status" aria-live="polite">
-              المجموع: {total} من {clock.durationMinutes} دقيقة — {totalHint}
+              {ui("المجموع:")} {count(total)} {ui("من")} {count(clock.durationMinutes)} {ui("دقيقة —")} {totalHint}
             </p>
             <div className="class-clock-actions">
-              <button type="submit" disabled={!valid}>{busy ? 'جارٍ الحفظ…' : 'حفظ التقسيم'}</button>
-              <button type="button" onClick={() => { setEditing(false); setError(''); }}>إلغاء التعديل</button>
+              <button type="submit" disabled={!valid}>{busy ? ui('جارٍ الحفظ…') : ui('حفظ التقسيم')}</button>
+              <button type="button" onClick={() => { setEditing(false); setError(''); }}>{ui("إلغاء التعديل")}</button>
             </div>
           </fieldset>
         </form>
       )}
-      {phase?.ended && <small>انتهاء المؤقت لا يغلق الحصة؛ المعلم ينهيها بنفسه.</small>}
+      {phase?.ended && <small>{ui("انتهاء المؤقت لا يغلق الحصة؛ المعلم ينهيها بنفسه.")}</small>}
     </section>
   );
 }

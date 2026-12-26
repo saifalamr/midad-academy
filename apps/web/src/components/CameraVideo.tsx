@@ -1,4 +1,5 @@
 'use client';
+import { useClassroomLabels } from '@/components/classroom-labels';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { VideoTrack, isTrackReference, useRoomContext, useConnectionState, type TrackReferenceOrPlaceholder } from '@livekit/components-react';
 import { LocalVideoTrack, RemoteTrackPublication, Track, ConnectionQuality, ConnectionState } from 'livekit-client';
@@ -7,6 +8,7 @@ import Icon from './Icon';
 
 /** Keep one inline video element attached through board and room-state updates. */
 export default function CameraVideo({ trackRef }: { trackRef: TrackReferenceOrPlaceholder }) {
+  const { ui } = useClassroomLabels();
   const room = useRoomContext();
   const connectionState = useConnectionState(room);
   const video = useRef<HTMLVideoElement>(null);
@@ -48,8 +50,8 @@ export default function CameraVideo({ trackRef }: { trackRef: TrackReferenceOrPl
   }, [trackRef.participant.identity, trackRef.publication, recover, room]);
   const track = trackRef.publication?.track;
   return <div className="camera-video" data-local={trackRef.participant.isLocal}>
-    {isTrackReference(trackRef) ? <VideoTrack ref={video} trackRef={trackRef} autoPlay playsInline muted /> : <div className="camera-placeholder"><Icon name="video" size={28} /><span>الكاميرا مغلقة</span></div>}
-    {track?.isMuted && <div className="camera-placeholder"><Icon name="video" size={28} /><span>الكاميرا مغلقة</span></div>}
-    {stalled && !track?.isMuted && <button className="camera-restore" onClick={() => void recover().catch(() => { if (alive.current) setStalled(true); })} disabled={recovering || connectionState !== ConnectionState.Connected}><Icon name="redo" size={15} />{connectionState !== ConnectionState.Connected ? 'ننتظر عودة الاتصال…' : recovering ? 'نستعيد الفيديو…' : 'استعادة الفيديو'}</button>}
+    {isTrackReference(trackRef) ? <VideoTrack ref={video} trackRef={trackRef} autoPlay playsInline muted /> : <div className="camera-placeholder"><Icon name="video" size={28} /><span>{ui("الكاميرا مغلقة")}</span></div>}
+    {track?.isMuted && <div className="camera-placeholder"><Icon name="video" size={28} /><span>{ui("الكاميرا مغلقة")}</span></div>}
+    {stalled && !track?.isMuted && <button className="camera-restore" onClick={() => void recover().catch(() => { if (alive.current) setStalled(true); })} disabled={recovering || connectionState !== ConnectionState.Connected}><Icon name="redo" size={15} />{connectionState !== ConnectionState.Connected ? ui('ننتظر عودة الاتصال…') : recovering ? ui('نستعيد الفيديو…') : ui('استعادة الفيديو')}</button>}
   </div>;
 }

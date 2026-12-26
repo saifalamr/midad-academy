@@ -1,4 +1,5 @@
 'use client';
+import { useClassroomLabels } from '@/components/classroom-labels';
 
 import Icon from '@/components/Icon';
 import { flushSync } from 'react-dom';
@@ -74,6 +75,7 @@ const Whiteboard = forwardRef<WhiteboardHandle, WhiteboardProps>(function Whiteb
   { roomId, canDraw, tool, color, lineWidth, overlay = false, eraserMode = 'object', eraserSize = 24 },
   ref,
 ) {
+  const { ui } = useClassroomLabels();
   const canvasElRef = useRef<HTMLCanvasElement>(null);
   const canvasRef   = useRef<Canvas | null>(null);
   const syncNowRef  = useRef<() => void>(() => {});
@@ -505,7 +507,7 @@ const Whiteboard = forwardRef<WhiteboardHandle, WhiteboardProps>(function Whiteb
             width: 7, height: 7, borderRadius: '50%',
             background: connected ? '#3fd07d' : '#6f86ab',
           }} />
-          {connected ? 'متزامنة' : 'الاتصال منقطع — الرسم متوقف'}
+          {connected ? ui('متزامنة') : ui('الاتصال منقطع — الرسم متوقف')}
         </span>
         {!canDraw && (
           <span
@@ -515,20 +517,20 @@ const Whiteboard = forwardRef<WhiteboardHandle, WhiteboardProps>(function Whiteb
               backdropFilter: 'blur(4px)',
             }}
           >
-            <Icon name="eye" /> مشاهدة فقط
+            <Icon name="eye" /> {ui("مشاهدة فقط")}
           </span>
         )}
       </div>
 
       {textOverlay && (<>
         <div style={{ position: 'absolute', left: textOverlay.cssX, top: Math.max(0, textOverlay.cssY - 36), display: 'flex', gap: 8, zIndex: 21 }}>
-          <button type="button" onPointerDown={e => e.preventDefault()} onClick={doCommit} style={{ background: '#1B3A6B', color: '#fff', borderRadius: 6, padding: '4px 12px' }}>تثبيت النص</button>
-          <button type="button" onPointerDown={e => e.preventDefault()} onClick={doCancel} style={{ background: '#fff', color: '#1B3A6B', borderRadius: 6, padding: '4px 12px' }}>إلغاء النص</button>
+          <button type="button" onPointerDown={e => e.preventDefault()} onClick={doCommit} style={{ background: '#1B3A6B', color: '#fff', borderRadius: 6, padding: '4px 12px' }}>{ui("تثبيت النص")}</button>
+          <button type="button" onPointerDown={e => e.preventDefault()} onClick={doCancel} style={{ background: '#fff', color: '#1B3A6B', borderRadius: 6, padding: '4px 12px' }}>{ui("إلغاء النص")}</button>
         </div>
         <textarea
           ref={textareaRef}
-          aria-label="نص السبورة"
-          placeholder="اكتب هنا…"
+          aria-label={ui("نص السبورة")}
+          placeholder={ui("اكتب هنا…")}
           rows={1}
           defaultValue=""
           onKeyDown={(e) => {

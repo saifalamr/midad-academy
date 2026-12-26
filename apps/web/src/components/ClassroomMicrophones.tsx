@@ -1,4 +1,5 @@
 'use client';
+import { useClassroomLabels } from '@/components/classroom-labels';
 import { PopupNotice } from '@/components/FeedbackProvider';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocalParticipant, useRoomContext } from '@livekit/components-react';
@@ -45,6 +46,7 @@ export function ClassroomPresence({
   courseId: string;
   isObserver: boolean;
 }) {
+  const { ui } = useClassroomLabels();
   const room = useRoomContext();
   const [error, setError] = useState(false);
   useEffect(() => {
@@ -81,7 +83,7 @@ export function ClassroomPresence({
   }, [courseId, isObserver, room]);
   return error ? (
     <p className="classroom-presence-notice" role="status">
-      تعذر تأكيد سجل حضورك مؤقتًا؛ نحاول مجددًا تلقائيًا.
+      {ui("تعذر تأكيد سجل حضورك مؤقتًا؛ نحاول مجددًا تلقائيًا.")}
     </p>
   ) : null;
 }
@@ -98,6 +100,7 @@ type Controls = {
   }[];
 };
 export default function ClassroomMicrophones({ courseId }: { courseId: string }) {
+  const { ui, dir, problem } = useClassroomLabels();
   const room = useRoomContext();
   const [open, setOpen] = useState(false);
   const [data, setData] = useState<Controls>();
@@ -172,7 +175,7 @@ export default function ClassroomMicrophones({ courseId }: { courseId: string })
     <>
       <button ref={opener} className="rc-btn" type="button" onClick={() => setOpen(true)}>
         <Icon name="mic" />
-        <span>مايكات الطلاب</span>
+        <span>{ui("مايكات الطلاب")}</span>
       </button>
       {open && (
         <div
@@ -186,7 +189,7 @@ export default function ClassroomMicrophones({ courseId }: { courseId: string })
             aria-modal="true"
             aria-labelledby="microphone-title"
             className="microphone-modal"
-            dir="rtl"
+            dir={dir}
             onKeyDown={(e) => {
               if (e.key === 'Escape') dismiss();
               if (e.key === 'Tab') {
@@ -206,10 +209,10 @@ export default function ClassroomMicrophones({ courseId }: { courseId: string })
             }}
           >
             <header>
-              <h2 id="microphone-title">إدارة مايكات الطلاب</h2>
+              <h2 id="microphone-title">{ui("إدارة مايكات الطلاب")}</h2>
               <button
                 ref={close}
-                aria-label="إغلاق إدارة المايكات"
+                aria-label={ui("إغلاق إدارة المايكات")}
                 type="button"
                 disabled={busy}
                 onClick={dismiss}
@@ -218,49 +221,48 @@ export default function ClassroomMicrophones({ courseId }: { courseId: string })
               </button>
             </header>
             <p>
-              الطلاب يدخلون بمايك مقفول. اسمح لمن تريد أن يتكلم؛ الطالب يشغّل مايكه بنفسه بعد
-              السماح.
+              {ui("الطلاب يدخلون بمايك مقفول. اسمح لمن تريد أن يتكلم؛ الطالب يشغّل مايكه بنفسه بعد السماح.")}
             </p>
             <button
               className="btn btn-outline microphone-mute-all"
               disabled={busy || !data || !data.providerAvailable}
               onClick={() => void change(undefined, false)}
             >
-              قفل مايكات الجميع
+              {ui("قفل مايكات الجميع")}
             </button>
             {data && !data.providerAvailable && (
               <PopupNotice role="alert" className="microphone-error">
-                تعذر الاتصال بخدمة المكالمة. نحدّث الحالة تلقائيًا؛ لا يمكن تأكيد الكتم الآن.
+                {ui("تعذر الاتصال بخدمة المكالمة. نحدّث الحالة تلقائيًا؛ لا يمكن تأكيد الكتم الآن.")}
               </PopupNotice>
             )}
             {error && (
               <PopupNotice role="alert" className="microphone-error">
-                {error}
+                {problem(error)}
               </PopupNotice>
             )}
-            {!data && !error && <p role="status">جارٍ تحميل الطلاب…</p>}
-            {data && !data.students.length && <p>لا يوجد طلاب مسجلون في هذه الدورة.</p>}
+            {!data && !error && <p role="status">{ui("جارٍ تحميل الطلاب…")}</p>}
+            {data && !data.students.length && <p>{ui("لا يوجد طلاب مسجلون في هذه الدورة.")}</p>}
             <ul>
               {data?.students.map((student) => (
                 <li key={student.userId}>
                   <div>
                     <b>{student.name}</b>
-                    <small>{student.allowed ? 'مسموح له بتشغيل المايك' : 'المايك مقفول'}</small>
+                    <small>{student.allowed ? ui('مسموح له بتشغيل المايك') : ui('المايك مقفول')}</small>
                     <small>
                       {student.connected === null
-                        ? 'الاتصال غير مؤكد'
+                        ? ui('الاتصال غير مؤكد')
                         : !student.connected
-                          ? 'لم ينضم الآن'
+                          ? ui('لم ينضم الآن')
                           : student.applied === false
-                            ? 'بانتظار تأكيد تطبيق الإذن'
-                            : 'الإذن مطبّق على المكالمة'}
+                            ? ui('بانتظار تأكيد تطبيق الإذن')
+                            : ui('الإذن مطبّق على المكالمة')}
                     </small>
                   </div>
                   <button
                     type="button"
                     className={student.allowed ? 'btn btn-outline' : 'btn btn-gold'}
                     disabled={busy || !data.providerAvailable}
-                    aria-label={`${student.applied === false ? 'إعادة تطبيق إذن' : student.allowed ? 'قفل مايك' : 'السماح بالكلام لـ'} ${student.name}`}
+                    aria-label={`${student.applied === false ? ui('إعادة تطبيق إذن') : student.allowed ? ui('قفل مايك') : ui('السماح بالكلام لـ')} ${student.name}`}
                     onClick={() =>
                       void change(
                         student.userId,
@@ -269,16 +271,16 @@ export default function ClassroomMicrophones({ courseId }: { courseId: string })
                     }
                   >
                     {student.applied === false
-                      ? 'إعادة تطبيق الإذن'
+                      ? ui('إعادة تطبيق الإذن')
                       : student.allowed
-                        ? 'قفل المايك'
-                        : 'السماح بالكلام'}
+                        ? ui('قفل المايك')
+                        : ui('السماح بالكلام')}
                   </button>
                 </li>
               ))}
             </ul>
             <p className="microphone-hint">
-              قفل المايك لا يوقف كاميرا الطالب. الإذن خاص بهذه الحصة، وينتهي بانتهائها.
+              {ui("قفل المايك لا يوقف كاميرا الطالب. الإذن خاص بهذه الحصة، وينتهي بانتهائها.")}
             </p>
           </section>
         </div>
