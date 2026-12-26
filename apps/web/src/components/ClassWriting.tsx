@@ -1,9 +1,11 @@
 'use client';
+import { useClassroomLabels } from '@/components/classroom-labels';
 import { useEffect, useRef, useState } from 'react';
 import { academyApi as api } from '@/lib/academy-workflow';
 import './writing.css';
 // Keep the existing call mounted while an activity is open.
 export default function ClassWriting({ courseId }: { courseId: string }) {
+  const { ui, dir, problem } = useClassroomLabels();
   const [sessionId, setSessionId] = useState(''),
     [error, setError] = useState(''),
     [open, setOpen] = useState(false);
@@ -27,7 +29,7 @@ export default function ClassWriting({ courseId }: { courseId: string }) {
     if (!open && dialog.current?.open) dialog.current?.close();
   }, [open]);
   return (
-    <div dir="rtl" className="class-writing-entry">
+    <div dir={dir} className="class-writing-entry">
       <button
         ref={button}
         type="button"
@@ -47,13 +49,13 @@ export default function ClassWriting({ courseId }: { courseId: string }) {
           }
         }}
       >
-        نتدرّب على الكتابة
+        {ui("نتدرّب على الكتابة")}
       </button>
-      {error && <span role="status">{error}</span>}
+      {error && <span role="status">{problem(error)}</span>}
       <dialog
         ref={dialog}
         className="writing-class-dialog"
-        aria-label="أنشطة كتابة الحصة"
+        aria-label={ui("أنشطة كتابة الحصة")}
         onCancel={() => setOpen(false)}
         onClose={() => {
           setOpen(false);
@@ -61,14 +63,14 @@ export default function ClassWriting({ courseId }: { courseId: string }) {
         }}
       >
         <div className="writing-row">
-          <h2>أنشطة كتابة الحصة</h2>
+          <h2>{ui("أنشطة كتابة الحصة")}</h2>
           <button type="button" className="btn btn-outline" onClick={() => setOpen(false)}>
-            إغلاق والعودة للمكالمة
+            {ui("إغلاق والعودة للمكالمة")}
           </button>
         </div>
         {open && sessionId && (
           <iframe
-            title="تمارين كتابة الحصة"
+            title={ui("تمارين كتابة الحصة")}
             src={'/sessions/' + sessionId + '/writing?embedded=1'}
           />
         )}
