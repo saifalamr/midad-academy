@@ -1,4 +1,5 @@
 'use client';
+import AccountMenu from '@/components/shared/AccountMenu';
 import LanguageSwitcher from '@/components/shared/LanguageSwitcher';
 import { levelLabel, formatNumber } from '../shared/locale';
 import MidadLogo from '@/components/MidadLogo';
@@ -61,9 +62,9 @@ export default function MyCoursesStitch({ data }: { data: StudentOverview }){
             <span className="material-symbols-outlined text-[22px]" aria-hidden="true">notifications</span>
             {data.unreadCount > 0 && <span className="absolute top-2.5 left-2.5 w-2.5 h-2.5 rounded-full bg-primary-gold ring-2 ring-light-surface"></span>}
           </Link>
-          <Link prefetch={false} href="/student/profile" className="inline-flex items-center p-1 rounded-full bg-light-surface-container-lowest border border-light-outline-variant/50">
+          <AccountMenu className="inline-flex items-center p-1 rounded-full bg-light-surface-container-lowest border border-light-outline-variant/50">
             {data.student.user.avatarUrl ? <Image width={36} height={36} unoptimized loading="eager" src={data.student.user.avatarUrl} dir="auto" alt={data.student.user.name} className="w-9 h-9 rounded-full object-cover" /> : <span className="w-9 h-9 rounded-full bg-soft-blue text-primary-navy flex items-center justify-center font-label">{data.student.user.name.slice(0, 1)}</span>}
-          </Link>
+          </AccountMenu>
         </div>
       </div>
     </header>

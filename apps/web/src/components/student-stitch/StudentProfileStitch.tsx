@@ -2,6 +2,7 @@
 import { levelLabel } from '../shared/locale';
 import { useLanguage } from '../shared/LanguageProvider';
 import Image from 'next/image';
+import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import React, { useEffect, useState } from 'react';
 import { API_URL } from '@/lib/config';
@@ -21,14 +22,15 @@ type Profile = {
   cosmetics: Cosmetic[];
   selections: Partial<Record<Kind, string>>;
 };
-export default function StudentProfileStitch() {
+export default function StudentProfileStitch({ security = false }: { security?: boolean }) {
   const { data: overview, error: overviewError, reload: reloadOverview } = useStudentOverview();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [showAvatars, setShowAvatars] = useState(false);
   const [showTitles, setShowTitles] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
+  const router = useRouter();
+  const [showPassword, setShowPassword] = useState(security);
   const [currentPet, setCurrentPet] = useState<{ name: string | null; definition: { name: string; imageUrl: string } } | null>(null);
   const [parentDelegation, setParentDelegation] = useState(false);
   const { english, language, setLanguage } = useLanguage();
@@ -103,7 +105,7 @@ export default function StudentProfileStitch() {
       </div></div>
     </section>
     {parentDelegation && <Link prefetch={false} href="/student/parent-return" className="inline-flex items-center justify-center min-h-11 px-gutter-lg rounded-full bg-primary-navy text-light-on-primary font-label text-label-sm self-start">{english?'Return to parent portal':'العودة إلى حساب ولي الأمر'}</Link>}
-    {showPassword && <StudentAccountSettings name={profile.student.name} onClose={() => setShowPassword(false)} onSaved={load} />}
+    {showPassword && <StudentAccountSettings name={profile.student.name} onClose={() => { setShowPassword(false); if (security) router.replace('/student/profile'); }} onSaved={load} />}
   </main></StudentChrome>;
   return localizeStudent(ui, english) as React.ReactElement;
 }

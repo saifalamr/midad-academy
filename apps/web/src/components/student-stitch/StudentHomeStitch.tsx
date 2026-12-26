@@ -1,4 +1,5 @@
 'use client';
+import AccountMenu from '@/components/shared/AccountMenu';
 import LanguageSwitcher from '@/components/shared/LanguageSwitcher';
 import { levelLabel } from '../shared/locale';
 import { formatNumber, formatDate } from '../shared/locale';
@@ -67,9 +68,9 @@ export default function StudentHomeStitch({ data }: { data: StudentOverview }){
             <span className="material-symbols-outlined text-[22px]" aria-hidden="true">notifications</span>
             {data.unreadCount > 0 && <span className="absolute top-2.5 left-2.5 w-2.5 h-2.5 rounded-full bg-primary-gold ring-2 ring-light-surface"></span>}
           </Link>
-          <Link prefetch={false} href="/student/profile" className="inline-flex items-center gap-gutter-xs p-1 rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant/50">
+          <AccountMenu className="inline-flex items-center gap-gutter-xs p-1 rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant/50">
             {data.student.user.avatarUrl ? <Image width={36} height={36} unoptimized loading="eager" src={data.student.user.avatarUrl} dir="auto" alt={data.student.user.name} className="w-9 h-9 rounded-full object-cover" /> : <span className="w-9 h-9 rounded-full bg-soft-blue text-primary-navy flex items-center justify-center font-label">{data.student.user.name.slice(0, 1)}</span>}
-          </Link>
+          </AccountMenu>
         </div>
       </div>
     </header>

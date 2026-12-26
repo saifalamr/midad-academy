@@ -69,7 +69,7 @@ export async function academyApi<T>(path: string, method = 'GET', body?: unknown
   const res = await fetch(`${API_URL}/api${path}`, {
     method,
     cache: 'no-store',
-    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    headers: { Authorization: `Bearer ${token}`, ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}) },
     ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
   });
   const json = await res.json();

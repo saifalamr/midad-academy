@@ -16,7 +16,7 @@ export type StudentOverview = {
 };
 export function studentFetch(path: string, options: RequestInit = {}) {
   const token = typeof window === 'undefined' ? null : localStorage.getItem('token') ?? sessionStorage.getItem('token');
-  return fetch(`${API_URL}/api/student-experience${path}`, { ...options, headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}), ...options.headers } });
+  return fetch(`${API_URL}/api/student-experience${path}`, { ...options, headers: { ...(options.body != null ? { 'Content-Type': 'application/json' } : {}), ...(token ? { Authorization: `Bearer ${token}` } : {}), ...options.headers } });
 }
 export function useStudentOverview() {
   const [data, setData] = useState<StudentOverview | null>(null);

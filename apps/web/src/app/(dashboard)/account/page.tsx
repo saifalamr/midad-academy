@@ -1,5 +1,4 @@
 'use client';
-import { useAuth } from '@/components/AuthProvider';
 import { useLanguage } from '@/components/shared/LanguageProvider';
 import { localizeTeacher, teacherText } from '@/components/teacher/teacher-localization';
 
@@ -14,9 +13,7 @@ import './account.css';
 type Profile = { name: string; email: string; role: string };
 
 export default function AccountPage() {
-  const { user: identity } = useAuth();
-  const { english } = useLanguage();
-  const en = english && (identity?.role === 'TEACHER' || identity?.role === 'ADMIN');
+  const { english: en } = useLanguage();
   const router = useRouter();
   const [user, setUser] = useState<Profile | null>(null);
   const [name, setName] = useState('');

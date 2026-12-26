@@ -1,4 +1,5 @@
 'use client';
+import AccountMenu from '@/components/shared/AccountMenu';
 import LanguageSwitcher from '@/components/shared/LanguageSwitcher';
 import { useAdminLabels } from '@/components/admin/admin-labels';
 import MidadLogo from '@/components/MidadLogo';
@@ -178,7 +179,7 @@ async function call<T>(
     method,
     cache: 'no-store',
     headers: {
-      'Content-Type': 'application/json',
+      ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
       Authorization: `Bearer ${localStorage.getItem('token') ?? sessionStorage.getItem('token') ?? ''}`,
     },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
@@ -557,7 +558,7 @@ export function AdminBatchB() {
     >
       <div className="min-h-screen flex flex-col">
         <header className="sticky top-0 z-30 bg-light-surface dark:bg-dark-surface border-b border-light-outline-variant/40">
-          <div className="max-w-[1440px] mx-auto px-page-margin lg:px-gutter-lg h-16 flex items-center justify-between gap-gutter-md">
+          <div className="max-w-[1440px] mx-auto px-page-margin lg:px-gutter-lg min-h-16 flex flex-wrap items-center justify-between gap-y-1 gap-x-2 sm:gap-x-gutter-md">
             <div className="flex items-center gap-gutter-sm">
               <Link href="/admin">
                 <MidadLogo className="h-9 w-auto" />
@@ -579,17 +580,17 @@ export function AdminBatchB() {
                 </div>
               </details>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="ms-auto flex items-center gap-2">
               <LanguageSwitcher />
               {screen === 'curricula' ? (
-                <div className="inline-flex items-center gap-gutter-xs p-1 pl-gutter-md rounded-full bg-light-surface-container-lowest border border-light-outline-variant/50">
+                <AccountMenu className="inline-flex items-center gap-gutter-xs p-1 pl-gutter-md rounded-full bg-light-surface-container-lowest border border-light-outline-variant/50">
                   <span className="w-8 h-8 rounded-full bg-primary-gold text-deep-navy font-title text-title-md flex items-center justify-center">
                     {user?.name?.replace(/^أ\.\s*/, '').charAt(0) || ui('م')}
                   </span>
                   <span className="hidden sm:inline font-label text-label-sm text-primary-navy">
                     {user?.name}
                   </span>
-                </div>
+                </AccountMenu>
               ) : screen === 'curriculum-builder' && program ? (
                 <div className="flex gap-2">
                   <button
@@ -672,6 +673,7 @@ export function AdminBatchB() {
                   {ui("نشر التعديلات")}
                 </button>
               ) : null}
+              {screen !== 'curricula' && <AccountMenu />}
             </div>
           </div>
         </header>

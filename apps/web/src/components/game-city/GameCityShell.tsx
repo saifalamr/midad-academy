@@ -1,4 +1,5 @@
 'use client';
+import AccountMenu from '@/components/shared/AccountMenu';
 import LanguageSwitcher from '@/components/shared/LanguageSwitcher';
 import MidadLogo from '@/components/MidadLogo';
 import Image from 'next/image';
@@ -31,7 +32,7 @@ export function GameCityShell({ catalog, children }: { catalog: Catalog; childre
           <LanguageSwitcher />
           <div className="hidden sm:inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-pastel-peach text-on-pastel-peach font-label tabular-nums"><span className="material-symbols-outlined text-[18px]" aria-hidden="true">military_tech</span><span className="text-label-sm">{levelLabel(catalog.student.level, english)}</span></div>
           <div className="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-pastel-butter text-on-pastel-butter font-label tabular-nums"><span className="material-symbols-outlined text-[18px] text-light-secondary" aria-hidden="true">monetization_on</span><span className="text-label-sm">{catalog.student.coins.toLocaleString(english ? 'en' : 'ar')}</span></div>
-          <Link prefetch={false} href="/student/profile" className="inline-flex items-center p-1 rounded-full bg-light-surface-container-lowest border border-light-outline-variant/50">{catalog.student.avatarUrl ? <Image width={36} height={36} unoptimized loading="eager" src={catalog.student.avatarUrl} alt={catalog.student.name} className="w-9 h-9 rounded-full object-cover" /> : <span className="w-9 h-9 rounded-full bg-soft-blue text-primary-navy flex items-center justify-center">{catalog.student.name[0]}</span>}</Link>
+          <AccountMenu className="inline-flex items-center p-1 rounded-full bg-light-surface-container-lowest border border-light-outline-variant/50">{catalog.student.avatarUrl ? <Image width={36} height={36} unoptimized loading="eager" src={catalog.student.avatarUrl} alt={catalog.student.name} className="w-9 h-9 rounded-full object-cover" /> : <span className="w-9 h-9 rounded-full bg-soft-blue text-primary-navy flex items-center justify-center">{catalog.student.name[0]}</span>}</AccountMenu>
         </div>
       </div>
     </header>

@@ -1,4 +1,7 @@
 'use client';
+import { useFeedback } from '../FeedbackProvider';
+import { describeDevice } from '../shared/describeDevice';
+import AccountMenu from '@/components/shared/AccountMenu';
 import LanguageSwitcher from '@/components/shared/LanguageSwitcher';
 import { useAdminLabels } from '@/components/admin/admin-labels';
 import MidadLogo from '@/components/MidadLogo';
@@ -108,7 +111,7 @@ async function api<T>(
     method,
     cache: 'no-store',
     headers: {
-      'Content-Type': 'application/json',
+      ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
       Authorization: `Bearer ${localStorage.getItem('token') ?? sessionStorage.getItem('token') ?? ''}`,
     },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
@@ -280,6 +283,18 @@ export function AdminBatchA() {
           : 'dashboard');
   const id = params.get('id');
   const { user, logout } = useAuth();
+  const { confirm: confirmRevocation } = useFeedback();
+  async function revokeSession(sessionId: string) {
+    const prompt = language === 'en' ? 'Sign out this device?' : 'هل تريد إنهاء جلسة هذا الجهاز؟';
+    if (!(await confirmRevocation(prompt, { title: ui('الجلسات النشطة'), confirmLabel: ui('إنهاء') }))) return;
+    setError('');
+    try {
+      await api(`/batch-a/security/sessions/${sessionId}/revoke`, 'POST');
+      setRefresh(value => value + 1);
+    } catch (error) {
+      setError((error as Error).message);
+    }
+  }
   const [dashboard, setDashboard] = useState<Dashboard | null>(null);
   const [people, setPeople] = useState<People | null>(null);
   const [overview, setOverview] = useState<Overview | null>(null);
@@ -462,14 +477,14 @@ export function AdminBatchA() {
             >
               {icon('notifications')}
             </Link>
-            <div className="inline-flex items-center gap-gutter-xs p-1 pl-gutter-md rounded-full bg-light-surface-container-lowest border border-light-outline-variant/50">
+            <AccountMenu className="inline-flex items-center gap-gutter-xs p-1 pl-gutter-md rounded-full bg-light-surface-container-lowest border border-light-outline-variant/50">
               <span className="w-8 h-8 rounded-full bg-primary-gold text-deep-navy font-title text-title-md flex items-center justify-center">
                 {user?.name?.charAt(0) || ui('م')}
               </span>
               <span className="hidden sm:inline font-label text-label-sm text-primary-navy">
                 {user?.name}
               </span>
-            </div>
+            </AccountMenu>
           </div>
         </div>
       </header>
@@ -1042,19 +1057,10 @@ export function AdminBatchA() {
                 </div>
                 <div className={`${card} p-gutter-lg`}>
                   <h2 className="font-title text-title-lg text-primary-navy">{ui("الجلسات النشطة")}</h2>
-                  {security?.sessions?.length ? security.sessions.map(session => <div key={session.id} className="p-gutter-md rounded-xl bg-soft-canvas flex items-center justify-between gap-2 my-gutter-sm"><div className="min-w-0"><p className="font-title text-title-md text-primary-navy break-words">{session.userAgent || ui('جهاز غير معروف')}</p><p className="font-body text-body-md text-light-on-surface-variant">{new Date(session.createdAt).toLocaleString(language)} {session.current ? ui('• الجلسة الحالية') : ''}</p></div>{session.current ? <span className="text-light-success">{ui("نشطة الآن")}</span> : <button className={secondary} onClick={async () => { try { await api(`/batch-a/security/sessions/${session.id}/revoke`, 'POST'); setRefresh(value => value + 1); } catch (error) { setError((error as Error).message); } }}>{ui("إنهاء")}</button>}</div>) : <p className="my-gutter-md">{ui("لا توجد جلسات جديدة مسجلة. يمكن إنهاء الجلسات القديمة من الزر أدناه.")}</p>}
+                  {security?.sessions?.length ? security.sessions.map(session => <div key={session.id} className="p-gutter-md rounded-xl bg-soft-canvas flex items-center justify-between gap-2 my-gutter-sm"><div className="min-w-0"><p className="font-title text-title-md text-primary-navy break-words">{describeDevice(session.userAgent, language)}</p><p className="font-body text-body-md text-light-on-surface-variant">{new Date(session.createdAt).toLocaleString(language)} {session.current ? ui('• الجلسة الحالية') : ''}</p></div>{session.current ? <span className="text-light-success">{ui("نشطة الآن")}</span> : <button className={secondary} onClick={() => void revokeSession(session.id)}>{ui("إنهاء")}</button>}</div>) : <p className="my-gutter-md">{ui("لا توجد جلسات جديدة مسجلة. يمكن إنهاء الجلسات القديمة من الزر أدناه.")}</p>}
                   <button
                     className={secondary}
-                    onClick={async () => {
-                      if (!confirm(ui('إنهاء جميع جلسات الإدارة؟ ستحتاج إلى تسجيل الدخول مجددًا.')))
-                        return;
-                      try {
-                        await api('/batch-a/security/logout-all', 'POST');
-                        await logout();
-                      } catch (e) {
-                        setError((e as Error).message);
-                      }
-                    }}
+                    onClick={() => void logout('all')}
                   >
                     {ui("إنهاء جميع الجلسات")}
                   </button>

@@ -13,6 +13,7 @@ if (selected.length) {
     readdirSync('tests/browser', { recursive: true }).filter((path) => path.endsWith('.spec.ts'))
   );
   for (const group of [
+    ['account-menu'],
     ['global-language'],
     ['d4-0'],
     ['d4-1'],

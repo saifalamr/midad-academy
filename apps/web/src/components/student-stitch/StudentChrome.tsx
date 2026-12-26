@@ -1,4 +1,5 @@
 'use client';
+import AccountMenu from '@/components/shared/AccountMenu';
 import LanguageSwitcher from '@/components/shared/LanguageSwitcher';
 import { levelLabel } from '../shared/locale';
 import { formatNumber } from '../shared/locale';
@@ -124,16 +125,13 @@ export function StudentChrome({
                   <span className="absolute top-2.5 left-2.5 w-2.5 h-2.5 rounded-full bg-primary-gold ring-2 ring-light-surface"></span>
                 )}
               </Link>
-              <Link prefetch={false}
-                href="/student/profile"
-                className="inline-flex items-center p-1 rounded-full bg-light-surface-container-lowest border border-light-outline-variant/50"
-              >
+              <AccountMenu className="inline-flex items-center p-1 rounded-full bg-light-surface-container-lowest border border-light-outline-variant/50">
                 <Image width={36} height={36} unoptimized loading="eager"
                   src={data.student.user.avatarUrl || '/stitch/student_avatar_zaid.png'}
                   alt={data.student.user.name}
                   className="w-9 h-9 rounded-full object-cover"
                 />
-              </Link>
+              </AccountMenu>
             </div>
           </div>
         </header>

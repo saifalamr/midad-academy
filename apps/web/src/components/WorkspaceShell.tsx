@@ -1,4 +1,5 @@
 'use client';
+import AccountMenu from '@/components/shared/AccountMenu';
 import LanguageSwitcher from '@/components/shared/LanguageSwitcher';
 import { useLanguage } from '@/components/shared/LanguageProvider';
 import MidadLogo from '@/components/MidadLogo';
@@ -22,7 +23,7 @@ export default function WorkspaceShell({ children }: { children: React.ReactNode
       (path.startsWith('/courses/') && path.endsWith('/content')) ||
       path.startsWith('/teacher/') ||
       path.startsWith('/admin') ||
-      (path === '/account' && (user?.role === 'TEACHER' || user?.role === 'ADMIN')) ||
+      path === '/account' ||
       path.startsWith('/student') ||
       path.startsWith('/parent'));
   const router = useRouter();
@@ -304,14 +305,10 @@ export default function WorkspaceShell({ children }: { children: React.ReactNode
                     ? 'Student'
                     : 'الطالب'}
           </span>
-          <Link
-            href="/account"
-            className="workspace-profile"
-            aria-label={en ? 'My account' : 'حسابي'}
-          >
+          <AccountMenu className="workspace-profile">
             <span className="avatar">{user.name.slice(0, 1).toUpperCase()}</span>
             <span>{user.name}</span>
-          </Link>
+          </AccountMenu>
           <button
             className="workspace-logout"
             aria-label={en ? 'Log out' : 'Log out · خروج'}

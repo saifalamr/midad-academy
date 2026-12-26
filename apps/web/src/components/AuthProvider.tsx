@@ -19,7 +19,7 @@ type Auth = {
   user: Account | null;
   status: 'loading' | 'ready' | 'error' | 'maintenance';
   refresh: () => Promise<void>;
-  logout: () => Promise<boolean>;
+  logout: (scope?: 'all') => Promise<boolean>;
 };
 const Context = createContext<Auth | null>(null);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
@@ -92,10 +92,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (revision === sequence.current) setStatus('error');
     }
   }, [bindAccount]);
-  const logout = useCallback(async () => {
-    if (!(await confirm(english ? 'Sign out of your account?' : 'هل تريد تسجيل الخروج من حسابك؟', { title: english ? 'Confirm sign out' : 'تأكيد تسجيل الخروج', confirmLabel: english ? 'Sign out' : 'تسجيل الخروج' }))) return false;
+  const logout = useCallback(async (scope?: 'all') => {
+    const all = scope === 'all';
+    if (all && user?.role !== 'ADMIN' && user?.role !== 'PARENT') return false;
+    const prompt = all
+      ? english ? 'Sign out of all devices, including this one?' : 'هل تريد تسجيل الخروج من جميع الأجهزة، بما فيها هذا الجهاز؟'
+      : english ? 'Sign out of your account?' : 'هل تريد تسجيل الخروج من حسابك؟';
+    if (!(await confirm(prompt, {
+      title: english ? 'Confirm sign out' : 'تأكيد تسجيل الخروج',
+      confirmLabel: english ? 'Sign out' : 'تسجيل الخروج',
+    }))) return false;
+    const path = all
+      ? user?.role === 'ADMIN' ? '/admin/batch-a/security/logout-all' : '/parent/settings/logout-all'
+      : '/auth/logout';
     try {
-      const res = await fetch(`${API_URL}/api/auth/logout`, { method: 'POST' });
+      const res = await fetch(`${API_URL}/api${path}`, { method: 'POST', credentials: 'include' });
       if (!res.ok) throw new Error('Could not end the session');
     } catch {
       notice('logout-error', english ? 'Could not sign out. Check your connection and retry.' : 'تعذر تسجيل الخروج الآن. تحقق من الاتصال وأعد المحاولة.');
@@ -109,7 +120,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setStatus('ready');
     window.dispatchEvent(new Event('midad-auth'));
     return true;
-  }, [confirm, notice, bindAccount, english]);
+  }, [confirm, notice, bindAccount, english, user?.role]);
   useEffect(() => {
     const requests = sequence;
     void refresh();

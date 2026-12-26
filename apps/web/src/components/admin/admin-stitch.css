@@ -6,3 +6,12 @@
 :root[data-midad-theme='dark'] .admin-stitch .bg-soft-blue { background-color: #28465b; }
 :root[data-midad-theme='dark'] .admin-stitch .bg-light-surface-container-lowest { background-color: #1c2a35; }
 :root[data-midad-theme='dark'] .admin-stitch :is(input, select, textarea) { color: #e3e2e0; }
+@media (max-width: 1023px) {
+  .admin-action-bar { padding-inline: 10px; gap: 6px; height: auto; min-height: 64px; }
+  .admin-action-bar > div:first-child > a { flex-shrink: 0; }
+  .admin-action-bar > div:nth-child(2) { flex-wrap: wrap; justify-content: center; }
+}
+@media (max-width: 420px) {
+  .admin-action-bar { flex-wrap: wrap; padding-block: 6px; }
+  .admin-action-bar > :nth-child(2):not(:last-child) { order: 1; flex-basis: 100%; margin-inline: auto; }
+}

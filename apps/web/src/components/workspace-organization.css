@@ -236,8 +236,8 @@
 }
 
 @media (max-width: 420px) {
-  .workspace-shell--organized .workspace-topbar { padding-inline: 6px; gap: 4px; }
+  .workspace-shell--organized .workspace-topbar { padding-inline: 3px; gap: 2px; }
   .workspace-shell--organized .workspace-brand { gap: 0; }
   .workspace-shell--organized .workspace-brand img { height: 32px; }
-  .workspace-shell--organized .workspace-account { gap: 3px; }
+  .workspace-shell--organized .workspace-account { gap: 1px; }
 }

@@ -12,6 +12,13 @@ Review one screen at a time on TEST. A checked item means its screen was reviewe
 - [ ] `/about`, `/curriculum`, `/teachers`, `/lesson-sample`, `/help`, `/contact`, `/terms`, `/privacy` — public explanations and policies.
 - [ ] `/payment/success`, `/payment/cancel` — payment outcomes.
 
+## Account navigation and sessions
+
+- [ ] Open the avatar with a pointer or keyboard on each role dashboard. Check Arabic and English, both themes, Tab order, Escape and focus return. Follow account and security links.
+- [ ] Cancel sign-out, then confirm it once. Check that a separate signed-in device stays active.
+- [ ] On `/admin?screen=security`, check readable device labels, revoke another session and verify the current one remains usable. Confirm all-device sign-out once on admin and parent accounts.
+- [ ] Check that teacher session renewal and parent-child switching still allow current-session logout. Verify the parent return prompt and staff MFA remain mandatory where applicable.
+
 ## Parent, after login
 
 - [ ] `/parent` — child switcher; empty state, next class, attendance, writing progress, teacher reports.

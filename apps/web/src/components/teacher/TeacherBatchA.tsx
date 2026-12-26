@@ -1,4 +1,5 @@
 'use client';
+import AccountMenu from '@/components/shared/AccountMenu';
 import LanguageSwitcher from '@/components/shared/LanguageSwitcher';
 import { statusLabel } from '../parent-stitch/statusLabel';
 import { levelLabel, formatNumber } from '../shared/locale';
@@ -290,21 +291,18 @@ export function Shell({
               >
                 {icon('notifications', 22)}
               </Link>
-              <Link
-                href="/teacher/security"
-                className="inline-flex items-center gap-gutter-xs p-1 pl-gutter-md rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant/50"
-              >
+              <AccountMenu className="inline-flex items-center gap-gutter-xs p-1 pl-gutter-md rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant/50">
                 {user?.avatarUrl ? (
                   <Image width={36} height={36} unoptimized loading="eager" src={user.avatarUrl} alt="" className="w-9 h-9 rounded-full object-cover" />
                 ) : (
-                  <span className="w-9 h-9 rounded-full bg-soft-blue inline-flex items-center justify-center">
+                  <span className="w-9 h-9 rounded-full bg-soft-blue text-deep-navy inline-flex items-center justify-center">
                     {icon('person', 22)}
                   </span>
                 )}
                 <span className="hidden sm:inline font-label text-label-sm text-primary-navy dark:text-dark-on-surface">
                   <bdi dir="auto">{user?.name}</bdi>
                 </span>
-              </Link>
+              </AccountMenu>
             </div>
           </div>
         </header>

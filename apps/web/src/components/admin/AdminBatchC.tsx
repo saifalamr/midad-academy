@@ -1,4 +1,5 @@
 'use client';
+import AccountMenu from '@/components/shared/AccountMenu';
 import LanguageSwitcher from '@/components/shared/LanguageSwitcher';
 import { useAdminLabels } from '@/components/admin/admin-labels';
 import MidadLogo from '@/components/MidadLogo';
@@ -97,7 +98,7 @@ async function api<T>(base: string, path: string, method = 'GET', body?: unknown
     method,
     cache: 'no-store',
     headers: {
-      'Content-Type': 'application/json',
+      ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
       Authorization: `Bearer ${localStorage.getItem('token') ?? sessionStorage.getItem('token') ?? ''}`,
     },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
@@ -507,7 +508,7 @@ export function AdminBatchC() {
     >
       <div className="min-h-screen flex flex-col">
         <header className="sticky top-0 z-30 bg-light-surface dark:bg-dark-surface border-b border-light-outline-variant/40">
-          <div className="max-w-[1440px] mx-auto px-page-margin lg:px-gutter-lg h-16 flex items-center justify-between gap-gutter-md">
+          <div className="admin-action-bar max-w-[1440px] mx-auto px-page-margin lg:px-gutter-lg h-16 flex items-center justify-between gap-gutter-md">
             <div className="flex items-center gap-gutter-sm">
               <Link href="/admin">
                 <MidadLogo className="h-9 w-auto" />
@@ -536,6 +537,7 @@ export function AdminBatchC() {
             >
               + {[ui('تحدي جديد'), ui('لعبة جديدة'), ui('قاعدة مكافأة'), ui('عنصر جديد'), ui('مرافق جديد')][index]}
             </button>
+            <AccountMenu />
           </div>
         </header>
         <div className="flex-1 max-w-[1440px] w-full mx-auto flex">
