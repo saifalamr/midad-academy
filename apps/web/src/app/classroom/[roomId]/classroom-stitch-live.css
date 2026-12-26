@@ -1,7 +1,7 @@
 /* p10-03–06: original Stitch canvas-first, 9/3 classroom grid. Existing
    LiveKit, Yjs and moderation controls stay mounted inside these surfaces. */
 .midad.room.classroom-v2.stitch-live {
-  display: grid; direction: rtl; box-sizing: border-box;
+  display: grid; box-sizing: border-box;
   grid-template-columns: minmax(0, 3fr) minmax(225px, 1fr);
   grid-template-rows: 64px minmax(0, 1fr) auto;
   gap: 16px; padding: 0 24px 16px;
@@ -23,7 +23,7 @@
 .midad.classroom-v2.stitch-live .stitch-layout-toggle { min-height: 40px; padding: 0 16px; border: 0; border-radius: 999px; background: #E7F1F5; color: #093B54; font-size: 13px; font-weight: 600; cursor: pointer; }
 .midad.classroom-v2.stitch-live .stitch-layout-toggle[aria-pressed=true] { background: #093B54; color: #fff; }
 .midad.classroom-v2.stitch-live .rt-leave { background: #BA1A1A; color: white; border: 0; border-radius: 999px; padding-inline: 16px; min-height: 40px; }
-.midad.classroom-v2.stitch-live .class-clock { position: absolute; top: 72px; inset-inline-start: 50%; transform: translateX(50%); z-index: 12; display: block; max-width: min(320px, 40vw); width: max-content; max-height: 48px; overflow: hidden; padding: 3px 10px; border-radius: 999px; border: 1px solid #C1C7CD66; background: #E7F1F5; color: #093B54; box-shadow: none; }
+.midad.classroom-v2.stitch-live .class-clock { position: absolute; top: 72px; left: 50%; transform: translateX(-50%); z-index: 12; display: block; max-width: min(320px, 40vw); width: max-content; max-height: 48px; overflow: hidden; padding: 3px 10px; border-radius: 999px; border: 1px solid #C1C7CD66; background: #E7F1F5; color: #093B54; box-shadow: none; }
 .midad.classroom-v2.stitch-live .class-clock:focus-within { max-height: 70dvh; overflow: auto; border-radius: 16px; }
 .midad.classroom-v2.stitch-live .class-clock-phases { display: none; }
 .midad.classroom-v2.stitch-live .class-writing-entry { position: absolute; inset-inline-end: 24px; bottom: 92px; z-index: 14; width: auto; padding: 0; }
@@ -75,7 +75,12 @@
   .midad.classroom-v2.stitch-live.stitch-group .video-strip { grid-row: 2; grid-template-columns: repeat(auto-fit,minmax(140px,1fr)); }
   .midad.classroom-v2.stitch-live.stitch-group .board-wrap { grid-row: 3; }
 }
+@media (min-width: 701px) {
+  .midad.room.classroom-v2.stitch-live[dir=ltr]:not(.board-focused, .stitch-screen-mode) > .class-clock ~ :is(.board-wrap, .video-strip) { margin-top: 44px; }
+  .midad.room.classroom-v2.stitch-live[dir=ltr] .class-clock { max-width: min(500px, 90vw); }
+}
 @media(max-width: 700px) {
+  .midad.classroom-v2.stitch-live[dir=ltr] .room-controls > .rc-btn > span:last-child { white-space: normal; max-width: 100%; text-align: center; line-height: 1.2; }
   .midad.room.classroom-v2.stitch-live { gap: 8px; padding: 0 12px 12px; grid-template-rows: 64px minmax(300px,1fr) auto auto; }
   .midad.classroom-v2.stitch-live .room-top { margin-inline: -12px; padding: 0 12px; }
   .midad.classroom-v2.stitch-live .room-top .rt-title { font-size: 14px; max-width: 140px; }
@@ -86,7 +91,7 @@
   .midad.classroom-v2.stitch-live .board-wrap { padding: 10px; min-height: 560px; border-radius: 24px; }
   .midad.classroom-v2.stitch-live .board-stage { min-height: 260px; }
   .midad.classroom-v2.stitch-live .room-controls { border-radius: 24px; }
-  .midad.classroom-v2.stitch-live .class-clock { position: relative; top: auto; inset-inline-start: auto; transform: none; grid-column: 1; grid-row: 2; max-width: none; width: 100%; max-height: none; border-radius: 12px; }
+  .midad.classroom-v2.stitch-live .class-clock { position: relative; top: auto; left: auto; transform: none; grid-column: 1; grid-row: 2; max-width: none; width: 100%; max-height: none; border-radius: 12px; }
   .midad.room.classroom-v2.stitch-live { grid-template-rows: 64px auto minmax(300px,1fr) auto auto; }
   .midad.classroom-v2.stitch-live .board-wrap { grid-row: 3; }
   .midad.classroom-v2.stitch-live .video-strip { grid-row: 4; }

@@ -15,7 +15,29 @@ test('teacher and student exchange real media, synchronized ink, permissions and
   request,
 }) => {
   test.setTimeout(300000);
-  const login = async (email: string) => (await previewLogin(request, email)).token;
+  const accounts = new Map<string, string>();
+  const login = async (email: string) => {
+    const { token, user } = await previewLogin(request, email);
+    accounts.set(email.split('@')[0], user.id);
+    return token;
+  };
+  // A second tab changes only this account’s Phase B language preference.
+  async function switchLanguage(page: Page, role: string, language: 'ar' | 'en') {
+    const id = accounts.get(role);
+    expect(id).toBeTruthy();
+    const tab = await page.context().newPage();
+    try {
+      await tab.goto('/midad-mark.png');
+      await tab.evaluate(({ key, value }) => localStorage.setItem(key, value), {
+        key: 'midad-language:user:' + id,
+        value: language,
+      });
+      await expect(page.locator('html')).toHaveAttribute('lang', language);
+      await expect(page.locator('html')).toHaveAttribute('dir', language === 'en' ? 'ltr' : 'rtl');
+    } finally {
+      await tab.close();
+    }
+  }
   const teacherToken = await login('teacher@preview.midad.test');
   const studentToken = await login('student@preview.midad.test');
   const api = async (method: 'post' | 'patch', path: string, token: string, data: unknown) => {
@@ -192,6 +214,17 @@ test('teacher and student exchange real media, synchronized ink, permissions and
     }
   };
   await student.goto('/classroom/preview-arabic');
+  await expect(student.getByRole('button', { name: 'انضم إلى الفصل الآن' })).toBeVisible();
+  await switchLanguage(student, 'student', 'en');
+  await expect(student.getByRole('button', { name: 'Join class now' })).toBeEnabled();
+  for (const width of [390, 768, 1440]) {
+    await student.setViewportSize({ width, height: 844 });
+    await expect(student.getByText('Camera preview', { exact: true }).first()).toBeVisible();
+    expect(await student.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
+    await student.screenshot({ path: `test-results/d5-lobby-${width}.png` });
+  }
+  await student.setViewportSize({ width: 390, height: 844 });
+  await switchLanguage(student, 'student', 'ar');
   await expect(student.getByRole('button', { name: 'انضم إلى الفصل الآن', exact: true })).toBeVisible();
   await student.screenshot({ path: 'test-results/p10-01-390-implementation.png', fullPage: true });
   await student.setViewportSize({ width: 1024, height: 1024 });
@@ -199,6 +232,9 @@ test('teacher and student exchange real media, synchronized ink, permissions and
   await student.setViewportSize({ width: 390, height: 844 });
   await student.getByRole('button', { name: 'انضم إلى الفصل الآن', exact: true }).click();
   await expect(student.getByRole('heading', { name: /أهلاً يا/ })).toBeVisible();
+  await switchLanguage(student, 'student', 'en');
+  await expect(student.getByText('Waiting room', { exact: true }).first()).toBeVisible();
+  await switchLanguage(student, 'student', 'ar');
   await student.screenshot({ path: 'test-results/p10-02-390-implementation.png', fullPage: true });
   await student.setViewportSize({ width: 1024, height: 1024 });
   await student.screenshot({ path: 'test-results/p10-02-1024-implementation.png', fullPage: true });
@@ -226,6 +262,24 @@ test('teacher and student exchange real media, synchronized ink, permissions and
   await student.getByRole('button', { name: 'تشغيل الكاميرا' }).click();
   await teacher.getByRole('button', { name: 'تشغيل الصوت', exact: true }).click();
   await expect(student.getByRole('button', { name: 'المايك مقفول من المعلم' })).toBeDisabled();
+  await switchLanguage(student, 'student', 'en');
+  await expect(student.getByRole('button', { name: 'Microphone locked by teacher' })).toBeDisabled();
+  await expect(teacher.locator('html')).toHaveAttribute('lang', 'ar');
+  await switchLanguage(student, 'student', 'ar');
+  await switchLanguage(teacher, 'teacher', 'en');
+  for (const width of [390, 768, 1440]) {
+    await teacher.setViewportSize({ width, height: 844 });
+    await expect(teacher.locator('.classroom-v2')).toHaveCSS('direction', 'ltr');
+    await expect(teacher.getByText('Synced', { exact: true })).toBeVisible();
+    await expect.poll(() => teacher.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
+    await expect.poll(() => teacher.locator('.class-clock').evaluate(clock => {
+      const toolbar = document.querySelector('.stitch-mode-switcher');
+      return toolbar && clock.getBoundingClientRect().bottom <= toolbar.getBoundingClientRect().top;
+    })).toBe(true);
+    await teacher.screenshot({ path: `test-results/d5-teacher-${width}.png` });
+  }
+  await teacher.setViewportSize({ width: 1280, height: 900 });
+  await switchLanguage(teacher, 'teacher', 'ar');
   await teacher.getByRole('button', { name: 'مايكات الطلاب', exact: true }).click();
   const microphones = teacher.getByRole('dialog', { name: 'إدارة مايكات الطلاب' });
   await microphones
@@ -346,14 +400,29 @@ test('teacher and student exchange real media, synchronized ink, permissions and
     await teacher.getByRole('button', { name: 'عرض الحصة' }).click();
     await teacher.getByRole('button', { name: 'الخط العربي', exact: true }).click();
     await expect(teacher.getByRole('region', { name: 'فصل الخط العربي' })).toBeVisible();
+    if (width === 390) {
+      await switchLanguage(teacher, 'teacher', 'en');
+      await expect(teacher.getByRole('region', { name: 'Arabic handwriting classroom' })).toBeVisible();
+      await switchLanguage(teacher, 'teacher', 'ar');
+    }
     await teacher.screenshot({ path: `test-results/p10-08-${width}-implementation.png`, fullPage: false });
     await teacher.getByRole('button', { name: 'العودة للفصل' }).click();
     await teacher.getByRole('button', { name: 'المواد التعليمية', exact: true }).click();
     await expect(teacher.getByRole('region', { name: 'المواد التعليمية داخل الفصل' })).toBeVisible();
+    if (width === 390) {
+      await switchLanguage(teacher, 'teacher', 'en');
+      await expect(teacher.getByRole('region', { name: 'Classroom materials' })).toBeVisible();
+      await switchLanguage(teacher, 'teacher', 'ar');
+    }
     await teacher.screenshot({ path: `test-results/p10-09-${width}-implementation.png`, fullPage: false });
     await teacher.getByRole('button', { name: 'العودة للسبورة' }).click();
     await teacher.getByRole('button', { name: 'إطلاق لعبة', exact: true }).click();
     await expect(teacher.getByRole('region', { name: 'مشغل الألعاب التعليمية داخل الفصل' })).toBeVisible();
+    if (width === 390) {
+      await switchLanguage(teacher, 'teacher', 'en');
+      await expect(teacher.getByRole('region', { name: 'Classroom game launcher' })).toBeVisible();
+      await switchLanguage(teacher, 'teacher', 'ar');
+    }
     await expect(teacher.getByText('صيد الحروف المضيئة')).toBeVisible();
     await teacher.screenshot({ path: `test-results/p10-11-${width}-implementation.png`, fullPage: false });
     await teacher.getByRole('button', { name: 'العودة للفصل' }).click();
@@ -363,6 +432,10 @@ test('teacher and student exchange real media, synchronized ink, permissions and
   await expect(student.getByRole('button', { name: 'ابدأ اللعبة' })).toBeVisible({ timeout: 10000 });
   await student.getByRole('button', { name: 'ابدأ اللعبة' }).click();
   await expect(student.getByRole('region', { name: 'نشاط اللعبة الفردي للطالب' }).getByRole('heading', { name: 'اختر الحرف الناقص: _ـمَل' })).toBeVisible();
+  await switchLanguage(student, 'student', 'en');
+  await expect(student.getByRole('region', { name: 'Individual student game' })
+    .getByRole('heading', { name: 'اختر الحرف الناقص: _ـمَل' })).toBeVisible();
+  await switchLanguage(student, 'student', 'ar');
   for (const width of [390, 1024]) {
     await student.setViewportSize({ width, height: width === 390 ? 844 : 1024 });
     await student.screenshot({ path: `test-results/p10-12-${width}-implementation.png`, fullPage: false });
@@ -376,6 +449,11 @@ test('teacher and student exchange real media, synchronized ink, permissions and
     await teacher.screenshot({ path: `test-results/p10-12b-${width}-implementation.png`, fullPage: false });
     await teacher.getByRole('region', { name: 'متابعة اللعبة الفردية' }).getByRole('button', { name: 'مراقبة نشاط الطلاب المباشر' }).click();
     await expect(teacher.getByRole('region', { name: 'مراقبة نشاط الطلاب المباشر' })).toBeVisible();
+    if (width === 390) {
+      await switchLanguage(teacher, 'teacher', 'en');
+      await expect(teacher.getByRole('region', { name: 'Monitor live student activity' })).toBeVisible();
+      await switchLanguage(teacher, 'teacher', 'ar');
+    }
     await teacher.screenshot({ path: `test-results/p10-14-${width}-implementation.png`, fullPage: false });
     await teacher.getByRole('button', { name: 'العودة للعبة' }).click();
   }
@@ -623,6 +701,9 @@ test('teacher and student exchange real media, synchronized ink, permissions and
   for (const width of [390, 1024]) { await teacher.setViewportSize({ width, height: width === 390 ? 844 : 1024 }); await teacher.screenshot({ path: `test-results/p10-18-${width}-implementation.png`, fullPage: false }); }
   await teacher.getByRole('dialog').getByRole('button', { name: 'إنهاء الحصة للجميع' }).click();
   await expect(teacher.getByRole('heading', { name: 'ملخص المعلم بعد الحصة' })).toBeVisible();
+  await switchLanguage(teacher, 'teacher', 'en');
+  await expect(teacher.getByRole('heading', { name: 'Teacher lesson summary' })).toBeVisible();
+  await switchLanguage(teacher, 'teacher', 'ar');
   await expect(student.getByRole('heading', { name: /أتممت حصة/ })).toBeVisible();
   for (const width of [390, 1024]) {
     await teacher.setViewportSize({ width, height: width === 390 ? 844 : 1024 });
@@ -678,6 +759,10 @@ test('teacher and student exchange real media, synchronized ink, permissions and
   await parent.goto('/classroom/preview-arabic');
   await parent.getByRole('button', { name: 'دخول للمشاهدة' }).click();
   await expect(parent.locator('.classroom-observer')).toBeVisible();
+  await switchLanguage(parent, 'parent', 'en');
+  await expect(parent.getByRole('heading', { name: 'Parent observation (read-only)' })).toBeVisible();
+  await expect(parent.getByRole('button', { name: 'Leave observation' })).toBeVisible();
+  await switchLanguage(parent, 'parent', 'ar');
   expect(await parent.evaluate(() => !!document.querySelector('input[type="file"]'))).toBe(false);
   for (const width of [390, 1024]) { await parent.setViewportSize({ width, height: width === 390 ? 844 : 1024 }); await parent.screenshot({ path: `test-results/p10-16-${width}-implementation.png`, fullPage: false }); }
   await parentContext.close();

@@ -66,3 +66,13 @@ Baseline `6fac8b6`. Admin screens use Phase B ownership and the existing student
 All eight D4 cases passed across isolated previews. Each language covers 55 route variants with heading and overflow checks at 390, 768 and 1440 px. The related regression set passed 25 unique cases, including account creation, scheduling, enrollment, permissions, session materials and homework. The initial combined runs hit a timeout and MFA rate limits. The affected cases passed separately with unchanged assertions and security controls.
 
 The local API suite passed 96/96, including authorization, financial and maintenance behavior. ESLint, eight TypeScript tasks and both production builds passed. Coverage used local data and provider-independent tests. It does not certify every populated state or external service.
+
+## D5 · Live classroom and shared states
+
+Classroom controls use the account language from Phase B. The classroom dictionary reuses teacher and student labels and formats display values without translating stored lesson text, Arabic exercises, submissions or participant names. Changes cover session details, lobby and device checks, waiting, live controls, connection feedback, whiteboard tools, writing and materials, live games and monitoring, attendance, completion and read-only observation. The room follows the selected direction while shared drawing coordinates stay unchanged.
+
+Existing shared feedback, notifications, loading, offline, maintenance, access-denied and error views already use localized copy. They required no new dictionary. Shared-state browser coverage includes mobile language and theme, maintenance and session recovery.
+
+Local verification used the production web build, isolated preview database, Chromium and a real local LiveKit server with simulated media devices. The classroom test switches account language from another tab during a call, checks permission and language isolation, preserves an Arabic game prompt, and checks English lobby and room layouts at 390, 768 and 1440 px. It also exercises synchronized ink, materials, writing, games, observer access and completion. Hardware-specific camera and microphone behavior and hosted networking were outside the local run.
+
+The 25 additional browser cases passed across lobby, clock, microphones, whiteboard, Phase 11 shared states, parent, materials, writing and academy suites including join retry. All 96 API tests, ESLint, TypeScript and both production builds passed. The unchanged API build reused the task cache.

@@ -478,7 +478,7 @@ const labels: Record<string, string> = {
   'تعذر تأكيد سجل حضورك مؤقتًا؛ نحاول مجددًا تلقائيًا.':
     'Could not confirm attendance. Retrying automatically.',
   'تعذر تحديث قائمة الطلاب. أعد فتحها.': 'Could not refresh the student list. Reopen it.',
-  'مايكات الطلاب': 'Student microphones',
+  'مايكات الطلاب': 'Student mics',
   'إدارة مايكات الطلاب': 'Manage student microphones',
   'إغلاق إدارة المايكات': 'Close microphone controls',
   'الطلاب يدخلون بمايك مقفول. اسمح لمن تريد أن يتكلم؛ الطالب يشغّل مايكه بنفسه بعد السماح.':

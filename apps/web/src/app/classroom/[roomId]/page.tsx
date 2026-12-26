@@ -1,4 +1,5 @@
 'use client';
+import { useClassroomLabels } from '@/components/classroom-labels';
 
 import MidadLogo from '@/components/MidadLogo';
 import { PopupNotice, showPopup } from '@/components/FeedbackProvider';
@@ -175,6 +176,7 @@ function PdfViewer({
   isTeacher: boolean;
   onPageChange?: (page: number) => void;
 }) {
+  const { ui, problem, count } = useClassroomLabels();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [totalPages, setTotalPages] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -239,10 +241,10 @@ function PdfViewer({
     >
       {error && (
         <PopupNotice role="alert" style={{ color: '#f87171' }}>
-          {error}
+          {problem(error)}
         </PopupNotice>
       )}
-      {loading && <p style={{ color: '#8ea0bb', fontSize: 13 }}>جارٍ تحميل الصفحة {page}…</p>}
+      {loading && <p style={{ color: '#8ea0bb', fontSize: 13 }}>{ui("جارٍ تحميل الصفحة")} {count(page)}…</p>}
       <canvas
         ref={canvasRef}
         style={{
@@ -267,18 +269,18 @@ function PdfViewer({
         >
           <button
             className="bb-ic"
-            aria-label="الصفحة السابقة"
+            aria-label={ui("الصفحة السابقة")}
             onClick={() => onPageChange?.(Math.max(1, page - 1))}
             disabled={page <= 1}
           >
             <Icon name="left" />
           </button>
           <span style={{ color: '#fff', fontSize: 13, fontWeight: 700 }}>
-            {page} / {totalPages}
+            {count(page)} / {count(totalPages)}
           </span>
           <button
             className="bb-ic"
-            aria-label="الصفحة التالية"
+            aria-label={ui("الصفحة التالية")}
             onClick={() => onPageChange?.(Math.min(totalPages, page + 1))}
             disabled={page >= totalPages}
           >
@@ -296,7 +298,7 @@ function PdfViewer({
             borderRadius: 999,
           }}
         >
-          صفحة {page} من {totalPages} · التنقل بإدارة المعلم
+          {ui("صفحة")} {count(page)} {ui("من")} {count(totalPages)} {ui("· التنقل بإدارة المعلم")}
         </div>
       )}
     </div>
@@ -324,6 +326,7 @@ function ClassroomContent({
   onLeave: () => void;
   onEnd: () => void;
 }) {
+  const { ui, dir, problem, count } = useClassroomLabels();
   const cameraTracks = useTracks([{ source: Track.Source.Camera, withPlaceholder: true }], {
     onlySubscribed: false,
   });
@@ -383,7 +386,7 @@ function ClassroomContent({
       setShowEndModal(false);
       onEnd();
     } catch {
-      showPopup('تعذر إنهاء الحصة للجميع. أعد المحاولة.');
+      showPopup(ui('تعذر إنهاء الحصة للجميع. أعد المحاولة.'));
     } finally {
       setEndingClass(false);
     }
@@ -656,7 +659,7 @@ function ClassroomContent({
       if (ok) {
         setShowShareModal(false);
         setView('content');
-        setContentNotice(`تمت مشاركة: ${name}`);
+        setContentNotice(`${ui("تمت مشاركة:")} ${name}`);
       } else setShareError('تعذر مشاركة المحتوى. بياناتك باقية هنا؛ أعد المحاولة.');
       return ok;
     } finally {
@@ -756,7 +759,7 @@ function ClassroomContent({
     setSharing(true);
     try {
       if (await saveState({ sharedDoc: null, pdfPage: 1 }))
-        setContentNotice('تم إيقاف عرض المحتوى للطلاب.');
+        setContentNotice(ui('تم إيقاف عرض المحتوى للطلاب.'));
     } finally {
       shareInFlight.current = false;
       setSharing(false);
@@ -857,8 +860,8 @@ function ClassroomContent({
           : 'auto';
 
   return (
-    <div ref={classroomRef} dir="rtl" className={`midad room classroom-v2 stitch-live${isTeacher ? ' stitch-teacher' : ' stitch-student'}${individual ? ' stitch-individual' : groupLayout ? ' stitch-group' : ''}${isObserver ? ' classroom-observer' : ''}${boardFocused ? ' board-focused' : ''}${liveGame && !isTeacher ? ' stitch-game-active' : ''}${screenTrack && view === 'screen' ? ' stitch-screen-mode' : ''}`}>
-      {isObserver && <header className="observer-stitch-header"><div className="observer-stitch-inner"><div className="flex items-center gap-gutter-sm"><span className="text-primary-gold" aria-hidden="true"><Icon name="eye" size={20} /></span><h1 className="font-title text-title-md">مراقبة ولي الأمر (للقراءة فقط)</h1></div><div className="flex items-center gap-gutter-sm"><span className="hidden sm:inline-flex items-center gap-1 px-gutter-md py-1 rounded-full bg-light-surface-container-lowest/15 font-label text-label-sm"><Icon name="lock" size={16} />صوت وكاميرا ولي الأمر معطّلان</span><button type="button" onClick={onLeave} className="min-h-10 px-gutter-md rounded-full bg-light-error text-light-on-error font-label text-label-sm">مغادرة المراقبة</button></div></div></header>}
+    <div ref={classroomRef} dir={dir} className={`midad room classroom-v2 stitch-live${isTeacher ? ' stitch-teacher' : ' stitch-student'}${individual ? ' stitch-individual' : groupLayout ? ' stitch-group' : ''}${isObserver ? ' classroom-observer' : ''}${boardFocused ? ' board-focused' : ''}${liveGame && !isTeacher ? ' stitch-game-active' : ''}${screenTrack && view === 'screen' ? ' stitch-screen-mode' : ''}`}>
+      {isObserver && <header className="observer-stitch-header"><div className="observer-stitch-inner"><div className="flex items-center gap-gutter-sm"><span className="text-primary-gold" aria-hidden="true"><Icon name="eye" size={20} /></span><h1 className="font-title text-title-md">{ui("مراقبة ولي الأمر (للقراءة فقط)")}</h1></div><div className="flex items-center gap-gutter-sm"><span className="hidden sm:inline-flex items-center gap-1 px-gutter-md py-1 rounded-full bg-light-surface-container-lowest/15 font-label text-label-sm"><Icon name="lock" size={16} />{ui("صوت وكاميرا ولي الأمر معطّلان")}</span><button type="button" onClick={onLeave} className="min-h-10 px-gutter-md rounded-full bg-light-error text-light-on-error font-label text-label-sm">{ui("مغادرة المراقبة")}</button></div></div></header>}
       <RoomAudioRenderer />
       {isTeacher && batchBPanel === 'games' && sessionId && <ClassroomGameLauncher sessionId={sessionId} courseId={roomId} onClose={() => setBatchBPanel(null)} onLaunch={() => { void refreshLiveGame(); }} />}
       {isTeacher && batchBPanel === 'liveGame' && liveGame && <ClassroomGameExperience assignmentId={liveGame.id} isTeacher onClose={() => setBatchBPanel(null)} onEnded={() => { void refreshLiveGame(); }} />}
@@ -875,11 +878,11 @@ function ClassroomContent({
           {raisedHands.map((h) => (
             <div key={h.identity} className="rh-toast">
               <span>
-                <Icon name="hand" /> <b>{h.name}</b> raised their hand
+                <Icon name="hand" /> <b>{h.name}</b> {ui("رفع يده")}
               </span>
               <button
                 className="rh-dismiss"
-                aria-label="Dismiss"
+                aria-label={ui("تجاهل")}
                 onClick={() =>
                   setRaisedHands((prev) => prev.filter((x) => x.identity !== h.identity))
                 }
@@ -901,10 +904,10 @@ function ClassroomContent({
         >
           <div className="perm-picker">
             <h4>
-              <Icon name="edit" /> إذن الرسم
+              <Icon name="edit" /> {ui("إذن الرسم")}
             </h4>
             {remoteParticipants.length === 0 ? (
-              <p style={{ color: '#8ea0bb', fontSize: 14 }}>لم ينضم أحد بعد.</p>
+              <p style={{ color: '#8ea0bb', fontSize: 14 }}>{ui("لم ينضم أحد بعد.")}</p>
             ) : (
               <div className="perm-picker-list">
                 {remoteParticipants
@@ -925,11 +928,11 @@ function ClassroomContent({
                             className="perm-btn-revoke"
                             onClick={() => revokeDraw(p.identity)}
                           >
-                            سحب الإذن
+                            {ui("سحب الإذن")}
                           </button>
                         ) : (
                           <button className="perm-btn-grant" onClick={() => grantDraw(p.identity)}>
-                            السماح
+                            {ui("السماح")}
                           </button>
                         )}
                       </div>
@@ -938,7 +941,7 @@ function ClassroomContent({
               </div>
             )}
             <button className="perm-close" onClick={() => setShowPermPicker(false)}>
-              إغلاق
+              {ui("إغلاق")}
             </button>
           </div>
         </div>
@@ -946,24 +949,24 @@ function ClassroomContent({
 
       {/* ── Room top bar ── */}
       <header className="room-top">
-        {boardFocused && <div className="stitch-focused-header"><MidadLogo alt="مداد" /><span>السبورة التعاونية</span><button type="button" onClick={() => whiteboardRef.current?.exportImage()}><span className="material-symbols-outlined" aria-hidden="true">download</span>تصدير السبورة</button>{isTeacher && <button type="button" onClick={() => { if (window.confirm('مسح جميع الرسومات؟ يمكنك التراجع بعد المسح.')) whiteboardRef.current?.clear(); }}><span className="material-symbols-outlined" aria-hidden="true">delete_sweep</span>مسح اللوح</button>}</div>}
-        {screenTrack && view === 'screen' && <div className="stitch-screen-notice"><span className="material-symbols-outlined" aria-hidden="true">present_to_all</span><span>{isTeacher ? `أنت تشارك شاشتك الآن مع ${studentTracks.length === 1 ? 'طالب واحد' : `${studentTracks.length} طلاب`}` : 'المعلم يشارك شاشته الآن'}</span>{isTeacher && <button type="button" onClick={() => void localParticipant.setScreenShareEnabled(false).catch(() => setClassError('تعذر إيقاف مشاركة الشاشة'))}>إيقاف المشاركة</button>}</div>}
+        {boardFocused && <div className="stitch-focused-header"><MidadLogo alt={ui("مداد")} /><span>{ui("السبورة التعاونية")}</span><button type="button" onClick={() => whiteboardRef.current?.exportImage()}><span className="material-symbols-outlined" aria-hidden="true">download</span>{ui("تصدير السبورة")}</button>{isTeacher && <button type="button" onClick={() => { if (window.confirm(ui('مسح جميع الرسومات؟ يمكنك التراجع بعد المسح.'))) whiteboardRef.current?.clear(); }}><span className="material-symbols-outlined" aria-hidden="true">delete_sweep</span>{ui("مسح اللوح")}</button>}</div>}
+        {screenTrack && view === 'screen' && <div className="stitch-screen-notice"><span className="material-symbols-outlined" aria-hidden="true">present_to_all</span><span>{isTeacher ? `${ui("أنت تشارك شاشتك الآن مع")} ${studentTracks.length === 1 ? ui('طالب واحد') : `${studentTracks.length} ${ui("طلاب")}`}` : ui('المعلم يشارك شاشته الآن')}</span>{isTeacher && <button type="button" onClick={() => void localParticipant.setScreenShareEnabled(false).catch(() => setClassError('تعذر إيقاف مشاركة الشاشة'))}>{ui("إيقاف المشاركة")}</button>}</div>}
         <div className="rt-left">
-          <MidadLogo className="classroom-logo" alt="مداد" />
-          <span className="stitch-role-badge">{individual ? 'فصل فردي' : isTeacher ? 'فصل المعلم' : isObserver ? 'مشاهدة الحصة' : 'فصل الطالب'}</span>
-          <button className="rt-back" onClick={onLeave} aria-label="Leave room">
+          <MidadLogo className="classroom-logo" alt={ui("مداد")} />
+          <span className="stitch-role-badge">{individual ? ui('فصل فردي') : isTeacher ? ui('فصل المعلم') : isObserver ? ui('مشاهدة الحصة') : ui('فصل الطالب')}</span>
+          <button className="rt-back" onClick={onLeave} aria-label={ui("مغادرة الفصل")}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M15 18l-6-6 6-6" />
             </svg>
           </button>
           <div>
-            <div className="rt-title ar">{title || 'فصل مداد المباشر'}</div>
-            <div className="rt-sub">نتعلم ونشارك معًا</div>
+            <div className="rt-title ar">{title || ui('فصل مداد المباشر')}</div>
+            <div className="rt-sub">{ui("نتعلم ونشارك معًا")}</div>
           </div>
         </div>
         <div className="rt-center">
           <span className="badge-live">
-            <span className="dot"></span> مباشر
+            <span className="dot"></span> {ui("مباشر")}
           </span>
           <span className="rt-count">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
@@ -975,17 +978,17 @@ function ClassroomContent({
           </span>
         </div>
         <div className="rt-right">
-          {!individual && !isObserver && <button type="button" className="stitch-layout-toggle" aria-pressed={groupLayout} onClick={() => setGroupLayout(value => !value)}>{groupLayout ? 'عرض النشاط' : 'عرض جماعي'}</button>}
+          {!individual && !isObserver && <button type="button" className="stitch-layout-toggle" aria-pressed={groupLayout} onClick={() => setGroupLayout(value => !value)}>{groupLayout ? ui('عرض النشاط') : ui('عرض جماعي')}</button>}
           {isTeacher && (
             <button
               className="rt-leave btn btn-sm"
               disabled={endingClass}
               onClick={() => void finishClass()}
             >
-              {endingClass ? 'جارٍ إنهاء الحصة…' : 'إنهاء الحصة'}
+              {endingClass ? ui('جارٍ إنهاء الحصة…') : ui('إنهاء الحصة')}
             </button>
           )}
-          {!isTeacher && <button className="rt-leave btn btn-sm" onClick={onLeave}>مغادرة</button>}
+          {!isTeacher && <button className="rt-leave btn btn-sm" onClick={onLeave}>{ui("مغادرة")}</button>}
         </div>
       </header>
 
@@ -996,7 +999,7 @@ function ClassroomContent({
       <div
         className={`video-strip${boardFocused ? ' focus-call-pip' : ''}${boardFocused && pipHidden ? ' focus-call-hidden' : ''}`}
         style={boardFocused ? { left: pipPosition.x, top: pipPosition.y } : undefined}
-        aria-label="مكالمة الطلاب"
+        aria-label={ui("مكالمة الطلاب")}
       >
         {boardFocused && (
           <div className="focus-call-head">
@@ -1004,7 +1007,7 @@ function ClassroomContent({
               className="focus-call-drag"
               role="group"
               tabIndex={0}
-              aria-label="حرّك مكالمة الطلاب بأسهم لوحة المفاتيح أو بالسحب"
+              aria-label={ui("حرّك مكالمة الطلاب بأسهم لوحة المفاتيح أو بالسحب")}
               onKeyDown={(event) => {
                 const delta = event.shiftKey ? 40 : 12;
                 const directions: Record<string, [number, number]> = {
@@ -1024,8 +1027,8 @@ function ClassroomContent({
               }}
               onPointerUp={() => { pipDrag.current = null; }}
               onPointerCancel={() => { pipDrag.current = null; }}
-            >مكالمة الطلاب · اسحب للتحريك</div>
-            {isTeacher && <button type="button" onClick={() => setPipHidden(true)} aria-label="إخفاء مكالمة الطلاب">إخفاء</button>}
+            >{ui("مكالمة الطلاب · اسحب للتحريك")}</div>
+            {isTeacher && <button type="button" onClick={() => setPipHidden(true)} aria-label={ui("إخفاء مكالمة الطلاب")}>{ui("إخفاء")}</button>}
           </div>
         )}
         <div className="vtile vteacher">
@@ -1033,19 +1036,19 @@ function ClassroomContent({
             <CameraVideo trackRef={teacherTrack} />
           ) : (
             <div className="vph">
-              <span>بانتظار المعلم…</span>
+              <span>{ui("بانتظار المعلم…")}</span>
             </div>
           )}
           <div className="vlabel">
             <span
               className={`vmic ${teacherTrack?.participant.isMicrophoneEnabled ? 'on' : ''}`}
             ></span>
-            المعلم
-            <span className="vhost">المضيف</span>
+            {ui("المعلم")}
+            <span className="vhost">{ui("المضيف")}</span>
           </div>
         </div>
 
-        {isTeacher && !groupLayout && <div className="stitch-student-list-heading"><strong>الطلاب ({studentTracks.length})</strong><span>{raisedHands.length} أيدٍ مرفوعة</span></div>}
+        {isTeacher && !groupLayout && <div className="stitch-student-list-heading"><strong>{ui("الطلاب (")}{count(studentTracks.length)})</strong><span>{count(raisedHands.length)} {ui("أيدٍ مرفوعة")}</span></div>}
         {(isTeacher || isObserver || groupLayout ? studentTracks : studentTracks.filter(track => track.participant.identity === localParticipant.identity)).slice(0, groupLayout ? 8 : 4).map((track) => (
           <div key={track.participant.identity} className="vtile">
             <CameraVideo trackRef={track} />
@@ -1070,69 +1073,69 @@ function ClassroomContent({
 
       {/* ── Whiteboard area ── */}
       <div className="board-wrap">
-        {!isObserver && <nav className="stitch-mode-switcher" aria-label="أنشطة الحصة">
-          <button type="button" aria-pressed={view === 'board'} onClick={() => { setView('board'); setZoom(1); }}><span className="material-symbols-outlined" aria-hidden="true">draw</span>السبورة التفاعلية</button>
+        {!isObserver && <nav className="stitch-mode-switcher" aria-label={ui("أنشطة الحصة")}>
+          <button type="button" aria-pressed={view === 'board'} onClick={() => { setView('board'); setZoom(1); }}><span className="material-symbols-outlined" aria-hidden="true">draw</span>{ui("السبورة التفاعلية")}</button>
           <button type="button" aria-pressed={view === 'content'} onClick={() => {
             if (isTeacher) { setBatchBPanel('materials'); void loadCourseContent(); }
             else if (sharedDoc) { setView('content'); setZoom(1); }
-          }} disabled={!sharedDoc && !isTeacher}><span className="material-symbols-outlined" aria-hidden="true">folder_open</span>المواد التعليمية</button>
-          {sessionId && <button type="button" onClick={() => setBatchBPanel('writing')}><span className="material-symbols-outlined" aria-hidden="true">gesture</span>الخط العربي</button>}
-          {isTeacher && sessionId && <button type="button" onClick={() => setBatchBPanel('games')}><span className="material-symbols-outlined" aria-hidden="true">sports_esports</span>إطلاق لعبة</button>}
-          {isTeacher && liveGame && <button type="button" onClick={() => setBatchBPanel('liveGame')}><span className="material-symbols-outlined" aria-hidden="true">monitoring</span>متابعة اللعبة</button>}
+          }} disabled={!sharedDoc && !isTeacher}><span className="material-symbols-outlined" aria-hidden="true">folder_open</span>{ui("المواد التعليمية")}</button>
+          {sessionId && <button type="button" onClick={() => setBatchBPanel('writing')}><span className="material-symbols-outlined" aria-hidden="true">gesture</span>{ui("الخط العربي")}</button>}
+          {isTeacher && sessionId && <button type="button" onClick={() => setBatchBPanel('games')}><span className="material-symbols-outlined" aria-hidden="true">sports_esports</span>{ui("إطلاق لعبة")}</button>}
+          {isTeacher && liveGame && <button type="button" onClick={() => setBatchBPanel('liveGame')}><span className="material-symbols-outlined" aria-hidden="true">monitoring</span>{ui("متابعة اللعبة")}</button>}
           {isTeacher && <button type="button" aria-pressed={!!screenTrack && view === 'screen'} onClick={() => {
             if (screenTrack) setView('screen');
             else void localParticipant.setScreenShareEnabled(true).catch(() => setClassError('تعذر مشاركة الشاشة. قد لا يدعمها متصفح الجوال.'));
-          }}><span className="material-symbols-outlined" aria-hidden="true">present_to_all</span>مشاركة الشاشة</button>}
-          <span className="stitch-draw-status">{drawPermission ? 'صلاحية الرسم مفعّلة' : 'صلاحية الرسم مغلقة'}</span>
+          }}><span className="material-symbols-outlined" aria-hidden="true">present_to_all</span>{ui("مشاركة الشاشة")}</button>}
+          <span className="stitch-draw-status">{drawPermission ? ui('صلاحية الرسم مفعّلة') : ui('صلاحية الرسم مغلقة')}</span>
         </nav>}
-        {!isTeacher && liveGame && <div className="stitch-live-game-banner"><span className="material-symbols-outlined" aria-hidden="true">sports_esports</span><span>{liveGame.game.title}</span><button type="button" onClick={() => { setOpenedGameId(liveGame.id); setGameOpen(true); }}>ابدأ اللعبة</button></div>}
+        {!isTeacher && liveGame && <div className="stitch-live-game-banner"><span className="material-symbols-outlined" aria-hidden="true">sports_esports</span><span>{liveGame.game.title}</span><button type="button" onClick={() => { setOpenedGameId(liveGame.id); setGameOpen(true); }}>{ui("ابدأ اللعبة")}</button></div>}
         {/* Keep daily tools visible; shapes and board management stay one tap away. */}
         {!isObserver && (
-          <div className="wb-toolbar" role="toolbar" aria-label="أدوات السبورة">
+          <div className="wb-toolbar" role="toolbar" aria-label={ui("أدوات السبورة")}>
             <div className="wb-tool-row">
-              {boardTool('pen', 'قلم', <Icon name="edit" />)}
-              {boardTool('eraser', 'ممحاة', <Icon name="eraser" />)}
-              {boardTool('text', 'نص', <span className="wb-text-icon" aria-hidden="true">T</span>)}
-              {boardTool('select', 'تحديد', <Icon name="cursor" />)}
+              {boardTool('pen', ui('قلم'), <Icon name="edit" />)}
+              {boardTool('eraser', ui('ممحاة'), <Icon name="eraser" />)}
+              {boardTool('text', ui('نص'), <span className="wb-text-icon" aria-hidden="true">T</span>)}
+              {boardTool('select', ui('تحديد'), <Icon name="cursor" />)}
               <details className="board-tool-menu">
-                <summary className={['highlighter','rectangle','circle','line'].includes(tool) ? 'on' : ''} aria-label="أدوات إضافية">
-                  <Icon name="plus" /><span>أدوات</span>
+                <summary className={['highlighter','rectangle','circle','line'].includes(tool) ? 'on' : ''} aria-label={ui("أدوات إضافية")}>
+                  <Icon name="plus" /><span>{ui("أدوات")}</span>
                 </summary>
-                <div className="board-tool-popover" role="group" aria-label="أدوات الرسم الإضافية">
-                  {boardTool('highlighter', 'تظليل', <Icon name="edit" />)}
-                  {boardTool('rectangle', 'مستطيل', <span className="wb-shape-icon" aria-hidden="true">▭</span>)}
-                  {boardTool('circle', 'دائرة', <span className="wb-shape-icon" aria-hidden="true">○</span>)}
-                  {boardTool('line', 'خط', <span className="wb-shape-icon" aria-hidden="true">╱</span>)}
+                <div className="board-tool-popover" role="group" aria-label={ui("أدوات الرسم الإضافية")}>
+                  {boardTool('highlighter', ui('تظليل'), <Icon name="edit" />)}
+                  {boardTool('rectangle', ui('مستطيل'), <span className="wb-shape-icon" aria-hidden="true">▭</span>)}
+                  {boardTool('circle', ui('دائرة'), <span className="wb-shape-icon" aria-hidden="true">○</span>)}
+                  {boardTool('line', ui('خط'), <span className="wb-shape-icon" aria-hidden="true">╱</span>)}
                 </div>
               </details>
               <span className="wb-sep" aria-hidden="true" />
-              <button type="button" disabled={!inkInteractive} className="wb-tool" title="تراجع" aria-label="تراجع" onClick={() => whiteboardRef.current?.undo()}>
-                <Icon name="undo" /><span>تراجع</span>
+              <button type="button" disabled={!inkInteractive} className="wb-tool" title={ui("تراجع")} aria-label={ui("تراجع")} onClick={() => whiteboardRef.current?.undo()}>
+                <Icon name="undo" /><span>{ui("تراجع")}</span>
               </button>
               <details className="board-tool-menu">
-                <summary aria-label="خيارات السبورة"><Icon name="menu" /><span>خيارات</span></summary>
-                <div className="board-tool-popover" role="group" aria-label="خيارات السبورة">
+                <summary aria-label={ui("خيارات السبورة")}><Icon name="menu" /><span>{ui("خيارات")}</span></summary>
+                <div className="board-tool-popover" role="group" aria-label={ui("خيارات السبورة")}>
                   <button type="button" disabled={!inkInteractive} className="wb-tool" onClick={(event) => {
                     whiteboardRef.current?.redo();
                     event.currentTarget.closest('details')?.removeAttribute('open');
                   }}>
-                    <Icon name="redo" /><span>إعادة</span>
+                    <Icon name="redo" /><span>{ui("إعادة")}</span>
                   </button>
                   <button type="button" className="wb-tool" onClick={(event) => {
                     whiteboardRef.current?.exportImage();
                     event.currentTarget.closest('details')?.removeAttribute('open');
                   }}>
-                    <Icon name="download" /><span>حفظ صورة</span>
+                    <Icon name="download" /><span>{ui("حفظ صورة")}</span>
                   </button>
                   <button type="button" disabled={!inkInteractive} className="wb-tool" onClick={() => {
-                    if (window.confirm('مسح جميع الرسومات؟ يمكنك التراجع بعد المسح.')) whiteboardRef.current?.clear();
+                    if (window.confirm(ui('مسح جميع الرسومات؟ يمكنك التراجع بعد المسح.'))) whiteboardRef.current?.clear();
                   }}>
-                    <Icon name="trash" /><span>مسح السبورة</span>
+                    <Icon name="trash" /><span>{ui("مسح السبورة")}</span>
                   </button>
                 </div>
               </details>
             </div>
-            {boardFocused && <div className="stitch-focused-palette" aria-label="ألوان وسُمك السبورة"><span className="material-symbols-outlined" aria-hidden="true">format_list_numbered_rtl</span><span>ألوان الخط العربي</span><div className="stitch-focused-palette-controls">{PALETTE.slice(0, 4).map(shade => <button key={shade} type="button" aria-label={`لون ${shade}`} aria-pressed={color === shade} disabled={!inkInteractive} onClick={() => setColor(shade)} style={{ background: shade }} />)}<label>السُّمك <input type="range" min={1} max={20} value={lineWidth} disabled={!inkInteractive} onChange={event => setLineWidth(Number(event.target.value))} /><output>{lineWidth}px</output></label></div></div>}
+            {boardFocused && <div className="stitch-focused-palette" aria-label={ui("ألوان وسُمك السبورة")}><span className="material-symbols-outlined" aria-hidden="true">format_list_numbered_rtl</span><span>{ui("ألوان الخط العربي")}</span><div className="stitch-focused-palette-controls">{PALETTE.slice(0, 4).map(shade => <button key={shade} type="button" aria-label={`${ui("لون")} ${shade}`} aria-pressed={color === shade} disabled={!inkInteractive} onClick={() => setColor(shade)} style={{ background: shade }} />)}<label>{ui("السُّمك")} <input type="range" min={1} max={20} value={lineWidth} disabled={!inkInteractive} onChange={event => setLineWidth(Number(event.target.value))} /><output>{lineWidth}px</output></label></div></div>}
           </div>
         )}
 
@@ -1143,7 +1146,7 @@ function ClassroomContent({
               {sharedDoc ? (
                 <>
                   <span className="badge-live">
-                    <span className="dot"></span> معروض للطلاب
+                    <span className="dot"></span> {ui("معروض للطلاب")}
                   </span>
                   <span className="bb-name">{sharedDoc.name}</span>
                   <span className="bb-by">
@@ -1152,7 +1155,7 @@ function ClassroomContent({
                   </span>
                 </>
               ) : (
-                <span className="bb-name">السبورة</span>
+                <span className="bb-name">{ui("السبورة")}</span>
               )}
             </div>
 
@@ -1160,7 +1163,7 @@ function ClassroomContent({
               <button
                 type="button"
                 className="board-focus-toggle"
-                aria-label={boardFocused ? 'عرض الحصة' : 'توسيع السبورة'}
+                aria-label={boardFocused ? ui('عرض الحصة') : ui('توسيع السبورة')}
                 aria-pressed={boardFocused}
                 onClick={() => {
                   if (boardFocused) {
@@ -1175,11 +1178,11 @@ function ClassroomContent({
                 }}
               >
                 <Icon name={boardFocused ? 'close' : 'expand'} />
-                <span>{boardFocused ? 'عرض الحصة' : 'توسيع السبورة'}</span>
+                <span>{boardFocused ? ui('عرض الحصة') : ui('توسيع السبورة')}</span>
               </button>
               {boardFocused && pipHidden && isTeacher && (
                 <button type="button" className="board-focus-toggle" onClick={() => setPipHidden(false)}>
-                  إظهار مكالمة الطلاب
+                  {ui("إظهار مكالمة الطلاب")}
                 </button>
               )}
               {isTeacher && sharedDoc && (
@@ -1187,18 +1190,18 @@ function ClassroomContent({
                   className="stop-content-share"
                   disabled={contentBusy}
                   onClick={() => void stopSharing()}
-                  title="إيقاف مشاركة المحتوى"
+                  title={ui("إيقاف مشاركة المحتوى")}
                 >
                   <Icon name="close" />
-                  <span>إيقاف المشاركة</span>
+                  <span>{ui("إيقاف المشاركة")}</span>
                 </button>
               )}
               {showZoom && (
                 <>
                   <button
                     className="bb-ic"
-                    title="تصغير"
-                    aria-label="تصغير المحتوى"
+                    title={ui("تصغير")}
+                    aria-label={ui("تصغير المحتوى")}
                     onClick={() => setZoom((z) => Math.max(1, +(z - 0.25).toFixed(2)))}
                     disabled={zoom <= 1}
                   >
@@ -1209,8 +1212,8 @@ function ClassroomContent({
                   </button>
                   <button
                     className="bb-ic"
-                    title="تكبير"
-                    aria-label="تكبير المحتوى"
+                    title={ui("تكبير")}
+                    aria-label={ui("تكبير المحتوى")}
                     onClick={() => setZoom((z) => Math.min(2.5, +(z + 0.25).toFixed(2)))}
                     disabled={zoom >= 2.5}
                   >
@@ -1227,21 +1230,21 @@ function ClassroomContent({
               {isTeacher && (
                 <button
                   className="bb-chip"
-                  title="مواد الحصة"
+                  title={ui("مواد الحصة")}
                   disabled={contentBusy}
                   onClick={openShareModal}
                 >
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9">
                     <path d="M12 16V4M7 9l5-5 5 5M5 20h14" />
                   </svg>
-                  مواد الحصة
+                  {ui("مواد الحصة")}
                 </button>
               )}
             </div>
           </div>
 
           {/* The board itself: shared content layer + transparent ink canvas on top */}
-          <nav className="workspace-tabs" aria-label="مساحة الحصة">
+          <nav className="workspace-tabs" aria-label={ui("مساحة الحصة")}>
             <button
               aria-pressed={view === 'board'}
               onClick={() => {
@@ -1249,7 +1252,7 @@ function ClassroomContent({
                 setZoom(1);
               }}
             >
-              السبورة
+              {ui("السبورة")}
             </button>
             {sharedDoc && (
               <button
@@ -1259,7 +1262,7 @@ function ClassroomContent({
                   setZoom(1);
                 }}
               >
-                المحتوى
+                {ui("المحتوى")}
               </button>
             )}
             {screenTrack && (
@@ -1270,10 +1273,10 @@ function ClassroomContent({
                   setZoom(1);
                 }}
               >
-                الشاشة المشتركة
+                {ui("الشاشة المشتركة")}
               </button>
             )}
-            <span>{drawPermission ? 'يمكنك الرسم' : 'مشاهدة · اطلب إذن الرسم'}</span>
+            <span>{drawPermission ? ui('يمكنك الرسم') : ui('مشاهدة · اطلب إذن الرسم')}</span>
           </nav>
           <div className="board-paper">
             <div className="board-zoom" style={{ transform: `scale(${zoom})` }}>
@@ -1297,7 +1300,7 @@ function ClassroomContent({
                           target="_blank"
                           rel="noreferrer"
                         >
-                          فتح الفيديو في نافذة جديدة
+                          {ui("فتح الفيديو في نافذة جديدة")}
                         </a>
                       );
                     })()
@@ -1357,19 +1360,19 @@ function ClassroomContent({
             {view === 'board' && (
               <div className="board-guide ar">
                 {isObserver
-                  ? 'مشاهدة فقط · السبورة تتحدث مع المعلم'
+                  ? ui('مشاهدة فقط · السبورة تتحدث مع المعلم')
                   : !drawPermission
-                    ? 'مشاهدة فقط · المعلم يتحكم بإذن الرسم'
+                    ? ui('مشاهدة فقط · المعلم يتحكم بإذن الرسم')
                     : tool === 'text'
-                      ? 'اضغط على السبورة، اكتب النص ثم اضغط تثبيت النص أو Enter'
+                      ? ui('اضغط على السبورة، اكتب النص ثم اضغط تثبيت النص أو Enter')
                       : tool === 'select'
-                        ? 'اضغط على الشكل لتحريكه أو تغيير حجمه'
-                        : 'اختر أداة ثم ارسم على السبورة'}
+                        ? ui('اضغط على الشكل لتحريكه أو تغيير حجمه')
+                        : ui('اختر أداة ثم ارسم على السبورة')}
               </div>
             )}
             {!isObserver && contentVisible && annotatable && (
               <div className="board-guide ar">
-                <Icon name="edit" /> اكتب فوق المحتوى
+                <Icon name="edit" /> {ui("اكتب فوق المحتوى")}
               </div>
             )}
 
@@ -1381,7 +1384,7 @@ function ClassroomContent({
             {/* shared-materials dock (teacher-only) */}
             {isTeacher && (
               <div className="board-dock">
-                <span className="dock-label">خطة الحصة</span>
+                <span className="dock-label">{ui("خطة الحصة")}</span>
                 {sessionContent.map((c) => {
                   const dt =
                     c.type === 'VIDEO' && !getYouTubeId(c.contentUrl)
@@ -1405,7 +1408,7 @@ function ClassroomContent({
                     <button
                       key={c.id}
                       className={`dock-item ${active ? 'on' : ''}`}
-                      title={active ? `Stop sharing ${c.title}` : c.title}
+                      title={active ? `${ui("إيقاف مشاركة")} ${c.title}` : c.title}
                       onClick={() =>
                         active ? stopSharing() : shareDocument(c.contentUrl, c.title, dt)
                       }
@@ -1416,7 +1419,7 @@ function ClassroomContent({
                 })}
                 <button
                   className="dock-add"
-                  title="مواد الحصة"
+                  title={ui("مواد الحصة")}
                   disabled={contentBusy}
                   onClick={openShareModal}
                 >
@@ -1431,31 +1434,31 @@ function ClassroomContent({
 
         {/* Color palette + line width — right sidebar */}
         {!isObserver && (
-          <div className="wb-colors" aria-label="خصائص أداة السبورة">
+          <div className="wb-colors" aria-label={ui("خصائص أداة السبورة")}>
             <span className="tool-caption">
               {tool === 'eraser'
-                ? 'الممحاة'
+                ? ui('الممحاة')
                 : tool === 'text'
-                  ? 'النص'
+                  ? ui('النص')
                   : tool === 'pen'
-                    ? 'القلم · اللون والسُمك'
+                    ? ui('القلم · اللون والسُمك')
                     : tool === 'highlighter'
-                      ? 'التظليل · اللون والسُمك'
-                      : 'الشكل · اللون والسُمك'}
+                      ? ui('التظليل · اللون والسُمك')
+                      : ui('الشكل · اللون والسُمك')}
             </span>
             {tool === 'eraser' && (
               <div className="eraser-options">
                 <select
-                  aria-label="نوع الممحاة"
+                  aria-label={ui("نوع الممحاة")}
                   value={eraserMode}
                   onChange={(e) => setEraserMode(e.target.value as EraserMode)}
                 >
-                  <option value="object">مسح الشكل كاملًا</option>
-                  <option value="partial">مسح جزء من الشكل</option>
+                  <option value="object">{ui("مسح الشكل كاملًا")}</option>
+                  <option value="partial">{ui("مسح جزء من الشكل")}</option>
                 </select>
                 {eraserMode === 'partial' && (
                   <input
-                    aria-label="حجم الممحاة"
+                    aria-label={ui("حجم الممحاة")}
                     type="range"
                     min="8"
                     max="100"
@@ -1476,14 +1479,14 @@ function ClassroomContent({
                     boxShadow: c === '#ffffff' ? 'inset 0 0 0 1px #ccc' : undefined,
                   }}
                   onClick={() => setColor(c)}
-                  aria-label={`لون ${c}`}
+                  aria-label={`${ui("لون")} ${c}`}
                   aria-pressed={color === c}
                   disabled={!inkInteractive}
                 />
               ))}
             {tool !== 'eraser' && (
               <label className="tool-size">
-                السُمك{' '}
+                {ui("السُمك")}{' '}
                 <input
                   disabled={!inkInteractive}
                   type="range"
@@ -1492,7 +1495,7 @@ function ClassroomContent({
                   value={lineWidth}
                   onChange={(e) => setLineWidth(Number(e.target.value))}
                   className="wb-width"
-                  aria-label="سُمك الخط"
+                  aria-label={ui("سُمك الخط")}
                 />
                 <output>{lineWidth}</output>
               </label>
@@ -1501,37 +1504,37 @@ function ClassroomContent({
         )}
       </div>
 
-      {boardFocused && isTeacher && <aside className="stitch-whiteboard-permissions" aria-label="صلاحيات الرسم للطلاب"><div className="bg-light-surface-container-lowest dark:bg-dark-surface-container rounded-2xl p-gutter-md border border-light-outline-variant/50 flex flex-col gap-gutter-sm"><h1 className="font-title text-title-md text-primary-navy dark:text-dark-on-surface">صلاحيات الرسم للطلاب</h1><div className="flex flex-col gap-gutter-xs">{studentTracks.map(track => {
+      {boardFocused && isTeacher && <aside className="stitch-whiteboard-permissions" aria-label={ui("صلاحيات الرسم للطلاب")}><div className="bg-light-surface-container-lowest dark:bg-dark-surface-container rounded-2xl p-gutter-md border border-light-outline-variant/50 flex flex-col gap-gutter-sm"><h1 className="font-title text-title-md text-primary-navy dark:text-dark-on-surface">{ui("صلاحيات الرسم للطلاب")}</h1><div className="flex flex-col gap-gutter-xs">{studentTracks.map(track => {
         const allowed = permittedStudents.has(track.participant.identity);
-        return <div key={track.participant.identity} className={`p-gutter-sm rounded-xl flex items-center justify-between gap-gutter-sm ${allowed ? 'bg-pastel-mint/60' : 'bg-soft-canvas'}`}><span className="font-label text-label-sm text-primary-navy truncate">{track.participant.name || track.participant.identity}</span><button type="button" onClick={() => allowed ? revokeDraw(track.participant.identity) : grantDraw(track.participant.identity)} className={`px-gutter-sm py-0.5 rounded-full font-label text-label-sm ${allowed ? 'bg-light-success text-light-on-success' : 'bg-soft-blue text-primary-navy'}`}>{allowed ? 'مسموح' : 'السماح'}</button></div>;
-      })}{!studentTracks.length && <p>لا يوجد طلاب متصلون الآن.</p>}</div></div></aside>}
+        return <div key={track.participant.identity} className={`p-gutter-sm rounded-xl flex items-center justify-between gap-gutter-sm ${allowed ? 'bg-pastel-mint/60' : 'bg-soft-canvas'}`}><span className="font-label text-label-sm text-primary-navy truncate">{track.participant.name || track.participant.identity}</span><button type="button" onClick={() => allowed ? revokeDraw(track.participant.identity) : grantDraw(track.participant.identity)} className={`px-gutter-sm py-0.5 rounded-full font-label text-label-sm ${allowed ? 'bg-light-success text-light-on-success' : 'bg-soft-blue text-primary-navy'}`}>{allowed ? ui('مسموح') : ui('السماح')}</button></div>;
+      })}{!studentTracks.length && <p>{ui("لا يوجد طلاب متصلون الآن.")}</p>}</div></div></aside>}
 
       {contentNotice && (
         <div className="classroom-notice" role="status">
           <Icon name="check" />
-          <span>{contentNotice}</span>
-          <button aria-label="إغلاق إشعار المحتوى" onClick={() => setContentNotice('')}>
+          <span>{ui(contentNotice)}</span>
+          <button aria-label={ui("إغلاق إشعار المحتوى")} onClick={() => setContentNotice('')}>
             <Icon name="close" />
           </button>
         </div>
       )}
       {reconnecting && (
         <div role="status" style={{ color: '#fbbf24', textAlign: 'center' }}>
-          نعيد الاتصال بالحصة…
+          {ui("نعيد الاتصال بالحصة…")}
         </div>
       )}
       {classError && (
         <PopupNotice role="alert" style={{ color: '#f87171', textAlign: 'center' }}>
-          {classError} <button onClick={() => setClassError('')}>إغلاق</button>
+          {problem(classError)} <button onClick={() => setClassError('')}>{ui("إغلاق")}</button>
         </PopupNotice>
       )}
-      <StartAudio className="classroom-start-audio" label="تشغيل صوت الحصة" />
+      <StartAudio className="classroom-start-audio" label={ui("تشغيل صوت الحصة")} />
       {/* ── Room controls ── */}
-      <div className="room-controls" aria-label="أدوات المكالمة">
+      <div className="room-controls" aria-label={ui("أدوات المكالمة")}>
         {isTeacher && <ClassroomMicrophones courseId={roomId} />}
         {isObserver && (
-          <span className="observer-notice" dir="rtl">
-            وضع المشاهدة · بدون كاميرا أو ميكروفون أو تفاعل
+          <span className="observer-notice" dir={dir}>
+            {ui("وضع المشاهدة · بدون كاميرا أو ميكروفون أو تفاعل")}
           </span>
         )}
         {!isObserver && (
@@ -1540,7 +1543,7 @@ function ClassroomContent({
               className={`rc-btn ${!isMicrophoneEnabled ? 'rc-off' : ''}`}
               aria-pressed={isMicrophoneEnabled}
               disabled={!canSpeak}
-              title={!canSpeak ? 'ارفع يدك وانتظر إذن المعلم لتشغيل المايك' : undefined}
+              title={!canSpeak ? ui('ارفع يدك وانتظر إذن المعلم لتشغيل المايك') : undefined}
               onClick={() => {
                 void localParticipant
                   .setMicrophoneEnabled(!isMicrophoneEnabled)
@@ -1552,10 +1555,10 @@ function ClassroomContent({
               <CallIcon name="mic" off={!isMicrophoneEnabled} />
               <span>
                 {!canSpeak
-                  ? 'المايك مقفول من المعلم'
+                  ? ui('المايك مقفول من المعلم')
                   : isMicrophoneEnabled
-                    ? 'كتم الصوت'
-                    : 'تشغيل الصوت'}
+                    ? ui('كتم الصوت')
+                    : ui('تشغيل الصوت')}
               </span>
             </button>
 
@@ -1569,13 +1572,13 @@ function ClassroomContent({
               }}
             >
               <CallIcon name="camera" off={!isCameraEnabled} />
-              <span>{isCameraEnabled ? 'إيقاف الكاميرا' : 'تشغيل الكاميرا'}</span>
+              <span>{isCameraEnabled ? ui('إيقاف الكاميرا') : ui('تشغيل الكاميرا')}</span>
             </button>
 
             <details className="call-more">
               <summary>
                 <Icon name="menu" />
-                <span>المزيد</span>
+                <span>{ui("المزيد")}</span>
               </summary>
               <div className="call-more-menu">
                 {' '}
@@ -1591,27 +1594,27 @@ function ClassroomContent({
                     }}
                   >
                     <CallIcon name="screen" />
-                    <span>الشاشة</span>
+                    <span>{ui("الشاشة")}</span>
                   </button>
                 )}{' '}
                 {/* Students: رفع اليد sends a data-channel message to the teacher */}
                 {!isTeacher && (
                   <button className="rc-btn" onClick={handleRaiseHand}>
                     <CallIcon name="hand" />
-                    <span>رفع اليد</span>
+                    <span>{ui("رفع اليد")}</span>
                   </button>
                 )}
                 {/* Teacher: open the drawing-permission picker */}
                 {isTeacher && (
                   <button className="rc-btn" onClick={() => setShowPermPicker(true)}>
                     <CallIcon name="draw" />
-                    <span>إذن الرسم</span>
+                    <span>{ui("إذن الرسم")}</span>
                   </button>
                 )}
-                {isTeacher && <button className="rc-btn" onClick={(event) => { event.currentTarget.closest('details')?.removeAttribute('open'); setShowParticipants(true); }}><Icon name="menu" /><span>المشاركون والصلاحيات</span></button>}
+                {isTeacher && <button className="rc-btn" onClick={(event) => { event.currentTarget.closest('details')?.removeAttribute('open'); setShowParticipants(true); }}><Icon name="menu" /><span>{ui("المشاركون والصلاحيات")}</span></button>}
                 <button className="rc-btn" onClick={() => handleReaction('\u{1f44d}')}>
                   <CallIcon name="react" />
-                  <span>تفاعل</span>
+                  <span>{ui("تفاعل")}</span>
                 </button>
               </div>
             </details>
@@ -1619,20 +1622,20 @@ function ClassroomContent({
         )}
 
         {isTeacher ? (
-          <button type="button" disabled={endingClass} onClick={() => setShowEndModal(true)} className="rc-btn rc-leave">
+          <button type="button" disabled={endingClass} onClick={() => setShowEndModal(true)} aria-label={endingClass ? ui('جارٍ الإنهاء…') : ui('إنهاء الحصة للجميع')} className="rc-btn rc-leave">
             <CallIcon name="leave" />
-            <span>{endingClass ? 'جارٍ الإنهاء…' : 'إنهاء الحصة للجميع'}</span>
+            <span>{endingClass ? ui('جارٍ الإنهاء…') : ui(dir === 'ltr' ? 'إنهاء الحصة' : 'إنهاء الحصة للجميع')}</span>
           </button>
         ) : (
           <DisconnectButton onClick={onLeave} className="rc-btn rc-leave">
             <CallIcon name="leave" />
-            <span>مغادرة</span>
+            <span>{ui("مغادرة")}</span>
           </DisconnectButton>
         )}
       </div>
 
       {isTeacher && showParticipants && <ClassroomParticipants courseId={roomId} onClose={() => setShowParticipants(false)} />}
-      {isTeacher && showEndModal && <div role="presentation" className="fixed inset-0 z-[90] min-h-[1024px] bg-primary-navy flex items-center justify-center p-page-margin" onClick={event => { if (event.target === event.currentTarget && !endingClass) setShowEndModal(false); }}><section role="dialog" aria-modal="true" aria-labelledby="end-class-title" dir="rtl" className="w-full max-w-[560px] bg-light-surface-container-lowest dark:bg-dark-surface-container rounded-2xl p-gutter-xl border border-light-outline-variant/50 shadow-xl text-center flex flex-col items-center gap-gutter-lg"><div className="w-full flex items-center gap-gutter-sm text-right"><span className="w-14 h-14 shrink-0 rounded-full bg-light-error-container text-light-error flex items-center justify-center" aria-hidden="true"><CallIcon name="leave" /></span><div><h1 id="end-class-title" className="font-headline text-headline-md text-primary-navy dark:text-dark-on-surface">إنهاء الحصة للجميع؟</h1><p className="font-body text-body-md text-light-on-surface-variant">سيتم إغلاق الفصل المباشر لجميع الطلاب وأولياء الأمور المراقبين.</p></div></div><div className="grid grid-cols-3 gap-gutter-sm w-full">{[["مدة الحصة", endPreview?.startedAt ? `${Math.max(0, Math.round((new Date(endPreview.serverTime).getTime() - new Date(endPreview.startedAt).getTime()) / 60000))} دقيقة` : "—"], ["المشاركون", endPreview ? `${endPreview.participants} طلاب` : "—"], ["الأنشطة المكتملة", endPreview ? `${endPreview.completedActivities} أنشطة` : "—"]].map(([label, value]) => <div key={label} className="rounded-2xl bg-soft-canvas p-gutter-sm flex flex-col gap-gutter-xs"><span className="font-label text-label-sm">{label}</span><strong className="font-title text-title-md text-primary-navy">{value}</strong></div>)}</div><div className="w-full flex flex-col sm:flex-row gap-gutter-sm"><button type="button" disabled={endingClass} onClick={() => void finishClass()} className="flex-1 min-h-12 px-gutter-lg rounded-full bg-light-error text-light-on-error font-label text-label-lg">{endingClass ? 'جارٍ الإنهاء…' : 'إنهاء الحصة للجميع'}</button><button type="button" disabled={endingClass} onClick={() => setShowEndModal(false)} className="flex-1 min-h-12 px-gutter-lg rounded-full bg-soft-blue text-primary-navy font-label text-label-lg">إلغاء والعودة للفصل</button></div></section></div>}
+      {isTeacher && showEndModal && <div role="presentation" className="fixed inset-0 z-[90] min-h-[1024px] bg-primary-navy flex items-center justify-center p-page-margin" onClick={event => { if (event.target === event.currentTarget && !endingClass) setShowEndModal(false); }}><section role="dialog" aria-modal="true" aria-labelledby="end-class-title" dir={dir} className="w-full max-w-[560px] bg-light-surface-container-lowest dark:bg-dark-surface-container rounded-2xl p-gutter-xl border border-light-outline-variant/50 shadow-xl text-center flex flex-col items-center gap-gutter-lg"><div className="w-full flex items-center gap-gutter-sm text-start"><span className="w-14 h-14 shrink-0 rounded-full bg-light-error-container text-light-error flex items-center justify-center" aria-hidden="true"><CallIcon name="leave" /></span><div><h1 id="end-class-title" className="font-headline text-headline-md text-primary-navy dark:text-dark-on-surface">{ui("إنهاء الحصة للجميع؟")}</h1><p className="font-body text-body-md text-light-on-surface-variant">{ui("سيتم إغلاق الفصل المباشر لجميع الطلاب وأولياء الأمور المراقبين.")}</p></div></div><div className="grid grid-cols-3 gap-gutter-sm w-full">{[[ui("مدة الحصة"), endPreview?.startedAt ? `${Math.max(0, Math.round((new Date(endPreview.serverTime).getTime() - new Date(endPreview.startedAt).getTime()) / 60000))} ${ui("دقيقة")}` : "—"], [ui("المشاركون"), endPreview ? `${endPreview.participants} ${ui("طلاب")}` : "—"], [ui("الأنشطة المكتملة"), endPreview ? `${endPreview.completedActivities} ${ui("أنشطة")}` : "—"]].map(([label, value]) => <div key={label} className="rounded-2xl bg-soft-canvas p-gutter-sm flex flex-col gap-gutter-xs"><span className="font-label text-label-sm">{label}</span><strong className="font-title text-title-md text-primary-navy">{value}</strong></div>)}</div><div className="w-full flex flex-col sm:flex-row gap-gutter-sm"><button type="button" disabled={endingClass} onClick={() => void finishClass()} className="flex-1 min-h-12 px-gutter-lg rounded-full bg-light-error text-light-on-error font-label text-label-lg">{endingClass ? ui('جارٍ الإنهاء…') : ui('إنهاء الحصة للجميع')}</button><button type="button" disabled={endingClass} onClick={() => setShowEndModal(false)} className="flex-1 min-h-12 px-gutter-lg rounded-full bg-soft-blue text-primary-navy font-label text-label-lg">{ui("إلغاء والعودة للفصل")}</button></div></section></div>}
 
       {/* ── Floating emoji reactions ── */}
       {reactions.map((r) => (
@@ -1657,12 +1660,12 @@ function ClassroomContent({
           >
             <div className="modal-head">
               <div>
-                <h3 id="share-modal-title">مواد هذه الحصة</h3>
+                <h3 id="share-modal-title">{ui("مواد هذه الحصة")}</h3>
               </div>
               <button
                 className="modal-x"
                 disabled={contentBusy}
-                aria-label="إغلاق إضافة المحتوى"
+                aria-label={ui("إغلاق إضافة المحتوى")}
                 onClick={() => setShowShareModal(false)}
               >
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -1675,7 +1678,7 @@ function ClassroomContent({
             <div className="share-tabs">
               {(
                 [
-                  ['plan', 'خطة الحصة'],
+                  ['plan', ui('خطة الحصة')],
                 ] as const
               ).map(([key, label]) => (
                 <button
@@ -1698,26 +1701,26 @@ function ClassroomContent({
                 <div className="field">
                   <label>
                     {shareTab === 'plan'
-                      ? 'مواد هذه الحصة حسب ترتيب الإدارة'
-                      : 'كل مواد منهج الدورة'}
+                      ? ui('مواد هذه الحصة حسب ترتيب الإدارة')
+                      : ui('كل مواد منهج الدورة')}
                   </label>
                   {contentLoading ? (
-                    <p role="status">جارٍ تحميل مواد الدورة…</p>
+                    <p role="status">{ui("جارٍ تحميل مواد الدورة…")}</p>
                   ) : (shareTab === 'plan' ? planLoadError : contentLoadError) ? (
                     <PopupNotice role="alert">
-                      <p>{shareTab === 'plan' ? planLoadError : contentLoadError}</p>
+                      <p>{ui(shareTab === 'plan' ? planLoadError : contentLoadError)}</p>
                       <button
                         className="btn btn-outline btn-sm"
                         onClick={() => void loadCourseContent()}
                       >
-                        إعادة تحميل المواد
+                        {ui("إعادة تحميل المواد")}
                       </button>
                     </PopupNotice>
                   ) : (shareTab === 'plan' ? sessionContent : courseContent).length === 0 ? (
                     <p style={{ fontSize: 13, color: 'var(--ink-3)' }}>
                       {shareTab === 'plan'
-                        ? 'لم تخصص الإدارة مواد لهذه الحصة بعد. اطلب إضافتها قبل استخدامها.'
-                        : 'لا توجد ملفات في الدورة بعد.'}
+                        ? ui('لم تخصص الإدارة مواد لهذه الحصة بعد. اطلب إضافتها قبل استخدامها.')
+                        : ui('لا توجد ملفات في الدورة بعد.')}
                     </p>
                   ) : (
                     <div className="share-list">
@@ -1760,7 +1763,7 @@ function ClassroomContent({
 
               {shareTab === 'file' && (
                 <div className="field">
-                  <label htmlFor="class-file">PDF أو صورة أو HTML</label>
+                  <label htmlFor="class-file">{ui("PDF أو صورة أو HTML")}</label>
                   <input
                     id="class-file"
                     type="file"
@@ -1774,15 +1777,15 @@ function ClassroomContent({
                   />
                   <p role="status">
                     {uploading
-                      ? 'جارٍ رفع الملف ومشاركته…'
-                      : 'حتى 10 ميجابايت. HTML حتى 32 ألف حرف.'}
+                      ? ui('جارٍ رفع الملف ومشاركته…')
+                      : ui('حتى 10 ميجابايت. HTML حتى 32 ألف حرف.')}
                   </p>
                 </div>
               )}
               {shareTab === 'url' && (
                 <>
                   <div className="field">
-                    <label htmlFor="doc-url">رابط PDF أو صورة أو فيديو يوتيوب</label>
+                    <label htmlFor="doc-url">{ui("رابط PDF أو صورة أو فيديو يوتيوب")}</label>
                     <input
                       id="doc-url"
                       className="input"
@@ -1795,16 +1798,16 @@ function ClassroomContent({
 
                   <div className="field">
                     <label htmlFor="doc-name">
-                      اسم المحتوى{' '}
+                      {ui("اسم المحتوى")}{' '}
                       <span className="muted" style={{ fontSize: 12 }}>
-                        (اختياري)
+                        {ui("(اختياري)")}
                       </span>
                     </label>
                     <input
                       id="doc-name"
                       className="input"
                       type="text"
-                      placeholder="مثال: ورقة التدريب"
+                      placeholder={ui("مثال: ورقة التدريب")}
                       value={manualName}
                       onChange={(e) => setManualName(e.target.value)}
                     />
@@ -1815,12 +1818,12 @@ function ClassroomContent({
               {shareTab === 'html' && (
                 <>
                   <div className="field">
-                    <label htmlFor="html-content">درس HTML</label>
+                    <label htmlFor="html-content">{ui("درس HTML")}</label>
                     <textarea
                       id="html-content"
                       className="input"
                       rows={8}
-                      placeholder="الصق محتوى درس HTML هنا…"
+                      placeholder={ui("الصق محتوى درس HTML هنا…")}
                       value={htmlContent}
                       onChange={(e) => setHtmlContent(e.target.value)}
                       style={{
@@ -1835,16 +1838,16 @@ function ClassroomContent({
 
                   <div className="field">
                     <label htmlFor="html-name">
-                      اسم المحتوى{' '}
+                      {ui("اسم المحتوى")}{' '}
                       <span className="muted" style={{ fontSize: 12 }}>
-                        (اختياري)
+                        {ui("(اختياري)")}
                       </span>
                     </label>
                     <input
                       id="html-name"
                       className="input"
                       type="text"
-                      placeholder="مثال: نشاط تفاعلي"
+                      placeholder={ui("مثال: نشاط تفاعلي")}
                       value={manualName}
                       onChange={(e) => setManualName(e.target.value)}
                     />
@@ -1852,10 +1855,10 @@ function ClassroomContent({
                 </>
               )}
 
-              {sharing && <p role="status">جارٍ مشاركة المحتوى مع الطلاب…</p>}
+              {sharing && <p role="status">{ui("جارٍ مشاركة المحتوى مع الطلاب…")}</p>}
               {shareError && (
                 <PopupNotice role="alert" className="auth-error">
-                  {shareError}
+                  {problem(shareError)}
                 </PopupNotice>
               )}
             </div>
@@ -1867,7 +1870,7 @@ function ClassroomContent({
                 disabled={contentBusy}
                 onClick={() => setShowShareModal(false)}
               >
-                إلغاء
+                {ui("إلغاء")}
               </button>
               {shareTab === 'url' && (
                 <button
@@ -1876,7 +1879,7 @@ function ClassroomContent({
                   disabled={contentBusy}
                   onClick={handleShareUrl}
                 >
-                  مشاركة
+                  {ui("مشاركة")}
                 </button>
               )}
               {shareTab === 'html' && (
@@ -1886,7 +1889,7 @@ function ClassroomContent({
                   disabled={contentBusy}
                   onClick={handleShareHtml}
                 >
-                  مشاركة
+                  {ui("مشاركة")}
                 </button>
               )}
             </div>
@@ -1900,6 +1903,7 @@ function ClassroomContent({
 // ── Page shell — fetches LiveKit token then mounts the room ─────────────────
 
 export default function ClassroomPage() {
+  const { ui, dir, problem } = useClassroomLabels();
   const params = useParams();
   const router = useRouter();
   const roomId = params.roomId as string;
@@ -2158,31 +2162,31 @@ export default function ClassroomPage() {
 
   if (exit)
     return (
-      <main className="midad classroom-lobby" dir="rtl">
+      <main className="midad classroom-lobby" dir={dir}>
         <section className="lobby-state classroom-exit">
           <div className="exit-icon">
             <Icon name={exit === 'removed' ? 'warning' : 'check'} size={30} />
           </div>
           <h1>
             {exit === 'ended'
-              ? 'انتهت الحصة'
+              ? ui('انتهت الحصة')
               : exit === 'removed'
-                ? 'تم إغلاق دخولك للحصة'
-                : 'غادرت الحصة'}
+                ? ui('تم إغلاق دخولك للحصة')
+                : ui('غادرت الحصة')}
           </h1>
           <p>
             {exit === 'ended'
-              ? 'شكرًا لمشاركتك. يمكنك متابعة مواد الدورة من لوحة التحكم.'
+              ? ui('شكرًا لمشاركتك. يمكنك متابعة مواد الدورة من لوحة التحكم.')
               : exit === 'removed'
-                ? 'تواصل مع المعلم إذا كنت تحتاج العودة. يمكنك الرجوع إلى صفوفك الآن.'
+                ? ui('تواصل مع المعلم إذا كنت تحتاج العودة. يمكنك الرجوع إلى صفوفك الآن.')
                 : isObserver
-                  ? 'انتهت المشاهدة. يمكنك العودة ما دامت الحصة مستمرة.'
-                  : 'تم قطع اتصالك بالكاميرا والميكروفون. يمكنك العودة ما دامت الحصة مستمرة.'}
+                  ? ui('انتهت المشاهدة. يمكنك العودة ما دامت الحصة مستمرة.')
+                  : ui('تم قطع اتصالك بالكاميرا والميكروفون. يمكنك العودة ما دامت الحصة مستمرة.')}
           </p>
           {lesson && <strong>{lesson.title}</strong>}
           <div className="exit-actions">
             <button className="btn btn-gold" onClick={goDashboard}>
-              الرجوع للوحة التحكم
+              {ui("الرجوع للوحة التحكم")}
             </button>
             {exit === 'left' && (
               <button
@@ -2194,7 +2198,7 @@ export default function ClassroomPage() {
                   setExit(null);
                 }}
               >
-                {isObserver ? 'العودة للمشاهدة' : 'العودة لتجهيز الحصة'}
+                {isObserver ? ui('العودة للمشاهدة') : ui('العودة لتجهيز الحصة')}
               </button>
             )}
             {role === 'student' && (
@@ -2202,7 +2206,7 @@ export default function ClassroomPage() {
                 className="btn btn-gold"
                 href={`/student/homework${lesson?.id ? '/' + lesson.id : ''}`}
               >
-                واجب الحصة
+                {ui("واجب الحصة")}
               </Link>
             )}
             {role === 'teacher' && (
@@ -2210,12 +2214,12 @@ export default function ClassroomPage() {
                 className="btn btn-gold"
                 href={`/teacher/reports?course=${encodeURIComponent(roomId)}`}
               >
-                كتابة تقارير الطلاب
+                {ui("كتابة تقارير الطلاب")}
               </Link>
             )}
             {!isObserver && (
               <Link className="btn btn-outline" href={`/courses/${roomId}/lessons`}>
-                مواد الدورة
+                {ui("مواد الدورة")}
               </Link>
             )}
           </div>
@@ -2225,19 +2229,19 @@ export default function ClassroomPage() {
 
   if (error) {
     return (
-      <main dir="rtl" className="midad min-h-screen bg-light-surface dark:bg-dark-surface flex items-center justify-center p-page-margin">
-        <article className="w-full max-w-[560px] bg-light-error-container/30 rounded-2xl p-gutter-lg border border-light-error/40 flex flex-col gap-gutter-sm text-right">
-          <span className="self-start px-gutter-sm py-0.5 rounded-full bg-light-error text-light-on-error font-label text-label-sm">حالة الاتصال</span>
-          <h1 className="font-title text-title-md text-light-on-error-container">تعذر دخول الفصل الآن</h1>
-          <p role="alert" className="font-body text-body-md text-light-on-error-container">{error}</p>
-          <button className="min-h-11 px-gutter-md rounded-full bg-primary-gold text-deep-navy font-label text-label-md" onClick={retryJoin}>إعادة دخول الحصة</button>
+      <main dir={dir} className="midad min-h-screen bg-light-surface dark:bg-dark-surface flex items-center justify-center p-page-margin">
+        <article className="w-full max-w-[560px] bg-light-error-container/30 rounded-2xl p-gutter-lg border border-light-error/40 flex flex-col gap-gutter-sm text-start">
+          <span className="self-start px-gutter-sm py-0.5 rounded-full bg-light-error text-light-on-error font-label text-label-sm">{ui("حالة الاتصال")}</span>
+          <h1 className="font-title text-title-md text-light-on-error-container">{ui("تعذر دخول الفصل الآن")}</h1>
+          <p role="alert" className="font-body text-body-md text-light-on-error-container">{problem(error)}</p>
+          <button className="min-h-11 px-gutter-md rounded-full bg-primary-gold text-deep-navy font-label text-label-md" onClick={retryJoin}>{ui("إعادة دخول الحصة")}</button>
           {staleClass && role === 'teacher' && (
             <button className="min-h-11 px-gutter-md rounded-full bg-soft-blue text-primary-navy font-label text-label-md" disabled={recoveringClass} onClick={() => void endStaleClass()}>
-              {recoveringClass ? 'جارٍ إنهاء الجلسة…' : 'إنهاء الجلسة العالقة'}
+              {recoveringClass ? ui('جارٍ إنهاء الجلسة…') : ui('إنهاء الجلسة العالقة')}
             </button>
           )}
           <button className="min-h-11 px-gutter-md rounded-full bg-soft-blue text-primary-navy font-label text-label-md" onClick={goDashboard}>
-            الرجوع للوحة التحكم
+            {ui("الرجوع للوحة التحكم")}
           </button>
         </article>
       </main>
@@ -2247,18 +2251,17 @@ export default function ClassroomPage() {
   if (status === 'loading')
     return (
       <main className="midad classroom-lobby">
-        <p role="status">جارٍ تحميل الحساب…</p>
+        <p role="status">{ui("جارٍ تحميل الحساب…")}</p>
       </main>
     );
   if (!choices && isObserver)
     return (
-      <main className="midad classroom-lobby" dir="rtl">
+      <main className="midad classroom-lobby" dir={dir}>
         <section className="lobby-state">
           <Icon name="eye" size={36} />
-          <h1>{user.role === 'ADMIN' ? 'مراقبة الحصة' : 'مشاهدة حصة طفلك'}</h1>
+          <h1>{user.role === 'ADMIN' ? ui('مراقبة الحصة') : ui('مشاهدة حصة طفلك')}</h1>
           <p>
-            يمكنك متابعة صوت الحصة والكاميرا والمحتوى والسبورة. دخولك للمشاهدة فقط، بدون كاميرا أو
-            ميكروفون أو تفاعل.
+            {ui("يمكنك متابعة صوت الحصة والكاميرا والمحتوى والسبورة. دخولك للمشاهدة فقط، بدون كاميرا أو ميكروفون أو تفاعل.")}
           </p>
           <button
             className="btn btn-gold"
@@ -2272,10 +2275,10 @@ export default function ClassroomPage() {
               })
             }
           >
-            دخول للمشاهدة
+            {ui("دخول للمشاهدة")}
           </button>
           <button className="btn btn-outline" onClick={goDashboard}>
-            {user.role === 'ADMIN' ? 'الرجوع لإدارة الأكاديمية' : 'الرجوع لصفحة ولي الأمر'}
+            {user.role === 'ADMIN' ? ui('الرجوع لإدارة الأكاديمية') : ui('الرجوع لصفحة ولي الأمر')}
           </button>
         </section>
       </main>
@@ -2284,7 +2287,7 @@ export default function ClassroomPage() {
     return (
       <ClassroomLobby
         lesson={lesson}
-        name={user?.name || 'مشارك'}
+        name={user?.name || ui('مشارك')}
         onJoin={setChoices}
         onBack={goDashboard}
       />
@@ -2297,7 +2300,7 @@ export default function ClassroomPage() {
       choices={choices}
       onLeave={goDashboard}
       onRetry={() => setAttempt(value => value + 1)}
-      message={waitingMessage}
+      message={ui(waitingMessage)}
     />;
 
   if (!token) {
@@ -2319,7 +2322,7 @@ export default function ClassroomPage() {
               margin: '0 auto 12px',
             }}
           />
-          <p style={{ fontSize: 14, color: '#60728a' }}>جارٍ دخول الحصة…</p>
+          <p style={{ fontSize: 14, color: '#60728a' }}>{ui("جارٍ دخول الحصة…")}</p>
           <button
             className="btn btn-outline"
             onClick={() => {
@@ -2328,7 +2331,7 @@ export default function ClassroomPage() {
               setError('');
             }}
           >
-            {isObserver ? 'العودة للمشاهدة' : 'العودة لتجهيز الأجهزة'}
+            {isObserver ? ui('العودة للمشاهدة') : ui('العودة لتجهيز الأجهزة')}
           </button>
         </div>
       </div>
