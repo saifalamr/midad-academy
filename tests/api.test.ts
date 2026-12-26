@@ -4849,6 +4849,17 @@ test('Phase 7 Batch D: supervised messages, private controls, PIN switching and 
   assert.equal(returned.statusCode, 200, returned.body);
   const recovered = await app.inject({ method: 'POST', url: '/api/parent/return', headers: { cookie: delegated, origin: 'http://localhost:3000' }, payload: { password: 'TestingPassword2026!' } });
   assert.equal(recovered.statusCode, 200, recovered.body);
+  // Both sides of the switch receive revocable sessions. Ending either one must
+  // leave the parent's separate original login intact.
+  for (const response of [switched, returned]) {
+    const issued = response.headers['set-cookie'] as string[];
+    const cookie = issued.find(item => item.startsWith('midad_session='))!.split(';')[0];
+    const headers = { cookie, origin: 'http://localhost:3000' };
+    assert.equal((await app.inject({ method: 'GET', url: '/api/auth/me', headers })).statusCode, 200);
+    assert.equal((await app.inject({ method: 'POST', url: '/api/auth/logout', headers })).statusCode, 200);
+    assert.equal((await app.inject({ method: 'GET', url: '/api/auth/me', headers })).statusCode, 401);
+    assert.equal((await call('GET', '/api/auth/me', 'parent')).statusCode, 200);
+  }
 });
 
 test('Phase 8 Batch A scopes teacher courses, students, notes and availability proposals', async () => {
@@ -5054,6 +5065,10 @@ test('Phase 8 Batch D requires teacher MFA and scopes reports, messages, and not
   assert.equal(revoked.statusCode, 200, revoked.body);
   assert.equal((await app.inject({ method: 'GET', url: `${root}/security`, headers: { authorization: `Bearer ${oldToken}` } })).statusCode, 401);
   assert.equal((await app.inject({ method: 'GET', url: `${root}/security`, headers: { authorization: `Bearer ${revoked.json().data.token}` } })).statusCode, 200);
+  const authorization = `Bearer ${revoked.json().data.token}`;
+  const origin = (await import('../apps/api/src/config')).config.CORS_ORIGIN[0];
+  assert.equal((await app.inject({ method: 'POST', url: '/api/auth/logout', headers: { authorization, origin } })).statusCode, 200);
+  assert.equal((await app.inject({ method: 'GET', url: `${root}/security`, headers: { authorization } })).statusCode, 401);
 });
 
 test('Phase 8 Batch D teacher MFA enrollment, replay protection, and single-use recovery', async () => {

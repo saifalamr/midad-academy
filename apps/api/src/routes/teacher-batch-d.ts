@@ -1,3 +1,4 @@
+import { createSessionId } from '../lib/tracked-session';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma';
@@ -148,10 +149,11 @@ export async function teacherBatchDRoutes(app: FastifyInstance) {
     const result = await prisma.$transaction(async (tx) => {
       const updated = await tx.user.update({ where: { id: request.user.id }, data: { tokenVersion: { increment: 1 } }, select: { tokenVersion: true } });
       await audit(tx, request.user.id, 'TEACHER_SESSIONS_REVOKED', request.user.id);
-      return updated;
+      const sessionId = await createSessionId(request, request.user.id, updated.tokenVersion, tx);
+      return { ...updated, sessionId };
     });
     const user = await prisma.user.findUniqueOrThrow({ where: { id: request.user.id }, select: { email: true, name: true, role: true } });
-    const token = app.jwt.sign({ id: request.user.id, email: user.email, role: user.role, name: user.name, version: result.tokenVersion, mfa: true });
+    const token = app.jwt.sign({ id: request.user.id, email: user.email, role: user.role, name: user.name, version: result.tokenVersion, sessionId: result.sessionId, mfa: true });
     if (request.headers['x-midad-client'] === 'browser') setSessionCookie(reply, token, true);
     return { data: { revoked: true, version: result.tokenVersion, ...(request.headers['x-midad-client'] === 'browser' ? {} : { token }) } };
   });

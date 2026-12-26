@@ -1,3 +1,4 @@
+import { createSessionId } from '../lib/tracked-session';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
@@ -141,7 +142,7 @@ export async function parentCommunityRoutes(app: FastifyInstance) {
     const ticket = app.jwt.sign({ id: request.user.id, role: 'PARENT', purpose: 'parent-return', parentId: parent.id, parentUserId: request.user.id, parentVersion: parentUser.tokenVersion, childId: child.id }, { expiresIn: '12h' });
     reply.header('Set-Cookie', `${delegationName}=${ticket}; Path=/api/parent; HttpOnly; SameSite=Lax${secure}; Max-Age=43200`);
     // Set-Cookie must contain both the child session and delegation ticket.
-    const childToken = app.jwt.sign({ id: child.userId, email: childUser.email, name: childUser.name, role: childUser.role, version: childUser.tokenVersion });
+    const childToken = app.jwt.sign({ id: child.userId, email: childUser.email, name: childUser.name, role: childUser.role, version: childUser.tokenVersion, sessionId: await createSessionId(request, child.userId, childUser.tokenVersion) });
     setSessionCookie(reply, childToken, false);
     reply.header('Set-Cookie', [`${delegationName}=${ticket}; Path=/api/parent; HttpOnly; SameSite=Lax${secure}; Max-Age=43200`, String(reply.getHeader('Set-Cookie'))].slice(0, 2));
     await prisma.auditEvent.create({ data: { actorId: request.user.id, action: 'PARENT_SWITCH_TO_CHILD', targetId: child.id, details: {} } });
@@ -167,7 +168,7 @@ export async function parentCommunityRoutes(app: FastifyInstance) {
     if (!parent || parent.user.tokenVersion !== payload.parentVersion || !parent.security) throw httpError(401, 'جلسة غير صالحة');
     const allowed = body.pin ? await bcrypt.compare(body.pin, parent.security.pinHash) : !!body.password && await bcrypt.compare(body.password, parent.user.passwordHash);
     if (!allowed) throw httpError(403, 'رمز الحماية أو كلمة المرور غير صحيحة');
-    const parentToken = app.jwt.sign({ id: parent.userId, email: parent.user.email, name: parent.user.name, role: parent.user.role, version: parent.user.tokenVersion });
+    const parentToken = app.jwt.sign({ id: parent.userId, email: parent.user.email, name: parent.user.name, role: parent.user.role, version: parent.user.tokenVersion, sessionId: await createSessionId(request, parent.userId, parent.user.tokenVersion) });
     setSessionCookie(reply, parentToken, false);
     reply.header('Set-Cookie', [String(reply.getHeader('Set-Cookie')), `${delegationName}=; Path=/api/parent; HttpOnly; SameSite=Lax${secure}; Max-Age=0`]);
     await prisma.auditEvent.create({ data: { actorId: parent.userId, action: 'CHILD_RETURN_TO_PARENT', targetId: payload.childId, details: {} } });

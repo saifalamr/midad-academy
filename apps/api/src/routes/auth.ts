@@ -1,3 +1,4 @@
+import { createSessionId } from '../lib/tracked-session';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
@@ -61,8 +62,8 @@ const safeUserSelect = {
 
 export async function authRoutes(app: FastifyInstance) {
   async function createLoginToken(user: { id: string; email: string; role: string; name: string; tokenVersion: number }, request: FastifyRequest, mfa = false) {
-    const session = await prisma.userSession.create({ data: { userId: user.id, tokenVersion: user.tokenVersion, userAgent: String(request.headers['user-agent'] ?? '').slice(0, 256), expiresAt: new Date(Date.now() + 7 * 86400000) } });
-    return app.jwt.sign({ id: user.id, email: user.email, role: user.role, name: user.name, version: user.tokenVersion, sessionId: session.id, ...(mfa ? { mfa: true } : {}) });
+    const sessionId = await createSessionId(request, user.id, user.tokenVersion);
+    return app.jwt.sign({ id: user.id, email: user.email, role: user.role, name: user.name, version: user.tokenVersion, sessionId, ...(mfa ? { mfa: true } : {}) });
   }
   app.addHook('onSend', async (_request, reply, payload) => {
     reply.header('Cache-Control', 'no-store');

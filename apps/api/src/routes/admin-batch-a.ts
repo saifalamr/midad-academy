@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma';
 import { httpError } from '../lib/access';
+import { clearSessionCookie } from '../lib/session-cookie';
 import { audit } from '../lib/academy-operations';
 
 const id = z.string().min(1);
@@ -431,7 +432,7 @@ export async function adminBatchARoutes(app: FastifyInstance) {
     if (!changed) throw httpError(404, 'Session not found');
     return { data: { revoked: true } };
   });
-  app.post('/batch-a/security/logout-all', async (request) => {
+  app.post('/batch-a/security/logout-all', async (request, reply) => {
     await prisma.$transaction(async (tx) => {
       await tx.user.update({
         where: { id: request.user.id },
@@ -439,6 +440,7 @@ export async function adminBatchARoutes(app: FastifyInstance) {
       });
       await audit(tx, request.user.id, 'ADMIN_SESSIONS_REVOKED', request.user.id);
     });
+    clearSessionCookie(reply);
     return { data: { revoked: true } };
   });
 }
