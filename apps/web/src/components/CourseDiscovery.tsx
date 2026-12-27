@@ -46,10 +46,10 @@ export function priceLabel(course: CatalogCourse, en: boolean) {
 }
 export function CatalogShell({ children }: { children: (en: boolean) => React.ReactNode }) {
   const { language, toggleLanguage } = useAuthLanguage();
-  const { user } = useAuth();
+  const { user, status } = useAuth();
   const en = language === 'en';
   return <div className="course-discovery" dir={en ? 'ltr' : 'rtl'} lang={language}>
-    <header className="course-discovery-header"><div className="course-discovery-header-inner"><Link href="/" aria-label="MIDAD Academy"><MidadLogo alt="" /></Link><nav><Link href="/catalog">{en ? 'Courses' : 'الدورات'}</Link><Link href="/placement">{en ? 'Placement' : 'تحديد المستوى'}</Link><Link href="/#games">{en ? 'Games' : 'عالم الألعاب'}</Link><Link href="/#parents">{en ? 'Parents' : 'لأولياء الأمور'}</Link></nav><div><button type="button" className="course-language" aria-label={languageLabels[language]} onClick={toggleLanguage}>{en ? 'العربية' : 'EN'}</button><HomeThemeToggle /><Link className="course-signin" href={user?.role==='PARENT'?'/parent':'/login'}>{user?.role==='PARENT'?(en?'My account':'حسابي'):(en ? 'Sign in' : 'دخول')}</Link><Link className="course-placement" href="/placement">{en ? 'Check placement' : 'حدد مستوى طفلك'}</Link></div></div></header>
+    <header className="course-discovery-header"><div className="course-discovery-header-inner"><Link href="/" aria-label="MIDAD Academy"><MidadLogo alt="" /></Link><nav><Link href="/catalog">{en ? 'Courses' : 'الدورات'}</Link><Link href="/placement">{en ? 'Placement' : 'تحديد المستوى'}</Link><Link href="/#games">{en ? 'Games' : 'عالم الألعاب'}</Link><Link href="/#parents">{en ? 'Parents' : 'لأولياء الأمور'}</Link></nav><div><button type="button" className="course-language" disabled={status==='loading'} aria-label={languageLabels[language]} onClick={toggleLanguage}>{en ? 'العربية' : 'EN'}</button><HomeThemeToggle /><Link className="course-signin" href={user?.role==='PARENT'?'/parent':'/login'}>{user?.role==='PARENT'?(en?'My account':'حسابي'):(en ? 'Sign in' : 'دخول')}</Link><Link className="course-placement" href="/placement">{en ? 'Check placement' : 'حدد مستوى طفلك'}</Link></div></div></header>
     {children(en)}
   </div>;
 }
