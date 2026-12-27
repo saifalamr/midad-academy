@@ -1,4 +1,6 @@
 'use client';
+import {AttemptHistory} from '../AcademicControls';
+import {deadlineLabel} from '../DeadlineEditor';
 import { formatNumber } from '../shared/locale';
 import { statusLabel } from './statusLabel';
 import { GameHomeworkReport } from '../game-city/GameHomework';
@@ -64,6 +66,7 @@ type Monitoring = {
     courseId: string;
     title: string;
     dueAt: string | null;
+    extended:boolean;history?:{attemptNo:number;late:boolean|null;accepted?:boolean;grades?:Record<string,number>;feedback?:string}[];
     submittedAt: string | null;
     publishedAt: string | null;
     feedback: string | null;
@@ -768,7 +771,7 @@ export default function ParentMonitoringStitch({ screen }: { screen: Screen }) {
                           {item.submittedAt
                             ? `${en ? 'Submitted' : 'تم التسليم'}: ${date(item.submittedAt, en)}`
                             : item.dueAt
-                              ? `${en ? 'Due' : 'آخر موعد'}: ${date(item.dueAt, en)}`
+                              ? `${en ? 'Due' : 'آخر موعد'}: ${deadlineLabel(item,en)}`
                               : ''}
                         </span>
                       </div>
@@ -785,6 +788,8 @@ export default function ParentMonitoringStitch({ screen }: { screen: Screen }) {
                       {en ? 'View homework details' : 'عرض تفاصيل الواجب'}
                     </button>
                   </div>
+                  {item.extended&&<p>{en?'Extended deadline':'موعد ممدد'} · {deadlineLabel(item,en)}</p>}
+                  {item.history&&<AttemptHistory history={item.history}/>}
                   {item.publishedAt && item.feedback && (
                     <div className="p-gutter-md rounded-xl bg-soft-canvas dark:bg-dark-surface-container-high">
                       <span className="font-label text-label-sm text-primary-navy dark:text-dark-primary">

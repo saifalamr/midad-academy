@@ -1,4 +1,6 @@
 'use client';
+import {useAuth} from '../AuthProvider';
+import {AttemptHistory,AvailabilityText} from '../AcademicControls';
 import LanguageSwitcher from '@/components/shared/LanguageSwitcher';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -14,6 +16,10 @@ import { studentText, studentError, localizeStudent, useStudentLanguage } from '
 import './student-stitch.css';
 export default function HomeworkActivityStitch() {
   const { sessionId } = useParams<{ sessionId: string }>();
+  const {user}=useAuth();
+  return user?.role==='STUDENT'?<Activity key={user.id+':'+sessionId} userId={user.id} sessionId={sessionId}/>:null;
+}
+function Activity({userId,sessionId}:{userId:string;sessionId:string}){
   const [data, setData] = useState<HomeworkData | null>(null),
     [error, setError] = useState(''),
     [answers, setAnswers] = useState<Record<string, HomeworkAnswer>>({}),
@@ -22,30 +28,25 @@ export default function HomeworkActivityStitch() {
     [audioBusy, setAudioBusy] = useState(false),
     [submitted, setSubmitted] = useState(false);
   const english = useStudentLanguage();
-  useEffect(() => {
-    homeworkApi(`/${sessionId}`)
-      .then((d) => {
-        setData(d);
-        setAnswers(d.submission?.answers || {});
-        setSubmitted(!!d.submission);
-        if (!d.submission) {
-          try {
-            const draft = JSON.parse(
-              localStorage.getItem(`midad.homework:${sessionId}:${d.homework?.version}`) || '{}'
-            );
-            if (draft && typeof draft === 'object') setAnswers(draft);
-          } catch {}
-        }
-      })
-      .catch((e) => setError(e.message));
-  }, [sessionId]);
-  useEffect(() => {
-    if (data?.homework && !submitted)
-      localStorage.setItem(
-        `midad.homework:${sessionId}:${data.homework.version}`,
-        JSON.stringify(answers)
-      );
-  }, [answers, data, sessionId, submitted]);
+  const keyFor=React.useCallback((d:HomeworkData)=>`midad.homework:${userId}:${sessionId}:${d.homework?.version}:${d.history.length+1}`,[userId,sessionId]);
+  const restore=React.useCallback((d:HomeworkData):Record<string,HomeworkAnswer>=>{
+    try{
+      const draft=JSON.parse(localStorage.getItem(keyFor(d))??'{}');
+      if(draft&&typeof draft==='object'&&!Array.isArray(draft))return draft;
+    }catch{}
+    return {};
+  },[keyFor]);
+  useEffect(()=>{
+    const controller=new AbortController();
+    homeworkApi('/'+sessionId,{signal:controller.signal}).then((d:HomeworkData)=>{
+      if(controller.signal.aborted)return;
+      setData(d);setAnswers(d.submission?.answers??restore(d));setSubmitted(!!d.submission);
+    }).catch(e=>{if(!controller.signal.aborted)setError(e.message)});
+    return ()=>controller.abort();
+  },[sessionId,restore]);
+  useEffect(()=>{
+    if(data?.homework&&!submitted)try{localStorage.setItem(keyFor(data),JSON.stringify(answers))}catch{}
+  },[answers,data,keyFor,submitted]);
   const questions = data?.homework?.questions || [];
   const q = questions[index];
   const selected = answers[q?.id];
@@ -89,11 +90,11 @@ export default function HomeworkActivityStitch() {
     try {
       const submission = await homeworkApi(`/${sessionId}/submit`, {
         method: 'POST',
-        body: JSON.stringify({ version: data.homework.version, answers }),
+        body: JSON.stringify({ version: data.homework.version, answers,attemptNo:data.history.length+1 }),
       });
-      setData({ ...data, submission });
+      setData({ ...data, submission, history:[...data.history,submission] });
       setSubmitted(true);
-      localStorage.removeItem(`midad.homework:${sessionId}:${data.homework.version}`);
+      try{localStorage.removeItem(keyFor(data))}catch{}
       setError('');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'تعذر تسليم الواجب');
@@ -137,6 +138,11 @@ export default function HomeworkActivityStitch() {
         </header>
         <main className="flex-1 max-w-[1040px] w-full mx-auto px-page-margin lg:px-gutter-xl py-gutter-lg flex flex-col gap-gutter-lg">
           <section className="bg-light-surface-container-lowest dark:bg-dark-surface-container rounded-2xl p-gutter-lg lg:p-gutter-xl border border-light-outline-variant/40 shadow-[0_12px_32px_-8px_rgba(9,59,84,0.08)] flex flex-col gap-gutter-lg">
+            {data&&<>
+              <AvailabilityText timing={data.timing} count={data.history.length}/>
+              <AttemptHistory history={data.history}/>
+              {submitted&&!data.timing.closed&&data.history.length<data.timing.allowedThrough&&<button type="button" className="min-h-11 rounded-full bg-primary-gold text-deep-navy" onClick={()=>{setAnswers(restore(data));setIndex(0);setSubmitted(false);setError('')}}>{english?'Start authorized retake':'بدء الإعادة المصرح بها'}</button>}
+            </>}
             {data?.homework?.instructions && <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">{data.homework.instructions}</p>}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
               <div>
@@ -356,7 +362,7 @@ export default function HomeworkActivityStitch() {
                 <button
                   type="button"
                   onClick={check}
-                  disabled={busy || audioBusy || !q || !selected}
+                  disabled={busy || audioBusy || !q || !selected || data?.timing.closed}
                   className="inline-flex items-center justify-center gap-gutter-xs min-h-[52px] px-gutter-xl rounded-full bg-primary-gold text-deep-navy font-label text-label-lg shadow-[0_4px_0_#C9810B]"
                 >
                   {index === questions.length - 1 ? 'تسليم الواجب' : 'السؤال التالي'}

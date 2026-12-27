@@ -240,6 +240,27 @@ test('admin prepares homework, pupil recovers a draft and retries one submission
     await expect(familyCard).toContainText('أحسنت يا بطل');
     await pupil.reload();
     await expect(solver.getByRole('status')).toContainText('4 / 4');
+    // Teacher authorization is separate from changing the class limit.
+    await tutor.reload();
+    const controls = tutor.locator('details').filter({hasText:'المواعيد والتقييم'});
+    await controls.locator('summary').click();
+    await controls.locator('[name=max]').fill('2');
+    await controls.locator('[name=reason]').fill('مراجعة جماعية');
+    tutor.once('dialog', dialog=>dialog.accept());
+    await controls.getByRole('button',{name:'تأكيد'}).click();
+    await expect(controls.getByRole('status')).toHaveText('تم الحفظ');
+    await pupil.reload();
+    await expect(solver.getByRole('status')).toContainText('4 / 4');
+    await expect(solver.getByText('بدء الإعادة المصرح بها')).toHaveCount(0);
+    await controls.locator('select').first().selectOption('AUTHORIZE');
+    await controls.locator('[name=studentId]').selectOption(student.id);
+    await controls.locator('[name=reason]').fill('فرصة إضافية');
+    await controls.getByRole('button',{name:'تأكيد'}).click();
+    await expect(controls.getByRole('status')).toHaveText('تم الحفظ');
+    await pupil.goto('/student/homework/'+session.id);
+    await pupil.getByRole('button',{name:'بدء الإعادة المصرح بها'}).click();
+    await expect(choice).toHaveAttribute('aria-pressed','false');
+    await expect(pupil.getByText(/معتمدة/).first()).toBeVisible();
     await pupil.screenshot({ path: 'test-results/homework-student-mobile.png', fullPage: true });
     await family.screenshot({ path: 'test-results/homework-parent-mobile.png', fullPage: true });
   } finally {

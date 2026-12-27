@@ -2,6 +2,8 @@
 import { useEffect, useState } from 'react';
 import { useLanguage } from '../shared/LanguageProvider';
 import { formatNumber, formatDate, type Messages } from '../shared/locale';
+import { useAuth } from '../AuthProvider';
+import { AcademicControls, AvailabilityText, type Availability } from '../AcademicControls';
 import { gameFetch } from './data';
 
 const ar = {
@@ -35,6 +37,18 @@ const messages = {
 } satisfies Messages<keyof typeof ar>;
 
 type Row = {
+  assessed: boolean;
+  attemptNo: number;
+  timing: Availability;
+  history: {
+    id: string;
+    attemptNo: number;
+    score: number;
+    maxScore: number;
+    late: boolean | null;
+    accepted: boolean;
+    feedback?: string;
+  }[];
   assignmentId: string;
   gameId: string;
   title: string;
@@ -84,6 +98,23 @@ export function GameHomework({
 }: ReturnType<typeof useGameHomework> & { student?: boolean }) {
   const { language, dir } = useLanguage();
   const copy = messages[language];
+  const en = language === 'en';
+  const { user } = useAuth();
+  const [error, setError] = useState('');
+  async function retake(row: Row) {
+    try {
+      const res = await gameFetch('/games/' + row.gameId + '/attempts', {
+        method: 'POST',
+        body: JSON.stringify({ assignmentId: row.assignmentId, attemptNo: row.attemptNo + 1 }),
+      });
+      if (!res.ok) throw Error();
+      window.location.assign(
+        '/student/games/' + row.gameId + '/play?assignmentId=' + row.assignmentId
+      );
+    } catch {
+      setError(row.assignmentId);
+    }
+  }
   if (failed)
     return (
       <p role="alert">
@@ -131,21 +162,77 @@ export function GameHomework({
                 </>
               )}
             </p>
+            <p>
+              {row.assessed
+                ? en
+                  ? 'Formal assessment'
+                  : 'تقييم أكاديمي'
+                : en
+                  ? 'Practice'
+                  : 'تدريب'}
+            </p>
+            <AvailabilityText timing={row.timing} count={row.attemptNo} />
+            {row.history.map((h) => (
+              <p key={h.id}>
+                {en ? 'Attempt' : 'المحاولة'} {formatNumber(language, h.attemptNo)} ·{' '}
+                <bdi dir="ltr">
+                  {formatNumber(language, h.score)}/{formatNumber(language, h.maxScore)}
+                </bdi>{' '}
+                {h.late === null
+                  ? ''
+                  : h.late
+                    ? en
+                      ? 'Late'
+                      : 'متأخر'
+                    : en
+                      ? 'On time'
+                      : 'في الموعد'}{' '}
+                {h.accepted && (en ? 'Published accepted result' : 'النتيجة المعتمدة المنشورة')}{' '}
+                {h.feedback}
+              </p>
+            ))}
+            {user?.role === 'TEACHER' && (
+              <AcademicControls
+                kind="game"
+                id={row.assignmentId}
+                refresh={retry}
+                publication={candidate(row)}
+              />
+            )}
+            {error === row.assignmentId && (
+              <p role="alert">{en ? 'Retake unavailable' : 'الإعادة غير متاحة'}</p>
+            )}
+            {student &&
+              row.result &&
+              !row.timing.closed &&
+              row.timing.allowedThrough > row.attemptNo && (
+                <button className="btn" onClick={() => void retake(row)}>
+                  {en ? 'Start authorized retake' : 'بدء الإعادة المصرح بها'}
+                </button>
+              )}
           </div>
-          {student && (
-            <a
-              className="inline-flex items-center min-h-11 rounded-full px-gutter-lg bg-primary-navy text-light-on-primary font-label"
-              href={
-                row.result
-                  ? `/student/games/attempts/${row.attemptId}/result`
-                  : `/student/games/${row.gameId}/play?assignmentId=${row.assignmentId}`
-              }
-            >
-              {row.result ? copy.result : row.attemptId ? copy.resume : copy.start}
-            </a>
-          )}
+          {student &&
+            (row.result || (!row.timing.closed && row.attemptNo <= row.timing.allowedThrough)) && (
+              <a
+                className="inline-flex items-center min-h-11 rounded-full px-gutter-lg bg-primary-navy text-light-on-primary font-label"
+                href={
+                  row.result
+                    ? `/student/games/attempts/${row.attemptId}/result`
+                    : `/student/games/${row.gameId}/play?assignmentId=${row.assignmentId}`
+                }
+              >
+                {row.result ? copy.result : row.attemptId ? copy.resume : copy.start}
+              </a>
+            )}
         </article>
       ))}
     </section>
   );
+}
+
+function candidate(row: Row) {
+  const best = [...row.history].sort((a, b) => b.score - a.score || a.attemptNo - b.attemptNo)[0];
+  return row.assessed && best && !best.accepted
+    ? { studentId: row.studentId, attemptId: best.id }
+    : undefined;
 }

@@ -1,5 +1,6 @@
 'use client';
-import { DeadlineEditor, type TimingEdit, type Timing } from '@/components/DeadlineEditor';
+import {AcademicControls} from '../AcademicControls';
+import { deadlineLabel, DeadlineEditor, type TimingEdit, type Timing } from '@/components/DeadlineEditor';
 import { teacherError, teacherText, localizeTeacher } from '@/components/teacher/teacher-localization';
 import { answerLabel } from '@/lib/homework';
 import { levelLabel, formatNumber } from '../shared/locale';
@@ -42,6 +43,7 @@ type Question = {
   maxSeconds?: number;
 };
 type Submission = {
+  attemptNo:number;late:boolean|null;accepted:boolean;
   id: string;
   studentId: string;
   studentName?: string;
@@ -491,6 +493,9 @@ export function EducationalGameLibrary({ sessionId }: { sessionId: string }) {
     setData,
   } = useData<{ session: Session; games: Game[] }>(`${root}/games?sessionId=${sessionId}`);
   const [studentId, setStudentId] = useState('');
+  const [assessment,setAssessment]=useState(false);
+  const [timing,setTiming]=useState<TimingEdit>({});
+  const [limit,setLimit]=useState(1);
   const [pending, setPending] = useState<{ gameId: string; mode: 'CLASSROOM' | 'HOMEWORK' } | null>(
     null
   );
@@ -504,7 +509,7 @@ export function EducationalGameLibrary({ sessionId }: { sessionId: string }) {
     try {
       const result = await request<Session>(`${root}/sessions/${sessionId}/games`, {
         method: 'POST',
-        body: JSON.stringify({ gameId, mode, studentId: studentId || null }),
+        body: JSON.stringify({ gameId, mode,...(mode==='HOMEWORK'?{...timing,assessed:assessment,maxAttempts:assessment?limit:1}:{}), studentId: studentId || null }),
       });
       setData({ ...data, session: result });
       setMessage(mode === 'HOMEWORK' ? 'أُسندت اللعبة كواجب' : 'أُسندت اللعبة للحصة');
@@ -560,7 +565,7 @@ export function EducationalGameLibrary({ sessionId }: { sessionId: string }) {
                     type="button"
                     disabled={!!saving || data.session.status !== 'SCHEDULED'}
                     className={soft}
-                    onClick={() => setPending({ gameId: game.id, mode: 'HOMEWORK' })}
+                    onClick={() => {setAssessment(false);setTiming({});setLimit(1);setPending({ gameId: game.id, mode: 'HOMEWORK' })}}
                   >
                     إسناد كواجب
                   </button>
@@ -577,8 +582,13 @@ export function EducationalGameLibrary({ sessionId }: { sessionId: string }) {
             aria-label="إسناد اللعبة"
             className="fixed inset-0 z-50 bg-deep-navy/50 flex items-center justify-center p-gutter-lg"
           >
-            <div className={`${card} w-full max-w-md`}>
+            <div className={`${card} w-full max-w-md max-h-[90dvh] overflow-y-auto`}>
               <h2 className="font-title text-title-lg">إسناد اللعبة</h2>
+              {pending.mode==='HOMEWORK'&&<>
+                <DeadlineEditor edit={timing} change={setTiming}/>
+                <label><input type="checkbox" checked={assessment} onChange={e=>setAssessment(e.target.checked)}/>{english?'Formal assessment':'تقييم أكاديمي'}</label>
+                {assessment&&<label>{english?'Attempt limit including first':'الحد شامل المحاولة الأولى'}<input type="number" min={1} className={input} value={limit} onChange={e=>setLimit(Number(e.target.value))}/></label>}
+              </>}
               <label className="flex flex-col gap-gutter-xs">
                 إسناد إلى
                 <select
@@ -617,6 +627,7 @@ export function EducationalGameLibrary({ sessionId }: { sessionId: string }) {
   );
 }
 export function HomeworkManagement() {
+  const en=useStudentLanguage();
   const { data, error, loading: busy } = useData<Session[]>(`${root}/homework`);
   const [tab, setTab] = useState('بانتظار التصحيح');
   const rows: { session: Session; submission: Submission | null; homework: Homework }[] = (
@@ -688,6 +699,9 @@ export function HomeworkManagement() {
                   <h2 className="font-title text-title-md text-primary-navy mt-1">
                     <bdi dir="auto">{row.homework.title}</bdi>
                   </h2>
+                  <p>{deadlineLabel(row.homework,en)}</p>
+                  {row.submission&&<p>{en?'Attempt':'المحاولة'} {row.submission.attemptNo} {row.submission.late===null?'':row.submission.late?(en?'Late':'متأخر'):(en?'On time':'في الموعد')} {row.submission.accepted&&row.submission.publishedAt&&(en?'Accepted':'معتمدة')}</p>}
+                  {row.homework.publishedAt&&<AcademicControls kind="work" id={row.session.id}/>}
                 </div>
                 <Link
                   href={
@@ -904,20 +918,26 @@ export function HomeworkCreation({ initialSessionId }: { initialSessionId?: stri
   const selected =
     sessionId || overview.data?.sessions.find((row) => row.status === 'SCHEDULED')?.id || '';
   useEffect(() => {
-    if (!selected || loaded === selected) return;
-    setLoaded(selected);
+    if (!selected) return;
+    let current=true;
+    setLoaded('');
+    setError('');
     void request<Session>(`${root}/sessions/${selected}/prepare`)
       .then((row) => {
+        if(!current)return;
+        setLoaded(selected);
         setTitle(row.homework?.title ?? '');
         setInstructions(row.homework?.instructions ?? '');
         setTiming({});setOriginalTiming(row.homework ?? null);
         setQuestions(row.homework?.questions ?? []);
         setVersion(row.homework?.version ?? 0);
       })
-      .catch((e) => setError((e as Error).message));
-  }, [selected, loaded]);
+      .catch((e) => {if(current)setError((e as Error).message)});
+    return ()=>{current=false};
+  }, [selected]);
+  const ready=!!selected&&loaded===selected;
   async function save(publish: boolean) {
-    if (!selected || saving) return;
+    if (!ready || saving) return;
     setSaving(true);
     setError('');
     setMessage('');
@@ -951,7 +971,7 @@ export function HomeworkCreation({ initialSessionId }: { initialSessionId?: stri
         backLabel: 'إدارة الواجبات',
         width: 960,
         action: (
-          <button type="button" className={soft} onClick={() => setPreview(true)}>
+          <button type="button" className={soft} disabled={!ready} onClick={() => setPreview(true)}>
             معاينة
           </button>
         ),
@@ -963,13 +983,13 @@ export function HomeworkCreation({ initialSessionId }: { initialSessionId?: stri
           <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
             <label className="flex flex-col gap-gutter-xs">
               <span className="font-label text-label-lg text-primary-navy">عنوان الواجب</span>
-              <input className={input} value={title} onChange={(e) => setTitle(e.target.value)} />
+              <input disabled={!ready} className={input} value={title} onChange={(e) => setTitle(e.target.value)} />
             </label>
             <label className="flex flex-col gap-gutter-xs">
               <span className="font-label text-label-lg text-primary-navy">إسناد إلى</span>
               <select
                 className={input}
-                value={selected}
+                disabled={saving} value={selected}
                 onChange={(e) => setSessionId(e.target.value)}
               >
                 <option value="">اختر الحصة</option>
@@ -988,13 +1008,13 @@ export function HomeworkCreation({ initialSessionId }: { initialSessionId?: stri
             <textarea
               rows={2}
               className={textarea}
-              value={instructions}
+              disabled={!ready} value={instructions}
               onChange={(e) => setInstructions(e.target.value)}
             />
           </label>
-          <DeadlineEditor original={originalTiming} edit={timing} change={setTiming}/>
+          {ready&&<DeadlineEditor original={originalTiming} edit={timing} change={setTiming}/>}
         </section>
-        <section className={card}>
+        <section inert={!ready} className={card}>
           <h2 className="font-title text-title-md text-primary-navy">مكوّنات الواجب والأنشطة</h2>
           <div className="flex flex-wrap gap-gutter-sm">
             {questionTypes
@@ -1044,10 +1064,10 @@ export function HomeworkCreation({ initialSessionId }: { initialSessionId?: stri
           ))}
         </section>
         <div className="flex justify-end gap-gutter-sm">
-          <button type="button" disabled={saving} className={soft} onClick={() => void save(false)}>
+          <button type="button" disabled={!ready || saving} className={soft} onClick={() => void save(false)}>
             حفظ كمسودة
           </button>
-          <button type="button" disabled={saving} className={gold} onClick={() => void save(true)}>
+          <button type="button" disabled={!ready || saving} className={gold} onClick={() => void save(true)}>
             نشر وإسناد الواجب
           </button>
         </div>
@@ -1112,6 +1132,7 @@ export function HomeworkGrading({
         method: 'PUT',
         body: JSON.stringify({
           version: submission.version,
+          revisionReason:publish&&data.submissions.some(s=>s.studentId===submission.studentId&&s.accepted&&s.publishedAt)?window.prompt(english?'Revision reason if the accepted result changes':'سبب التعديل عند تغيير النتيجة المعتمدة')||undefined:undefined,
           grades: effectiveGrades,
           feedback: effectiveFeedback,
           publish,

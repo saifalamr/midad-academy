@@ -1,3 +1,4 @@
+import type {Availability} from '../components/AcademicControls';
 import { API_URL } from './config';
 export type HomeworkQuestion = {
   id: string;
@@ -14,6 +15,7 @@ export type HomeworkQuestion = {
 };
 export type HomeworkAnswer = string | string[];
 export type Submission = {
+  studentId:string;attemptNo:number;late:boolean|null;accepted:boolean;
   id: string;
   studentName?: string;
   answers: Record<string, HomeworkAnswer>;
@@ -25,6 +27,8 @@ export type Submission = {
   submittedAt: string;
 };
 export type HomeworkData = {
+  timing:Availability;
+  history:Submission[];
   session: {
     id: string;
     title: string;

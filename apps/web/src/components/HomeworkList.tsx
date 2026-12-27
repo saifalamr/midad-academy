@@ -1,4 +1,6 @@
 'use client';
+import {AttemptHistory,type PublishedAttempt,type Availability} from './AcademicControls';
+import {deadlineLabel} from './DeadlineEditor';
 import { teacherText } from '@/components/teacher/teacher-localization';
 import { enrollmentError } from '@/lib/enrollment-errors';
 import { useLanguage } from '@/components/shared/LanguageProvider';
@@ -11,7 +13,8 @@ import { useAuth } from './AuthProvider';
 import { homeworkApi } from '@/lib/homework';
 import './homework.css';
 import WritingHomework from './WritingHomework';
-type Item = {
+type Item = Availability & {
+  history:PublishedAttempt[];
   id: string;
   title: string;
   sessionTitle: string;
@@ -116,6 +119,8 @@ export default function HomeworkList() {
                         ? 'Submitted · Awaiting teacher review'
                         : 'تم التسليم · بانتظار مراجعة المعلم'}
                 </p>
+                <p>{item.extended&&(en?'Extended · ':'تم التمديد · ')}{deadlineLabel(item,en)}</p>
+                <AttemptHistory history={item.history}/>
                 {item.publishedAt &&
                   item.audioAnswers?.map((id) => <AudioPlayback key={id} audioId={id} />)}
                 {item.publishedAt && item.feedback && (

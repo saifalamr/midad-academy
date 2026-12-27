@@ -1,4 +1,5 @@
 'use client';
+import {AcademicControls,AvailabilityText,AttemptHistory} from './AcademicControls';
 import { DeadlineEditor, type TimingEdit, type Timing } from '@/components/DeadlineEditor';
 import { useAdminLabels } from '@/components/admin/admin-labels';
 import { localizeTeacher, teacherText } from '@/components/teacher/teacher-localization';
@@ -97,6 +98,7 @@ export default function HomeworkWorkspace({ sessionId }: { sessionId: string }) 
               {data.homework?.title ? <bdi dir="auto">{data.homework.title}</bdi> :
                 (en ? 'No homework for this class' : 'لا يوجد واجب لهذه الحصة')}
             </h2>
+            {data.homework&&<AcademicControls kind="work" id={sessionId}/>}
             <p>
               الدرجات المقترحة محسوبة تلقائيًا. راجع الإجابات ثم اعتمد النتيجة لولي الأمر والطالب.
             </p>
@@ -106,6 +108,7 @@ export default function HomeworkWorkspace({ sessionId }: { sessionId: string }) 
                 <GradeEditor
                   key={submission.id}
                   initial={submission}
+                  multiple={data.submissions!.filter(s=>s.studentId===submission.studentId).length>1}
                   questions={data.homework!.questions}
                 />
               ))}
@@ -467,7 +470,9 @@ function HomeworkSolver({
 }) {
   const { english: en } = useLanguage();
   const hw = data.homework!;
-  const storageKey = `midad.homework:${userId}:${sessionId}:${hw.version}`;
+  const [history,setHistory]=useState(data.history);
+  const attemptNo=history.length+1;
+  const storageKey = `midad.homework:${userId}:${sessionId}:${hw.version}`+(attemptNo>1?':'+attemptNo:'');
   const [answers, setAnswers] = useState<Record<string, HomeworkAnswer>>(
     data.submission?.answers ?? {}
   );
@@ -503,9 +508,9 @@ function HomeworkSolver({
     try {
       const result = await homeworkApi('/' + sessionId + '/submit', {
         method: 'POST',
-        body: JSON.stringify({ version: hw.version, answers }),
+        body: JSON.stringify({ version: hw.version, answers,attemptNo }),
       });
-      setSubmission(result);
+      setSubmission(result);setHistory([...history,result]);
       try {
         localStorage.removeItem(storageKey);
       } catch {}
@@ -524,6 +529,9 @@ function HomeworkSolver({
   return (
     <section aria-label={en ? 'Do class homework' : 'حل واجب الحصة'}>
       <h2>{hw.title}</h2>
+      <AvailabilityText timing={data.timing} count={history.length}/>
+      <AttemptHistory history={history}/>
+      {submission&&!data.timing.closed&&attemptNo<=data.timing.allowedThrough&&<button className="btn btn-outline" onClick={()=>{setAnswers({});setSubmission(null)}}>{en?'Start authorized retake':'بدء الإعادة المصرح بها'}</button>}
       {!submission && (
         <p>
           {en
@@ -672,7 +680,7 @@ function HomeworkSolver({
             <button
               className="btn btn-gold"
               type="submit"
-              disabled={Object.values(audioBusy).some(Boolean)}
+              disabled={data.timing.closed||Object.values(audioBusy).some(Boolean)}
             >
               {busy
                 ? en
@@ -687,9 +695,11 @@ function HomeworkSolver({
   );
 }
 function GradeEditor({
+  multiple,
   initial,
   questions,
 }: {
+  multiple:boolean;
   initial: Submission;
   questions: HomeworkQuestion[];
 }) {
@@ -715,7 +725,7 @@ function GradeEditor({
       const saved = await homeworkApi('/submissions/' + submission.id + '/grade', {
         method: 'PUT',
         body: JSON.stringify({
-          version: submission.version,
+          version: submission.version,revisionReason:publish&&multiple?window.prompt(english?"Revision reason if the accepted result changes":"سبب التعديل عند تغيير النتيجة المعتمدة")||undefined:undefined,
           grades,
           feedback,
           publish,
@@ -733,6 +743,7 @@ function GradeEditor({
   return localizeTeacher(
     <article className="card pad homework-question" aria-label={`${teacherText('تصحيح', english)} ${initial.studentName}`}>
       <h2><bdi dir="auto">{initial.studentName}</bdi></h2>
+      <p>{english?'Attempt':'المحاولة'} {initial.attemptNo} {initial.late===null?'':initial.late?(english?'Late':'متأخر'):(english?'On time':'في الموعد')}</p>
       <p>
         {submission.publishedAt ? 'نتيجة معتمدة' : 'بانتظار الاعتماد'} ·{' '}
         {new Date(initial.submittedAt).toLocaleString(english ? 'en' : 'ar')}

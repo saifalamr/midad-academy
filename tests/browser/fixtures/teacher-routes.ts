@@ -150,6 +150,22 @@ export function verifyTeacher(language: 'ar' | 'en', group: keyof typeof routes)
           ).toBeVisible();
         if (part === 'homework/new')
           await expect(page.getByRole('option', { name: lesson + ' — القراءة' })).toBeAttached();
+        if (part === 'homework/new') {
+          const deadline = page.getByRole('combobox',{name:en?'Deadline (academy time)':'تاريخ الاستحقاق بتوقيت الأكاديمية'});
+          await expect(deadline).toBeVisible();
+          for(const width of [390,768,1440]){
+            await page.setViewportSize({width,height:850});
+            await deadline.selectOption('DAY');
+            const field=page.getByLabel(en?'Due date':'موعد التسليم',{exact:true});
+            await field.fill('2099-02-28');
+            await expect(field).toHaveValue('2099-02-28');
+            await deadline.selectOption('EXACT');
+            await field.fill('2099-02-28T13:20');
+            await expect(field).toHaveValue('2099-02-28T13:20');
+            await page.getByRole('combobox',{name:en?'Late work':'التسليم المتأخر'}).selectOption('REJECT');
+            await expect(field).toBeInViewport();
+          }
+        }
         if (part === 'sessions/ID/writing')
           await expect(
             page.getByText(en ? 'Create a word in my library' : 'إنشاء كلمة في مكتبتي')
