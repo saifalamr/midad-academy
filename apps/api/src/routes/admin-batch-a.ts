@@ -129,7 +129,7 @@ export async function adminBatchARoutes(app: FastifyInstance) {
           }
         : {}),
     };
-    const [total, users] = await Promise.all([
+    const [total, users, finance] = await Promise.all([
       prisma.user.count({ where }),
       prisma.user.findMany({
         where,
@@ -146,7 +146,6 @@ export async function adminBatchARoutes(app: FastifyInstance) {
           suspendedAt: true,
           avatarUrl: true,
           createdAt: true,
-          payments: { where: { status: 'COMPLETED', requiresReview:false }, select: { amount: true, currency: true } },
           studentProfile: {
             select: {
               id: true,
@@ -170,8 +169,9 @@ export async function adminBatchARoutes(app: FastifyInstance) {
           teacherProfile: { select: { id: true, _count: { select: { courses: true } } } },
         },
       }),
+      dashboardFinance(),
     ]);
-    return { data: { users, total, page: query.page } };
+    return {data:{users:users.map(user=>({...user,payments:Object.entries(finance.byPayer[user.id]??{}).map(([currency,amount])=>({currency,amount}))})),total,page:query.page}};
   });
 
   app.get<{ Params: { id: string } }>('/batch-a/students/:id', async (request) => {

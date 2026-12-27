@@ -1,4 +1,4 @@
-import { currencies, report } from '../lib/finance';
+import { currencies, minor, report } from '../lib/finance';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma';
@@ -18,13 +18,18 @@ const couponInput = z.object({
   published: z.boolean(),
 }).strict().refine(v => v.kind !== 'PERCENT' || v.value <= 100, 'Percentage exceeds 100')
   .refine(v => v.kind !== 'FIXED' || !!v.currency, 'Fixed discount needs currency')
-  .refine(v => !v.startsAt || !v.endsAt || v.endsAt > v.startsAt, 'End must follow start');
+  .refine(v => !v.startsAt || !v.endsAt || v.endsAt > v.startsAt, 'End must follow start')
+  .refine(v => Number(v.value.toFixed(2)) === v.value, 'Invalid currency precision')
+  .transform(v => {
+    if (v.currency) minor(v.kind === 'FIXED' ? v.value : 0, v.currency);
+    return v;
+  });
 
 export async function adminBatchDRoutes(app: FastifyInstance) {
   app.get('/batch-d/overview', async () => {
     const [payments, applications, enrollments, consents, invoices, courses, coupons] = await prisma.$transaction([
       prisma.payment.findMany({ include: { refunds:true,user: { select: { name: true } }, course: { select: { title: true, format: true } }, invoice: { select: { id: true, invoiceNumber: true, issuedAt: true } } }, orderBy: { createdAt: 'desc' } }),
-      prisma.courseApplication.findMany({ include: { parent: { select: { user: { select: { name: true } } } }, student: { select: { user: { select: { name: true } } } }, course: { select: { title: true, format: true } } }, orderBy: { createdAt: 'desc' } }),
+      prisma.courseApplication.findMany({ include: { parent: { select: { userId:true, user: { select: { name: true } } } }, student: { select: { userId:true, user: { select: { name: true } } } }, course: { select: { title: true, format: true } } }, orderBy: { createdAt: 'desc' } }),
       prisma.enrollment.findMany({ include: { student: { select: { user: { select: { name: true } } } }, course: { select: { title: true, format: true, price: true, currency: true, billingPeriod: true, includedLessons: true, subscriptionEndsAt: true, renewalOpenAt: true, renewalCourseId: true } } }, orderBy: { enrolledAt: 'desc' } }),
       prisma.parentRenewalConsent.findMany({ select: { parentId: true, studentId: true, courseId: true, renewalCourseId: true, priceSnapshot: true, currencySnapshot: true, termsSnapshot: true, consentedAt: true, revokedAt: true } }),
       prisma.parentPaymentInvoice.findMany({ select: { id: true, paymentId: true, invoiceNumber: true, issuedAt: true }, orderBy: { issuedAt: 'desc' } }),

@@ -1,3 +1,4 @@
+import { currencies } from '../lib/finance';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma';
@@ -113,6 +114,7 @@ export async function adminBatchBRoutes(app: FastifyInstance) {
         programs,
         assets,
         courses,
+        currencies,
         applications,
         sessions,
         questions,

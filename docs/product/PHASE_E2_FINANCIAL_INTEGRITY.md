@@ -23,3 +23,9 @@ The isolated API suite passed 98/98 including the two new E2 tests. An initial f
 - Currency is selected per course in the admin subscription terms editor. The change applies to future quotes and is audited. No exchange rates. Pending and review amounts are separate from net. Admin financial exports provide signed rows by currency. The reports export includes currency-specific aggregates.
 - New coverage includes a populated migration fixture, verified payment reconciliation and access to historical receipts after cancellation. A separate local API run on loopback port 55433 passed all 99 tests with no skips. Stripe methods were replaced by controlled test responses. The migration test compared the actual bytes and monetary fields before and after the additive SQL.
 - The E2 Playwright journey passed receipt issuance, explicit manual partial refund confirmation, separate USD and JPY CSV entries and English/Arabic switching. Payment screens were inspected at 390, 768 and 1440 px. Existing tables scroll horizontally on narrow screens.
+
+## Reconciliation checks
+
+The same ledger supplies dashboard, payer directory, reporting and finance totals. A matching receipt must belong to the same course and payer or have a direct application link. Administrator review, pending, waiver, manual and full/partial refund breakdowns are currency-specific. A fully repaid payment contributes its cumulative confirmed refund amount to the full category. Amounts awaiting review never enter confirmed gross.
+
+API tests covered request races, duplicate IDs, approvals, pending and failed transfers, rejection, explicit access decisions, retained skill progress, duplicate documents, cross-family denial, Stripe intent and amount mismatch, idempotent success, and agreement across reports. The expanded suite passed 99/99 again. Six migration, configuration and calendar checks passed. The populated migration test runs with `node --test tests/finance-migration.test.mjs`.

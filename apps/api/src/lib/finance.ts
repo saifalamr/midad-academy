@@ -97,7 +97,11 @@ type LedgerPayment = Payment & {
   course: { format: string };
   refunds: { amount: Prisma.Decimal; confirmedAt: Date | null }[];
 };
-type Application = CourseApplication & { course: { format: string } };
+type Application = CourseApplication & {
+  course: { format: string };
+  parent: { userId: string };
+  student: { userId: string };
+};
 export async function report(payments: LedgerPayment[], applications: Application[]) {
   const settings = await prisma.academySettings.findUnique({ where: { id: 'academy' } });
   const timeZone = settings?.timeZone || null;
@@ -105,23 +109,32 @@ export async function report(payments: LedgerPayment[], applications: Applicatio
     ? new Intl.DateTimeFormat('en', { timeZone, year: 'numeric', month: '2-digit' })
     : null;
   const month = calendar?.format(new Date());
-  const linked = new Set(
-    payments.flatMap((p) => [p.applicationId, p.providerPaymentId].filter(Boolean))
+  const links = new Set(payments.map((p) => p.applicationId).filter(Boolean));
+  const references = new Map(
+    payments.filter((p) => p.providerPaymentId).map((p) => [p.providerPaymentId, p])
   );
-  const manual = applications.filter(
-    (a) =>
-      a.status === 'APPROVED' &&
-      a.paymentStatus === 'PAID' &&
-      a.paidAt &&
-      !linked.has(a.id) &&
-      !linked.has(a.paymentReference) &&
-      !linked.has('academy:' + a.id)
-  );
+  const manual = applications.filter((a) => {
+    if (
+      a.status !== 'APPROVED' ||
+      a.paymentStatus !== 'PAID' ||
+      !a.paidAt ||
+      links.has(a.id) ||
+      references.has('academy:' + a.id)
+    )
+      return false;
+    const match = references.get(a.paymentReference);
+    return (
+      !match ||
+      match.courseId !== a.courseId ||
+      ![a.student.userId, a.parent.userId].includes(match.userId)
+    );
+  });
   const verified = [
     ...payments
       .filter((p) => !p.requiresReview && ['COMPLETED', 'REFUNDED'].includes(p.status))
       .map((p) => ({
         id: p.id,
+        payer: p.userId,
         amount: p.amount,
         currency: p.currency,
         date: p.createdAt,
@@ -130,6 +143,7 @@ export async function report(payments: LedgerPayment[], applications: Applicatio
       })),
     ...manual.map((a) => ({
       id: a.id,
+      payer: a.parent.userId,
       amount: a.quotedAmount,
       currency: a.currency,
       date: a.paidAt!,
@@ -144,6 +158,7 @@ export async function report(payments: LedgerPayment[], applications: Applicatio
       return confirmed.length
         ? confirmed.map((r) => ({
             id: p.id,
+            payer: p.userId,
             amount: r.amount.toNumber(),
             currency: p.currency,
             date: r.confirmedAt,
@@ -154,6 +169,7 @@ export async function report(payments: LedgerPayment[], applications: Applicatio
           ? [
               {
                 id: p.id,
+                payer: p.userId,
                 amount: p.amount,
                 currency: p.currency,
                 date: null,
@@ -170,7 +186,14 @@ export async function report(payments: LedgerPayment[], applications: Applicatio
     return Object.fromEntries([...totals].map(([c, v]) => [c, v.toNumber()]));
   }
   const netRows = [...verified, ...refunds.map((r) => ({ ...r, amount: -r.amount }))];
+  const grouped = new Map<string, typeof netRows>();
+  for (const row of netRows) {
+    const bucket = grouped.get(row.payer) ?? [];
+    bucket.push(row);
+    grouped.set(row.payer, bucket);
+  }
   return {
+    byPayer: Object.fromEntries([...grouped].map(([id, rows]) => [id, sum(rows)])),
     timeZone,
     verified,
     manualIds: manual.map((a) => a.id),
@@ -206,7 +229,13 @@ export async function dashboardFinance() {
   const [payments, applications] = await prisma.$transaction(
     [
       prisma.payment.findMany({ include: { course: { select: { format: true } }, refunds: true } }),
-      prisma.courseApplication.findMany({ include: { course: { select: { format: true } } } }),
+      prisma.courseApplication.findMany({
+        include: {
+          parent: { select: { userId: true } },
+          student: { select: { userId: true } },
+          course: { select: { format: true } },
+        },
+      }),
     ],
     { isolationLevel: 'RepeatableRead' }
   );

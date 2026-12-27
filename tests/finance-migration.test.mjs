@@ -8,8 +8,8 @@ test('E2 migration preserves pre-existing payment and receipt bytes across curre
   try {
     const path = 'packages/database/prisma/migrations';
     const migration = '20261225100000_financial_integrity';
-    const sql = name => readFile(path + '/' + name + '/migration.sql', 'utf8');
-    for (const name of (await readdir(path)).filter(n => /^\d/.test(n) && n < migration).sort()) {
+    const sql = (name) => readFile(path + '/' + name + '/migration.sql', 'utf8');
+    for (const name of (await readdir(path)).filter((n) => /^\d/.test(n) && n < migration).sort()) {
       await db.exec(await sql(name));
     }
     await db.exec(`
@@ -26,12 +26,15 @@ test('E2 migration preserves pre-existing payment and receipt bytes across curre
       INSERT INTO "ParentPaymentInvoice" (id,"paymentId","invoiceNumber",pdf,"issuedById")
         VALUES ('i','p1','TEST',convert_to('%PDF-1.4 إيصال %%EOF','UTF8'),'a');
     `);
-    const snapshot = async () => (await db.query(`SELECT p.id,p.amount,p.currency,p.status,p."providerPaymentId",
+    const snapshot = async () =>
+      (
+        await db.query(`SELECT p.id,p.amount,p.currency,p.status,p."providerPaymentId",
       p."createdAt",i."invoiceNumber",encode(i.pdf,'hex') AS bytes
-      FROM "Payment" p LEFT JOIN "ParentPaymentInvoice" i ON i."paymentId"=p.id ORDER BY p.id`)).rows;
+      FROM "Payment" p LEFT JOIN "ParentPaymentInvoice" i ON i."paymentId"=p.id ORDER BY p.id`)
+      ).rows;
     const before = await snapshot();
     assert.equal(before.length, 2);
-    await db.transaction(async tx => tx.exec(await sql(migration)));
+    await db.transaction(async (tx) => tx.exec(await sql(migration)));
     assert.deepEqual(await snapshot(), before);
     assert.equal((await db.query('SELECT * FROM "FinancialRefund"')).rows.length, 0);
   } finally {
