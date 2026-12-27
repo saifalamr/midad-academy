@@ -4039,7 +4039,7 @@ test('Batch B schedule is student scoped and ordered homework grades on the serv
   const wrong = await call('POST', `/api/homework/${session.id}/submit`, 'student', { version: 1, answers: { [question.id]: ['الشمس', 'تشرق'] } });
   assert.equal(wrong.statusCode, 200);
   assert.equal(wrong.json().data.grades, undefined);
-  const saved = await prisma.homeworkSubmission.findUniqueOrThrow({ where: { sessionId_studentId: { sessionId: session.id, studentId: (await prisma.studentProfile.findUniqueOrThrow({ where: { userId: actors.student.id } })).id } } });
+  const saved = await prisma.homeworkSubmission.findUniqueOrThrow({ where: { sessionId_studentId_attemptNo: { attemptNo:1,sessionId: session.id, studentId: (await prisma.studentProfile.findUniqueOrThrow({ where: { userId: actors.student.id } })).id } } });
   assert.equal((saved.grades as Record<string, number>)[question.id], 0);
   const content = await prisma.courseContent.create({ data: { courseId, title: 'Quiz gate', description: '', order: 0, type: 'EXERCISE', contentUrl: '', duration: 10 } });
   await prisma.quiz.create({ data: { courseContentId: content.id, title: 'Quiz gate' } });
@@ -6241,4 +6241,336 @@ test('E4 quoted discounts, serialized limits, sibling ownership, payment expiry 
  assert.equal(overview.discounts.KWD>=0.123,true);
  assert.equal(overview.discounts.USD>=12.05,true);
 
+});
+
+test('E5 assessed play, revocation, publication and reward isolation', async () => {
+  await freshStudentExperienceActors();
+  const course = await createCourse({
+    title: 'Batch D Game Course',
+    description: 'Game course',
+    price: 0,
+  });
+  assert.equal(course.statusCode, 201, course.body);
+  const courseId = course.json().data.id;
+  const student = await prisma.studentProfile.findUniqueOrThrow({
+    where: { userId: actors.student.id },
+  });
+  const parent = await prisma.parentProfile.findUniqueOrThrow({
+    where: { userId: actors.parent.id },
+  });
+  await prisma.studentProfile.update({ where: { id: student.id }, data: { parentId: parent.id } });
+  const worldResponse = await call('POST', '/api/game-city/worlds', 'admin', {
+    slug: `batch-d-${randomUUID()}`,
+    title: 'عالم الحروف',
+    description: 'الألعاب',
+    allowedLevels: ['beginner'],
+    courseIds: [courseId],
+  });
+  const worldId = worldResponse.json().data.id;
+  await call('POST', `/api/game-city/worlds/${worldId}/publish`, 'admin');
+  const gameResponse = await call('POST', '/api/game-city/games', 'admin', {
+    worldId,
+    type: 'LETTER_RECOGNITION',
+    title: 'لعبة الحروف',
+    description: 'اختر الحرف',
+    instructions: 'اختر الإجابة',
+  });
+  const gameId = gameResponse.json().data.id;
+  await call('POST', `/api/game-city/games/${gameId}/versions`, 'admin', {
+    content: {
+      type: 'LETTER_RECOGNITION',
+      items: [
+        {
+          id: 'letter',
+          prompt: 'ب',
+          points: 4,
+          options: [
+            { id: 'a', label: 'أ' },
+            { id: 'b', label: 'ب' },
+          ],
+          answerId: 'b',
+        },
+      ],
+    },
+    reward: { xp: 9, coins: 2, coursePoints: 3 },
+  });
+  await call('POST', `/api/game-city/games/${gameId}/versions/1/publish`, 'admin');
+  assert.equal(
+    (await call('POST', `/api/game-city/games/${gameId}/attempts`, 'student', {})).statusCode,
+    403
+  );
+  await prisma.enrollment.create({ data: { courseId, studentId: student.id } });
+  const session = await fixtureSession(courseId, 'Homework');
+  const base = '/api/game-city/homework';
+  const assign = '/api/teacher/batch-b/sessions/' + session.id + '/games';
+  const body = { gameId, mode: 'HOMEWORK', assessed: true, maxAttempts: 2, studentId: student.id };
+  assert.equal((await call('POST', assign, 'otherTeacher', body)).statusCode, 404);
+  const assigned = await call('POST', assign, 'teacher', body);
+  assert.equal(assigned.statusCode, 201, assigned.body);
+  const list = await call('GET', base, 'student');
+  assert.equal(list.statusCode, 200, list.body);
+  const [{ assignmentId, status }] = list.json().data;
+  assert.equal(status, 'PENDING');
+  assert.deepEqual((await call('GET', base, 'otherTeacher')).json().data, []);
+  assert.deepEqual((await call('GET', base, 'outsider')).json().data, []);
+
+  const manage = '/api/homework/academic/game/' + assignmentId;
+  const launch = (attemptNo: number) =>
+    call('POST', '/api/game-city/games/' + gameId + '/attempts', 'student', {
+      assignmentId,
+      attemptNo,
+    });
+  const grant = (action: string) =>
+    call('POST', manage, 'teacher', { action, studentId: student.id, reason: 'Assessment' });
+  for (const attemptNo of [1, 2]) {
+    if (attemptNo === 2) {
+      assert.equal((await launch(2)).statusCode, 403);
+      assert.equal((await grant('AUTHORIZE')).statusCode, 200);
+    }
+    const [one, two] = await Promise.all([launch(attemptNo), launch(attemptNo)]);
+    assert.equal(one.statusCode, 201, one.body);
+    const { attemptId, content } = one.json().data;
+    assert.equal(two.json().data.attemptId, attemptId);
+    const path = '/api/game-city/attempts/' + attemptId;
+    assert.equal((await call('POST', path + '/pause', 'student', {})).statusCode, 200);
+    if (attemptNo === 2) {
+      assert.equal((await grant('REVOKE')).statusCode, 200);
+      assert.equal((await call('POST', path + '/resume', 'student', {})).statusCode, 403);
+      assert.equal((await grant('AUTHORIZE')).statusCode, 200);
+    }
+    assert.equal((await call('POST', path + '/resume', 'student', {})).statusCode, 200);
+    const response = content.items[0].options.find(
+      (o: { label: string }) => o.label === (attemptNo === 1 ? 'أ' : 'ب')
+    ).token;
+    assert.equal(
+      (await call('POST', path + '/answers', 'student', { itemId: 'letter', response })).statusCode,
+      200
+    );
+    const result = await call('POST', path + '/complete', 'student', {});
+    assert.equal(result.json().data.earned.xp, attemptNo === 1 ? 9 : 0);
+    const publish = await call('POST', manage, 'teacher', {
+      action: 'PUBLISH',
+      studentId: student.id,
+      attemptId,
+      reason: 'Verified performance',
+    });
+    assert.equal(publish.statusCode, 200, publish.body);
+  }
+  assert.equal((await launch(3)).statusCode, 403);
+  for (const role of ['parent', 'teacher', 'student']) {
+    const [row] = (await call('GET', base + '?studentId=' + student.id, role)).json().data;
+    assert.equal(row.history.length, 2);
+    assert.equal(row.history[0].accepted, true);
+    assert.equal(row.history[0].score, 4);
+    assert.equal(row.history[1].accepted, false);
+  }
+});
+test('E5 closed deadlines, audited class and student changes, highest reviewed result and revision', async () => {
+  await freshStudentExperienceActors();
+  const courseId = (
+    await createCourse({
+      title: 'E5 assessment',
+      description: 'Academic homework assessment',
+      price: 0,
+    })
+  ).json().data.id;
+  const studentId = (
+    await prisma.studentProfile.findUniqueOrThrow({ where: { userId: actors.student.id } })
+  ).id;
+  await prisma.enrollment.create({ data: { courseId, studentId } });
+  const { id } = await fixtureSession(courseId, 'Deadline');
+  const q = randomUUID();
+  const original = new Date('2020-01-01T01:02:03.456Z');
+  await prisma.classSession.update({
+    where: { id },
+    data: {
+      status: 'COMPLETED',
+      homework: {
+        create: {
+          title: 'Work',
+          dueAt: original,
+          latePolicy: 'REJECT',
+          questions: [
+            {
+              id: q,
+              type: 'MCQ',
+              points: 100,
+              text: 'حرف',
+              options: ['أ', 'ب'],
+              correctAnswer: 'ب',
+            },
+          ],
+        },
+      },
+    },
+  });
+  await prisma.academySettings.upsert({
+    where: { id: 'academy' },
+    create: { id: 'academy', timeZone: 'Asia/Riyadh' },
+    update: { timeZone: 'Asia/Riyadh' },
+  });
+  const manage = '/api/homework/academic/work/' + id;
+  const submit = (attemptNo: number) =>
+    call('POST', '/api/homework/' + id + '/submit', 'student', {
+      attemptNo,
+      version: 1,
+      answers: { [q]: 'ب' },
+    });
+  const reopen = {
+    action: 'REOPEN',
+    deadline: { mode: 'DAY', value: '2099-03-31' },
+    studentId,
+    reason: 'Absence',
+  };
+  assert.equal((await submit(1)).statusCode, 409);
+  assert.equal((await call('POST', manage, 'otherTeacher', reopen)).statusCode, 404);
+  const changed = await call('POST', manage, 'teacher', reopen);
+  assert.equal(changed.statusCode, 200, changed.body);
+  const config = { action: 'CONFIGURE', reason: 'Review', maxAttempts: 3, latePolicy: 'REJECT' };
+  assert.equal((await call('POST', manage, 'teacher', config)).statusCode, 400);
+  assert.equal(
+    (await call('POST', manage, 'teacher', { ...config, confirmClass: true })).statusCode,
+    200
+  );
+  assert.equal(
+    (
+      await call('POST', manage, 'teacher', {
+        ...reopen,
+        studentId: undefined,
+        confirmClass: true,
+        action: 'EXTEND',
+        deadline: { mode: 'EXACT', value: '2099-04-02T14:00' },
+      })
+    ).statusCode,
+    200
+  );
+  for (const [index, score] of [65, 90, 80].entries()) {
+    if (index === 1) {
+      assert.equal((await submit(2)).statusCode, 403);
+      assert.equal(
+        (await call('POST', manage, 'teacher', { action: 'AUTHORIZE', studentId, reason: 'Retry' }))
+          .statusCode,
+        200
+      );
+    }
+    const [one, two] = await Promise.all([submit(index + 1), submit(index + 1)]);
+    assert.equal(one.statusCode, 200, one.body);
+    const submission = one.json().data;
+    assert.equal(submission.id, two.json().data.id);
+    assert.equal(submission.submissionDeadline, '2099-04-02T11:00:00.000Z');
+    assert.equal(submission.late, false);
+    assert.equal(submission.grades, undefined);
+    const path = '/api/homework/submissions/' + submission.id + '/grade';
+    const grade = { version: 1, grades: { [q]: score }, feedback: 'Reviewed', publish: true };
+    if (index === 1) assert.equal((await call('PUT', path, 'teacher', grade)).statusCode, 409);
+    assert.equal(
+      (await call('PUT', path, 'teacher', { ...grade, revisionReason: 'Reviewed attempt' }))
+        .statusCode,
+      200
+    );
+  }
+  assert.equal((await submit(4)).statusCode, 403);
+  const details = (await call('GET', '/api/homework/' + id, 'student')).json().data;
+  assert.equal(details.history.length, 3);
+  assert.equal(details.submission.grades[q], 90);
+  assert.equal(
+    (
+      await prisma.sessionHomework.findUniqueOrThrow({ where: { sessionId: id } })
+    ).dueAt?.toISOString(),
+    original.toISOString()
+  );
+});
+
+test('E5 unchanged legacy timestamps, child isolation, late acceptance, expired grants and entitlement gates', async () => {
+  await freshStudentExperienceActors();
+  const courseId = (
+    await createCourse({
+      title: 'E5 eligibility',
+      description: 'Academic access boundaries',
+      price: 0,
+    })
+  ).json().data.id;
+  const studentId = (
+    await prisma.studentProfile.findUniqueOrThrow({ where: { userId: actors.student.id } })
+  ).id;
+  const other = await prisma.user.create({
+    data: {
+      email: randomUUID() + '@preview.midad.test',
+      name: 'Second learner',
+      role: 'STUDENT',
+      passwordHash: 'disabled',
+      studentProfile: { create: { age: 10 } },
+    },
+    include: { studentProfile: true },
+  });
+  const otherId = other.studentProfile!.id;
+  await prisma.enrollment.createMany({
+    data: [studentId, otherId].map((studentId) => ({ courseId, studentId })),
+  });
+  const { id } = await fixtureSession(courseId, 'E5 legacy');
+  const q = randomUUID(),
+    dueAt = new Date('2021-03-10T07:30:52.125Z');
+  const questions = [
+    { id: q, type: 'MCQ', points: 5, text: 'حرف', options: ['أ', 'ب'], correctAnswer: 'ب' },
+  ];
+  await prisma.sessionHomework.create({ data: { sessionId: id, title: 'Work', questions, dueAt } });
+  const edit = await call('PUT', '/api/teacher/batch-b/sessions/' + id + '/homework', 'teacher', {
+    title: 'Edited',
+    version: 1,
+    publish: true,
+    questions,
+  });
+  assert.equal(edit.statusCode, 200, edit.body);
+  assert.equal(edit.json().data.dueAt, dueAt.toISOString());
+  await prisma.classSession.update({ where: { id }, data: { status: 'COMPLETED' } });
+  const path = '/api/homework/academic/work/' + id;
+  const extend = {
+    action: 'EXTEND',
+    studentId: otherId,
+    reason: 'Absence',
+    deadline: { mode: 'DAY', value: '2099-07-02' },
+  };
+  assert.equal((await call('POST', path, 'student', extend)).statusCode, 403);
+  assert.equal((await call('POST', path, 'teacher', extend)).statusCode, 200);
+  const submit = (attemptNo: number) =>
+    call('POST', '/api/homework/' + id + '/submit', 'student', {
+      version: 2,
+      answers: { [q]: 'ب' },
+      attemptNo,
+    });
+  const response = await submit(1);
+  assert.equal(response.statusCode, 200, response.body);
+  const row = response.json().data;
+  assert.equal(row.late, true);
+  assert.deepEqual(
+    (await prisma.homeworkSubmission.findUniqueOrThrow({ where: { id: row.id } })).grades,
+    { [q]: 5 }
+  );
+  const grant = { action: 'AUTHORIZE', reason: 'Practice review', studentId };
+  assert.equal(
+    (
+      await call('POST', path, 'teacher', {
+        action: 'CONFIGURE',
+        confirmClass: true,
+        reason: 'Policy',
+        maxAttempts: 2,
+        latePolicy: 'ACCEPT',
+      })
+    ).statusCode,
+    200
+  );
+  assert.equal((await call('POST', path, 'teacher', grant)).statusCode, 200);
+  await prisma.academicPermission.update({
+    where: { sessionId_studentId: { sessionId: id, studentId } },
+    data: { expiresAt: new Date(0) },
+  });
+  assert.equal((await submit(2)).statusCode, 403);
+  assert.equal((await call('POST', path, 'teacher', grant)).statusCode, 200);
+  await prisma.course.update({ where: { id: courseId }, data: { subscriptionEndsAt: new Date() } });
+  assert.equal((await submit(2)).statusCode, 403);
+  assert.equal((await call('POST', path, 'teacher', extend)).statusCode, 400);
+  const history = (await call('GET', '/api/homework/' + id, 'student')).json().data.history;
+  assert.equal(history.length, 1);
+  assert.equal(history[0].late, true);
+  assert.equal(history[0].grades, undefined);
 });

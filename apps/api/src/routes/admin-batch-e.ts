@@ -1,3 +1,4 @@
+import {academyDefaultZone} from '../lib/deadline';
 import { entitled } from '../lib/entitlement';
 import { dashboardFinance } from '../lib/finance';
 import type { FastifyInstance } from 'fastify';
@@ -128,7 +129,7 @@ export async function adminBatchERoutes(app: FastifyInstance) {
         settings: settings ?? {
           id: 'academy',
           nameArabic: 'أكاديمية مداد لتعليم العربية',
-          timeZone: 'Asia/Riyadh',
+          timeZone: academyDefaultZone,
           defaultLanguage: 'ar',
           maintenanceEnabled: false,
           version: 0,

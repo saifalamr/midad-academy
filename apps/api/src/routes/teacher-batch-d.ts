@@ -24,7 +24,7 @@ export async function teacherBatchDRoutes(app: FastifyInstance) {
       const [lessons, attendance, homework, games, skills] = await Promise.all([
         prisma.sessionReport.count({ where: { studentId: e.studentId, publishedAt: { not: null }, session: { courseId: e.courseId, teacherId } } }),
         prisma.sessionAttendance.count({ where: { studentId: e.studentId, session: { courseId: e.courseId, teacherId, status: 'COMPLETED' } } }),
-        prisma.homeworkSubmission.count({ where: { studentId: e.studentId, publishedAt: { not: null }, homework: { session: { courseId: e.courseId, teacherId } } } }),
+        prisma.homeworkSubmission.count({ where: { accepted:true, studentId: e.studentId, publishedAt: { not: null }, homework: { session: { courseId: e.courseId, teacherId } } } }),
         prisma.educationalGameAttempt.count({ where: { studentId: e.studentId, courseId: e.courseId, status: 'COMPLETE' } }),
         prisma.skillProgress.findMany({ where: { studentId: e.studentId, skill: { courseId: e.courseId } }, select: { status: true } }),
       ]);
@@ -44,7 +44,7 @@ export async function teacherBatchDRoutes(app: FastifyInstance) {
     const [lessons, attendance, homework, games, skills] = await Promise.all([
       prisma.sessionReport.count({ where: { studentId: body.studentId, publishedAt: { not: null }, session: { courseId: body.courseId, teacherId } } }),
       prisma.sessionAttendance.count({ where: { studentId: body.studentId, session: { courseId: body.courseId, teacherId, status: 'COMPLETED' } } }),
-      prisma.homeworkSubmission.count({ where: { studentId: body.studentId, publishedAt: { not: null }, homework: { session: { courseId: body.courseId, teacherId } } } }),
+      prisma.homeworkSubmission.count({ where: { accepted:true, studentId: body.studentId, publishedAt: { not: null }, homework: { session: { courseId: body.courseId, teacherId } } } }),
       prisma.educationalGameAttempt.count({ where: { studentId: body.studentId, courseId: body.courseId, status: 'COMPLETE' } }),
       prisma.skillProgress.findMany({ where: { studentId: body.studentId, skill: { courseId: body.courseId } }, select: { status: true } }),
     ]);

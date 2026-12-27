@@ -144,6 +144,7 @@ model TeacherProfile {
 }
 
 model StudentProfile {
+  academicPermissions AcademicPermission[]
   id                  String    @id @default(cuid())
   userId              String    @unique
   age                 Int
@@ -1228,7 +1229,13 @@ model EducationalGameAttempt {
 
   @@index([studentId, startedAt])
   @@index([courseId, completedAt])
-  @@unique([classroomAssignmentId, studentId])
+  @@unique([classroomAssignmentId, studentId, attemptNo], map: "EducationalGameAttempt_attempt_key")
+  attemptNo Int @default(1)
+  accepted Boolean @default(false)
+  publishedAt DateTime?
+  academicFeedback String?
+  late Boolean?
+  submissionDeadline DateTime?
 }
 
 model StudentGameTimeInterval {
@@ -1343,6 +1350,8 @@ model SessionHomework {
   updatedAt   DateTime             @updatedAt
   session     ClassSession         @relation(fields: [sessionId], references: [id], onDelete: Cascade)
   submissions HomeworkSubmission[]
+  permissions AcademicPermission[]
+  maxAttempts Int @default(1)
 }
 
 model TeacherGameAssignment {
@@ -1369,6 +1378,13 @@ model TeacherGameAssignment {
   @@index([sessionId, mode])
   @@index([sessionId, launchedAt, endedAt])
   @@index([studentId, createdAt])
+  permissions AcademicPermission[]
+  maxAttempts Int @default(1)
+  assessed Boolean @default(false)
+  dueAt DateTime?
+  deadlineZone String?
+  deadlineMode String?
+  latePolicy String @default("ACCEPT")
 }
 
 model HomeworkSubmission {
@@ -1387,8 +1403,10 @@ model HomeworkSubmission {
   homework      SessionHomework @relation(fields: [sessionId], references: [sessionId], onDelete: Cascade)
   student       StudentProfile  @relation(fields: [studentId], references: [id], onDelete: Cascade)
 
-  @@unique([sessionId, studentId])
+  @@unique([sessionId, studentId, attemptNo], map: "HomeworkSubmission_attempt_key")
   @@index([studentId, submittedAt])
+  attemptNo Int @default(1)
+  accepted Boolean @default(true)
 }
 
 model HomeworkAudio {
@@ -1404,8 +1422,9 @@ model HomeworkAudio {
   session    ClassSession   @relation(fields: [sessionId], references: [id], onDelete: Cascade)
   student    StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
 
-  @@unique([sessionId, studentId, questionId])
+  @@unique([sessionId, studentId, questionId, attemptNo], map: "HomeworkAudio_attempt_key")
   @@index([studentId])
+  attemptNo Int @default(1)
 }
 
 model WhatsAppNotification {
@@ -2010,4 +2029,22 @@ model FinancialRefund {
   enrollmentId String?
   enrolledAt DateTime?
   @@index([paymentId,state])
+}
+
+model AcademicPermission {
+  id String @id @default(cuid())
+  sessionId String?
+  assignmentId String?
+  studentId String
+  dueAt DateTime?
+  deadlineZone String?
+  deadlineMode String?
+  allowedThrough Int @default(1)
+  expiresAt DateTime?
+  homework SessionHomework? @relation(fields:[sessionId], references:[sessionId], onDelete:Cascade)
+  game TeacherGameAssignment? @relation(fields:[assignmentId], references:[id], onDelete:Cascade)
+  student StudentProfile @relation(fields:[studentId], references:[id], onDelete:Cascade)
+  @@unique([sessionId, studentId])
+  @@unique([assignmentId, studentId])
+  @@index([studentId])
 }

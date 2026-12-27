@@ -1,3 +1,4 @@
+import { availability } from '../lib/academic';
 import { accessState } from '../lib/entitlement';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
@@ -56,6 +57,13 @@ export async function gameHomeworkRoutes(app: FastifyInstance) {
         id: true,
         studentId: true,
         mode: true,
+        assessed: true,
+        maxAttempts: true,
+        deadlineZone: true,
+        deadlineMode: true,
+        latePolicy: true,
+        dueAt: true,
+        permissions: { where: { student: studentScope } },
         gameId: true,
         game: {
           select: {
@@ -78,11 +86,12 @@ export async function gameHomeworkRoutes(app: FastifyInstance) {
             course: {
               select: {
                 title: true,
-                subscriptionEndsAt:true,
+                subscriptionEndsAt: true,
                 enrollments: {
                   where: roster,
                   select: {
-                    status:true,enrolledAt:true,
+                    status: true,
+                    enrolledAt: true,
                     student: {
                       select: { id: true, level: true, user: { select: { name: true } } },
                     },
@@ -93,11 +102,17 @@ export async function gameHomeworkRoutes(app: FastifyInstance) {
           },
         },
         attempts: {
+          orderBy: { attemptNo: 'desc' },
           where: { student: studentScope },
           select: {
             id: true,
             studentId: true,
             versionId: true,
+            attemptNo: true,
+            late: true,
+            accepted: true,
+            publishedAt: true,
+            academicFeedback: true,
             status: true,
             score: true,
             maxScore: true,
@@ -110,11 +125,22 @@ export async function gameHomeworkRoutes(app: FastifyInstance) {
     });
     return {
       data: rows.flatMap((row) =>
-        row.session.course.enrollments.flatMap(({student,status,enrolledAt}) => {
+        row.session.course.enrollments.flatMap(({ student, status, enrolledAt }) => {
           if (!matchesHomework(row, student.id, row.session.courseId)) return [];
           const attempt = row.attempts.find((a) => a.studentId === student.id);
           const { world, versions } = row.game;
-          if (role!=='TEACHER' && accessState({status,enrolledAt,course:row.session.course})!=='ACTIVE' && attempt?.status!=='COMPLETE') return [];
+          if (
+            role !== 'TEACHER' &&
+            accessState({ status, enrolledAt, course: row.session.course }) !== 'ACTIVE' &&
+            attempt?.status !== 'COMPLETE'
+          )
+            return [];
+          const timing = availability(
+            row,
+            row.permissions.find((p) => p.studentId === student.id) ?? null
+          );
+          if (accessState({ status, enrolledAt, course: row.session.course }) !== 'ACTIVE')
+            timing.allowedThrough = 1;
           const complete = attempt?.status === 'COMPLETE';
           if (
             !complete &&
@@ -127,6 +153,22 @@ export async function gameHomeworkRoutes(app: FastifyInstance) {
           return [
             {
               assignmentId: row.id,
+              assessed: row.assessed,
+              attemptNo: attempt?.attemptNo ?? 0,
+              timing,
+              history: row.attempts
+                .filter((a) => a.studentId === student.id && a.status === 'COMPLETE')
+                .map((a) => ({
+                  id: a.id,
+                  attemptNo: a.attemptNo,
+                  score: a.score,
+                  maxScore: a.maxScore,
+                  late: a.late,
+                  accepted: a.accepted,
+                  ...(a.publishedAt
+                    ? { feedback: a.academicFeedback, publishedAt: a.publishedAt }
+                    : {}),
+                })),
               gameId: row.gameId,
               title: row.game.title,
               course: row.session.course.title,

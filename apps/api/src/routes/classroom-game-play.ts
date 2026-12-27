@@ -42,7 +42,7 @@ export async function classroomGamePlayRoutes(app: FastifyInstance) {
     const ended = assignment.endedAt !== null || assignment.session.status !== 'LIVE';
     if (request.user.role === 'STUDENT') {
       const student = await studentProfile(request.user.id);
-      const attempt = await prisma.educationalGameAttempt.findUnique({ where: { classroomAssignmentId_studentId: { classroomAssignmentId: id, studentId: student.id } }, include: { answers: true } });
+      const attempt = await prisma.educationalGameAttempt.findUnique({ where: { classroomAssignmentId_studentId_attemptNo: { attemptNo:1, classroomAssignmentId: id, studentId: student.id } }, include: { answers: true } });
       const message = await prisma.studentNotification.findFirst({ where: { studentId: student.id, title: 'رسالة من معلمك أثناء اللعبة', href: `/classroom/${assignment.session.courseId}`, createdAt: { gte: assignment.launchedAt! } }, orderBy: { createdAt: 'desc' }, select: { id: true, body: true } });
       const nextIndex = attempt ? content.items.findIndex(item => {
         const answers = attempt.answers.filter(answer => answer.itemId === item.id || answer.itemId.startsWith(`${item.id}:`));
@@ -84,7 +84,7 @@ export async function classroomGamePlayRoutes(app: FastifyInstance) {
       await lockCourse(tx, assignment.session.courseId);
       const current = await tx.teacherGameAssignment.findUniqueOrThrow({ where: { id } });
       if (current.endedAt) throw httpError(409, 'Game has ended');
-      const existing = await tx.educationalGameAttempt.findUnique({ where: { classroomAssignmentId_studentId: { classroomAssignmentId: id, studentId: student.id } } });
+      const existing = await tx.educationalGameAttempt.findUnique({ where: { classroomAssignmentId_studentId_attemptNo: { attemptNo:1, classroomAssignmentId: id, studentId: student.id } } });
       if (existing) return existing;
       return tx.educationalGameAttempt.create({ data: { studentId: student.id, courseId: assignment.session.courseId, versionId: assignment.versionId!, classroomAssignmentId: id, maxScore: maxGameScore(content), presentation: (assignment.mode === 'CLASSROOM_GROUP' ? parsePresentation(current.presentation) : createPresentation(content)) as unknown as Prisma.InputJsonValue } });
     });
@@ -101,7 +101,7 @@ export async function classroomGamePlayRoutes(app: FastifyInstance) {
       await lockCourse(tx, assignment.session.courseId);
       const current = await tx.teacherGameAssignment.findUniqueOrThrow({ where: { id } });
       if (current.endedAt || current.pausedAt || current.revealedAt || current.sessionId !== assignment.sessionId || (current.mode === 'CLASSROOM_GROUP' && content.items[current.questionIndex]?.id !== itemId)) throw httpError(409, 'Question unavailable');
-      const attempt = await tx.educationalGameAttempt.findUniqueOrThrow({ where: { classroomAssignmentId_studentId: { classroomAssignmentId: id, studentId: student.id } } });
+      const attempt = await tx.educationalGameAttempt.findUniqueOrThrow({ where: { classroomAssignmentId_studentId_attemptNo: { attemptNo:1, classroomAssignmentId: id, studentId: student.id } } });
       if (attempt.status !== 'IN_PROGRESS') throw httpError(409, 'Attempt completed');
       let result: ReturnType<typeof revealMemoryCard>;
       try { result = revealMemoryCard(content, parsePresentation(attempt.presentation), itemId, token); }
@@ -121,7 +121,7 @@ export async function classroomGamePlayRoutes(app: FastifyInstance) {
       await lockCourse(tx, assignment.session.courseId);
       const current = await tx.teacherGameAssignment.findUniqueOrThrow({ where: { id } });
       if (current.endedAt || current.pausedAt || current.revealedAt || (current.mode === 'CLASSROOM_GROUP' && content.items[current.questionIndex]?.id !== body.itemId)) throw httpError(409, 'Question unavailable');
-      const attempt = await tx.educationalGameAttempt.findUniqueOrThrow({ where: { classroomAssignmentId_studentId: { classroomAssignmentId: id, studentId: student.id } } });
+      const attempt = await tx.educationalGameAttempt.findUniqueOrThrow({ where: { classroomAssignmentId_studentId_attemptNo: { attemptNo:1, classroomAssignmentId: id, studentId: student.id } } });
       if (attempt.status !== 'IN_PROGRESS') throw httpError(409, 'Attempt completed');
       let evaluation: ReturnType<typeof validatePresentedAnswer>;
       try { evaluation = validatePresentedAnswer(content, parsePresentation(attempt.presentation), body.itemId, body.response); }

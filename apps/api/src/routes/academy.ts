@@ -662,7 +662,7 @@ export async function academyRoutes(app: FastifyInstance) {
           },
           attendance: { select: { studentId: true } },
           reports: { select: { studentId: true, publishedAt: true } },
-          homework: { select: { submissions: { select: { publishedAt: true } } } },
+          homework: { select: { submissions: { where:{accepted:true}, select: { publishedAt: true } } } },
         },
         orderBy: { scheduledAt: 'desc' },
         take: 100,

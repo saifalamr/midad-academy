@@ -62,6 +62,16 @@ test('E2 migration preserves pre-existing payment and receipt bytes across curre
       (await db.query('SELECT "couponState",pricing FROM "CourseApplication"')).rows,
       [{ couponState: null, pricing: null }]
     );
+    await db.exec(`
+      INSERT INTO "ClassSession" (id,"courseId","teacherId",title,"scheduledAt","updatedAt") VALUES ('cs','c','tp','Lesson',now(),now());
+      INSERT INTO "SessionHomework" ("sessionId",title,"dueAt",questions,"updatedAt") VALUES ('cs','Work','2026-11-01 01:20:30.123','[]',now());
+      INSERT INTO "HomeworkSubmission" (id,"sessionId","studentId",answers,grades,"publishedAt") VALUES ('hw','cs','sp','{}','{"q":65}',now());
+    `);
+    for(const name of ['20261229100000_academic_assessment','20261229110000_controlled_attempts']){
+      await db.transaction(async tx=>tx.exec(await sql(name)));
+    }
+    assert.deepEqual((await db.query('SELECT "dueAt"::text,"latePolicy" FROM "SessionHomework"')).rows,[{dueAt:'2026-11-01 01:20:30.123',latePolicy:'ACCEPT'}]);
+    assert.deepEqual((await db.query('SELECT grades,"attemptNo",accepted,late FROM "HomeworkSubmission"')).rows,[{grades:{q:65},attemptNo:1,accepted:true,late:null}]);
   } finally {
     await db.close();
   }

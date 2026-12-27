@@ -205,7 +205,7 @@ export async function adminBatchARoutes(app: FastifyInstance) {
         where: { studentId },
         _sum: { xp: true, coins: true, coursePoints: true },
       }),
-      prisma.homeworkSubmission.count({ where: { studentId, publishedAt: { not: null } } }),
+      prisma.homeworkSubmission.count({ where: { accepted:true, studentId, publishedAt: { not: null } } }),
       prisma.educationalGameAttempt.count({ where: { studentId, completedAt: { not: null } } }),
     ]);
     return { data: { ...student, attendance, homework, games, rewards: rewards._sum } };

@@ -1,3 +1,4 @@
+import { checkAttempt } from '../lib/academic';
 import { homeworkTerm } from '../lib/entitlement';
 import type { FastifyInstance } from 'fastify';
 import { v2 as cloudinary, type UploadApiResponse } from 'cloudinary';
@@ -37,15 +38,26 @@ export async function homeworkAudioRoutes(app: FastifyInstance) {
         !initial ||
         initial.status !== 'COMPLETED' ||
         !question ||
-        !await homeworkTerm(prisma,student.id,initial.courseId) || !(await eligible(prisma, student.id, initial))
+        !(await homeworkTerm(prisma, student.id, initial.courseId)) ||
+        !(await eligible(prisma, student.id, initial))
       )
         throw httpError(403, 'هذا السؤال الصوتي غير متاح لك');
-      if (
-        await prisma.homeworkSubmission.findUnique({
-          where: { sessionId_studentId: { sessionId: initial.id, studentId: student.id } },
-        })
-      )
+      if (!initial.homework?.publishedAt) throw httpError(403, 'Unavailable');
+      const attemptNo =
+        1 +
+        (await prisma.homeworkSubmission.count({
+          where: { sessionId: initial.id, studentId: student.id },
+        }));
+      if (attemptNo > initial.homework.maxAttempts)
         throw httpError(409, 'الواجب مسلّم؛ التسجيل محفوظ ولا يمكن تغييره');
+      await checkAttempt(
+        prisma,
+        { sessionId: initial.id },
+        initial.homework,
+        student.id,
+        initial.courseId,
+        attemptNo
+      );
       if (!configured()) throw httpError(503, 'التخزين الصوتي غير مهيأ. تواصل مع الأكاديمية');
       const file = await request.file({ limits: { fileSize: 5 * 1024 * 1024, files: 1 } });
       if (!file || !audioTypes.has(file.mimetype.split(';')[0]))
@@ -109,20 +121,36 @@ export async function homeworkAudioRoutes(app: FastifyInstance) {
             !current ||
             current.status !== 'COMPLETED' ||
             current.homework?.version !== initial.homework?.version ||
-            !await homeworkTerm(tx,student.id,current.courseId) || !(await eligible(tx, student.id, current))
+            !(await homeworkTerm(tx, student.id, current.courseId)) ||
+            !(await eligible(tx, student.id, current))
           )
             throw httpError(409, 'الحصة أو صلاحية الواجب تغيرت؛ حدّث الصفحة');
+          await checkAttempt(
+            tx,
+            { sessionId: initial.id },
+            current.homework!,
+            student.id,
+            current.courseId,
+            attemptNo
+          );
           if (
             await tx.homeworkSubmission.findUnique({
-              where: { sessionId_studentId: { sessionId: initial.id, studentId: student.id } },
+              where: {
+                sessionId_studentId_attemptNo: {
+                  attemptNo,
+                  sessionId: initial.id,
+                  studentId: student.id,
+                },
+              },
             })
           )
             throw httpError(409, 'سبق تسليم الواجب أثناء الرفع؛ إجاباتك محفوظة');
           const where = {
-            sessionId_studentId_questionId: {
+            sessionId_studentId_questionId_attemptNo: {
               sessionId: initial.id,
               studentId: student.id,
               questionId: question.id,
+              attemptNo,
             },
           };
           const old = await tx.homeworkAudio.findUnique({ where });
@@ -134,7 +162,7 @@ export async function homeworkAudioRoutes(app: FastifyInstance) {
           };
           const audio = await tx.homeworkAudio.upsert({
             where,
-            create: { ...where.sessionId_studentId_questionId, ...data },
+            create: { ...where.sessionId_studentId_questionId_attemptNo, ...data },
             update: { ...data, id: randomUUID() },
           });
           return { audio, old };
@@ -157,7 +185,13 @@ export async function homeworkAudioRoutes(app: FastifyInstance) {
     if (!audio) throw httpError(404, 'التسجيل غير موجود');
     const actor = request.user;
     const submitted = await prisma.homeworkSubmission.findUnique({
-      where: { sessionId_studentId: { sessionId: audio.sessionId, studentId: audio.studentId } },
+      where: {
+        sessionId_studentId_attemptNo: {
+          attemptNo: audio.attemptNo,
+          sessionId: audio.sessionId,
+          studentId: audio.studentId,
+        },
+      },
     });
     const parent =
       actor.role === 'PARENT' && audio.student.parentId

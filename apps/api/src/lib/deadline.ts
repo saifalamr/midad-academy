@@ -2,6 +2,8 @@ import type { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { httpError } from './access';
 
+// Same default exposed by academy administration before the first settings save.
+export const academyDefaultZone = 'Asia/Riyadh';
 export const deadlineFields = {
   deadline: z
     .discriminatedUnion('mode', [
@@ -77,13 +79,12 @@ export async function deadlineUpdate(
   if (deadline.mode === 'NONE')
     return { latePolicy, dueAt: null, deadlineMode: null, deadlineZone: null };
   const settings = await tx.academySettings.findUnique({ where: { id: 'academy' } });
-  if (!settings?.timeZone)
-    throw httpError(409, 'اضبط منطقة الأكاديمية الزمنية / Configure the academy timezone');
+  const zone=settings?.timeZone??academyDefaultZone;
   return {
     latePolicy,
-    dueAt: academyInstant(deadline.value, settings.timeZone),
+    dueAt: academyInstant(deadline.value, zone),
     deadlineMode: deadline.mode,
-    deadlineZone: settings.timeZone,
+    deadlineZone: zone,
   };
 }
 

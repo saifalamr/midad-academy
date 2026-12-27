@@ -16,6 +16,7 @@ const materialInput = z.object({
     .refine((value) => new Set(value).size === value.length),
 });
 const gameInput = z.object({
+  ...deadlineFields,assessed:z.boolean().default(false),maxAttempts:z.number().int().positive().max(2147483647).default(1),
   gameId: id,
   mode: z.enum(['CLASSROOM', 'HOMEWORK']),
   studentId: id.nullable().optional(),
@@ -172,6 +173,7 @@ export async function teacherBatchBRoutes(app: FastifyInstance) {
   app.post('/sessions/:id/games', async (request, reply) => {
     const session = await ownedSession(request.user, (request.params as { id: string }).id);
     const body = gameInput.parse(request.body);
+    if((body.mode!=='HOMEWORK'&&(body.assessed||body.deadline||body.latePolicy))||(!body.assessed&&body.maxAttempts>1)) throw httpError(400,'Invalid assessment settings');
     if (session.status !== 'SCHEDULED')
       throw httpError(409, 'Prepare games before the lesson starts');
     if (
@@ -235,7 +237,7 @@ export async function teacherBatchBRoutes(app: FastifyInstance) {
             sessionId: session.id,
             gameId: game.id,
             studentId: targetStudentId,
-            mode: body.mode,
+            mode: body.mode,assessed:body.assessed,maxAttempts:body.maxAttempts,...await deadlineUpdate(tx,body),
             assignedById: request.user.id,
           },
         ],

@@ -167,7 +167,7 @@ export async function academySessionRoutes(app: FastifyInstance) {
           title: true,
           publishedAt: true,
           submissions: {
-            where: { studentId: { in: ids } },
+            where: { accepted:true,studentId: { in: ids } },
             select: { studentId: true, submittedAt: true, publishedAt: true },
           },
         },

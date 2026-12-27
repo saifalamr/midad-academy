@@ -504,7 +504,7 @@ export async function teacherExperienceRoutes(app: FastifyInstance) {
           },
         }),
         prisma.homeworkSubmission.findMany({
-          where: { studentId, homework: { session: { courseId: activeCourseId, teacherId } } },
+          where: { accepted:true, studentId, homework: { session: { courseId: activeCourseId, teacherId } } },
           select: { id: true, publishedAt: true, grades: true },
           take: 100,
         }),

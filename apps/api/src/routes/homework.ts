@@ -1,5 +1,9 @@
-import { deadlineFields, deadlineUpdate, classify } from '../lib/deadline';
-import { homeworkTerm } from '../lib/entitlement';
+import { academicRoutes } from './academic';
+export { eligible } from '../lib/academic';
+import { availability, checkAttempt, eligible } from '../lib/academic';
+import { audit } from '../lib/academy-operations';
+import { deadlineFields, deadlineUpdate } from '../lib/deadline';
+import { canParticipate, homeworkTerm } from '../lib/entitlement';
 import type { FastifyInstance } from 'fastify';
 import type { Prisma, HomeworkSubmission } from '@prisma/client';
 import { z } from 'zod';
@@ -75,7 +79,7 @@ export const question = z.preprocess((value) => {
 const definition = z.object({
   title: z.string().trim().min(2).max(200),
   ...deadlineFields,
-    dueAt: z.string().datetime().nullable().optional(),
+  dueAt: z.string().datetime().nullable().optional(),
   version: z.number().int().min(0),
   questions: z
     .array(question)
@@ -147,38 +151,16 @@ function score(questions: Question[], answers: Answers) {
     })
   );
 }
-export async function eligible(
-  tx: Prisma.TransactionClient | typeof prisma,
-  studentId: string,
-  session: { id: string; courseId: string; scheduledAt: Date; individualStudentId: string | null }
-) {
-  if (session.individualStudentId && session.individualStudentId !== studentId) return false;
-  return (
-    !!(await tx.sessionReport.findUnique({
-      where: { sessionId_studentId: { sessionId: session.id, studentId } },
-      select: { id: true },
-    })) ||
-    !!(await tx.sessionAttendance.findUnique({
-      where: { sessionId_studentId: { sessionId: session.id, studentId } },
-      select: { id: true },
-    })) ||
-    !!(await tx.enrollment.findFirst({
-      where: {
-        studentId,
-        courseId: session.courseId,
-        status: 'ACTIVE',
-        enrolledAt: { lte: session.scheduledAt },
-      },
-      select: { id: true },
-    }))
-  );
-}
 function publicSubmission(s: HomeworkSubmission | null) {
   if (!s) return null;
   return {
     id: s.id,
     studentId: s.studentId,
-    submittedAt: s.submittedAt, late:s.late, submissionDeadline:s.submissionDeadline,
+    attemptNo: s.attemptNo,
+    accepted: s.accepted && !!s.publishedAt,
+    submittedAt: s.submittedAt,
+    late: s.late,
+    submissionDeadline: s.submissionDeadline,
     publishedAt: s.publishedAt,
     answers: s.answers,
     ...(s.publishedAt ? { grades: s.grades, feedback: s.feedback } : {}),
@@ -192,6 +174,7 @@ const include = {
 } as const;
 export async function homeworkRoutes(app: FastifyInstance) {
   app.addHook('preHandler', app.authenticate);
+  academicRoutes(app);
   app.get('/', async (request) => {
     const actor = request.user;
     if (actor.role === 'ADMIN') throw httpError(403, 'افتح واجب الحصة من صفحة الإدارة');
@@ -227,7 +210,15 @@ export async function homeworkRoutes(app: FastifyInstance) {
               },
             },
           },
-          homework: { include: { submissions: { where: { studentId: { in: childIds } } } } },
+          homework: {
+            include: {
+              permissions: { where: { studentId: { in: childIds } } },
+              submissions: {
+                where: { studentId: { in: childIds } },
+                orderBy: { attemptNo: 'asc' },
+              },
+            },
+          },
         },
         orderBy: { scheduledAt: 'desc' },
         take: 100,
@@ -244,10 +235,24 @@ export async function homeworkRoutes(app: FastifyInstance) {
               );
             if (!eligibleChild) return [];
             const submission =
-              session.homework!.submissions.find((s) => s.studentId === child.id) ?? null;
+              session.homework!.submissions.find((s) => s.studentId === child.id && s.accepted) ??
+              null;
             return [
               {
+                history: session
+                  .homework!.submissions.filter((s) => s.studentId === child.id)
+                  .map((s) => ({
+                    attemptNo: s.attemptNo,
+                    late: s.late,
+                    ...(s.publishedAt
+                      ? { grades: s.grades, accepted: s.accepted, feedback: s.feedback }
+                      : {}),
+                  })),
                 ...publicSubmission(submission),
+                ...availability(
+                  session.homework!,
+                  session.homework!.permissions.find((p) => p.studentId === child.id) ?? null
+                ),
                 id: submission?.id ?? `${session.id}:${child.id}`,
                 title: session.homework!.title,
                 sessionTitle: session.title,
@@ -278,8 +283,17 @@ export async function homeworkRoutes(app: FastifyInstance) {
     const sessions = await prisma.classSession.findMany({
       where: {
         status: 'COMPLETED',
-        homework: actor.role === 'TEACHER' ? { isNot: null } : { is: { publishedAt: { not: null } } },
-        ...(actor.role === 'STUDENT' ? { AND: [{ OR: [{ individualStudentId: null }, { individualStudent: { userId: actor.id } }] }] } : {}),
+        homework:
+          actor.role === 'TEACHER' ? { isNot: null } : { is: { publishedAt: { not: null } } },
+        ...(actor.role === 'STUDENT'
+          ? {
+              AND: [
+                {
+                  OR: [{ individualStudentId: null }, { individualStudent: { userId: actor.id } }],
+                },
+              ],
+            }
+          : {}),
         ...(actor.role === 'TEACHER'
           ? { teacher: { userId: actor.id } }
           : {
@@ -314,7 +328,10 @@ export async function homeworkRoutes(app: FastifyInstance) {
       questionCount: number;
       questionTypes: string[];
       version: number;
-      dueAt: Date | null; deadlineZone:string|null; deadlineMode:string|null; latePolicy:string;
+      dueAt: Date | null;
+      deadlineZone: string | null;
+      deadlineMode: string | null;
+      latePolicy: string;
       feedback?: string | null;
       grades?: Prisma.JsonValue;
       submissions: number;
@@ -324,10 +341,18 @@ export async function homeworkRoutes(app: FastifyInstance) {
     for (const session of sessions) {
       if (student && !(await eligible(prisma, student.id, session))) continue;
       const submissions = await prisma.homeworkSubmission.findMany({
-        where: { sessionId: session.id, ...(student ? { studentId: student.id } : {}) },
+        where: {
+          sessionId: session.id,
+          ...(student ? { studentId: student.id, accepted: true } : {}),
+        },
         select: { id: true, publishedAt: true, feedback: true, grades: true },
       });
-      if(student&&!submissions.length&&!await homeworkTerm(prisma,student.id,session.courseId))continue;
+      if (
+        student &&
+        !submissions.length &&
+        !(await homeworkTerm(prisma, student.id, session.courseId))
+      )
+        continue;
       data.push({
         id: session.id,
         title: session.homework!.title,
@@ -340,7 +365,14 @@ export async function homeworkRoutes(app: FastifyInstance) {
         questionCount: (session.homework!.questions as Question[]).length,
         questionTypes: [...new Set((session.homework!.questions as Question[]).map((q) => q.type))],
         version: session.homework!.version,
-        dueAt: session.homework!.dueAt, deadlineZone:session.homework!.deadlineZone,deadlineMode:session.homework!.deadlineMode,latePolicy:session.homework!.latePolicy,
+        ...availability(
+          session.homework!,
+          student
+            ? await prisma.academicPermission.findFirst({
+                where: { sessionId: session.id, studentId: student.id },
+              })
+            : null
+        ),
         ...(student && submissions[0]?.publishedAt
           ? { feedback: submissions[0].feedback, grades: submissions[0].grades }
           : {}),
@@ -394,10 +426,17 @@ export async function homeworkRoutes(app: FastifyInstance) {
     if (session.status !== 'COMPLETED')
       throw httpError(409, 'الواجب يفتح بعد انتهاء الحصة. أعد المحاولة بعد قليل');
     if (!hw?.publishedAt) throw httpError(404, 'لم يُنشر واجب لهذه الحصة');
-    const submission = await prisma.homeworkSubmission.findUnique({
-      where: { sessionId_studentId: { sessionId: session.id, studentId: student.id } },
+    const where = { sessionId: session.id, studentId: student.id };
+    const history = await prisma.homeworkSubmission.findMany({
+      where,
+      orderBy: { attemptNo: 'asc' },
     });
-    if (!submission && !await homeworkTerm(prisma,student.id,session.courseId)) throw httpError(403,'Subscription expired');
+    const submission = history.find((a) => a.accepted) ?? null;
+    const timing = availability(hw, await prisma.academicPermission.findFirst({ where }));
+    if (history.length && !(await canParticipate(prisma, student.id, session.courseId)))
+      timing.allowedThrough = 1;
+    if (!submission && !(await homeworkTerm(prisma, student.id, session.courseId)))
+      throw httpError(403, 'Subscription expired');
     // Never expose session.homework or correct answers to students.
     return {
       data: {
@@ -409,6 +448,8 @@ export async function homeworkRoutes(app: FastifyInstance) {
           questions: questionsForStudent(hw.questions as Question[]),
         },
         submission: publicSubmission(submission),
+        timing,
+        history: history.map(publicSubmission),
       },
     };
   });
@@ -447,7 +488,7 @@ export async function homeworkRoutes(app: FastifyInstance) {
         )
       )
         throw httpError(400, 'اختر صور التوصيل من المواد المخصصة لهذه الحصة');
-      const timing = await deadlineUpdate(tx,body);
+      const timing = await deadlineUpdate(tx, body);
       return tx.sessionHomework.upsert({
         where: { sessionId: session.id },
         create: {
@@ -471,6 +512,7 @@ export async function homeworkRoutes(app: FastifyInstance) {
     const body = z
       .object({
         version: z.number().int().min(1),
+        attemptNo: z.number().int().positive().default(1),
         answers: z
           .record(z.string(), z.union([z.string().max(300), z.array(z.string().max(300)).max(8)]))
           .refine((v) => Object.keys(v).length <= 30),
@@ -485,9 +527,12 @@ export async function homeworkRoutes(app: FastifyInstance) {
         where: { id: request.params.id },
         include: { homework: true },
       });
-      if (!session?.homework || session.status !== 'COMPLETED')
+      if (!session?.homework?.publishedAt || session.status !== 'COMPLETED')
         throw httpError(409, 'الواجب متاح بعد انتهاء الحصة فقط');
-      if (!(await homeworkTerm(tx,student.id,session.courseId)) || !(await eligible(tx, student.id, session)))
+      if (
+        !(await homeworkTerm(tx, student.id, session.courseId)) ||
+        !(await eligible(tx, student.id, session))
+      )
         throw httpError(403, 'هذا الواجب ليس من حصصك');
       if (body.version !== session.homework.version)
         throw httpError(409, 'حدّث الواجب قبل التسليم');
@@ -500,12 +545,19 @@ export async function homeworkRoutes(app: FastifyInstance) {
             sessionId: session.id,
             studentId: student.id,
             questionId: q.id,
+            attemptNo: body.attemptNo,
           },
         });
         if (!audio) throw httpError(400, 'سجل السؤال الصوتي من حسابك لهذه الحصة أولًا');
       }
       const existing = await tx.homeworkSubmission.findUnique({
-        where: { sessionId_studentId: { sessionId: session.id, studentId: student.id } },
+        where: {
+          sessionId_studentId_attemptNo: {
+            sessionId: session.id,
+            studentId: student.id,
+            attemptNo: body.attemptNo,
+          },
+        },
       });
       if (existing) {
         const old = existing.answers as Answers;
@@ -518,9 +570,30 @@ export async function homeworkRoutes(app: FastifyInstance) {
         return existing;
       }
       const submittedAt = new Date();
-      const late = classify(session.homework,submittedAt);
+      const attemptNo = body.attemptNo;
+      const where = { sessionId: session.id, studentId: student.id };
+      if (attemptNo !== 1 + (await tx.homeworkSubmission.count({ where })))
+        throw httpError(409, 'Invalid attempt sequence');
+      const timing = await checkAttempt(
+        tx,
+        { sessionId: session.id },
+        session.homework,
+        student.id,
+        session.courseId,
+        attemptNo,
+        submittedAt
+      );
       return tx.homeworkSubmission.create({
-        data: { sessionId: session.id, studentId: student.id, answers: body.answers, grades, submittedAt, late, submissionDeadline:session.homework.dueAt },
+        data: {
+          sessionId: session.id,
+          studentId: student.id,
+          answers: body.answers,
+          grades,
+          submittedAt,
+          attemptNo,
+          accepted: attemptNo === 1,
+          ...timing,
+        },
       });
     });
     return { data: publicSubmission(result) };
@@ -533,10 +606,14 @@ export async function homeworkRoutes(app: FastifyInstance) {
         grades: z.record(z.string(), z.number().int().min(0).max(100)),
         feedback: z.string().trim().max(3000),
         publish: z.boolean(),
+        revisionReason: z.string().trim().min(1).max(1000).optional(),
         reviewedAudio: z.array(z.string().uuid()).max(30).default([]),
       })
       .parse(request.body);
     const result = await prisma.$transaction(async (tx) => {
+      // Serialize selection before locking a particular attempt. Two teachers' tabs
+      // can otherwise lock different attempts and then wait on each other's rows.
+      await tx.$queryRaw`SELECT h."sessionId" FROM "SessionHomework" h JOIN "HomeworkSubmission" s ON h."sessionId"=s."sessionId" WHERE s.id=${request.params.id} FOR UPDATE OF h`;
       await tx.$queryRaw`SELECT id FROM "HomeworkSubmission" WHERE id = ${request.params.id} FOR UPDATE`;
       const submission = await tx.homeworkSubmission.findUnique({
         where: { id: request.params.id },
@@ -559,9 +636,39 @@ export async function homeworkRoutes(app: FastifyInstance) {
         (body.publish && audioIds.some((id) => !body.reviewedAudio.includes(id)))
       )
         throw httpError(400, 'استمع لكل تسجيل صوتي وحدد درجته وأكد مراجعته قبل اعتماد النتيجة');
+      let accepted = submission.accepted;
+      if (body.publish) {
+        const { sessionId, studentId } = submission;
+        const prior = await tx.homeworkSubmission.findFirst({
+          where: { sessionId, studentId, accepted: true },
+        });
+        const total = (v: Record<string, number>) => Object.values(v).reduce((a, b) => a + b, 0);
+        accepted =
+          !prior?.publishedAt || total(body.grades) > total(prior.grades as Record<string, number>);
+        if (accepted && prior && prior.id !== submission.id) {
+          if (prior.publishedAt && !body.revisionReason)
+            throw httpError(409, 'أدخل سبب تعديل الدرجة / Revision reason required');
+          await tx.homeworkSubmission.update({
+            where: { id: prior.id },
+            data: { accepted: false },
+          });
+        }
+        await audit(tx, request.user.id, 'ACADEMIC_GRADE', sessionId, {
+          kind: 'work',
+          reason: body.revisionReason ?? 'Highest published total',
+          details: {
+            studentId,
+            attempt: submission.id,
+            previous: prior?.publishedAt ? prior.id : null,
+            selected: accepted ? submission.id : (prior?.id ?? null),
+            total: total(body.grades),
+          },
+        });
+      }
       const graded = await tx.homeworkSubmission.update({
         where: { id: submission.id },
         data: {
+          ...(body.publish ? { accepted } : {}),
           grades: body.grades,
           reviewedAudio: body.reviewedAudio,
           feedback: body.feedback,

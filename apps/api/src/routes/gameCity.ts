@@ -63,7 +63,7 @@ export async function gameCityRoutes(app: FastifyInstance) {
         : await prisma.$queryRaw<{ start: Date; end: Date }[]>`SELECT date_trunc('week', now() AT TIME ZONE ${settings!.timeZone!}) AT TIME ZONE ${settings!.timeZone!} AS start, (date_trunc('week', now() AT TIME ZONE ${settings!.timeZone!}) + interval '1 week') AT TIME ZONE ${settings!.timeZone!} AS "end"`;
       const window = { gte: new Date(Math.max(start.getTime(), challenge.activeFrom.getTime())), lt: new Date(Math.min(end.getTime(), challenge.activeUntil.getTime())) };
       const progress = challenge.metric === 'GAMES_COMPLETED'
-        ? await prisma.educationalGameAttempt.count({ where: { studentId: profile.id, status: 'COMPLETE', completedAt: window, ...(challenge.worldId ? { version: { game: { worldId: challenge.worldId } } } : {}) } })
+        ? await prisma.educationalGameAttempt.count({ where: { attemptNo:1,studentId: profile.id, status: 'COMPLETE', completedAt: window, ...(challenge.worldId ? { version: { game: { worldId: challenge.worldId } } } : {}) } })
         : (await prisma.studentRewardEvent.aggregate({ where: { studentId: profile.id, createdAt: window }, _sum: { xp: true } }))._sum.xp ?? 0;
       const legacyXp = challenge.metric === 'EARNED_XP' ? (await prisma.pointTransaction.aggregate({ where: { studentId: profile.id, createdAt: window }, _sum: { points: true } }))._sum.points ?? 0 : 0;
       const reward = challenge.rewardRuleEvent ? await prisma.rewardRule.findUnique({ where: { event: challenge.rewardRuleEvent } }) : null;

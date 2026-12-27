@@ -20,7 +20,7 @@ export async function rewardInventoryRoutes(app: FastifyInstance) {
     const [student, lessons, games, achievements] = await Promise.all([
       tx.studentProfile.findUniqueOrThrow({ where: { id: studentId }, select: { totalPoints: true } }),
       tx.learningState.count({ where: { studentId, completedAt: { not: null } } }),
-      tx.educationalGameAttempt.findMany({ where: { studentId, status: 'COMPLETE' }, select: { version: { select: { gameId: true } } } }),
+      tx.educationalGameAttempt.findMany({ where: { attemptNo:1,studentId, status: 'COMPLETE' }, select: { version: { select: { gameId: true } } } }),
       tx.achievement.findMany({ where: { studentId }, select: { badgeId: true } }),
     ]);
     return { xp: student.totalPoints, lessons, games: new Set(games.map((row) => row.version.gameId)).size, badgeIds: new Set(achievements.map((row) => row.badgeId)) };

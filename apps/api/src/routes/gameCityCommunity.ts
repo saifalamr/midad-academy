@@ -24,7 +24,7 @@ async function accessibleWorld(worldId: string, level: string, courses: Set<stri
 async function challengeProgress(challenge: { metric: 'GAMES_COMPLETED' | 'EARNED_XP'; worldId: string | null; activeFrom: Date; activeUntil: Date }, studentId: string, window: { start: Date; end: Date }) {
   const start = new Date(Math.max(challenge.activeFrom.getTime(), window.start.getTime()));
   const end = new Date(Math.min(challenge.activeUntil.getTime(), window.end.getTime()));
-  if (challenge.metric === 'GAMES_COMPLETED') return prisma.educationalGameAttempt.count({ where: { studentId, status: 'COMPLETE', completedAt: { gte: start, lt: end }, ...(challenge.worldId ? { version: { game: { worldId: challenge.worldId } } } : {}) } });
+  if (challenge.metric === 'GAMES_COMPLETED') return prisma.educationalGameAttempt.count({ where: { attemptNo:1,studentId, status: 'COMPLETE', completedAt: { gte: start, lt: end }, ...(challenge.worldId ? { version: { game: { worldId: challenge.worldId } } } : {}) } });
   const [earned, legacy] = await Promise.all([
     prisma.studentRewardEvent.aggregate({ where: { studentId, createdAt: { gte: start, lt: end } }, _sum: { xp: true } }),
     prisma.pointTransaction.aggregate({ where: { studentId, createdAt: { gte: start, lt: end } }, _sum: { points: true } }),
