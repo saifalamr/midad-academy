@@ -1,5 +1,11 @@
 // Translate recognized responses at render time so a language change never resubmits a request.
 const messages: Record<string, string> = {
+ 'Coupon unavailable':'الكوبون غير متاح لهذا الطلب',
+ 'Refresh pricing':'حدّث السعر قبل المتابعة',
+ 'Payment requires review':'تحتاج الدفعة إلى مراجعة',
+ 'Approval required without payment':'يلزم اعتماد التسجيل دون دفع',
+ 'Renewal unavailable':'التجديد غير متاح',
+ 'Subscription expired':'انتهى الاشتراك',
   'Application is no longer payable': 'لم يعد الدفع متاحًا لهذا الطلب',
   'Application not found': 'الطلب غير موجود',
   'Checkout amount does not match application': 'مبلغ الدفع لا يطابق الطلب',

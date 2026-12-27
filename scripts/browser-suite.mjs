@@ -16,6 +16,7 @@ if (selected.length) {
     ['account-menu'],
     ['e2-finance'],
     ['e3-subscriptions'],
+    ['e4-discounts'],
     ['global-language'],
     ['d4-0'],
     ['d4-1'],

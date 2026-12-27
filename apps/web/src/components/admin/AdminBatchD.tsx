@@ -12,7 +12,7 @@ import './admin-stitch.css';
 
 type Row = Record<string, any>;
 type Amounts=Record<string,number>;
-type Data = { waived:Amounts; pending:Amounts; manual:Amounts; partial:Amounts; full:Amounts; underReview:Amounts; monthly:Amounts; net:Amounts; refunded:Amounts; byFormat:Record<string,Amounts>; manualIds:string[]; refunds:Row[]; currencies:string[]; timeZone:string|null; payments: Row[]; applications: Row[]; enrollments: Row[]; consents: Row[]; invoices: Row[]; courses: Row[]; coupons: Row[]; verified: Row[]; totals: Record<string, number> };
+type Data = { sibling?:Row;history:Row[];discounts:Amounts; waived:Amounts; pending:Amounts; manual:Amounts; partial:Amounts; full:Amounts; underReview:Amounts; monthly:Amounts; net:Amounts; refunded:Amounts; byFormat:Record<string,Amounts>; manualIds:string[]; refunds:Row[]; currencies:string[]; timeZone:string|null; payments: Row[]; applications: Row[]; enrollments: Row[]; consents: Row[]; invoices: Row[]; courses: Row[]; coupons: Row[]; verified: Row[]; totals: Record<string, number> };
 const pages = ['finance', 'payments', 'subscriptions', 'coupons'];
 const titles = ['لوحة الإدارة المالية', 'إدارة المدفوعات والفواتير', 'إدارة الاشتراكات والباقات', 'إدارة الخصومات والكوبونات'];
 const descriptions = ['مراقبة إيرادات الاشتراكات والمدفوعات والاستردادات. ملاحظة: تتم إدارة مستحقات المعلمين خارج المنصة.', 'سجل العمليات المالية، وسائل الدفع، حالة التحصيل، ومعالجة طلبات الاسترداد.', 'إدارة باقات الاشتراك وحدود التجديد والموافقات الفعلية.', 'إنشاء أكواد الخصم الترويجية وحدود الاستخدام. تطبيق الخصومات في الدفع ينتظر اعتماد القواعد.'];
@@ -45,9 +45,33 @@ export function AdminBatchD() {
     setNotice(t('تم تحديث السجل المالي','Financial record updated'));
     await load();
   }
+  function scope(form:FormData,row?:Row|null){
+    function instant(key:string){
+      const v=String(form.get(key)||'');
+      return !v?null:v===row?.[key]?.slice(0,16)?row[key]:new Date(v+'Z').toISOString();
+    }
+    return {courseIds:form.getAll('courseIds'),allowNew:form.has('allowNew'),allowRenewal:form.has('allowRenewal'),startsAt:instant('startsAt'),endsAt:instant('endsAt')};
+  }
+  function ruleFields(row?:Row|null){
+    return <>
+      <label>{t('الدورات المؤهلة (اتركها فارغة للكل)','Eligible offerings (empty for all)')}
+        <select name="courseIds" multiple className={input} defaultValue={row?.courseId?[row.courseId]:row?.courseIds??[]}>{data?.courses.map(c=><option key={c.id} value={c.id}>{c.title}</option>)}</select>
+      </label>
+      <label>{t('بداية الصلاحية','Valid from')} (UTC)<input name="startsAt" type="datetime-local" className={input} defaultValue={row?.startsAt?.slice(0,16)}/></label>
+      <label>{t('نهاية الصلاحية','Valid until')} (UTC)<input name="endsAt" type="datetime-local" className={input} defaultValue={row?.endsAt?.slice(0,16)}/></label>
+      <label><input type="checkbox" name="allowNew" defaultChecked={row?.allowNew??true}/> {t('اشتراكات جديدة','New subscriptions')}</label>
+      <label><input type="checkbox" name="allowRenewal" defaultChecked={row?.allowRenewal}/> {t('التجديد اليدوي','Manual renewals')}</label>
+    </>
+  }
+  async function saveSibling(form:FormData){
+    try{
+      await api('/api/admin/batch-d/sibling','PUT',{...scope(form,data?.sibling),enabled:form.has('enabled'),paidOnly:form.has('paidOnly'),percent:Number(form.get('percent')),minimum:Number(form.get('minimum')),statuses:form.getAll('statuses')});
+      await load();setNotice(t('حُفظ خصم الإخوة','Sibling discount saved'));
+    }catch{setError(t('تحقق من شروط خصم الإخوة','Check sibling discount settings'))}
+  }
   async function saveCoupon(form: FormData) {
     try {
-      const body = { code: String(form.get('code') || '').toUpperCase(), description: String(form.get('description') || ''), kind: String(form.get('kind')), value: Number(form.get('value')), currency: form.get('currency') || null, courseId: form.get('courseId') || null, startsAt: form.get('startsAt') ? new Date(String(form.get('startsAt'))).toISOString() : null, endsAt: form.get('endsAt') ? new Date(String(form.get('endsAt'))).toISOString() : null, maxRedemptions: form.get('maxRedemptions') ? Number(form.get('maxRedemptions')) : null, published: form.get('published') === 'on' };
+      const body = { code: String(form.get('code') || '').toUpperCase(), description: String(form.get('description') || ''), kind: String(form.get('kind')), value: Number(form.get('value')), currency: form.get('currency') || null, courseId:null,...scope(form,editing),active:form.has('active'),perAccount:Number(form.get('perAccount'))||null,perStudent:Number(form.get('perStudent'))||null, maxRedemptions: form.get('maxRedemptions') ? Number(form.get('maxRedemptions')) : null, published: form.get('published') === 'on' };
       await api(`/api/admin/batch-d/coupons${editing ? `/${editing.id}` : ''}`, editing ? 'PUT' : 'POST', body); setEditing(null); setNotice('تم حفظ إعداد الكوبون'); await load();
     } catch (e) { setError((e as Error).message); }
   }
@@ -56,6 +80,10 @@ export function AdminBatchD() {
       await api(`/api/admin/courses/${course.id}`, 'PATCH', { currency:String(form.get('currency')),price: Number(form.get('price')), billingPeriod: String(form.get('billingPeriod')), includedLessons: form.get('includedLessons') ? Number(form.get('includedLessons')) : null, subscriptionEndsAt: form.get('subscriptionEndsAt')===course.subscriptionEndsAt?.slice(0,10)?course.subscriptionEndsAt:form.get('subscriptionEndsAt') ? new Date(String(form.get('subscriptionEndsAt'))).toISOString() : null, renewalOpenAt: form.get('renewalOpenAt')===course.renewalOpenAt?.slice(0,10)?course.renewalOpenAt:form.get('renewalOpenAt') ? new Date(String(form.get('renewalOpenAt'))).toISOString() : null, renewalCourseId: form.get('renewalCourseId') || null });
       setEditing(null); setNotice('تم تحديث شروط الدورة'); await load();
     } catch (e) { setError((e as Error).message); }
+  }
+  function pricing(id:string){
+    const pay=data?.payments.find(p=>p.id===id);
+    return data?.applications.find(a=>a.id===(pay?.applicationId??id))?.pricing;
   }
   function printReceipt(form:HTMLFormElement){
     const values=new FormData(form);
@@ -69,9 +97,10 @@ export function AdminBatchD() {
     const doc=frame.contentDocument!;
     doc.documentElement.lang=language;
     doc.documentElement.dir=dir;
+    const q=pricing(row.id);
     doc.title=receipt;
     doc.body.style.cssText='font:18px/1.7 sans-serif;padding:32px;color:#142c4a;overflow-wrap:anywhere';
-    for(const text of [t('أكاديمية مداد • إيصال دفع','MIDAD Academy • Payment receipt'),receipt,row.user?.name??row.parent?.user?.name,row.course.title,money(row.amount??row.quotedAmount,row.currency),date(row.paidAt??row.createdAt),row.id,t('إيصال عادي غير ضريبي','Ordinary receipt, not a tax invoice')]){
+    for(const text of [t('أكاديمية مداد • إيصال دفع','MIDAD Academy • Payment receipt'),receipt,row.user?.name??row.parent?.user?.name,row.course.title,...(q?[t('السعر الأصلي','Original price')+' '+money(q.originalUnits/q.scale,q.currency),t('الخصم','Discount')+' '+money(q.discountUnits/q.scale,q.currency)]:[]),money(row.amount??row.quotedAmount,row.currency),date(row.paidAt??row.createdAt),row.id,t('إيصال عادي غير ضريبي','Ordinary receipt, not a tax invoice')]){
       const line=doc.createElement('p');line.textContent=text;doc.body.appendChild(line);
     }
     frame.contentWindow!.print();
@@ -102,7 +131,11 @@ export function AdminBatchD() {
       ...data.verified.map(r=>[r.id,'','',r.source,r.amount,r.currency,'GROSS',r.date]),
       ...data.refunds.map(r=>[r.id,'','','REFUND',-r.amount,r.currency,'CONFIRMED',r.date])
     ];
-    const csv = ['id,invoice,person,provider,amount,currency,status,date', ...rows.map(row=>row.map(cell=>{
+    const promotions=data.applications.filter(a=>a.paymentStatus==='PROMOTIONAL').map(a=>[a.id,'','','PROMOTIONAL',0,a.currency,'PROMOTIONAL',a.updatedAt]);
+    const csv = ['id,invoice,person,provider,amount,currency,status,date,original,discount,final,rule', ...[...rows,...promotions].map(row=>{
+      const q=pricing(String(row[0]));
+      return [...row,...(q?[q.originalUnits/q.scale,q.discountUnits/q.scale,q.finalUnits/q.scale,q.selected]:['','','',''])];
+    }).map(row=>row.map(cell=>{
       const value=String(cell??'').replaceAll('"','""');
       return '"'+(typeof cell==='string'&&/^[\s]*[=+@-]/.test(value)?"'":"")+value+'"';
     }).join(','))].join('\n');
@@ -125,6 +158,7 @@ export function AdminBatchD() {
  [t('دفعات يدوية مؤكدة','Confirmed manual receipts'),data.manual],
  [t('قيد المراجعة','Under review'),data.underReview],
  [t('دفعات معلقة','Pending payments'),data.pending],
+ [t('الخصومات','Discounts'),data.discounts??{}],
  [t('إعفاءات','Waivers'),data.waived],
  [t('استردادات جزئية','Partial refunds'),data.partial],
  [t('استردادات كاملة','Full refunds'),data.full]
@@ -135,7 +169,24 @@ export function AdminBatchD() {
  <details><summary className="cursor-pointer">{t('حالة الوصول','Enrollment access')}</summary>
  {data.enrollments.filter(e=>e.courseId===c.id).map(e=><p key={e.id}><bdi>{e.student.user.name}</bdi> · {e.accessStatus==='EXPIRED'?t('انتهى الاشتراك','Subscription expired'):code(e.accessStatus)}</p>)}
  {!data.enrollments.some(e=>e.courseId===c.id)&&<p>{t('لا توجد تسجيلات','No enrollments')}</p>}</details><button type="button" className="text-primary-navy underline self-start" onClick={()=>setEditing(c)}>{ui("إعداد شروط الدورة")}</button>{editing?.id===c.id && <form className="grid gap-2" onSubmit={e=>{e.preventDefault();void saveCourse(new FormData(e.currentTarget),c);}}><label>{ui("السعر")}<input className={input} name="price" step="any" type="number" min="0" defaultValue={c.price} required/></label><label>{t('العملة','Currency')}<select name="currency" className={input} defaultValue={c.currency}>{Array.from(new Set([c.currency,...data.currencies])).map(v=><option key={v}>{v}</option>)}</select></label><label>{ui("الفترة")}<input className={input} name="billingPeriod" defaultValue={code(c.billingPeriod)} required/></label><label>{ui("عدد الحصص")}<input className={input} name="includedLessons" type="number" min="0" defaultValue={c.includedLessons??''}/></label><label>{ui("نهاية الاشتراك")}<input className={input} name="subscriptionEndsAt" type="date" defaultValue={c.subscriptionEndsAt?.slice(0,10)}/></label><label>{ui("فتح التجديد")}<input className={input} name="renewalOpenAt" type="date" defaultValue={c.renewalOpenAt?.slice(0,10)}/></label><label>{ui("دورة التجديد")}<select className={input} name="renewalCourseId" defaultValue={c.renewalCourseId||''}><option value="">{ui("لا توجد")}</option>{data.courses.filter(x=>x.id!==c.id).map(x=><option key={x.id} value={x.id}>{x.title}</option>)}</select></label><button className="rounded-full bg-primary-gold px-4 py-2">{ui("حفظ")}</button></form>}</article>)}{!data.courses.length&&<p>{ui("لا توجد دورات منشورة أو مسودة")}</p>}</section>}
-    {data && index===3 && <><section className={`${cls} overflow-x-auto`}><table className="w-full text-start min-w-[650px]"><thead className="bg-soft-canvas border-b"><tr>{[ui('الكود / القاعدة'),ui('قيمة الخصم'),ui('حد الاستخدام'),ui('تاريخ الانتهاء'),ui('الحالة'),ui('إجراء')].map(h=><th key={h} className="p-gutter-md font-label text-label-sm text-primary-navy">{h}</th>)}</tr></thead><tbody className="divide-y divide-light-outline-variant/30">{data.coupons.map(c=><tr key={c.id}><td className="p-gutter-md font-title text-title-md">{c.code}</td><td className="p-gutter-md">{c.kind==='PERCENT'?`${number(c.value)}%`:money(c.value,c.currency)}</td><td className="p-gutter-md">{c.maxRedemptions == null ? '—' : number(c.maxRedemptions)}</td><td className="p-gutter-md">{date(c.endsAt)}</td><td className="p-gutter-md">{c.published?ui('معد للنشر'):ui('مسودة')}</td><td className="p-gutter-md"><button type="button" className="underline" onClick={()=>setEditing(c)}>{ui("تعديل")}</button></td></tr>)}</tbody></table>{!data.coupons.length&&<p className="p-gutter-md">{ui("لم يتم إعداد كوبونات بعد")}</p>}</section><form id="coupon-form" key={editing?.id||'new'} className={`${cls} p-gutter-md grid gap-3 sm:grid-cols-2`} onSubmit={e=>{e.preventDefault();void saveCoupon(new FormData(e.currentTarget));}}><h2 className="font-title text-title-lg sm:col-span-2">{editing?ui('تعديل الكوبون'):ui('إعداد كوبون جديد')}</h2><label>{ui("الرمز")}<input name="code" className={input} defaultValue={editing?.code} required/></label><label>{ui("الوصف")}<input dir="auto" name="description" className={input} defaultValue={editing?.description}/></label><label>{ui("النوع")}<select name="kind" className={input} defaultValue={editing?.kind||'PERCENT'}><option value="PERCENT">{ui("نسبة مئوية")}</option><option value="FIXED">{ui("قيمة ثابتة")}</option></select></label><label>{ui("القيمة")}<input name="value" type="number" min="0.01" step="0.01" className={input} defaultValue={editing?.value} required/></label><label>{ui("العملة للقيمة الثابتة")}<input name="currency" maxLength={3} className={input} defaultValue={editing?.currency}/></label><label>{ui("الدورة")}<select name="courseId" className={input} defaultValue={editing?.courseId||''}><option value="">{ui("كل الدورات")}</option>{data.courses.map(c=><option key={c.id} value={c.id}>{c.title}</option>)}</select></label><label>{ui("تاريخ البداية")}<input name="startsAt" type="date" className={input} defaultValue={editing?.startsAt?.slice(0,10)}/></label><label>{ui("تاريخ النهاية")}<input name="endsAt" type="date" className={input} defaultValue={editing?.endsAt?.slice(0,10)}/></label><label>{ui("الحد الأقصى للاستخدام")}<input name="maxRedemptions" type="number" min="1" className={input} defaultValue={editing?.maxRedemptions}/></label><label className="flex items-center gap-2"><input name="published" type="checkbox" defaultChecked={editing?.published}/>{ui("معد للنشر")}</label><button className="rounded-full bg-primary-gold px-4 py-2">{ui("حفظ الإعداد")}</button><p className="text-sm sm:col-span-2">{ui("يحتاج تطبيق الكوبون عند الدفع إلى اعتماد قواعد الخصم والتجميع. لا تؤثر هذه الإعدادات على المدفوعات الحالية.")}</p></form></>}
+    {data && index===3 && <><section className={`${cls} overflow-x-auto`}><table className="w-full text-start min-w-[650px]"><thead className="bg-soft-canvas border-b"><tr>{[ui('الكود / القاعدة'),ui('قيمة الخصم'),ui('حد الاستخدام'),ui('تاريخ الانتهاء'),ui('الحالة'),ui('إجراء')].map(h=><th key={h} className="p-gutter-md font-label text-label-sm text-primary-navy">{h}</th>)}</tr></thead><tbody className="divide-y divide-light-outline-variant/30">{data.coupons.map(c=><tr key={c.id}><td className="p-gutter-md font-title text-title-md">{c.code}</td><td className="p-gutter-md">{c.kind==='PERCENT'?`${number(c.value)}%`:money(c.value,c.currency)}</td><td className="p-gutter-md">{c.maxRedemptions == null ? '—' : number(c.maxRedemptions)}</td><td className="p-gutter-md">{date(c.endsAt)}</td><td className="p-gutter-md">{!c.published?ui('مسودة'):!c.active?t('غير مفعل','Inactive'):c.endsAt&&Date.parse(c.endsAt)<=Date.now()?t('منتهي','Expired'):c.startsAt&&Date.parse(c.startsAt)>Date.now()?t('مجدول','Scheduled'):c.remaining===0?t('نفد','Exhausted'):t('نشط','Active')}
+<div>{t('مؤكد','Confirmed')} {number(c.confirmed)} · {t('محجوز','Reserved')} {number(c.reserved)} · {t('متاح','Remaining')} {c.remaining==null?'∞':number(c.remaining)}</div></td><td className="p-gutter-md"><button type="button" className="underline" onClick={()=>setEditing(c)}>{ui("تعديل")}</button></td></tr>)}</tbody></table>{!data.coupons.length&&<p className="p-gutter-md">{ui("لم يتم إعداد كوبونات بعد")}</p>}</section><form id="coupon-form" key={editing?.id||'new'} className={`${cls} p-gutter-md grid gap-3 sm:grid-cols-2`} onSubmit={e=>{e.preventDefault();void saveCoupon(new FormData(e.currentTarget));}}><h2 className="font-title text-title-lg sm:col-span-2">{editing?ui('تعديل الكوبون'):ui('إعداد كوبون جديد')}</h2><label>{ui("الرمز")}<input name="code" className={input} defaultValue={editing?.code} required/></label><label>{ui("الوصف")}<input dir="auto" name="description" className={input} defaultValue={editing?.description}/></label><label>{ui("النوع")}<select name="kind" className={input} defaultValue={editing?.kind||'PERCENT'}><option value="PERCENT">{ui("نسبة مئوية")}</option><option value="FIXED">{ui("قيمة ثابتة")}</option></select></label><label>{ui("القيمة")}<input name="value" type="number" min="0.0001" step="0.0001" className={input} defaultValue={editing?.value} required/></label><label>{ui("العملة للقيمة الثابتة")}<input name="currency" maxLength={3} className={input} defaultValue={editing?.currency}/></label>{ruleFields(editing)}
+<label>{t('الحد لكل حساب','Limit per account')}<input name="perAccount" type="number" min="1" className={input} defaultValue={editing?.perAccount}/></label>
+<label>{t('الحد لكل طالب','Limit per student')}<input name="perStudent" type="number" min="1" className={input} defaultValue={editing?.perStudent}/></label>
+<label><input name="active" type="checkbox" defaultChecked={editing?.active}/> {t('تفعيل الكوبون','Activate coupon')}</label>
+<label>{ui("الحد الأقصى للاستخدام")}<input name="maxRedemptions" type="number" min="1" className={input} defaultValue={editing?.maxRedemptions}/></label><label className="flex items-center gap-2"><input name="published" type="checkbox" defaultChecked={editing?.published}/>{ui("معد للنشر")}</label><button className="rounded-full bg-primary-gold px-4 py-2">{ui("حفظ الإعداد")}</button><p>{t('يطبق الخصم الأعلى فقط. تتطلب الكوبونات النشر والتفعيل.','Only the highest discount applies. Publish and activate coupons for use.')}</p></form>
+<form key={data.sibling?.updatedAt??'sibling'} className={cls+' p-gutter-md grid gap-3 sm:grid-cols-2'} onSubmit={e=>{e.preventDefault();void saveSibling(new FormData(e.currentTarget))}}>
+<h2 className="sm:col-span-2 font-title">{t('خصم الإخوة','Sibling discount')}</h2>
+<label><input type="checkbox" name="enabled" defaultChecked={data.sibling?.enabled}/> {t('تفعيل الخصم','Enable discount')}</label>
+<label>{t('نسبة الخصم','Discount percent')}<input name="percent" type="number" min="0.01" max="100" step="0.01" required className={input} defaultValue={data.sibling?.percent}/></label>
+<label>{t('أقل عدد من الإخوة المسجلين','Minimum distinct enrolled siblings')}<input name="minimum" type="number" min="1" required className={input} defaultValue={data.sibling?.minimum}/></label>
+<label><input type="checkbox" name="paidOnly" defaultChecked={data.sibling?.paidOnly}/> {t('يتطلب تسجيلًا مدفوعًا','Require paid enrollment')}</label>
+<fieldset><legend>{t('حالات تسجيل الإخوة المؤهلة','Eligible sibling statuses')}</legend>
+{['ACTIVE','PAUSED','COMPLETED'].map(status=><label className="block" key={status}><input name="statuses" value={status} type="checkbox" defaultChecked={data.sibling?.statuses.includes(status)}/> {code(status)}</label>)}</fieldset>
+{ruleFields(data.sibling)}
+<button className="rounded-full bg-primary-gold px-4 py-2">{t('حفظ خصم الإخوة','Save sibling discount')}</button></form>
+<details className={cls+' p-gutter-md'}><summary>{t('سجل الخصومات','Discount history')}</summary>
+{data.history?.map((h,i)=><p className="break-words" key={i}>{date(h.createdAt)} · {data.coupons.find(c=>c.id===h.targetId)?.code??t('الإخوة','Siblings')} · {({COUPON_RESERVED:t('حجز','Reserved'),COUPON_RELEASED:t('تحرير','Released'),COUPON_CONFIRMED:t('تأكيد','Confirmed'),COUPON_UPDATED:t('تعديل','Edited'),COUPON_CREATED:t('إنشاء','Created'),SIBLING_UPDATED:t('تعديل','Edited')} as Record<string,string>)[h.action]} · {h.actorId}</p>)}</details></>}
     </main></div><nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-light-surface dark:bg-dark-surface border-t border-light-outline-variant/40 px-gutter-sm h-20 grid grid-cols-5 items-center" aria-label={ui("تنقل الجوال للإدارة")}>{[['overview',ui('الرئيسية'),'dashboard'],['users',ui('الحسابات'),'group'],['courses',ui('التعليم'),'school'],['finance',ui('المالية'),'payments'],['settings',ui('المزيد'),'tune']].map(([p,t,i])=><Link key={p} href={link(p)} className={`flex flex-col items-center justify-center gap-1 min-h-12 ${p==='finance'?'text-primary-navy':'text-light-on-surface-variant'}`}>{icon(i)}<span className="font-label text-label-sm">{t}</span></Link>)}</nav>
   </div>;
 }

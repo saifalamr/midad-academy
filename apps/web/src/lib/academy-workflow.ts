@@ -1,3 +1,4 @@
+import type { Pricing } from '@/components/Discount';
 import type { Language } from '@/components/shared/locale';
 import { API_URL } from './config';
 export const statusLabels: Record<string, string> = {
@@ -12,6 +13,7 @@ export const statusLabels: Record<string, string> = {
   DECLINED: 'لم يعتمد',
   PAID: 'مدفوع',
   UNPAID: 'لم يسجل دفع',
+  PROMOTIONAL:'خصم كامل',
   WAIVED: 'مجاني / إعفاء معتمد',
   REFUNDED: 'سُجل استرجاع فعلي',
   ACTIVE: 'مسجل',
@@ -42,6 +44,7 @@ export const englishStatusLabels: Record<string, string> = {
   DECLINED: 'Declined',
   PAID: 'Paid',
   UNPAID: 'Unpaid',
+  PROMOTIONAL:'Fully discounted',
   WAIVED: 'Waived',
   REFUNDED: 'Refunded',
   ACTIVE: 'Enrolled',
@@ -127,6 +130,8 @@ export type ScheduleItem = {
   course: Pick<Course, 'id' | 'title' | 'month' | 'timeZone'>;
 };
 export type Application = {
+  pricing?:Pricing|null;
+  couponState?:string|null;
   id: string;
   version: number;
   status: string;

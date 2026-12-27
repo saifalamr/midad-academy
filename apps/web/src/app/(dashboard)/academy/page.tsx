@@ -1,4 +1,5 @@
 'use client';
+import {Discount} from '@/components/Discount';
 import { enrollmentError } from '@/lib/enrollment-errors';
 import { formatNumber } from '@/components/shared/locale';
 import { useLanguage } from '@/components/shared/LanguageProvider';
@@ -78,6 +79,8 @@ export default function AcademyPage() {
     [revision, setRevision] = useState(0);
   const [selectedCourse, setSelectedCourse] = useState(''),
     [skillData, setSkillData] = useState<Skills | null>(null);
+  const [discountKind,setDiscountKind]=useState('NEW');
+  const [coupon,setCoupon]=useState({key:'',code:''});
   const [enrollmentChild, setEnrollmentChild] = useState('new');
   const intentLoaded = useRef(false);
   const loadedFor = useRef<string | null>(null);
@@ -643,7 +646,7 @@ export default function AcademyPage() {
                       await api('/academy/applications', 'POST', {
                         studentId,
                         courseId: selectedCourse,
-                        kind: d.get('kind'),
+                        kind: d.get('kind'),couponCode:coupon.key===[selectedCourse,enrollmentChild,discountKind].join(':')?coupon.code:undefined,
                         preferredTime: d.get('preferredTime'),
                         levelNotes: d.get('levelNotes'),
                         needsAssessment: d.get('assessment') === 'on',
@@ -726,13 +729,14 @@ export default function AcademyPage() {
                 </div>
                 <label className="field">
                   {en ? 'Request type' : 'نوع الطلب'}
-                  <select name="kind" className="input">
+                  <select name="kind" className="input" value={discountKind} onChange={e=>setDiscountKind(e.target.value)}>
                     <option value="NEW">{en ? 'New enrollment' : 'تسجيل جديد'}</option>
                     <option value="RENEWAL">
                       {en ? 'Renew for next month’s course' : 'تجديد لدورة الشهر القادم'}
                     </option>
                   </select>
                 </label>
+                {selectedCourse&&enrollmentChild!=='new'&&<Discount key={[selectedCourse,enrollmentChild,discountKind].join(':')} target={{courseId:selectedCourse,studentId:enrollmentChild,kind:discountKind}} en={en} onCode={code=>setCoupon({key:[selectedCourse,enrollmentChild,discountKind].join(':'),code})}/>}
                 <label className="field">
                   {en
                     ? 'Preferred time for the academy to review'
@@ -1185,6 +1189,7 @@ function ApplicationCard({
         {en ? 'Month' : 'شهر'} {courseMonth(a.course.month || '', language)} ·{' '}
         {formatNumber(language, a.quotedAmount)} {a.currency} · {labels[a.paymentStatus]}
       </p>
+      {!admin&&<Discount key={a.id+a.version} order={a} en={en} reload={()=>action(async()=>undefined)}/>}
       {admin && a.needsAssessment && (
         <p className="flow-muted">
           {en ? 'Placement needed before starting.' : 'يحتاج تقييم مستوى قبل البداية.'}
