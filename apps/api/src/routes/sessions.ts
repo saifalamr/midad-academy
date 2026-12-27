@@ -231,6 +231,7 @@ export async function sessionRoutes(app: FastifyInstance) {
         .send({ error: 'This class is not live yet — please wait for your teacher to start it' });
     }
 
+    const publishSources = studentPublishSources(false, !(await prisma.sessionCameraRestriction.findUnique({ where: { sessionId_userId: { sessionId: live.id, userId } }, select: { sessionId: true } })));
     const at = new AccessToken(config.LIVEKIT_API_KEY, config.LIVEKIT_API_SECRET, {
       identity: userId,
       ttl: classroomTTL(enrollment.course),
@@ -241,7 +242,7 @@ export async function sessionRoutes(app: FastifyInstance) {
       roomJoin: true,
       room: live.liveKitRoomId,
       canPublish: true,
-      canPublishSources: studentPublishSources(false, !(await prisma.sessionCameraRestriction.findUnique({ where: { sessionId_userId: { sessionId: live.id, userId } }, select: { sessionId: true } }))),
+      canPublishSources: publishSources,
       canSubscribe: true,
       canPublishData: true,
     });

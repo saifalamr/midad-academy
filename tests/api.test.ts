@@ -5055,6 +5055,8 @@ test('E3 exact end, independent grants, family ownership and concurrent manual r
   assert.equal((await lessons(independent.id)).statusCode,200);
   assert.equal((await call('POST','/api/sessions/join','student',{roomName:source.id})).statusCode,403);
   assert.equal((await call('GET','/api/parent/lesson-slots?childId='+studentId+'&courseId='+source.id,'parent')).statusCode,404);
+  assert.equal((await call('GET','/api/student-experience/lessons/'+content.id,'student')).statusCode,403);
+  assert.equal((await call('GET','/api/student-experience/lessons/'+content.id+'/completion','student')).statusCode,200);
   assert.equal((await call('GET','/api/quiz/'+quiz.id,'student')).statusCode,403);
   assert.equal((await call('POST','/api/quiz/'+quiz.id+'/submit','student',{answers:{[question]:'a'}})).statusCode,403);
   assert.equal((await call('GET',homework,'student')).statusCode,403);
@@ -5089,6 +5091,27 @@ test('E3 exact end, independent grants, family ownership and concurrent manual r
   assert.equal((await call('GET','/api/parent/subscriptions/'+successor.id,'parent')).json().data.remainingLessons,3);
   assert.deepEqual(await prisma.learningState.findFirst({where:{studentId,contentId:content.id}}),history);
   assert.equal((await prisma.studentProfile.findUniqueOrThrow({where:{id:studentId}})).totalPoints,student.totalPoints);
+  // Eligibility can change between a verified checkout and delivery of its webhook.
+  const late=await make('Late renewal');
+  await prisma.course.update({where:{id:independent.id},data:{renewalCourseId:late.id}});
+  await prisma.course.update({where:{id:late.id},data:{onlinePaymentEnabled:true}});
+  const pending=(await apply('parent',{...request,courseId:late.id,renewalEnrollmentId:other.id})).json().data;
+  const patch='/api/academy/applications/'+pending.id;
+  const ready=await call('PATCH',patch,'admin',{version:pending.version,action:'REQUEST_PAYMENT'});
+  assert.equal(ready.statusCode,200,ready.body);
+  assert.equal((await lessons(late.id)).statusCode,403);
+  const checkoutSessionId='cs_test_'+randomUUID();
+  await prisma.seatReservation.create({data:{studentId,courseId:late.id,checkoutSessionId,expiresAt:new Date(Date.now()+60000)}});
+  await prisma.enrollment.update({where:{id:other.id},data:{status:'CANCELLED'}});
+  const payment={id:checkoutSessionId,payment_status:'paid',amount_total:5000,currency:late.currency.toLowerCase(),
+    client_reference_id:actors.parent.id,metadata:{studentId,userId:actors.parent.id,applicationId:pending.id,courseId:late.id}} as Parameters<typeof fulfillCheckout>[0];
+  assert.equal((await fulfillCheckout(payment)).requiresReview,true);
+  assert.equal((await fulfillCheckout(payment)).requiresReview,true);
+  assert.equal(await prisma.payment.count({where:{applicationId:pending.id}}),1);
+  await prisma.enrollment.update({where:{id:other.id},data:{status:'ACTIVE'}});
+  const held=await prisma.courseApplication.findUniqueOrThrow({where:{id:pending.id}});
+  assert.equal((await call('PATCH',patch,'admin',{version:held.version,action:'APPROVE'})).statusCode,409);
+  assert.equal((await lessons(late.id)).statusCode,403);
 });
 
 test('Phase 7 Batch C: parent booking is scoped, atomic and idempotent; renewal consent and invoices stay authorized', async () => {

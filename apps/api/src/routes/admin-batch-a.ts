@@ -161,7 +161,7 @@ export async function adminBatchARoutes(app: FastifyInstance) {
               _count: { select: { children: true } },
               children: {
                 select: {
-                  enrollments: { where: { status: 'ACTIVE' }, select: { id: true } },
+                  enrollments: { where: entitled(), select: { id: true } },
                   serviceRequests: { where: { status: 'OPEN' }, select: { id: true } },
                 },
               },

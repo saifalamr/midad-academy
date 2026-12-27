@@ -22,7 +22,10 @@ async function assertFree(tx: Prisma.TransactionClient, teacherId: string, stude
       AND s."scheduledAt" + s."durationMinutes" * INTERVAL '1 minute' > ${start}
       AND (s."teacherId" = ${teacherId} OR s."individualStudentId" = ${studentId}
         OR (s."individualStudentId" IS NULL AND s."courseId" IN
-          (SELECT e."courseId" FROM "Enrollment" e WHERE e."studentId" = ${studentId} AND e.status = 'ACTIVE')))
+          (SELECT e."courseId" FROM "Enrollment" e JOIN "Course" c ON c.id=e."courseId"
+           WHERE e."studentId" = ${studentId} AND e.status = 'ACTIVE'
+           AND e."enrolledAt" <= s."scheduledAt"
+           AND (c."subscriptionEndsAt" IS NULL OR c."subscriptionEndsAt" > s."scheduledAt"))))
     LIMIT 1`;
   if (found.length) throw httpError(409, 'يوجد تعارض مع حصة أخرى');
 }
@@ -161,7 +164,7 @@ export async function parentSchedulingRoutes(app: FastifyInstance) {
     if (body.kind === 'MAKEUP' && !['COMPLETED','CANCELLED'].includes(session.status)) throw httpError(409, 'التعويض لحصة منتهية أو ملغاة فقط');
     if (body.requestedSlotId) {
       const slot = await prisma.teacherLessonSlot.findUnique({ where: { id: body.requestedSlotId } });
-      if (!slot || slot.courseId !== session.courseId || !slot.approvedAt || slot.canceledAt) throw httpError(409, 'الموعد البديل غير متاح');
+      if (!slot || expired(enrollment.course,slot.startsAt) || slot.courseId !== session.courseId || !slot.approvedAt || slot.canceledAt) throw httpError(409, 'الموعد البديل غير متاح');
     }
     const result = await prisma.$transaction(async (tx) => {
       const prior = await tx.parentScheduleRequest.findUnique({ where: { parentId_requestKey: { parentId: parent.id, requestKey: body.requestKey } } });

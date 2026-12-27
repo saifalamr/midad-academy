@@ -19,7 +19,7 @@ const createContentSchema = z.object({
 export async function courseRoutes(app: FastifyInstance) {
   app.get('/catalog', async () => {
     const courses = await prisma.course.findMany({
-      where: { month: { gte: new Date().toISOString().slice(0, 7) }, publicationStatus: 'PUBLISHED' },
+      where: { month: { gte: new Date().toISOString().slice(0, 7) }, publicationStatus: 'PUBLISHED', OR:[{subscriptionEndsAt:null},{subscriptionEndsAt:{gt:new Date()}}] },
       select: {
         id: true,
         title: true,
@@ -88,7 +88,7 @@ export async function courseRoutes(app: FastifyInstance) {
           : request.user.role === 'TEACHER'
             ? { teacher: { userId: request.user.id } }
             : request.user.role === 'PARENT'
-              ? { month: { gte: new Date().toISOString().slice(0, 7) }, publicationStatus: 'PUBLISHED' }
+              ? { month: { gte: new Date().toISOString().slice(0, 7) }, publicationStatus: 'PUBLISHED', OR:[{subscriptionEndsAt:null},{subscriptionEndsAt:{gt:new Date()}}] }
               : {},
       include: {
         teacher: { include: { user: { select: { name: true } } } },

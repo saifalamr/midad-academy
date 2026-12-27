@@ -1,3 +1,4 @@
+import {accessState,expired} from '../lib/entitlement';
 import type { FastifyInstance } from 'fastify';
 import { prisma } from '../lib/prisma';
 import { studentProgress } from '../lib/progress';
@@ -45,7 +46,7 @@ export async function parentRoutes(app: FastifyInstance) {
     const { courseId } = z.object({ courseId: z.string().min(1).optional() }).parse(request.query);
     const enrollments = await prisma.enrollment.findMany({
       where: { studentId: child.id },
-      select: { courseId: true, enrolledAt: true, course: { select: { title: true, timeZone: true } } },
+      select: { status:true,courseId: true, enrolledAt: true, course: { select: { subscriptionEndsAt:true,title: true, timeZone: true } } },
     });
     if (courseId && !enrollments.some((item) => item.courseId === courseId)) throw httpError(404, 'Course not linked to child');
     const selected = courseId ? enrollments.filter((item) => item.courseId === courseId) : enrollments;
@@ -67,7 +68,7 @@ export async function parentRoutes(app: FastifyInstance) {
       return !!enrolled && (date >= enrolled.enrolledAt || attended);
     };
     const attendance = sessions.filter((item) => visibleSession(item.courseId, item.scheduledAt, item.attendance.length > 0 || item.attendanceReviews.length > 0)).map(({ attendance: presence, attendanceReviews, ...item }) => ({ ...item, attended: attendanceReviews[0] ? ['PRESENT', 'LATE'].includes(attendanceReviews[0].status) : presence.length > 0, attendanceStatus: attendanceReviews[0]?.status ?? (presence.length ? 'PRESENT' : 'ABSENT'), teacherNote: attendanceReviews[0]?.note ?? '', joinedAt: presence[0]?.joinedAt ?? null }));
-    const homework = assignments.filter((item) => visibleSession(item.session.courseId, item.session.scheduledAt, item.submissions.length > 0)).map((item) => {
+    const homework = assignments.filter(item=>item.submissions.length || selected.some(row=>row.courseId===item.session.courseId && accessState(row)==="ACTIVE")).filter((item) => visibleSession(item.session.courseId, item.session.scheduledAt, item.submissions.length > 0)).map((item) => {
       const submitted = item.submissions[0];
       const points = Array.isArray(item.questions) ? (item.questions as unknown[]).reduce<number>((sum, question) => sum + (typeof question === 'object' && question && 'points' in question && typeof question.points === 'number' ? question.points : 0), 0) : 0;
       const grades = submitted?.publishedAt && submitted.grades && typeof submitted.grades === 'object' && !Array.isArray(submitted.grades) ? submitted.grades : null;
@@ -121,6 +122,7 @@ export async function parentRoutes(app: FastifyInstance) {
                     id: true,
                     title: true,
                     month: true,
+                    subscriptionEndsAt:true,
                     timeZone: true,
                     teacher: { select: { user: { select: { name: true, avatarUrl: true } } } },
                     classSessions: {
@@ -195,15 +197,18 @@ export async function parentRoutes(app: FastifyInstance) {
         ]);
         return {
           reports: reports.map(({ session, ...report }) => ({ ...report, sessionTitle: session.title, scheduledAt: session.scheduledAt, courseTitle: session.course.title, timeZone: session.course.timeZone, teacherName: session.teacher.user.name, attended: !!session.attendance.length })),
-          courses: child.enrollments.map(({ course }) => ({
+          courses: child.enrollments.map((enrollment) => {
+            const {course}=enrollment;
+            const state=accessState(enrollment);
+            return {accessStatus:state,
             id: course.id,
             title: course.title,
             month: course.month,
             timeZone: course.timeZone,
             teacherName: course.teacher.user.name,
             teacherAvatarUrl: course.teacher.user.avatarUrl,
-            upcomingSessions: course.classSessions.filter((session) => !session.individualStudentId || session.individualStudentId === child.id).slice(0, 3),
-            exercises: course.content.map((item) => {
+            upcomingSessions: state!=="ACTIVE"?[]:course.classSessions.filter(session=>!expired(course,session.scheduledAt)).filter((session) => !session.individualStudentId || session.individualStudentId === child.id).slice(0, 3),
+            exercises: course.content.filter(item=>state==="ACTIVE" || (item.quiz && latest.has(item.quiz.id))).map((item) => {
               const attempt = item.quiz ? latest.get(item.quiz.id) : undefined;
               return {
                 id: item.id,
@@ -213,7 +218,7 @@ export async function parentRoutes(app: FastifyInstance) {
                 submittedAt: attempt?.completedAt ?? null,
               };
             }),
-          })),
+          };}),
           id: child.id,
           name: child.user.name,
           email: child.user.email,
@@ -225,7 +230,7 @@ export async function parentRoutes(app: FastifyInstance) {
           coursePoints: rewards._sum.coursePoints ?? 0,
           pet,
           achievements,
-          homework: homework.filter((item) => { const enrollment = child.enrollments.find((row) => row.courseId === item.session.courseId); return !!enrollment && (item.session.scheduledAt >= enrollment.enrolledAt || item.submissions.length > 0); }).map((item) => ({ sessionId: item.sessionId, title: item.title, dueAt: item.dueAt, submittedAt: item.submissions[0]?.submittedAt ?? null, gradedAt: item.submissions[0]?.publishedAt ?? null, feedback: item.submissions[0]?.publishedAt ? item.submissions[0].feedback : null })),
+          homework: homework.filter((item) => { const enrollment = child.enrollments.find((row) => row.courseId === item.session.courseId); return !!enrollment && ((accessState(enrollment)==="ACTIVE" && item.session.scheduledAt >= enrollment.enrolledAt) || item.submissions.length > 0); }).map((item) => ({ sessionId: item.sessionId, title: item.title, dueAt: item.dueAt, submittedAt: item.submissions[0]?.submittedAt ?? null, gradedAt: item.submissions[0]?.publishedAt ?? null, feedback: item.submissions[0]?.publishedAt ? item.submissions[0].feedback : null })),
           streak,
           lessonsCompleted,
           totalLessons,

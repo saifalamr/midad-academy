@@ -1,4 +1,5 @@
-import { entitled } from '../lib/entitlement';
+import {httpError} from '../lib/access';
+import {canParticipate, entitled } from '../lib/entitlement';
 import { gameHomeworkRoutes, matchesHomework } from './gameHomework';
 import type { FastifyInstance } from 'fastify';
 import type { Prisma } from '@prisma/client';
@@ -50,16 +51,20 @@ export async function gamePlayRoutes(app: FastifyInstance) {
     if (!homework) await assertIndependentGameTime(student.id);
     const content = parseGameContent(game.versions[0].content, game.type);
     const presentation = createPresentation(content);
+    const grantCourseId=homework?.session.courseId ?? courseId ?? eligibleCourses[0];
     const attempt = await prisma.$transaction(async (tx) => {
       if (assignmentId) {
         // Serialize launches across tabs using the assignment/student unique relation.
         await tx.$queryRaw`SELECT id FROM "TeacherGameAssignment" WHERE id = ${assignmentId} FOR UPDATE`;
+      }
+      if(!await canParticipate(tx,student.id,grantCourseId)) throw httpError(403,'Game unavailable');
+      if(assignmentId){
         const saved = await tx.educationalGameAttempt.findUnique({
           where: { classroomAssignmentId_studentId: { classroomAssignmentId: assignmentId, studentId: student.id } }
         });
         if (saved) return saved;
       }
-      const created = await tx.educationalGameAttempt.create({ data: { studentId: student.id, classroomAssignmentId: assignmentId, courseId: homework?.session.courseId ?? courseId ?? eligibleCourses[0], versionId: game.versions[0].id, maxScore: maxGameScore(content), presentation: presentation as unknown as Prisma.InputJsonValue } });
+      const created = await tx.educationalGameAttempt.create({ data: { studentId: student.id, classroomAssignmentId: assignmentId, courseId: grantCourseId, versionId: game.versions[0].id, maxScore: maxGameScore(content), presentation: presentation as unknown as Prisma.InputJsonValue } });
       if (!homework) await tx.studentGameTimeInterval.create({ data: { attemptId: created.id, startedAt: created.startedAt } });
       return created;
     });
@@ -104,6 +109,7 @@ export async function gamePlayRoutes(app: FastifyInstance) {
     if (attempt.status !== 'IN_PROGRESS') return reply.code(409).send({ error: 'Attempt is complete' });
     const saved = await prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM "EducationalGameAttempt" WHERE id = ${id} FOR UPDATE`;
+      if(!await canParticipate(tx,attempt.studentId,attempt.courseId)) throw httpError(403,'Game unavailable');
       const current = await tx.educationalGameAttempt.findUniqueOrThrow({ where: { id }, select: { status: true, pausedAt: true } });
       if (current.status !== 'IN_PROGRESS') return current;
       if (action === 'pause' && !current.pausedAt) {
@@ -167,7 +173,11 @@ export async function gamePlayRoutes(app: FastifyInstance) {
     const content = parseGameContent(attempt.version.content, attempt.version.game.type);
     const answered = await prisma.educationalGameAnswer.count({ where: { attemptId: id, ...(content.type === 'MEMORY_MATCHING' ? { correct: true } : {}) } });
     if (attempt.pausedAt || answered !== expectedAnswerCount(content)) return reply.code(409).send({ error: 'Resume and answer every item before completing' });
-    const result = await prisma.$transaction(tx => completeGameAttempt(tx, id));
+    const result = await prisma.$transaction(async tx=>{
+      await tx.$queryRaw`SELECT id FROM "EducationalGameAttempt" WHERE id = ${id} FOR UPDATE`;
+      if(!await canParticipate(tx,attempt.studentId,attempt.courseId))throw httpError(403,'Game unavailable');
+      return completeGameAttempt(tx,id);
+    });
     return { data: { attemptId: id, status: 'COMPLETE', score: result.score, maxScore: attempt.maxScore, earned: result.newlyCompleted ? { xp: result.earnedXp, coins: result.earnedCoins, coursePoints: result.earnedCoursePoints } : { xp: 0, coins: 0, coursePoints: 0 } } };
   });
 }

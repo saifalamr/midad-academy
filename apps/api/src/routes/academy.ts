@@ -1,4 +1,4 @@
-import { expired, renewalSource, validateApplication } from '../lib/entitlement';
+import { accessState, expired, renewalSource, validateApplication } from '../lib/entitlement';
 import { applicationPayment } from '../lib/finance';
 import { requestRefund } from './financial-refunds';
 import { queueFamilyNotification } from '../lib/notifications';
@@ -57,8 +57,8 @@ const applicationInclude = {
 export async function academyRoutes(app: FastifyInstance) {
   app.addHook('preHandler', app.authenticate);
   await academySessionRoutes(app);
-  app.get('/courses', async (request) => ({
-    data: await prisma.course.findMany({
+  app.get('/courses', async (request) => {
+    const courses = await prisma.course.findMany({
       where:
         request.user.role === 'ADMIN'
           ? {}
@@ -78,6 +78,7 @@ export async function academyRoutes(app: FastifyInstance) {
         id: true,
         title: true,
         month: true,
+        subscriptionEndsAt:true,
         timeZone: true,
         ageGroup: true,
         price: true,
@@ -91,6 +92,7 @@ export async function academyRoutes(app: FastifyInstance) {
                 : {},
           select: {
             studentId: true,
+            enrolledAt:true,
             status: true,
             student: { select: { user: { select: { name: true } } } },
           },
@@ -98,8 +100,11 @@ export async function academyRoutes(app: FastifyInstance) {
       },
       orderBy: { month: 'desc' },
       take: 100,
-    }),
-  }));
+    });
+    return {data:courses.map(course=>({...course,enrollments:course.enrollments.map(row=>({
+      ...row,enrollmentStatus:row.status,status:accessState({...row,course})
+    }))}))};
+  });
   app.get('/policy', async (request) => {
     const policy = await prisma.academyPolicy.findUnique({ where: { id: 'academy' } });
     return { data: request.user.role === 'ADMIN' || policy?.published ? policy : null };
@@ -385,6 +390,9 @@ export async function academyRoutes(app: FastifyInstance) {
           if (!course.onlinePaymentEnabled && !course.bankTransferEnabled) throw httpError(409, 'لم تُفعّل وسيلة دفع لهذه الدورة');
           data.status = 'PAYMENT_READY';
         } else if (body.action === 'APPROVE') {
+          if (current.kind==='RENEWAL' && await tx.payment.findFirst({
+            where:{applicationId:current.id,requiresReview:true},select:{id:true}
+          })) throw httpError(409,'يجب تسوية الدفعة قبل اعتماد التجديد');
           if(current.paymentStatus==='REFUNDED'||body.paymentStatus==='REFUNDED') throw httpError(409,'Refunded application');
           if (expired(course) || courseHasEnded(course)) throw httpError(409, 'انتهت الدورة');
           if (await tx.seatReservation.findUnique({ where: { courseId_studentId: { courseId: course.id, studentId: current.studentId } } })) throw httpError(409, 'توجد جلسة دفع بالبطاقة قيد التنفيذ؛ انتظر نتيجتها');
