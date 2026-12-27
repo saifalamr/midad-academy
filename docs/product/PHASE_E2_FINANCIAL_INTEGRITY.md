@@ -37,3 +37,13 @@ The creation and editing forms both use the API currency catalog. Catalog pricin
 The receipt journey prints Arabic and English content with matching direction, checks the non-tax designation, generates actual Chromium PDF bytes and submits the English PDF. The initial test injected its authentication token into the print frame, which correctly triggered session revalidation. The fixture now initializes only on the first top-level navigation. Assertions check that printing preserves the selection and receipt number.
 
 The initial LiveKit check failed because the local build lacked loopback origins in the content security policy. Rebuilding with the repository CI values `NEXT_PUBLIC_API_URL=http://127.0.0.1:4000` and `LIVEKIT_URL=ws://127.0.0.1:7880` restored synchronization. The unmodified real LiveKit test passed. No CSP or security settings changed.
+
+## Final verification
+
+- API 99/99. Migration, calendar and configuration tests 6/6. No skipped tests.
+- Full browser coverage passed across batches. The final suite's first 29 isolated batches passed 82 executions, including LiveKit and E2. The last batch caught a currency-label order regression. Restored the existing amount-first format, kept the original USD assertion and added JPY and KWD assertions. Rebuilt the web app and reran that entire batch, 43/43 passed. Combined 125 successful executions, 124 distinct cases, since Playwright also matches game-homework with the homework filter.
+- ESLint passed with max warnings zero, TypeScript passed, Prisma 5.22 client generation and schema validation passed, both production builds passed. All 166 tracked reference HTML files remain unchanged.
+
+## Operating limits
+
+Reconciliation verifies externally initiated Stripe refunds by admin-supplied refund ID. No live account, provider credentials, bank settlement, tax compliance or hosted migration was tested. Staff must verify bank evidence and recheck pending provider results. Legacy entries with missing or contradictory references need an administrator to match the original external evidence. No inferred refunds, automatic access policy, recurring billing, or hosted release were introduced.

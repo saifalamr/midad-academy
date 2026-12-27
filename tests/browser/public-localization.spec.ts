@@ -51,6 +51,7 @@ test('checkout returns translate cancellation, missing session, review and activ
   );
   await page.addInitScript(() => localStorage.setItem('token', 'cookie'));
   let review = true;
+  let payment = { amount: 42, currency: 'USD' };
   await page.route('**/api/payments/confirm', (r) =>
     r.fulfill({
       json: {
@@ -58,7 +59,7 @@ test('checkout returns translate cancellation, missing session, review and activ
           requiresReview: review,
           enrollment: { status: 'ACTIVE' },
           course: { title: 'القراءة', price: 42, currency: 'USD' },
-          payment: { amount: 42, currency: 'USD' },
+          payment,
         },
       },
     })
@@ -69,5 +70,11 @@ test('checkout returns translate cancellation, missing session, review and activ
   await page.reload();
   await expect(page.locator('h1')).toHaveText('Payment successful!');
   await expect(page.locator('body')).toContainText('42.00 USD');
+  payment = { amount: 42, currency: 'JPY' };
+  await page.reload();
+  await expect(page.locator('body')).toContainText('42 JPY');
+  payment = { amount: 42.123, currency: 'KWD' };
+  await page.reload();
+  await expect(page.locator('body')).toContainText('42.123 KWD');
   await expect(page.locator('body')).toContainText('القراءة');
 });

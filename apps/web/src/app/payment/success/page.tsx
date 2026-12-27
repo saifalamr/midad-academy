@@ -79,6 +79,12 @@ function PaymentSuccessContent() {
       });
   }, [sessionId, router]);
 
+  const digits = result
+    ? new Intl.NumberFormat(language, {
+        style: 'currency',
+        currency: result.payment.currency,
+      }).resolvedOptions().maximumFractionDigits
+    : undefined;
   return (
     <div dir={dir} className="min-h-screen bg-gray-50 flex items-center justify-center p-6">
       <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-8 max-w-md w-full text-center">
@@ -114,9 +120,13 @@ function PaymentSuccessContent() {
                   {' '}
                   {en ? 'We charged' : 'المبلغ المدفوع'}{' '}
                   <span className="font-medium text-gray-700">
-                    {formatNumber(language, result.payment.amount, {
-                      style: 'currency', currency: result.payment.currency, currencyDisplay: 'code',
-                    })}
+                    <bdi>
+                      {formatNumber(language, result.payment.amount, {
+                        minimumFractionDigits: digits,
+                        maximumFractionDigits: digits,
+                      })}{' '}
+                      {result.payment.currency}
+                    </bdi>
                   </span>
                   .
                 </>
