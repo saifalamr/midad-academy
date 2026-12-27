@@ -113,6 +113,7 @@ before(
       ['parent', 'PARENT'],
       ['otherParent', 'PARENT'],
       ['admin', 'ADMIN'],
+      ['financeAdmin', 'ADMIN'],
     ] as const) {
       const email = `${key}@midad.test`.toLowerCase();
       const passwordHash = await (await import('bcryptjs')).default.hash('TestingPassword2026!', 4);
@@ -4704,6 +4705,92 @@ test('Phase 6 Batch D claims configured special rewards once under concurrency a
   assert.equal((await call('POST', `/api/reward-inventory/special/${educational.json().data.id}/claim`, 'outsider')).json().data.id, earned.json().data.id);
   assert.equal(await prisma.studentRewardEvent.count({ where: { sourceKey: `special_reward:${earned.json().data.id}` } }), 1);
   assert.equal((await call('GET', '/api/reward-inventory/history', 'outsider')).json().data.balances.coursePoints, history.json().data.balances.coursePoints);
+});
+
+test('E2 currency precision and controlled provider responses',async()=>{
+ const {minor}=await import('../apps/api/src/lib/finance');
+ const {providerState}=await import('../apps/api/src/routes/financial-refunds');
+ assert.equal(minor(19,'JPY',true),19);
+ assert.equal(minor('0.29','USD',true),29);
+ assert.equal(minor('1.234','KWD'),1234);
+ assert.equal(minor('1.23','KWD',true),1230);
+ assert.throws(()=>minor('1.234','KWD',true));
+ assert.throws(()=>minor('1.01','JPY'));
+ assert.throws(()=>minor(1,'ZZZ'));
+ const {Prisma}=await import('@prisma/client');
+ const r={amount:new Prisma.Decimal('1.23'),currency:'USD'};
+ const mock={payment_intent:'pi_test',amount:123,currency:'usd'};
+ for(const [status,state] of [['succeeded','CONFIRMED'],['failed','FAILED'],['pending','PENDING']]){
+ assert.equal(providerState(r,'pi_test',{...mock,status}),state);
+ }
+ assert.throws(()=>providerState(r,'pi_other',mock));
+ assert.throws(()=>providerState(r,'pi_test',{...mock,amount:125}));
+});
+
+test('E2 manual receipts, reservations, access and reconciliation',async()=>{
+ const parent=await prisma.parentProfile.findUniqueOrThrow({where:{userId:actors.parent.id}});
+ const student=await prisma.studentProfile.findUniqueOrThrow({where:{userId:actors.student.id}});
+ const course=await createCourse({title:'E2 '+randomUUID(),description:'Payment reconciliation test',price:20,currency:'KWD'});
+ assert.equal(course.statusCode,201,course.body);
+ const courseId=course.json().data.id;
+ const enrollment=await prisma.enrollment.create({data:{studentId:student.id,courseId}});
+ const a=await prisma.courseApplication.create({data:{studentId:student.id,courseId,parentId:parent.id,quotedAmount:20,currency:'KWD',paymentStatus:'PAID',status:'APPROVED',paidAt:new Date(),paymentReference:randomUUID()}});
+ const overview=async()=> (await call('GET','/api/admin/batch-d/overview','financeAdmin')).json().data;
+ const before=await overview();
+ assert.ok(before.manualIds.includes(a.id));
+ const body={applicationId:a.id,invoiceNumber:randomUUID(),pdfBase64:Buffer.from('%PDF-1.4\n%%EOF').toString('base64')};
+ const issue=()=>call('POST','/api/parent/invoices','financeAdmin',body);
+ const receipt=await issue();
+ assert.equal(receipt.statusCode,201,receipt.body);
+ assert.equal((await issue()).json().data.id,receipt.json().data.id);
+ assert.equal((await call('POST','/api/parent/invoices','financeAdmin',{...body,invoiceNumber:randomUUID()})).statusCode,409);
+ const payment=await prisma.payment.findUniqueOrThrow({where:{applicationId:a.id}});
+ const paymentId=payment.id;
+ const review=await prisma.payment.create({data:{userId:actors.parent.id,courseId,amount:11,currency:'JPY',provider:'stripe',requiresReview:true,status:'COMPLETED'}});
+ const after=await overview();
+ assert.deepEqual(after.totals,before.totals);
+ assert.equal(after.manualIds.includes(a.id),false);
+ assert.equal(after.verified.some((x:{id:string})=>x.id===review.id),false);
+ const root='/api/admin/finance/refunds';
+ const post=(path:string,data:object)=>call('POST',root+path,'financeAdmin',data);
+ const request={paymentId,requestKey:randomUUID(),amount:'12.125',reason:'Duplicate transfer'};
+ assert.equal((await call('POST',root,'parent',request)).statusCode,403);
+ const attempts=await Promise.all([post('',request),post('',{...request,requestKey:randomUUID()})]);
+ assert.deepEqual(attempts.map(t=>t.statusCode).sort(),[200,409]);
+ const first=attempts.find(t=>t.statusCode===200)!.json().data;
+ assert.equal((await post('',{...request,requestKey:first.requestKey})).json().data.id,first.id);
+ const approve=(id:string,access:string)=>post('/'+id,{action:'APPROVE',access,reason:'Audited decision'});
+ const confirm=(id:string,reference:string)=>post('/'+id,{action:'CONFIRM_BANK',reference});
+ assert.equal((await confirm(first.id,randomUUID())).statusCode,409);
+ assert.equal((await approve(first.id,'RETAIN')).json().data.state,'PENDING');
+ assert.deepEqual((await overview()).net,before.net);
+ const reference=randomUUID();
+ assert.equal((await confirm(first.id,reference)).json().data.state,'CONFIRMED');
+ assert.equal((await confirm(first.id,reference)).statusCode,200);
+ const access=()=>prisma.enrollment.findUniqueOrThrow({where:{id:enrollment.id}});
+ assert.equal((await access()).status,'ACTIVE');
+ assert.equal((await overview()).net.KWD,7.875);
+ const remaining=async()=> (await post('',{...request,requestKey:randomUUID(),amount:'7.875'})).json().data.id;
+ const rejected=await remaining();
+ assert.equal((await post('/'+rejected,{action:'REJECT',reason:'Invalid'})).json().data.state,'REJECTED');
+ const failed=await remaining();
+ await approve(failed,'REVOKE');
+ assert.equal((await post('/'+failed,{action:'FAIL',reason:'Bank rejected'})).json().data.state,'FAILED');
+ assert.equal((await access()).status,'ACTIVE');
+ const last=await remaining();
+ await approve(last,'REVOKE');
+ assert.equal((await confirm(last,randomUUID())).statusCode,200);
+ assert.equal((await access()).status,'CANCELLED');
+ assert.equal((await prisma.courseApplication.findUniqueOrThrow({where:{id:a.id}})).paymentStatus,'REFUNDED');
+ assert.equal((await prisma.payment.findUniqueOrThrow({where:{id:paymentId}})).status,'REFUNDED');
+ const path='/api/parent/invoices/'+receipt.json().data.id+'/download';
+ assert.equal((await call('GET',path,'parent')).statusCode,200);
+ assert.equal((await call('GET',path,'otherParent')).statusCode,404);
+ const final=await overview();
+ assert.equal(final.net.KWD,0);
+ assert.equal(final.refunded.KWD,20);
+ const dashboard=(await call('GET','/api/admin/batch-a/dashboard','financeAdmin')).json().data;
+ assert.deepEqual(Object.fromEntries(dashboard.monthlyCompletedPayments.map((r:{currency:string,amount:number})=>[r.currency,r.amount])),final.monthly);
 });
 
 test('Phase 7 Batch C: parent booking is scoped, atomic and idempotent; renewal consent and invoices stay authorized', async () => {

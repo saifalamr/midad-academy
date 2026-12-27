@@ -1,3 +1,5 @@
+import { applicationPayment } from '../lib/finance';
+import { requestRefund } from './financial-refunds';
 import { queueFamilyNotification } from '../lib/notifications';
 import type { FastifyInstance } from 'fastify';
 import type { Prisma } from '@prisma/client';
@@ -348,14 +350,19 @@ export async function academyRoutes(app: FastifyInstance) {
           throw httpError(409, 'تسجيل الدفع أو الاسترجاع متاح للتسجيل المعتمد فقط');
         if (body.paymentStatus === 'REFUNDED' && current.paymentStatus !== 'PAID')
           throw httpError(409, 'لا يوجد دفع مسجل لاسترجاعه');
-        if (body.paymentStatus === 'PAID' && current.paymentStatus === 'PAID')
+        if (body.paymentStatus === 'PAID' && ['PAID','REFUNDED'].includes(current.paymentStatus))
           throw httpError(409, 'الدفع مسجل بالفعل');
         if (body.paymentStatus === 'WAIVED' && ['PAID', 'REFUNDED'].includes(current.paymentStatus))
           throw httpError(409, 'لا تستبدل سجل دفع بإعفاء؛ سجّل الاسترجاع الفعلي أولًا');
         if (!body.paymentReference) throw httpError(400, 'اكتب مرجع العملية أو سبب الإعفاء');
+        if (body.paymentStatus === 'REFUNDED') {
+          const payment = await applicationPayment(tx,current.id);
+          await requestRefund(tx,request.user.id,payment.id,String(payment.amount),body.paymentReference,'application:'+current.id+':'+current.version);
+        } else {
         data.paymentStatus = body.paymentStatus;
         data.paymentReference = body.paymentReference;
         data.paidAt = body.paymentStatus === 'PAID' ? new Date() : current.paidAt;
+        }
       } else {
         if (!open) throw httpError(409, 'الطلب مغلق؛ استخدم طلب انسحاب أو استرجاع للتسجيل المعتمد');
         if (body.action === 'REQUEST_PAYMENT') {
@@ -365,6 +372,7 @@ export async function academyRoutes(app: FastifyInstance) {
           if (!course.onlinePaymentEnabled && !course.bankTransferEnabled) throw httpError(409, 'لم تُفعّل وسيلة دفع لهذه الدورة');
           data.status = 'PAYMENT_READY';
         } else if (body.action === 'APPROVE') {
+          if(current.paymentStatus==='REFUNDED'||body.paymentStatus==='REFUNDED') throw httpError(409,'Refunded application');
           if (courseHasEnded(course)) throw httpError(409, 'انتهت الدورة');
           if (await tx.seatReservation.findUnique({ where: { courseId_studentId: { courseId: course.id, studentId: current.studentId } } })) throw httpError(409, 'توجد جلسة دفع بالبطاقة قيد التنفيذ؛ انتظر نتيجتها');
           const existing = await tx.enrollment.findUnique({
@@ -415,7 +423,7 @@ export async function academyRoutes(app: FastifyInstance) {
         tx,
         current.parent.userId,
         `تحديث تسجيل ${course.title}`,
-        `${result.status === 'APPROVED' ? 'تم تأكيد التسجيل' : result.status === 'PAYMENT_READY' ? 'أصبحت وسائل الدفع المعتمدة متاحة في طلبك؛ لم يتأكد التسجيل بعد' : result.status === 'WAITLIST' ? 'طلبك في قائمة الانتظار' : result.status === 'REJECTED' ? 'لم يعتمد طلب التسجيل' : 'تحديث على طلبك'}. ${body.response}`
+        body.paymentStatus==='REFUNDED'?'تم تسجيل طلب استرداد للمراجعة ولم يتم تأكيد رد المبلغ':`${result.status === 'APPROVED' ? 'تم تأكيد التسجيل' : result.status === 'PAYMENT_READY' ? 'أصبحت وسائل الدفع المعتمدة متاحة في طلبك؛ لم يتأكد التسجيل بعد' : result.status === 'WAITLIST' ? 'طلبك في قائمة الانتظار' : result.status === 'REJECTED' ? 'لم يعتمد طلب التسجيل' : 'تحديث على طلبك'}. ${body.response}`
       );
       return result;
     });

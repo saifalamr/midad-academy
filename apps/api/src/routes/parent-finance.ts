@@ -1,3 +1,4 @@
+import { applicationPayment } from '../lib/finance';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma';
@@ -15,7 +16,7 @@ async function paymentAccess(userId: string, paymentId: string) {
   const payment = await prisma.payment.findUnique({ where: { id: paymentId }, include: { invoice: { select: { id: true, invoiceNumber: true, issuedAt: true } }, course: { select: { title: true } } } });
   if (!payment) throw httpError(404, 'الدفعة غير موجودة');
   if (payment.userId !== userId) {
-    const linked = await prisma.courseApplication.findFirst({ where: { parentId: parent.id, student: { parentId: parent.id, userId: payment.userId }, paymentReference: payment.providerPaymentId ?? '__none__', paymentStatus: 'PAID' }, select: { id: true } });
+    const linked = await prisma.courseApplication.findFirst({ where: { parentId: parent.id, student: { parentId: parent.id, userId: payment.userId }, paymentReference: payment.providerPaymentId ?? '__none__', courseId: payment.courseId, paymentStatus: { in:['PAID','REFUNDED'] } }, select: { id: true } });
     if (!linked) throw httpError(404, 'الدفعة غير موجودة');
   }
   return payment;
@@ -71,12 +72,12 @@ export async function parentFinanceRoutes(app: FastifyInstance) {
   });
   app.get('/payments', { preHandler: [app.authenticate] }, async (request) => {
     const parent = await parentFor(request.user);
-    const applications = await prisma.courseApplication.findMany({ where: { parentId: parent.id, student: { parentId: parent.id }, paymentStatus: 'PAID' }, select: { id: true, studentId: true, courseId: true, quotedAmount: true, currency: true, paymentReference: true, paidAt: true, course: { select: { title: true } }, student: { select: { user: { select: { id: true, name: true } } } } } });
+    const applications = await prisma.courseApplication.findMany({ where: { parentId: parent.id, student: { parentId: parent.id }, paymentStatus: {in:['PAID','REFUNDED']} }, select: { paymentStatus:true,id: true, studentId: true, courseId: true, quotedAmount: true, currency: true, paymentReference: true, paidAt: true, course: { select: { title: true } }, student: { select: { user: { select: { id: true, name: true } } } } } });
     const refs = applications.map((item) => item.paymentReference).filter(Boolean);
     const due = await prisma.courseApplication.findMany({ where: { parentId: parent.id, student: { parentId: parent.id }, status: 'PAYMENT_READY', paymentStatus: 'UNPAID' }, select: { id: true, studentId: true, courseId: true, quotedAmount: true, currency: true, createdAt: true, course: { select: { title: true } }, student: { select: { user: { select: { name: true } } } } }, orderBy: { createdAt: 'desc' } });
-    const payments = await prisma.payment.findMany({ where: { OR: [{ userId: request.user.id }, { userId: { in: applications.map((item) => item.student.user.id) }, providerPaymentId: { in: refs } }] }, include: { course: { select: { title: true } }, invoice: { select: { id: true, invoiceNumber: true, issuedAt: true } } }, orderBy: { createdAt: 'desc' }, take: 200 });
+    const payments = await prisma.payment.findMany({ where: { OR: [{ userId: request.user.id }, { userId: { in: applications.map((item) => item.student.user.id) }, providerPaymentId: { in: refs } }] }, include: { refunds:{where:{state:'CONFIRMED'},select:{amount:true}},course: { select: { title: true } }, invoice: { select: { id: true, invoiceNumber: true, issuedAt: true } } }, orderBy: { createdAt: 'desc' }, take: 200 });
     const recordedRefs = new Set(payments.map((item) => item.providerPaymentId).filter(Boolean));
-    return { data: [...payments.map((item) => { const app = applications.find((entry) => entry.paymentReference && entry.paymentReference === item.providerPaymentId); return { id: item.id, applicationId: app?.id ?? null, childId: app?.studentId ?? null, childName: app?.student.user.name ?? null, courseId: item.courseId, courseTitle: item.course.title, amount: item.amount, currency: item.currency, status: item.status, provider: item.provider, requiresReview: item.requiresReview, createdAt: item.createdAt, invoice: item.invoice }; }), ...applications.filter((item) => !recordedRefs.has(item.paymentReference)).map((item) => ({ id: `application:${item.id}`, applicationId: item.id, childId: item.studentId, childName: item.student.user.name, courseId: item.courseId, courseTitle: item.course.title, amount: item.quotedAmount, currency: item.currency, status: 'COMPLETED', provider: 'academy_verified', requiresReview: false, createdAt: item.paidAt, invoice: null })), ...due.map((item) => ({ id: `due:${item.id}`, applicationId: item.id, childId: item.studentId, childName: item.student.user.name, courseId: item.courseId, courseTitle: item.course.title, amount: item.quotedAmount, currency: item.currency, status: 'PENDING', provider: 'application_pending', requiresReview: false, createdAt: item.createdAt, invoice: null }))].sort((a, b) => new Date(b.createdAt ?? 0).getTime() - new Date(a.createdAt ?? 0).getTime()) };
+    return { data: [...payments.map((item) => { const app = applications.find((entry) => entry.courseId===item.courseId && (entry.id===item.applicationId || item.providerPaymentId==="academy:"+entry.id || (entry.paymentReference && entry.paymentReference === item.providerPaymentId))); return { id: item.id, applicationId: app?.id ?? null, childId: app?.studentId ?? null, childName: app?.student.user.name ?? null, courseId: item.courseId, courseTitle: item.course.title, confirmedRefunds:item.refunds,amount: item.amount, currency: item.currency, status: item.status, provider: item.provider, requiresReview: item.requiresReview, createdAt: item.createdAt, invoice: item.invoice }; }), ...applications.filter((item) => !recordedRefs.has(item.paymentReference) && !recordedRefs.has("academy:"+item.id) && !payments.some(p=>p.applicationId===item.id)).map((item) => ({ id: `application:${item.id}`, applicationId: item.id, childId: item.studentId, childName: item.student.user.name, courseId: item.courseId, courseTitle: item.course.title, amount: item.quotedAmount, currency: item.currency, status: item.paymentStatus==='REFUNDED'?'REFUNDED':'COMPLETED', provider: 'academy_verified', requiresReview: false, createdAt: item.paidAt, invoice: null })), ...due.map((item) => ({ id: `due:${item.id}`, applicationId: item.id, childId: item.studentId, childName: item.student.user.name, courseId: item.courseId, courseTitle: item.course.title, amount: item.quotedAmount, currency: item.currency, status: 'PENDING', provider: 'application_pending', requiresReview: false, createdAt: item.createdAt, invoice: null }))].sort((a, b) => new Date(b.createdAt ?? 0).getTime() - new Date(a.createdAt ?? 0).getTime()) };
   });
   app.get<{ Params: { id: string } }>('/invoices/:id/download', { preHandler: [app.authenticate] }, async (request, reply) => {
     const invoice = await prisma.parentPaymentInvoice.findUnique({ where: { id: request.params.id }, select: { invoiceNumber: true, pdf: true, paymentId: true } });
@@ -91,16 +92,7 @@ export async function parentFinanceRoutes(app: FastifyInstance) {
     const pdf = Buffer.from(body.pdfBase64, 'base64');
     if (pdf.length < 8 || pdf.length > 2_000_000 || pdf.subarray(0, 5).toString() !== '%PDF-' || !pdf.toString('latin1').includes('%%EOF')) throw httpError(400, 'ملف PDF غير صالح');
     const invoice = await prisma.$transaction(async (tx) => {
-      let paymentId = body.paymentId;
-      if (body.applicationId) {
-        await tx.$queryRaw`SELECT id FROM "CourseApplication" WHERE id = ${body.applicationId} FOR UPDATE`;
-        const application = await tx.courseApplication.findUnique({ where: { id: body.applicationId }, include: { parent: { select: { userId: true } }, student: { select: { userId: true } } } });
-        if (!application || application.status !== 'APPROVED' || application.paymentStatus !== 'PAID' || !application.paidAt) throw httpError(409, 'لم يتم تأكيد الدفع بعد');
-        const existing = await tx.payment.findFirst({ where: { OR: [...(application.paymentReference ? [{ providerPaymentId: application.paymentReference }] : []), { providerPaymentId: `academy:${application.id}` }] } });
-        if (existing && (![application.parent.userId, application.student.userId].includes(existing.userId) || existing.courseId !== application.courseId || existing.amount !== application.quotedAmount || existing.currency !== application.currency || existing.status !== 'COMPLETED')) throw httpError(409, 'سجل الدفع لا يطابق طلب التسجيل المؤكد');
-        const payment = existing ?? await tx.payment.create({ data: { userId: application.parent.userId, courseId: application.courseId, amount: application.quotedAmount, currency: application.currency, status: 'COMPLETED', provider: application.bankTransferSubmittedAt ? 'bank_transfer_verified' : 'academy_verified', providerPaymentId: `academy:${application.id}` } });
-        paymentId = payment.id;
-      }
+      const paymentId = body.applicationId ? (await applicationPayment(tx,body.applicationId)).id : body.paymentId;
       await tx.$queryRaw`SELECT id FROM "Payment" WHERE id = ${paymentId!} FOR UPDATE`;
       const payment = await tx.payment.findUnique({ where: { id: paymentId! } });
       if (!payment || payment.status !== 'COMPLETED' || payment.requiresReview) throw httpError(409, 'الفاتورة تتطلب دفعة مؤكدة');

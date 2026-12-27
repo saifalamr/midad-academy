@@ -773,6 +773,8 @@ model Enrollment {
 // ─── Payments ─────────────────────────────────────────────────────────────────
 
 model Payment {
+  applicationId String? @unique
+  refunds FinancialRefund[]
   id                String        @id @default(cuid())
   userId            String
   courseId          String
@@ -1949,4 +1951,25 @@ model ParentSupportTicket {
 
   @@index([parentId, createdAt])
   @@index([status, createdAt])
+}
+
+model FinancialRefund {
+  id String @id @default(cuid())
+  paymentId String
+  payment Payment @relation(fields:[paymentId],references:[id],onDelete:Restrict)
+  requestKey String @unique
+  amount Decimal @db.Decimal(20, 4)
+  currency String
+  reason String
+  state String @default("REQUESTED")
+  requestedBy String
+  createdAt DateTime @default(now())
+  approvedBy String?
+  approvedAt DateTime?
+  reference String? @unique
+  confirmedAt DateTime?
+  access String?
+  enrollmentId String?
+  enrolledAt DateTime?
+  @@index([paymentId,state])
 }

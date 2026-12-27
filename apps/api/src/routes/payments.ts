@@ -1,3 +1,4 @@
+import { minor } from '../lib/finance';
 import type { FastifyInstance } from 'fastify';
 import Stripe from 'stripe';
 type CheckoutParams = NonNullable<
@@ -47,6 +48,7 @@ export async function fulfillCheckout(session: CheckoutSession) {
         requiresReview: recorded.requiresReview,
         payment: { amount: recorded.amount, currency: recorded.currency },
       };
+    if(session.currency?.toUpperCase()!==course.currency || session.amount_total!==minor(course.price,course.currency,true)) throw httpError(400,'Checkout amount mismatch');
     const reservation = await tx.seatReservation.findUnique({
       where: { checkoutSessionId: session.id },
     });
@@ -61,7 +63,7 @@ export async function fulfillCheckout(session: CheckoutSession) {
       data: {
         userId,
         courseId,
-        amount: (session.amount_total ?? 0) / 100,
+        amount: course.price,
         currency: (session.currency ?? course.currency).toUpperCase(),
         status: 'COMPLETED',
         provider: 'stripe',
@@ -91,7 +93,7 @@ async function fulfillApplicationCheckout(session: CheckoutSession, applicationI
     const course = await lockCourse(tx, courseId);
     const application = await tx.courseApplication.findUnique({ where: { id: applicationId }, include: { parent: { select: { userId: true } }, student: { select: { parentId: true } } } });
     if (!application || application.courseId !== courseId || application.studentId !== studentId || application.parent.userId !== userId || application.student.parentId !== application.parentId) throw httpError(400, 'Purchase information is invalid');
-    if (session.amount_total !== Math.round(application.quotedAmount * 100) || session.currency?.toUpperCase() !== application.currency.toUpperCase()) throw httpError(400, 'Checkout amount does not match application');
+    if (session.amount_total !== minor(application.quotedAmount, application.currency,true) || session.currency?.toUpperCase() !== application.currency.toUpperCase()) throw httpError(400, 'Checkout amount does not match application');
     const recorded = await tx.payment.findUnique({ where: { providerPaymentId: session.id } });
     if (recorded) return { applicationId, status: application.status, requiresReview: recorded.requiresReview, payment: { amount: recorded.amount, currency: recorded.currency } };
     if (application.status !== 'PAYMENT_READY' || application.paymentStatus !== 'UNPAID') throw httpError(409, 'Application is no longer payable');
@@ -99,7 +101,7 @@ async function fulfillApplicationCheckout(session: CheckoutSession, applicationI
     if (!reservation || reservation.courseId !== courseId || reservation.studentId !== studentId) throw httpError(400, 'Seat reservation does not match checkout');
     const existing = await tx.enrollment.findUnique({ where: { courseId_studentId: { courseId, studentId } } });
     const hasSeat = existing?.status === 'ACTIVE' || await availableSeat(tx, courseId, course.maxStudents, reservation.id);
-    const payment = await tx.payment.create({ data: { userId, courseId, amount: application.quotedAmount, currency: application.currency, status: 'COMPLETED', provider: 'stripe', providerPaymentId: session.id, requiresReview: !hasSeat } });
+    const payment = await tx.payment.create({ data: { applicationId,userId, courseId, amount: application.quotedAmount, currency: application.currency, status: 'COMPLETED', provider: 'stripe', providerPaymentId: session.id, requiresReview: !hasSeat } });
     if (hasSeat) {
       const enrollment = await tx.enrollment.upsert({ where: { courseId_studentId: { courseId, studentId } }, create: { courseId, studentId }, update: { status: 'ACTIVE' } });
       await tx.courseApplication.update({ where: { id: application.id }, data: { status: 'APPROVED', paymentStatus: 'PAID', paymentReference: session.id, paidAt: new Date(), version: { increment: 1 } } });
@@ -157,7 +159,7 @@ export async function startPaidCheckout(
           quantity: 1,
           price_data: {
             currency: course.currency.toLowerCase(),
-            unit_amount: Math.round(course.price * 100),
+            unit_amount: minor(course.price,course.currency,true),
             product_data: { name: course.title },
           },
         },
@@ -185,6 +187,8 @@ export async function paymentRoutes(app: FastifyInstance) {
     if (!application) throw httpError(404, 'Application not found');
     if (application.status !== 'PAYMENT_READY' || application.paymentStatus !== 'UNPAID' || application.bankTransferSubmittedAt || !application.course.onlinePaymentEnabled || courseHasEnded(application.course)) throw httpError(409, 'Online payment is not available for this application');
     if (application.quotedAmount <= 0) throw httpError(409, 'No online payment is due');
+    const account=await stripe.accounts.retrieveCurrent();
+    if(!account.country || !(await stripe.countrySpecs.retrieve(account.country)).supported_payment_currencies.includes(application.currency.toLowerCase())) throw httpError(400,'Unsupported checkout currency');
     return { data: await startPaidCheckout({ id: application.courseId, title: application.course.title, price: application.quotedAmount, currency: application.currency }, application.studentId, request.user.id, application.parent.user.email, params => stripe.checkout.sessions.create(params), application.id) };
   });
   app.post('/applications/confirm', { preHandler: [app.authenticate] }, async (request) => {

@@ -1,3 +1,4 @@
+import { dashboardFinance } from '../lib/finance';
 import type { FastifyInstance } from 'fastify';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
@@ -56,7 +57,6 @@ export async function adminBatchARoutes(app: FastifyInstance) {
     dayStart.setHours(0, 0, 0, 0);
     const dayEnd = new Date(dayStart);
     dayEnd.setDate(dayEnd.getDate() + 1);
-    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
     const [
       students,
       parents,
@@ -80,11 +80,7 @@ export async function adminBatchARoutes(app: FastifyInstance) {
         where: { scheduledAt: { gte: dayStart, lt: dayEnd }, status: { not: 'CANCELLED' } },
       }),
       prisma.classSession.count({ where: { status: 'LIVE' } }),
-      prisma.payment.groupBy({
-        by: ['currency'],
-        where: { status: 'COMPLETED', createdAt: { gte: monthStart } },
-        _sum: { amount: true },
-      }),
+      dashboardFinance(),
       prisma.courseApplication.count({ where: { status: 'PENDING' } }),
       prisma.placementAttempt.count({ where: { status: 'PENDING_REVIEW' } }),
       prisma.academyServiceRequest.count({ where: { status: 'OPEN' } }),
@@ -103,10 +99,8 @@ export async function adminBatchARoutes(app: FastifyInstance) {
         activeEnrollments,
         todayLessons,
         liveRooms,
-        monthlyCompletedPayments: payments.map((payment) => ({
-          currency: payment.currency,
-          amount: payment._sum.amount ?? 0,
-        })),
+        monthlyCompletedPayments: Object.entries(payments.monthly).map(([currency,amount])=>({currency,amount})),
+        financeTimeZone: payments.timeZone,
         applications,
         placements,
         requests,
@@ -152,7 +146,7 @@ export async function adminBatchARoutes(app: FastifyInstance) {
           suspendedAt: true,
           avatarUrl: true,
           createdAt: true,
-          payments: { where: { status: 'COMPLETED' }, select: { amount: true, currency: true } },
+          payments: { where: { status: 'COMPLETED', requiresReview:false }, select: { amount: true, currency: true } },
           studentProfile: {
             select: {
               id: true,

@@ -1,3 +1,5 @@
+import { refundRoutes } from './financial-refunds';
+import { minor } from '../lib/finance';
 import { queueFamilyNotification } from '../lib/notifications';
 import type { FastifyInstance } from 'fastify';
 import { adminSessionRoutes } from './admin-sessions';
@@ -41,6 +43,7 @@ const courseSchema = z.object({
       }
     }, 'اختر منطقة زمنية صحيحة')
     .default('Europe/Istanbul'),
+  currency: z.string().trim().toUpperCase().length(3).optional(),
   price: z.number().min(0).max(100000),
   billingPeriod: z.string().trim().min(1).max(50).default('MONTHLY'),
   includedLessons: z.number().int().min(0).max(1000).nullable().optional(),
@@ -94,6 +97,7 @@ export async function adminRoutes(app: FastifyInstance) {
   await adminBatchBRoutes(app);
   await adminBatchCRoutes(app);
   await adminBatchDRoutes(app);
+  await refundRoutes(app);
   await adminBatchERoutes(app);
   app.get('/overview', async () => {
     const [teachers, parents, students, courses] = await Promise.all([
@@ -217,6 +221,7 @@ export async function adminRoutes(app: FastifyInstance) {
   });
   app.post('/courses', async (request, reply) => {
     const body = courseSchema.parse(request.body);
+    minor(body.price,body.currency??'USD',body.onlinePaymentEnabled);
     if (body.bankTransferEnabled && !body.bankTransferInstructions) throw httpError(400, 'أضف تعليمات التحويل البنكي قبل تفعيله');
     if (!(await prisma.teacherProfile.findFirst({ where: { id: body.teacherId, user: { suspendedAt: null } } })))
       throw httpError(404, 'اختر معلمًا نشطًا');
@@ -232,6 +237,7 @@ export async function adminRoutes(app: FastifyInstance) {
     const body = courseSchema.partial().parse(request.body);
     const course = await prisma.$transaction(async (tx) => {
       const current = await lockCourse(tx, request.params.id);
+      if(body.price!==undefined||body.currency||body.onlinePaymentEnabled) minor(body.price??current.price,body.currency??current.currency,body.onlinePaymentEnabled??current.onlinePaymentEnabled);
       if (body.renewalCourseId === current.id) throw httpError(400, 'دورة التجديد يجب أن تكون مختلفة');
       if (body.curriculumId && !(await tx.curriculumProgram.findFirst({ where: { id: body.curriculumId, status: 'PUBLISHED' } }))) throw httpError(400, 'اختر منهجًا منشورًا');
       if (body.renewalCourseId && !(await tx.course.findUnique({ where: { id: body.renewalCourseId } }))) throw httpError(404, 'دورة التجديد غير موجودة');
@@ -295,8 +301,8 @@ export async function adminRoutes(app: FastifyInstance) {
       const updated = await tx.course.update({ where: { id: current.id }, data: body });
       if (body.teacherId && body.teacherId !== current.teacherId)
         await audit(tx, request.user.id, 'ADMIN_COURSE_TEACHER_REASSIGNED', current.id, { previousTeacherId: current.teacherId, teacherId: body.teacherId });
-      if (['price', 'billingPeriod', 'includedLessons', 'subscriptionEndsAt', 'renewalOpenAt', 'renewalCourseId'].some(key => key in body))
-        await audit(tx, request.user.id, 'ADMIN_SUBSCRIPTION_TERMS_UPDATED', current.id, { previous: { price: current.price, billingPeriod: current.billingPeriod, includedLessons: current.includedLessons, subscriptionEndsAt: current.subscriptionEndsAt, renewalOpenAt: current.renewalOpenAt, renewalCourseId: current.renewalCourseId }, next: body });
+      if (['price','currency', 'billingPeriod', 'includedLessons', 'subscriptionEndsAt', 'renewalOpenAt', 'renewalCourseId'].some(key => key in body))
+        await audit(tx, request.user.id, 'ADMIN_SUBSCRIPTION_TERMS_UPDATED', current.id, { previous: { currency:current.currency,price: current.price, billingPeriod: current.billingPeriod, includedLessons: current.includedLessons, subscriptionEndsAt: current.subscriptionEndsAt, renewalOpenAt: current.renewalOpenAt, renewalCourseId: current.renewalCourseId }, next: body });
       if (body.teacherId)
         await tx.classSession.updateMany({
           where: { courseId: current.id, status: 'SCHEDULED' },
