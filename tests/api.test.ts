@@ -5036,6 +5036,16 @@ test('E3 exact end, independent grants, family ownership and concurrent manual r
   const other=await grant(independent.id);
   const lessons=(id:string)=>call('GET','/api/courses/'+id+'/lessons','student');
   assert.equal((await lessons(source.id)).statusCode,200);
+  const session=await fixtureSession(source.id,'Term history');
+  await prisma.classSession.update({where:{id:session.id},data:{status:'COMPLETED'}});
+  await prisma.sessionAttendance.create({data:{sessionId:session.id,studentId}});
+  const question=randomUUID();
+  await prisma.sessionHomework.create({data:{sessionId:session.id,title:'Review',questions:[{id:question,points:5,text:'Test'}]}});
+  const homework='/api/homework/'+session.id;
+  assert.equal((await call('GET',homework,'student')).statusCode,200);
+  const content=await prisma.courseContent.create({data:{title:'Test',courseId:source.id,description:'Test',type:'EXERCISE',order:1,duration:1,contentUrl:'private'}});
+  const quiz=await prisma.quiz.create({data:{courseContentId:content.id,title:'Term assessment'}});
+  const history=await prisma.learningState.create({data:{studentId,contentId:content.id,completedAt:new Date()}});
   const request={kind:'RENEWAL',renewalEnrollmentId:old.id,studentId,courseId:next.id,quotedAmount:0};
   const apply=(role='parent',body=request)=>call('POST','/api/academy/applications',role,body);
   await prisma.course.update({where:{id:source.id},data:{renewalCourseId:next.id,renewalOpenAt:new Date(Date.now()+86400000)}});
@@ -5045,6 +5055,12 @@ test('E3 exact end, independent grants, family ownership and concurrent manual r
   assert.equal((await lessons(independent.id)).statusCode,200);
   assert.equal((await call('POST','/api/sessions/join','student',{roomName:source.id})).statusCode,403);
   assert.equal((await call('GET','/api/parent/lesson-slots?childId='+studentId+'&courseId='+source.id,'parent')).statusCode,404);
+  assert.equal((await call('GET','/api/quiz/'+quiz.id,'student')).statusCode,403);
+  assert.equal((await call('POST','/api/quiz/'+quiz.id+'/submit','student',{answers:{[question]:'a'}})).statusCode,403);
+  assert.equal((await call('GET',homework,'student')).statusCode,403);
+  assert.equal((await call('POST',homework+'/submit','student',{version:1,answers:{[question]:'answer'}})).statusCode,403);
+  await prisma.homeworkSubmission.create({data:{studentId,sessionId:session.id,answers:{},grades:{[question]:4},publishedAt:new Date()}});
+  assert.equal((await call('GET',homework,'student')).json().data.submission.grades[question],4);
   const detail=()=>call('GET','/api/parent/subscriptions/'+old.id,'parent');
   const state=(await detail()).json().data;
   assert.equal(state.status,'EXPIRED');
@@ -5061,6 +5077,9 @@ test('E3 exact end, independent grants, family ownership and concurrent manual r
   assert.equal(application.renewalEnrollmentId,old.id);
   assert.equal((await detail()).json().data.renewalEligible,false);
   assert.equal((await lessons(next.id)).statusCode,403);
+  const {fulfillCheckout}=await import('../apps/api/src/routes/payments');
+  await assert.rejects(fulfillCheckout({payment_status:'unpaid',metadata:{applicationId:application.id}} as Parameters<typeof fulfillCheckout>[0]),{statusCode:402});
+  assert.equal((await lessons(next.id)).statusCode,403);
   const approve=()=>call('PATCH','/api/academy/applications/'+application.id,'admin',{version:application.version,action:'APPROVE',paymentStatus:'PAID',paymentReference:'Local manual receipt'});
   const results=await Promise.all([approve(),approve()]);
   assert.deepEqual(results.map(r=>r.statusCode).sort(),[200,409],results.map(r=>r.body).join());
@@ -5068,6 +5087,7 @@ test('E3 exact end, independent grants, family ownership and concurrent manual r
   assert.equal((await lessons(source.id)).statusCode,403);
   const successor=await prisma.enrollment.findFirstOrThrow({where:{courseId:next.id,studentId}});
   assert.equal((await call('GET','/api/parent/subscriptions/'+successor.id,'parent')).json().data.remainingLessons,3);
+  assert.deepEqual(await prisma.learningState.findFirst({where:{studentId,contentId:content.id}}),history);
   assert.equal((await prisma.studentProfile.findUniqueOrThrow({where:{id:studentId}})).totalPoints,student.totalPoints);
 });
 
@@ -6023,6 +6043,18 @@ test('Phase C binds homework to one verified attempt and scoped reports', async 
     assert.equal(row.result.maxScore, 4);
     assert.ok(row.result.completedAt);
   }
+  const earned=()=>Promise.all([
+    prisma.studentCosmeticOwnership.count({where:{studentId:student.id}}),
+    prisma.studentRewardEvent.count({where:{studentId:student.id}}),
+    prisma.achievement.count({where:{studentId:student.id}}),
+  ]);
+  const beforeExpiration=await earned();
+  await prisma.course.update({where:{id:courseId},data:{subscriptionEndsAt:new Date()}});
+  assert.equal((await start(assignmentId)).statusCode,403);
+  assert.equal((await call('POST',path+'/resume','student',{})).statusCode,404);
+  assert.equal((await call('GET',base+'?studentId='+student.id,'student')).json().data[0].result.score,4);
+  assert.deepEqual(await earned(),beforeExpiration);
+  await prisma.course.update({where:{id:courseId},data:{subscriptionEndsAt:null}});
   await prisma.studentProfile.update({where:{id:student.id},data:{parentId:null}});
   assert.deepEqual((await call('GET',base+'?studentId='+student.id,'parent')).json().data,[]);
   await prisma.educationalGameWorld.update({where:{id:worldId},data:{publishedAt:null}});

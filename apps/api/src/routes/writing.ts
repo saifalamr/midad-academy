@@ -43,12 +43,12 @@ type DB = Prisma.TransactionClient | typeof prisma;
 async function writingEligible(
   db: DB,
   studentId: string,
-  session: { id: string; courseId: string; scheduledAt: Date; individualStudentId: string | null }
+  session: { id: string; courseId: string; scheduledAt: Date; individualStudentId: string | null }, taskId:string
 ) {
   return (
     (await canParticipate(db,studentId,session.courseId) && await eligible(db, studentId, session)) ||
     !!(await db.writingAttempt.findFirst({
-      where: { studentId, task: { sessionId: session.id } },
+      where: { studentId, taskId, task: { sessionId: session.id } },
       select: { id: true },
     }))
   );
@@ -62,26 +62,27 @@ async function sessionFor(db: DB, actor: Actor, id: string, writing = false) {
   const staff =
     actor.role === 'ADMIN' || (actor.role === 'TEACHER' && session.teacher.userId === actor.id);
   if (writing && !staff) throw httpError(404, 'إعداد التمرين للمعلم المسؤول والإدارة فقط');
-  if (!staff) {
-    if (!['STUDENT', 'PARENT'].includes(actor.role)) throw httpError(404, 'الحصة غير موجودة');
-    const students = await db.studentProfile.findMany({
-      where: actor.role === 'PARENT' ? { parent: { userId: actor.id } } : { userId: actor.id },
-      select: { id: true },
-    });
-    let allowed = false;
-    for (const s of students)
-      if (await writingEligible(db, s.id, session)) {
-        allowed = true;
-        break;
-      }
-    if (!allowed) throw httpError(404, 'الحصة لا تتبع حسابك');
+  if (staff) return {session,staff};
+  if (!['STUDENT','PARENT'].includes(actor.role)) throw httpError(404,'الحصة غير موجودة');
+  const students=await db.studentProfile.findMany({
+    where:actor.role==='PARENT'?{parent:{userId:actor.id}}:{userId:actor.id},
+    select:{id:true},
+  });
+  for (const student of students) {
+    if(await canParticipate(db,student.id,session.courseId) && await eligible(db,student.id,session))
+      return {session,staff};
   }
-  return { session, staff };
+  const attempts=await db.writingAttempt.findMany({
+    where:{studentId:{in:students.map(s=>s.id)},task:{sessionId:id}},select:{taskId:true},
+  });
+  if(!attempts.length) throw httpError(404,'الحصة لا تتبع حسابك');
+  return {session,staff,historicalIds:attempts.map(a=>a.taskId)};
 }
 async function taskFor(db: DB, actor: Actor, id: string, writing = false) {
   const task = await db.writingTask.findUnique({ where: { id }, include: { session: true } });
   if (!task) throw httpError(404, 'التمرين غير موجود');
   const access = await sessionFor(db, actor, task.sessionId, writing);
+  if (access.historicalIds && !access.historicalIds.includes(id)) throw httpError(404,'التمرين غير موجود');
   if (
     !access.staff &&
     (access.session.status === 'SCHEDULED' ||
@@ -190,12 +191,13 @@ export async function writingRoutes(app: FastifyInstance) {
     return { data: assessWriting(body.guides, body.strokes) };
   });
   app.get<{ Params: { id: string } }>('/sessions/:id', async (request) => {
-    const { session, staff } = await sessionFor(prisma, request.user, request.params.id);
+    const { session, staff,historicalIds } = await sessionFor(prisma, request.user, request.params.id);
     const available = staff || ['LIVE', 'COMPLETED'].includes(session.status);
     const tasks = available
       ? await prisma.writingTask.findMany({
           where: {
             sessionId: session.id,
+            ...(historicalIds?{id:{in:historicalIds}}:{}),
             ...(!staff && session.status !== 'COMPLETED' ? { useAs: 'ACTIVITY' } : {}),
           },
           select: { id: true, title: true, word: true, mode: true, useAs: true },
@@ -361,7 +363,7 @@ export async function writingRoutes(app: FastifyInstance) {
         continue;
       }
       for (const s of familyStudents)
-        if (await writingEligible(prisma, s.id, task.session)) {
+        if (await writingEligible(prisma, s.id, task.session,task.id)) {
           const attempt = await prisma.writingAttempt.findUnique({
             where: { taskId_studentId: { taskId: task.id, studentId: s.id } },
             select: { submittedAt: true, verdict: true },
