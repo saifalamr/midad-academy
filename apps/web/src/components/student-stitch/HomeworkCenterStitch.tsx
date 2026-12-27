@@ -1,4 +1,5 @@
 'use client';
+import { deadlineLabel } from '../DeadlineEditor';
 import { GameHomework, useGameHomework } from '../game-city/GameHomework';
 import Image from 'next/image';
 import React, { useEffect, useState } from 'react';
@@ -18,7 +19,7 @@ type Item = {
   questionCount: number;
   questionTypes: string[];
   version: number;
-  dueAt: string | null;
+  dueAt: string | null; latePolicy:string;
   teacherName: string;
   teacherAvatarUrl: string | null;
   feedback?: string | null;
@@ -68,15 +69,7 @@ export default function HomeworkCenterStitch() {
     const locale = english ? 'en-US' : 'ar-SA-u-nu-latn';
     if (!item.dueAt)
       return date.toLocaleDateString(locale, { day: 'numeric', month: 'long' });
-    const today = new Date();
-    const tomorrow = new Date(today);
-    tomorrow.setDate(today.getDate() + 1);
-    const sameDay = (a: Date, b: Date) => a.toDateString() === b.toDateString();
-    if (sameDay(date, today))
-      return `${english ? 'Due today • ' : 'مستحق اليوم • '}${date.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' })}`;
-    if (sameDay(date, tomorrow))
-      return `${english ? 'Due tomorrow • ' : 'مستحق غداً • '}${date.toLocaleDateString(locale, { weekday: 'long' })}`;
-    return `${english ? 'Due • ' : 'مستحق • '}${date.toLocaleDateString(locale, { day: 'numeric', month: 'long' })}`;
+    return deadlineLabel(item,english)+' · '+(item.latePolicy==='REJECT'?(english?'No late work':'لا يقبل التأخير'):(english?'Late work accepted':'يقبل التأخير'));
   };
   const ui = (
     <StudentChrome data={data}>

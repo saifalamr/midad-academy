@@ -1,3 +1,4 @@
+import { deadlineFields, deadlineUpdate, classify } from '../lib/deadline';
 import { homeworkTerm } from '../lib/entitlement';
 import type { FastifyInstance } from 'fastify';
 import type { Prisma, HomeworkSubmission } from '@prisma/client';
@@ -73,7 +74,8 @@ export const question = z.preprocess((value) => {
 }, questionDefinition);
 const definition = z.object({
   title: z.string().trim().min(2).max(200),
-  dueAt: z.string().datetime().nullable().optional(),
+  ...deadlineFields,
+    dueAt: z.string().datetime().nullable().optional(),
   version: z.number().int().min(0),
   questions: z
     .array(question)
@@ -176,7 +178,7 @@ function publicSubmission(s: HomeworkSubmission | null) {
   return {
     id: s.id,
     studentId: s.studentId,
-    submittedAt: s.submittedAt,
+    submittedAt: s.submittedAt, late:s.late, submissionDeadline:s.submissionDeadline,
     publishedAt: s.publishedAt,
     answers: s.answers,
     ...(s.publishedAt ? { grades: s.grades, feedback: s.feedback } : {}),
@@ -312,7 +314,7 @@ export async function homeworkRoutes(app: FastifyInstance) {
       questionCount: number;
       questionTypes: string[];
       version: number;
-      dueAt: Date | null;
+      dueAt: Date | null; deadlineZone:string|null; deadlineMode:string|null; latePolicy:string;
       feedback?: string | null;
       grades?: Prisma.JsonValue;
       submissions: number;
@@ -338,7 +340,7 @@ export async function homeworkRoutes(app: FastifyInstance) {
         questionCount: (session.homework!.questions as Question[]).length,
         questionTypes: [...new Set((session.homework!.questions as Question[]).map((q) => q.type))],
         version: session.homework!.version,
-        dueAt: session.homework!.dueAt,
+        dueAt: session.homework!.dueAt, deadlineZone:session.homework!.deadlineZone,deadlineMode:session.homework!.deadlineMode,latePolicy:session.homework!.latePolicy,
         ...(student && submissions[0]?.publishedAt
           ? { feedback: submissions[0].feedback, grades: submissions[0].grades }
           : {}),
@@ -445,17 +447,18 @@ export async function homeworkRoutes(app: FastifyInstance) {
         )
       )
         throw httpError(400, 'اختر صور التوصيل من المواد المخصصة لهذه الحصة');
+      const timing = await deadlineUpdate(tx,body);
       return tx.sessionHomework.upsert({
         where: { sessionId: session.id },
         create: {
           sessionId: session.id,
           title: body.title,
-          dueAt: body.dueAt ? new Date(body.dueAt) : null,
+          ...timing,
           questions: body.questions,
         },
         update: {
           title: body.title,
-          ...(body.dueAt !== undefined ? { dueAt: body.dueAt ? new Date(body.dueAt) : null } : {}),
+          ...timing,
           questions: body.questions,
           version: { increment: 1 },
         },
@@ -514,8 +517,10 @@ export async function homeworkRoutes(app: FastifyInstance) {
           throw httpError(409, 'سبق تسليم هذا الواجب. إجاباتك محفوظة ولا يمكن تغييرها');
         return existing;
       }
+      const submittedAt = new Date();
+      const late = classify(session.homework,submittedAt);
       return tx.homeworkSubmission.create({
-        data: { sessionId: session.id, studentId: student.id, answers: body.answers, grades },
+        data: { sessionId: session.id, studentId: student.id, answers: body.answers, grades, submittedAt, late, submissionDeadline:session.homework.dueAt },
       });
     });
     return { data: publicSubmission(result) };

@@ -1330,6 +1330,9 @@ model SessionMaterial {
 }
 
 model SessionHomework {
+  deadlineMode String?
+  deadlineZone String?
+  latePolicy String @default("ACCEPT")
   sessionId   String               @id
   title       String
   dueAt       DateTime?
@@ -1369,6 +1372,8 @@ model TeacherGameAssignment {
 }
 
 model HomeworkSubmission {
+  late Boolean?
+  submissionDeadline DateTime?
   reviewedAudio String[]        @default([])
   id            String          @id @default(cuid())
   sessionId     String

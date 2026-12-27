@@ -1,4 +1,5 @@
 'use client';
+import { DeadlineEditor, type TimingEdit, type Timing } from '@/components/DeadlineEditor';
 import { useAdminLabels } from '@/components/admin/admin-labels';
 import { localizeTeacher, teacherText } from '@/components/teacher/teacher-localization';
 import { useStudentLanguage } from '@/components/student-stitch/localization';
@@ -116,12 +117,8 @@ export default function HomeworkWorkspace({ sessionId }: { sessionId: string }) 
 function HomeworkEditor({ data, sessionId }: { data: HomeworkData; sessionId: string }) {
   const { errorText, ui, language, number } = useAdminLabels();
   const [title, setTitle] = useState(data.homework?.title ?? 'واجب ' + data.session.title);
-  const [dueAt, setDueAt] = useState(() => {
-    const raw = data.homework?.dueAt;
-    if (!raw) return '';
-    const date = new Date(raw);
-    return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-  });
+  const [timing,setTiming]=useState<TimingEdit>({});
+  const [originalTiming,setOriginalTiming]=useState<Timing|null>(data.homework ?? null);
   const [questions, setQuestions] = useState<HomeworkQuestion[]>(data.homework?.questions ?? []);
   const [matchingText, setMatchingText] = useState<Record<string, string>>({});
   const [version, setVersion] = useState(data.homework?.version ?? 0);
@@ -154,12 +151,12 @@ function HomeworkEditor({ data, sessionId }: { data: HomeworkData; sessionId: st
         method: 'PUT',
         body: JSON.stringify({
           title,
-          dueAt: dueAt ? new Date(dueAt).toISOString() : null,
+          ...timing,
           questions,
           version,
         }),
       });
-      setVersion(result.version);
+      setOriginalTiming(result);setTiming({});setVersion(result.version);
       setQuestions(result.questions);
       setMatchingText({});
       setDirty(false);
@@ -201,18 +198,7 @@ function HomeworkEditor({ data, sessionId }: { data: HomeworkData; sessionId: st
             }}
           />
         </label>
-        <label className="field">
-          {ui("موعد التسليم (اختياري)")}
-          <input
-            className="input"
-            type="datetime-local"
-            value={dueAt}
-            onChange={(e) => {
-              setDueAt(e.target.value);
-              setDirty(true);
-            }}
-          />
-        </label>
+        <DeadlineEditor original={originalTiming} edit={timing} change={(edit)=>{setTiming(edit);setDirty(true)}}/>
         {questions.map((q, index) => (
           <article
             key={q.id}

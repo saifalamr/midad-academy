@@ -1,4 +1,5 @@
 'use client';
+import { DeadlineEditor, type TimingEdit, type Timing } from '@/components/DeadlineEditor';
 import { teacherError, teacherText, localizeTeacher } from '@/components/teacher/teacher-localization';
 import { answerLabel } from '@/lib/homework';
 import { levelLabel, formatNumber } from '../shared/locale';
@@ -892,7 +893,8 @@ export function HomeworkCreation({ initialSessionId }: { initialSessionId?: stri
   const [preview, setPreview] = useState(false);
   const [title, setTitle] = useState('');
   const [instructions, setInstructions] = useState('');
-  const [dueAt, setDueAt] = useState('');
+  const [timing,setTiming]=useState<TimingEdit>({});
+  const [originalTiming,setOriginalTiming]=useState<Timing|null>(null);
   const [questions, setQuestions] = useState<Question[]>([]);
   const [version, setVersion] = useState(0);
   const [loaded, setLoaded] = useState('');
@@ -908,7 +910,7 @@ export function HomeworkCreation({ initialSessionId }: { initialSessionId?: stri
       .then((row) => {
         setTitle(row.homework?.title ?? '');
         setInstructions(row.homework?.instructions ?? '');
-        setDueAt(row.homework?.dueAt?.slice(0, 10) ?? '');
+        setTiming({});setOriginalTiming(row.homework ?? null);
         setQuestions(row.homework?.questions ?? []);
         setVersion(row.homework?.version ?? 0);
       })
@@ -926,12 +928,12 @@ export function HomeworkCreation({ initialSessionId }: { initialSessionId?: stri
           version,
           title,
           instructions,
-          dueAt: dueAt ? new Date(`${dueAt}T23:59:00`).toISOString() : null,
+          ...timing,
           questions,
           publish,
         }),
       });
-      setVersion(result.version);
+      setOriginalTiming(result);setTiming({});setVersion(result.version);
       setMessage(publish ? 'نُشر الواجب وأُسند للطلاب' : 'حُفظت المسودة');
       if (publish) router.push('/teacher/homework');
     } catch (e) {
@@ -990,15 +992,7 @@ export function HomeworkCreation({ initialSessionId }: { initialSessionId?: stri
               onChange={(e) => setInstructions(e.target.value)}
             />
           </label>
-          <label className="flex flex-col gap-gutter-xs max-w-xs">
-            <span className="font-label text-label-lg text-primary-navy">تاريخ الاستحقاق</span>
-            <input
-              type="date"
-              className={input}
-              value={dueAt}
-              onChange={(e) => setDueAt(e.target.value)}
-            />
-          </label>
+          <DeadlineEditor original={originalTiming} edit={timing} change={setTiming}/>
         </section>
         <section className={card}>
           <h2 className="font-title text-title-md text-primary-navy">مكوّنات الواجب والأنشطة</h2>

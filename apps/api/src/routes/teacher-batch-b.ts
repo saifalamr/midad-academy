@@ -1,3 +1,4 @@
+import { deadlineFields, deadlineUpdate } from '../lib/deadline';
 import { entitled } from '../lib/entitlement';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
@@ -24,6 +25,7 @@ const homeworkInput = z
     version: z.number().int().min(0),
     title: z.string().trim().min(2).max(200),
     instructions: z.string().trim().max(3000).default(''),
+    ...deadlineFields,
     dueAt: z.string().datetime().nullable().optional(),
     publish: z.boolean(),
     questions: z.array(question).max(30),
@@ -300,7 +302,7 @@ export async function teacherBatchBRoutes(app: FastifyInstance) {
       const value = {
         title: body.title,
         instructions: body.instructions,
-        dueAt: body.dueAt ? new Date(body.dueAt) : null,
+        ...await deadlineUpdate(tx,body),
         questions: body.questions,
         publishedAt: body.publish ? new Date() : null,
       };
