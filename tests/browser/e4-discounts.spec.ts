@@ -52,7 +52,7 @@ test('E4 bilingual coupon setup, removal, pricing and non-cash enrollment docume
     await form.locator('button').last().click();
     expect((await save).status()).toBe(201);
     await expect(admin.getByText('FAMILY100', { exact: true })).toBeVisible();
-    await admin.close();
+
     const order = await db.courseApplication.create({
       data: {
         courseId: course.id,
@@ -97,6 +97,55 @@ test('E4 bilingual coupon setup, removal, pricing and non-cash enrollment docume
       }
       await page.close();
     }
+    const child = await db.user.create({
+      data: {
+        role: 'STUDENT',
+        name: 'Sibling',
+        email: 'e4sibling@preview.midad.test',
+        passwordHash: 'no-login',
+        studentProfile: { create: { age: 8, parentId: student.parentId } },
+      },
+      include: { studentProfile: true },
+    });
+    const sibling = admin.locator('form').filter({ has: admin.locator('input[name="percent"]') });
+    await sibling.locator('input[name="enabled"]').check();
+    await sibling.locator('[name=percent]').fill('25');
+    await sibling.locator('[name=minimum]').fill('1');
+    await sibling.locator('[value=ACTIVE]').check();
+    const saved = admin.waitForResponse((r) => r.url().endsWith('/batch-d/sibling'));
+    await sibling.getByRole('button').click();
+    expect((await saved).status()).toBe(200);
+    const { token: parentToken } = await previewLogin(request, 'parent@preview.midad.test');
+    const submission = await request.post('http://127.0.0.1:4000/api/academy/applications', {
+      headers: { Authorization: 'Bearer ' + parentToken },
+      data: { studentId: child.studentProfile!.id, courseId: course.id },
+    });
+    expect(submission.status()).toBe(201);
+    const discounted = (await submission.json()).data;
+    expect(discounted.quotedAmount).toBe(22.5);
+    const approval = await request.patch(
+      'http://127.0.0.1:4000/api/academy/applications/' + discounted.id,
+      {
+        headers: { Authorization: 'Bearer ' + token },
+        data: {
+          action: 'APPROVE',
+          paymentStatus: 'PAID',
+          paymentReference: 'LOCAL-E4-TEST',
+          version: discounted.version,
+        },
+      }
+    );
+    expect(approval.status()).toBe(200);
+    await admin.goto('/admin?screen=payments');
+    await admin.locator('select[name=paymentId]').selectOption('application:' + discounted.id);
+    await admin.locator('input[name=invoiceNumber]').fill('E4-local');
+    await admin.getByRole('button', { name: 'Print receipt or save PDF' }).click();
+    const receipt = admin.frames().at(-1)!.locator('body');
+    await expect(receipt).toContainText('Original price');
+    await expect(receipt).toContainText('Discount');
+    await expect(receipt).toContainText('7.5');
+    await expect(receipt).toContainText('22.5');
+    await admin.close();
   } finally {
     await db.$disconnect();
   }

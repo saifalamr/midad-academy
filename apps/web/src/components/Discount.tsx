@@ -148,14 +148,20 @@ export function Discount({
             >
               {en ? 'Apply coupon' : 'تطبيق الكوبون'}
             </button>
-            {(shown?.code || released) && (
+            {(shown?.code || released || (order && shown?.selected === 'SIBLING')) && (
               <button
                 type="button"
                 className="underline min-h-10"
                 disabled={busy}
                 onClick={() => void apply('')}
               >
-                {en ? 'Remove coupon' : 'إزالة الكوبون'}
+                {shown?.code || released
+                  ? en
+                    ? 'Remove coupon'
+                    : 'إزالة الكوبون'
+                  : en
+                    ? 'Refresh sibling eligibility'
+                    : 'تحديث أهلية خصم الإخوة'}
               </button>
             )}
           </div>

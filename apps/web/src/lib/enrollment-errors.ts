@@ -2,6 +2,8 @@
 const messages: Record<string, string> = {
  'Coupon unavailable':'الكوبون غير متاح لهذا الطلب',
  'Refresh pricing':'حدّث السعر قبل المتابعة',
+ 'Order unavailable':'تعذر تعديل الطلب. حدّث الصفحة وتحقق من حالة الدفع.',
+ 'يجب تسوية الدفعة قبل اعتماد التجديد':'Reconcile the payment before approving the renewal.',
  'Payment requires review':'تحتاج الدفعة إلى مراجعة',
  'Approval required without payment':'يلزم اعتماد التسجيل دون دفع',
  'Renewal unavailable':'التجديد غير متاح',
