@@ -765,6 +765,32 @@ test('teacher and student exchange real media, synchronized ink, permissions and
   await switchLanguage(parent, 'parent', 'ar');
   expect(await parent.evaluate(() => !!document.querySelector('input[type="file"]'))).toBe(false);
   for (const width of [390, 1024]) { await parent.setViewportSize({ width, height: width === 390 ? 844 : 1024 }); await parent.screenshot({ path: `test-results/p10-16-${width}-implementation.png`, fullPage: false }); }
+  // E3 re-entry must depend on the current term, even while this room is live.
+  expect(new URL(process.env.DATABASE_URL!).host).toBe('127.0.0.1:5433');
+  const setEnd = (subscriptionEndsAt: Date | null) =>
+    prisma.course.update({ where: { id: course.id }, data: { subscriptionEndsAt } });
+  const credential = (path: string, token: string) =>
+    request.post('http://127.0.0.1:4000/api/' + path, {
+      headers: { Authorization: `Bearer ${token}` },
+      data: { roomName: path === 'auth/whiteboard-ticket' ? 'whiteboard-' + course.id : course.id },
+    });
+  const cutoff = new Date(Date.now() + 25000);
+  try {
+    await setEnd(cutoff);
+    for (const [path, token] of [['sessions/join',studentToken],['sessions/observe',parentToken]]) {
+      const result = await credential(path, token);
+      expect(result.status()).toBe(200);
+      const jwt = (await result.json()).data.token;
+      const claims = JSON.parse(Buffer.from(jwt.split('.')[1], 'base64url').toString());
+      expect(claims.exp * 1000).toBeLessThanOrEqual(cutoff.getTime());
+    }
+    await setEnd(new Date());
+    expect((await credential('sessions/join', studentToken)).status()).toBe(403);
+    expect((await credential('sessions/observe', parentToken)).status()).toBe(403);
+    expect((await credential('auth/whiteboard-ticket', studentToken)).status()).toBe(403);
+  } finally {
+    await setEnd(course.subscriptionEndsAt);
+  }
   await parentContext.close();
   await teacher.setViewportSize({ width: 390, height: 844 });
   await teacher.screenshot({ path: 'test-results/p10-06-390-implementation.png', fullPage: true });
