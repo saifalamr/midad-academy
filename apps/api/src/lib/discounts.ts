@@ -36,11 +36,25 @@ export async function quote(tx: Tx, o: Order, price: number, code?: string, orde
   if (code) await tx.$queryRaw`SELECT id FROM "AcademyCoupon" WHERE code=${code} FOR UPDATE`;
   const c = code ? await tx.academyCoupon.findUnique({ where: { code } }) : null;
   const now = new Date();
+  // A configured successor cannot obtain new-only savings by changing the form classification.
+  const linkedRenewal =
+    o.kind === 'NEW' &&
+    (await tx.enrollment.findFirst({
+      where: {
+        studentId: o.studentId,
+        student: { parentId: o.parentId },
+        status: 'ACTIVE',
+        enrolledAt: { lte: now },
+        course: { renewalCourseId: o.courseId },
+      },
+      select: { id: true },
+    }));
   if (code) {
     if (
       !c?.active ||
       !c.published ||
       !applies(c, o, now) ||
+      linkedRenewal ||
       (c.courseId && c.courseId !== o.courseId) ||
       (c.currency && c.currency !== o.currency) ||
       !['PERCENT', 'FIXED'].includes(c.kind)
@@ -68,7 +82,7 @@ export async function quote(tx: Tx, o: Order, price: number, code?: string, orde
     if (coupon <= 0) throw unavailable();
   }
   const rule = await tx.siblingRule.findUnique({ where: { id: 'academy' } });
-  if (rule?.enabled && applies(rule, o, now)) {
+  if (!linkedRenewal && rule?.enabled && applies(rule, o, now)) {
     const siblings = await tx.enrollment.findMany({
       where: {
         student: { parentId: o.parentId },
@@ -130,6 +144,9 @@ export async function quote(tx: Tx, o: Order, price: number, code?: string, orde
     siblingUnits: sibling,
     code: c?.code ?? null,
     couponId: c?.id ?? null,
+    couponKind: c?.kind ?? null,
+    couponValue: c?.value.toString() ?? null,
+    siblingPercent: sibling ? rule!.percent.toString() : null,
     couponVersion: c?.updatedAt.toISOString() ?? null,
     ruleId: sibling ? rule!.id : null,
     ruleVersion: sibling ? rule!.updatedAt.toISOString() : null,

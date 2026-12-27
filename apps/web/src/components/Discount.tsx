@@ -1,5 +1,5 @@
 'use client';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { academyApi, type Application } from '@/lib/academy-workflow';
 export type Pricing = {
   selected: string;
@@ -36,6 +36,11 @@ export function Breakdown({ q, en }: { q?: Pricing | null; en: boolean }) {
               : 'الخصم'}{' '}
         · <bdi>{amount(q.discountUnits)}</bdi>
       </div>
+      {q.selected === 'COUPON' && (
+        <small>
+          {en ? 'Applied code' : 'الرمز المطبق'} · <bdi>{q.code}</bdi>
+        </small>
+      )}
       <strong>
         {en ? 'Final amount' : 'المبلغ النهائي'} · <bdi>{amount(q.finalUnits)}</bdi>
       </strong>
@@ -70,16 +75,17 @@ export function Discount({
   const [q, setQ] = useState<Pricing>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
+  const requested = useRef(false);
   const payload = JSON.stringify(target);
   useEffect(() => {
     if (!payload) return;
     let live = true;
     academyApi<Pricing>('/academy/pricing', 'POST', JSON.parse(payload))
       .then((v) => {
-        if (live) setQ(v);
+        if (live && !requested.current) setQ(v);
       })
       .catch(() => {
-        if (live) setError(true);
+        if (live && !requested.current) setError(true);
       });
     return () => {
       live = false;
@@ -87,6 +93,7 @@ export function Discount({
   }, [payload]);
   const shown = order?.pricing ?? q;
   async function apply(value: string) {
+    requested.current = true;
     setBusy(true);
     setError(false);
     try {
@@ -111,7 +118,7 @@ export function Discount({
       setBusy(false);
     }
   }
-  const released = order?.couponState === 'RELEASED';
+  const released = order?.paymentStatus === 'UNPAID' && order?.couponState === 'RELEASED';
   const editable =
     !order ||
     (['PAYMENT_READY', 'PENDING', 'WAITLIST'].includes(order.status) &&
@@ -162,7 +169,13 @@ export function Discount({
           )}
         </>
       )}
-      {released ? (
+      {order?.paymentStatus === 'REVIEW' ? (
+        <p role="status">
+          {en
+            ? 'A payment is under review. Do not pay again.'
+            : 'الدفعة قيد المراجعة. لا تدفع مرة أخرى.'}
+        </p>
+      ) : released && editable ? (
         <p role="alert">
           {en
             ? 'Checkout expired. Apply or remove the coupon to refresh the price.'

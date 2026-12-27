@@ -1,5 +1,5 @@
 'use client';
-import {Discount} from '@/components/Discount';
+import {Discount,Breakdown} from '@/components/Discount';
 import { enrollmentError } from '@/lib/enrollment-errors';
 import { formatNumber } from '@/components/shared/locale';
 import { useLanguage } from '@/components/shared/LanguageProvider';
@@ -667,7 +667,7 @@ export default function AcademyPage() {
                     <select
                       className="input"
                       value={enrollmentChild}
-                      onChange={(e) => setEnrollmentChild(e.target.value)}
+                      onChange={(e) => {setCoupon({key:'',code:''});setEnrollmentChild(e.target.value)}}
                       required
                     >
                       <option value="new">{en ? 'Add a new child' : 'إضافة طفل جديد'}</option>
@@ -708,7 +708,7 @@ export default function AcademyPage() {
                     <select
                       className="input"
                       value={selectedCourse}
-                      onChange={(e) => setSelectedCourse(e.target.value)}
+                      onChange={(e) => {setCoupon({key:'',code:''});setSelectedCourse(e.target.value)}}
                       required
                     >
                       <option value="">{en ? 'Choose a course' : 'اختر الدورة'}</option>
@@ -729,7 +729,7 @@ export default function AcademyPage() {
                 </div>
                 <label className="field">
                   {en ? 'Request type' : 'نوع الطلب'}
-                  <select name="kind" className="input" value={discountKind} onChange={e=>setDiscountKind(e.target.value)}>
+                  <select name="kind" className="input" value={discountKind} onChange={e=>{setCoupon({key:'',code:''});setDiscountKind(e.target.value)}}>
                     <option value="NEW">{en ? 'New enrollment' : 'تسجيل جديد'}</option>
                     <option value="RENEWAL">
                       {en ? 'Renew for next month’s course' : 'تجديد لدورة الشهر القادم'}
@@ -1189,6 +1189,8 @@ function ApplicationCard({
         {en ? 'Month' : 'شهر'} {courseMonth(a.course.month || '', language)} ·{' '}
         {formatNumber(language, a.quotedAmount)} {a.currency} · {labels[a.paymentStatus]}
       </p>
+       {admin&&a.pricing&&a.couponState!=='RELEASED'&&<Breakdown q={a.pricing} en={en}/>}
+      {a.paymentStatus==='PROMOTIONAL'&&!admin&&<Link href={'/enrollment/confirmation?application='+a.id}>{en?'Enrollment document':'وثيقة التسجيل'}</Link>}
       {!admin&&<Discount key={a.id+a.version} order={a} en={en} reload={()=>action(async()=>undefined)}/>}
       {admin && a.needsAssessment && (
         <p className="flow-muted">
@@ -1289,10 +1291,10 @@ function ApplicationCard({
                 <option value="" disabled>
                   {en ? 'Choose a decision after review' : 'اختر القرار بعد المراجعة'}
                 </option>
-                <option value="APPROVE">
+                <option value="APPROVE" disabled={a.couponState==='RELEASED'}>
                   {en ? 'Confirm enrollment and seat' : 'تأكيد التسجيل والمقعد'}
                 </option>
-                {a.status !== 'PAYMENT_READY' &&
+                {a.status !== 'PAYMENT_READY' && a.quotedAmount>0 && a.couponState!=='RELEASED' &&
                   (a.course.onlinePaymentEnabled || a.course.bankTransferEnabled) && (
                     <option value="REQUEST_PAYMENT">
                       {en
@@ -1359,7 +1361,7 @@ function ApplicationCard({
             {en ? 'Cancel request' : 'إلغاء الطلب'}
           </button>
         ))}
-      {admin && a.status === 'APPROVED' && (
+      {admin && a.status === 'APPROVED' && a.paymentStatus!=='PROMOTIONAL' && (
         <details>
           <summary>
             {en ? 'Record a completed transaction' : 'تسجيل تحديث مالي بعد العملية الفعلية'}

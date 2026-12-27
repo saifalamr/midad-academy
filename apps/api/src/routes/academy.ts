@@ -394,6 +394,7 @@ export async function academyRoutes(app: FastifyInstance) {
         version: { increment: 1 },
         response: body.response,
       };
+      if(current.paymentStatus==='REVIEW')throw httpError(409,'Payment requires review');
       if (body.action === 'PAYMENT') {
         if(current.paymentStatus==='PROMOTIONAL')throw httpError(409,'No payment due');
         if (!isAdmin || current.status !== 'APPROVED' || !body.paymentStatus)

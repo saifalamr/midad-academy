@@ -6186,6 +6186,28 @@ test('E4 quoted discounts, serialized limits, sibling ownership, payment expiry 
    assert.equal((await call('POST',path,admin,{action:'CONFIRM_BANK',reference:randomUUID()})).statusCode,200);
    assert.equal((await prisma.courseApplication.findUniqueOrThrow({where:{id:order.id}})).couponState,'CONFIRMED');
  }
+ const studentOnly={...equal,code:'STUDENT_'+base.code,perStudent:1};
+ await create(studentOnly);
+ const x=await make(),y=await make();
+ const same=await Promise.all([apply(one,x.id,studentOnly.code),apply(one,y.id,studentOnly.code)]);
+ assert.deepEqual(same.map(r=>r.statusCode).sort(),[201,409]);
+ assert.equal((await preview(studentOnly.code,b.id,two)).statusCode,200);
+ const winner=same.find(r=>r.statusCode===201)!.json().data;
+ assert.equal((await apply(one,winner.courseId,studentOnly.code)).json().data.id,winner.id);
+ const accountOnly={...equal,code:'ACCOUNT_'+base.code,perAccount:1};
+ await create(accountOnly);
+ const m=await make(),n=await make();
+ const family=await Promise.all([apply(two,m.id,accountOnly.code),apply(three,n.id,accountOnly.code)]);
+ assert.deepEqual(family.map(r=>r.statusCode).sort(),[201,409]);
+ const pending=family.find(r=>r.statusCode===201)!.json().data;
+ assert.equal((await act(pending,'REQUEST_PAYMENT')).statusCode,200);
+ const pendingCourse=pending.courseId===m.id?m:n;
+ await assert.rejects(startPaidCheckout({...pendingCourse,price:pending.quotedAmount},pending.studentId,actors.parent.id,actors.parent.email,async()=>{throw new Error('Transport failed');},pending.id));
+ const uncertain=await prisma.courseApplication.findUniqueOrThrow({where:{id:pending.id}});
+ assert.equal((await act(uncertain,'CANCEL')).statusCode,409);
+ assert.equal((await preview(accountOnly.code,b.id,one)).statusCode,409);
+ assert.equal((await prisma.courseApplication.findUniqueOrThrow({where:{id:pay.id}})).paymentStatus,'REVIEW');
+ assert.equal((await call('POST',apps+'/'+pay.id+'/pricing','parent',{version:released.version+1,couponCode:''})).statusCode,409);
  const renewal=await make(20);
  await prisma.course.update({where:{id:c.id},data:{renewalCourseId:renewal.id}});
  const renewalCode='R_'+base.code;
@@ -6193,6 +6215,7 @@ test('E4 quoted discounts, serialized limits, sibling ownership, payment expiry 
  const renew=(couponCode:string)=>call('POST',apps,'parent',{studentId:three,courseId:renewal.id,kind:'RENEWAL',couponCode});
  assert.equal((await apply(three,renewal.id,renewalCode)).statusCode,409);
  assert.equal((await renew(equal.code)).statusCode,409);
+ assert.equal((await apply(three,renewal.id,equal.code)).statusCode,409);
  const r=(await renew(renewalCode)).json().data;
  assert.equal(r.quotedAmount,18);
  assert.equal(await prisma.enrollment.count({where:{studentId:three,courseId:renewal.id}}),0);

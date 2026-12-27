@@ -94,7 +94,7 @@ async function fulfillApplicationCheckout(session: CheckoutSession, applicationI
   return prisma.$transaction(async tx => {
     const course = await lockCourse(tx, courseId);
     const application = await tx.courseApplication.findUnique({ where: { id: applicationId }, include: { parent: { select: { userId: true } }, student: { select: { parentId: true } } } });
-    if (!application || application.courseId !== courseId || application.studentId !== studentId || application.parent.userId !== userId || application.student.parentId !== application.parentId) throw httpError(400, 'Purchase information is invalid');
+    if (!application || application.courseId !== courseId || application.studentId !== studentId || application.parent.userId !== userId) throw httpError(400, 'Purchase information is invalid');
     const recorded = await tx.payment.findUnique({ where: { providerPaymentId: session.id } });
     if (recorded) return { applicationId, status: application.status, requiresReview: recorded.requiresReview, payment: { amount: recorded.amount, currency: recorded.currency } };
     const closed=await tx.auditEvent.findFirst({where:{targetId:session.id,action:'DISCOUNT_CHECKOUT_EXPIRED'}});
@@ -103,6 +103,11 @@ async function fulfillApplicationCheckout(session: CheckoutSession, applicationI
       if(evidence.applicationId!==applicationId||evidence.currency!==session.currency?.toUpperCase()||evidence.units!==session.amount_total)throw httpError(400,'Checkout mismatch');
       const late=await tx.payment.create({data:{userId,courseId,provider:'stripe',providerPaymentId:session.id,amount:Number(evidence.amount),currency:application.currency,status:'COMPLETED',requiresReview:true}});
       await audit(tx,userId,'LATE_SETTLEMENT',late.id,{applicationId,checkoutId:session.id});
+      if(application.status==='PAYMENT_READY' && application.paymentStatus==='UNPAID' &&
+        !await tx.seatReservation.findUnique({where:{courseId_studentId:{courseId,studentId}}})){
+        // Fence another payment while finance reviews the contradictory settlement.
+        await tx.courseApplication.update({where:{id:application.id},data:{paymentStatus:'REVIEW',version:{increment:1}}});
+      }
       return {applicationId,status:application.status,requiresReview:true,payment:{amount:late.amount,currency:late.currency}};
     }
     checkQuote(application);
@@ -112,7 +117,7 @@ async function fulfillApplicationCheckout(session: CheckoutSession, applicationI
     if (!reservation || reservation.courseId !== courseId || reservation.studentId !== studentId) throw httpError(400, 'Seat reservation does not match checkout');
     const existing = await tx.enrollment.findUnique({ where: { courseId_studentId: { courseId, studentId } } });
     // A captured payment remains evidence if eligibility changed during Stripe checkout.
-    let eligible=true;
+    let eligible=application.student.parentId===application.parentId;
     try { await validateApplication(tx,application,course); }
     catch(error){if((error as {statusCode?:number}).statusCode!==409)throw error;eligible=false;}
     const hasSeat = eligible && (existing?.status === 'ACTIVE' || await availableSeat(tx, courseId, course.maxStudents, reservation.id));
