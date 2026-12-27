@@ -325,7 +325,7 @@ export async function adminRoutes(app: FastifyInstance) {
       if (expired(course))throw httpError(409,'Subscription expired');
       if (existing?.status === 'ACTIVE') return existing;
       const renewal=await tx.courseApplication.findUnique({where:{courseId_studentId:{courseId:course.id,studentId}}});
-      if(renewal?.kind==='RENEWAL' && renewal.status!=='APPROVED') throw httpError(409,'Approve the renewal application first');
+      if(renewal&&(renewal.kind==='RENEWAL'||renewal.discountAmount?.gt(0)) && renewal.status!=='APPROVED') throw httpError(409,'Approve the renewal application first');
       if (!(await availableSeat(tx, course.id, course.maxStudents)))
         throw httpError(409, 'اكتملت مقاعد الدورة');
       const saved = await tx.enrollment.upsert({

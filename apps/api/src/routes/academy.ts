@@ -1,3 +1,4 @@
+import {quote,checkQuote,consume,releaseQuote,recordQuote,checkoutOpen} from '../lib/discounts';
 import { accessState, expired, renewalSource, validateApplication } from '../lib/entitlement';
 import { applicationPayment } from '../lib/finance';
 import { requestRefund } from './financial-refunds';
@@ -242,13 +243,45 @@ export async function academyRoutes(app: FastifyInstance) {
       message: 'حُفظت كلمة المرور وأُغلقت جلسات الطفل السابقة',
     };
   });
-  app.post('/applications', async (request, reply) => {
+  const couponCode=z.string().trim().toUpperCase().max(40).regex(/^[A-Z0-9_-]*$/).optional();
+  const pricingLimit={config:{rateLimit:{max:20,timeWindow:'1 minute'}}};
+  app.post('/pricing',pricingLimit,async request=>{
+    const parent=await parentFor(request.user);
+    const b=z.object({studentId:z.string(),courseId:z.string(),kind:z.enum(['NEW','RENEWAL']),renewalEnrollmentId:z.string().optional(),couponCode}).parse(request.body);
+    await childFor(request.user,b.studentId);
+    return {data:await prisma.$transaction(async tx=>{
+      const course=await lockCourse(tx,b.courseId);
+      if(course.publicationStatus!=='PUBLISHED'||expired(course)||courseHasEnded(course))throw httpError(409,'Offering unavailable');
+      if(b.kind==='RENEWAL')await renewalSource(tx,b.studentId,parent.id,course,b.renewalEnrollmentId);
+      const q=await quote(tx,{...b,parentId:parent.id,currency:course.currency},course.price,b.couponCode);
+      return q.pricing;
+    })};
+  });
+  app.post<{Params:{id:string}}>('/applications/:id/pricing',pricingLimit,async request=>{
+    const parent=await parentFor(request.user);
+    const body=z.object({couponCode,version:z.number().int()}).parse(request.body);
+    const owned={id:request.params.id,parentId:parent.id,student:{parentId:parent.id}};
+    return {data:await prisma.$transaction(async tx=>{
+      const order=await tx.courseApplication.findFirst({where:owned});
+      if(!order)throw httpError(404,'Application unavailable');
+      const course=await lockCourse(tx,order.courseId);
+      const a=await tx.courseApplication.findFirst({where:owned});
+      if(!a||a.version!==body.version||!['PENDING','WAITLIST','PAYMENT_READY'].includes(a.status)||expired(course)||courseHasEnded(course)||course.publicationStatus!=='PUBLISHED')throw httpError(409,'Order unavailable');
+      await validateApplication(tx,a,course);
+      await releaseQuote(tx,a,request.user.id);
+      const q=await quote(tx,a,a.originalAmount?.toNumber()??a.quotedAmount,body.couponCode,a.id);
+      const saved=await tx.courseApplication.update({where:{id:a.id},data:{...q,version:{increment:1}}});
+      await recordQuote(tx,saved,request.user.id);
+      return saved;
+    })};
+  });
+  app.post('/applications', pricingLimit, async (request, reply) => {
     const parent = await parentFor(request.user);
     const body = z
       .object({
         studentId: z.string().min(1),
         courseId: z.string().min(1),
-        kind: z.enum(['NEW', 'RENEWAL']).default('NEW'),
+        couponCode,kind: z.enum(['NEW', 'RENEWAL']).default('NEW'),
         renewalEnrollmentId:z.string().min(1).optional(),
         preferredTime: text.default(''),
         levelNotes: text.default(''),
@@ -281,16 +314,19 @@ export async function academyRoutes(app: FastifyInstance) {
         return prior;
       }
       const hasSeat = await availableSeat(tx, course.id, course.maxStudents);
+      const {couponCode:code,...fields}=body;
+      const q=await quote(tx,{...fields,parentId:parent.id,currency:course.currency},course.price,code);
       const application = await tx.courseApplication.create({
         data: {
-          ...body,
+          ...fields,
           renewalEnrollmentId,
           parentId: parent.id,
           status: hasSeat ? 'PENDING' : 'WAITLIST',
-          quotedAmount: course.price,
+          ...q,
           currency: course.currency,
         },
       });
+      await recordQuote(tx,application,request.user.id);
       await audit(tx, request.user.id, 'APPLICATION_CREATED', application.id, {
         courseId: course.id,
         studentId: child.id,
@@ -359,6 +395,7 @@ export async function academyRoutes(app: FastifyInstance) {
         response: body.response,
       };
       if (body.action === 'PAYMENT') {
+        if(current.paymentStatus==='PROMOTIONAL')throw httpError(409,'No payment due');
         if (!isAdmin || current.status !== 'APPROVED' || !body.paymentStatus)
           throw httpError(409, 'تسجيل الدفع أو الاسترجاع متاح للتسجيل المعتمد فقط');
         if (body.paymentStatus === 'REFUNDED' && current.paymentStatus !== 'PAID')
@@ -380,10 +417,12 @@ export async function academyRoutes(app: FastifyInstance) {
       } else {
         if (!open) throw httpError(409, 'الطلب مغلق؛ استخدم طلب انسحاب أو استرجاع للتسجيل المعتمد');
         if(body.action==='REQUEST_PAYMENT'||body.action==='APPROVE'){
+          checkQuote(current);
           const source=await validateApplication(tx,current,course);
           if(source&&!current.renewalEnrollmentId)data.renewalEnrollment={connect:{id:source}};
         }
         if (body.action === 'REQUEST_PAYMENT') {
+          if(current.quotedAmount===0 && current.discountAmount?.gt(0))throw httpError(409,'Approval required without payment');
           if (!isAdmin || !['PENDING', 'WAITLIST'].includes(current.status)) throw httpError(403, 'اعتماد الدفع من الإدارة فقط');
           if (expired(course) || courseHasEnded(course)) throw httpError(409, 'انتهت الدورة');
           if (!(await availableSeat(tx, course.id, course.maxStudents))) throw httpError(409, 'اكتملت المقاعد');
@@ -420,7 +459,8 @@ export async function academyRoutes(app: FastifyInstance) {
           });
           await queueFamilyNotification(tx, 'ENROLLMENT', enrollment.id, current.studentId);
           data.status = 'APPROVED';
-          data.paymentStatus = current.quotedAmount === 0 ? 'WAIVED' : current.paymentStatus === 'PAID' ? 'PAID' : body.paymentStatus;
+          Object.assign(data,await consume(tx,current,request.user.id));
+          data.paymentStatus = current.quotedAmount === 0 ? (current.discountAmount?.gt(0)?'PROMOTIONAL':'WAIVED') : current.paymentStatus === 'PAID' ? 'PAID' : body.paymentStatus;
           data.paymentReference = current.paymentStatus === 'PAID' ? current.paymentReference : body.paymentReference;
           data.paidAt =
             current.quotedAmount > 0 && (current.paymentStatus === 'PAID' || body.paymentStatus === 'PAID') ? (current.paidAt ?? new Date()) : null;
@@ -432,6 +472,8 @@ export async function academyRoutes(app: FastifyInstance) {
                 ? 'WAITLIST'
                 : 'CANCELLED';
       }
+      if(data.status==='CANCELLED'||data.status==='REJECTED')Object.assign(data,await releaseQuote(tx,current,request.user.id));
+      if(data.status==='WAITLIST'&&(await checkoutOpen(tx,current)||current.bankTransferSubmittedAt||current.paymentStatus==='PAID'))throw httpError(409,'Payment requires review');
       const result = await tx.courseApplication.update({ where: { id: current.id }, data });
       await audit(tx, request.user.id, `APPLICATION_${body.action}`, current.id, {
         status: result.status,
@@ -460,6 +502,8 @@ export async function academyRoutes(app: FastifyInstance) {
       await lockCourse(tx, found.courseId);
       const current = await tx.courseApplication.findFirst({ where: { id: request.params.id, parentId: parent.id, student: { parentId: parent.id } }, include: { course: true } });
       if (!current) throw httpError(404, 'الطلب غير موجود');
+      checkQuote(current);
+      if(current.quotedAmount<=0)throw httpError(409,'No payment due');
       await validateApplication(tx,current,current.course);
       if (current.status !== 'PAYMENT_READY' || !current.course.bankTransferEnabled || current.paymentStatus !== 'UNPAID' || current.bankTransferSubmittedAt) throw httpError(409, 'التحويل غير متاح لهذا الطلب');
       if (await tx.seatReservation.findUnique({ where: { courseId_studentId: { courseId: current.courseId, studentId: current.studentId } } })) throw httpError(409, 'لديك جلسة دفع بالبطاقة قيد التنفيذ');

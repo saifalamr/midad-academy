@@ -202,6 +202,7 @@ export async function report(payments: LedgerPayment[], applications: Applicatio
     refunded: sum(refunds),
     pending: sum(payments.filter((p) => p.status === 'PENDING')),
     underReview: sum(payments.filter((p) => p.requiresReview && p.status === 'COMPLETED')),
+    discounts: sum(applications.filter(a=>a.status==='APPROVED'&&a.discountAmount?.gt(0)).map(a=>({amount:Number(a.discountAmount),currency:a.currency}))),
     waived: sum(
       applications
         .filter((a) => a.paymentStatus === 'WAIVED')

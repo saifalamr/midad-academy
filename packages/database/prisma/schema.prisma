@@ -1463,6 +1463,13 @@ model ClassroomVisit {
 
 // Academy operations are additive; existing accounts and learning records remain intact.
 model CourseApplication {
+  originalAmount Decimal? @db.Decimal(20,4)
+  discountAmount Decimal? @db.Decimal(20,4)
+  pricing Json?
+  couponId String?
+  coupon AcademyCoupon? @relation(fields:[couponId],references:[id],onDelete:Restrict)
+  couponState String?
+  @@index([couponId,couponState,parentId,studentId])
   renewalEnrollmentId String?
   renewalEnrollment Enrollment? @relation("RenewalSource", fields: [renewalEnrollmentId], references: [id], onDelete: Restrict)
   @@index([renewalEnrollmentId])
@@ -1791,12 +1798,34 @@ model ParentPaymentInvoice {
 }
 
 // Configuration only. Coupon application awaits an approved checkout and stacking policy.
+model SiblingRule {
+  id String @id @default("academy")
+  enabled Boolean
+  percent Decimal @db.Decimal(5,2)
+  minimum Int
+  courseIds String[]
+  statuses String[]
+  paidOnly Boolean
+  allowNew Boolean
+  allowRenewal Boolean
+  startsAt DateTime?
+  endsAt DateTime?
+  updatedAt DateTime @updatedAt
+}
+
 model AcademyCoupon {
+  orders CourseApplication[]
+  active Boolean @default(false)
+  courseIds String[] @default([])
+  perAccount Int?
+  perStudent Int?
+  allowNew Boolean @default(true)
+  allowRenewal Boolean @default(false)
   id String @id @default(cuid())
   code String @unique
   description String @default("")
   kind String
-  value Decimal @db.Decimal(12, 2)
+  value Decimal @db.Decimal(14, 4)
   currency String?
   courseId String?
   course Course? @relation(fields: [courseId], references: [id], onDelete: Restrict)

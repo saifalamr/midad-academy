@@ -115,10 +115,10 @@ export async function adminBatchERoutes(app: FastifyInstance) {
         prisma.teacherProgressReport.count({ where: { publishedAt: { not: null } } }),
       ]),
     ]);
-    const { totals, refunded, net, monthly, timeZone } = await dashboardFinance();
+    const { totals, refunded, net, monthly, discounts,timeZone } = await dashboardFinance();
     return {
       data: {
-        finance: { totals, refunded, net, monthly, timeZone },
+        finance: { totals, refunded, net, monthly, discounts,timeZone },
         requests,
         support,
         messages,
