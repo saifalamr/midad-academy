@@ -38,6 +38,8 @@ export function minor(value: number | string, currency: string, stripe = false) 
 
 type Tx = Prisma.TransactionClient;
 export async function applicationPayment(tx: Tx, id: string) {
+  // Acquire course before application and payment, as in checkout and refund settlement.
+  await tx.$queryRaw`SELECT id FROM "Course" WHERE id = (SELECT "courseId" FROM "CourseApplication" WHERE id = ${id}) FOR UPDATE`;
   await tx.$queryRaw`SELECT id FROM "CourseApplication" WHERE id = ${id} FOR UPDATE`;
   const a = await tx.courseApplication.findUnique({
     where: { id },
@@ -175,6 +177,24 @@ export async function report(payments: LedgerPayment[], applications: Applicatio
     refunds,
     totals: sum(verified),
     refunded: sum(refunds),
+    pending: sum(payments.filter((p) => p.status === 'PENDING')),
+    underReview: sum(payments.filter((p) => p.requiresReview && p.status === 'COMPLETED')),
+    waived: sum(
+      applications
+        .filter((a) => a.paymentStatus === 'WAIVED')
+        .map((a) => ({ amount: a.quotedAmount, currency: a.currency }))
+    ),
+    manual: sum(
+      verified.filter((r) =>
+        ['APPLICATION', 'bank_transfer_verified', 'academy_verified'].includes(r.source)
+      )
+    ),
+    partial: sum(
+      refunds.filter((r) => payments.some((p) => p.id === r.id && p.status === 'COMPLETED'))
+    ),
+    full: sum(
+      refunds.filter((r) => payments.some((p) => p.id === r.id && p.status === 'REFUNDED'))
+    ),
     net: sum(netRows),
     monthly: sum(netRows.filter((r) => calendar && r.date && calendar.format(r.date) === month)),
     byFormat: Object.fromEntries(

@@ -1380,12 +1380,12 @@ function ApplicationCard({
                 <option value="PAID">{en ? 'Payment received' : 'دفع فعلي'}</option>
                 <option value="WAIVED">{en ? 'Approved waiver' : 'إعفاء معتمد'}</option>
                 <option value="REFUNDED">
-                  {en ? 'Refund issued' : 'استرجاع مالي نُفذ فعليًا'}
+                  {en ? 'Request full refund for review' : 'طلب استرداد كامل للمراجعة'}
                 </option>
               </select>
             </label>
             <label className="field">
-              {en ? 'Transaction reference' : 'مرجع العملية'}
+              {en ? 'Transaction reference or refund reason' : 'مرجع العملية أو سبب الاسترداد'}
               <input name="paymentReference" className="input" required maxLength={200} />
             </label>
             <label className="field">

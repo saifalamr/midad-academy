@@ -355,13 +355,14 @@ export async function academyRoutes(app: FastifyInstance) {
         if (body.paymentStatus === 'WAIVED' && ['PAID', 'REFUNDED'].includes(current.paymentStatus))
           throw httpError(409, 'لا تستبدل سجل دفع بإعفاء؛ سجّل الاسترجاع الفعلي أولًا');
         if (!body.paymentReference) throw httpError(400, 'اكتب مرجع العملية أو سبب الإعفاء');
+        if(body.paymentStatus==='PAID' && (current.quotedAmount<=0 || await tx.payment.findUnique({where:{providerPaymentId:body.paymentReference}}))) throw httpError(409,'Payment reference or amount invalid');
         if (body.paymentStatus === 'REFUNDED') {
           const payment = await applicationPayment(tx,current.id);
           await requestRefund(tx,request.user.id,payment.id,String(payment.amount),body.paymentReference,'application:'+current.id+':'+current.version);
         } else {
-        data.paymentStatus = body.paymentStatus;
-        data.paymentReference = body.paymentReference;
-        data.paidAt = body.paymentStatus === 'PAID' ? new Date() : current.paidAt;
+          data.paymentStatus = body.paymentStatus;
+          data.paymentReference = body.paymentReference;
+          data.paidAt = body.paymentStatus === 'PAID' ? new Date() : current.paidAt;
         }
       } else {
         if (!open) throw httpError(409, 'الطلب مغلق؛ استخدم طلب انسحاب أو استرجاع للتسجيل المعتمد');
@@ -388,6 +389,7 @@ export async function academyRoutes(app: FastifyInstance) {
             (!['PAID', 'WAIVED'].includes(current.paymentStatus) && (!['PAID', 'WAIVED'].includes(body.paymentStatus ?? '') || !body.paymentReference))
           )
             throw httpError(400, 'أكد الدفع الفعلي بمرجع أو سجّل سبب إعفاء معتمد');
+          if(current.paymentStatus!=='PAID'&&body.paymentStatus==='PAID'&&await tx.payment.findUnique({where:{providerPaymentId:body.paymentReference}})) throw httpError(409,'Payment reference already recorded');
           const enrollment = await tx.enrollment.upsert({
             where: { courseId_studentId: { courseId: course.id, studentId: current.studentId } },
             create: { courseId: course.id, studentId: current.studentId },

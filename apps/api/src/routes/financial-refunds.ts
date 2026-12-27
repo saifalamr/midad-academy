@@ -10,6 +10,9 @@ import { applicationPayment, minor } from '../lib/finance';
 import { lockCourse } from '../lib/enrollment';
 
 type Tx = Prisma.TransactionClient;
+export const reconciliationClient = config.STRIPE_SECRET_KEY
+  ? new Stripe(config.STRIPE_SECRET_KEY)
+  : null;
 const conflict = () => httpError(409, 'Check payment, refund amount and current status');
 const reason = z.string().trim().min(1).max(500);
 const requestBody = z
@@ -76,7 +79,10 @@ export async function requestRefund(
       throw conflict();
     return prior;
   }
-  minor(amount, p.currency);
+  minor(amount, p.currency, p.provider === 'stripe');
+  if (!['stripe', 'bank_transfer_verified', 'academy_verified'].includes(p.provider))
+    throw httpError(409, 'Unknown payment provider');
+  if (p.provider === 'stripe' && !p.providerPaymentId) throw conflict();
   const reserved = p.refunds
     .filter((r) => !['FAILED', 'REJECTED'].includes(r.state))
     .reduce((n, r) => n.plus(r.amount), value);
@@ -129,9 +135,8 @@ export function providerState(
       : 'PENDING';
 }
 async function verify(r: FinancialRefund, p: Payment, reference: string) {
-  if (p.provider !== 'stripe' || !p.providerPaymentId || !config.STRIPE_SECRET_KEY)
-    throw conflict();
-  const stripe = new Stripe(config.STRIPE_SECRET_KEY);
+  if (p.provider !== 'stripe' || !p.providerPaymentId || !reconciliationClient) throw conflict();
+  const stripe = reconciliationClient;
   const [session, refund] = await Promise.all([
     stripe.checkout.sessions.retrieve(p.providerPaymentId),
     stripe.refunds.retrieve(reference),

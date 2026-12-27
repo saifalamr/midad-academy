@@ -1,3 +1,4 @@
+import { dashboardFinance } from '../lib/finance';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma';
@@ -113,8 +114,10 @@ export async function adminBatchERoutes(app: FastifyInstance) {
         prisma.teacherProgressReport.count({ where: { publishedAt: { not: null } } }),
       ]),
     ]);
+    const { totals, refunded, net, monthly, timeZone } = await dashboardFinance();
     return {
       data: {
+        finance: { totals, refunded, net, monthly, timeZone },
         requests,
         support,
         messages,

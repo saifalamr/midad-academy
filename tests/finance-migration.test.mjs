@@ -1,0 +1,40 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile, readdir } from 'node:fs/promises';
+import { PGlite } from '@electric-sql/pglite';
+
+test('E2 migration preserves pre-existing payment and receipt bytes across currencies', async () => {
+  const db = new PGlite();
+  try {
+    const path = 'packages/database/prisma/migrations';
+    const migration = '20261225100000_financial_integrity';
+    const sql = name => readFile(path + '/' + name + '/migration.sql', 'utf8');
+    for (const name of (await readdir(path)).filter(n => /^\d/.test(n) && n < migration).sort()) {
+      await db.exec(await sql(name));
+    }
+    await db.exec(`
+      INSERT INTO "User" (id,email,"passwordHash",name,role,"updatedAt") VALUES
+        ('a','admin@example.test','fixture','Admin','ADMIN',now()),
+        ('t','teacher@example.test','fixture','Teacher','TEACHER',now()),
+        ('p','family@example.test','fixture','Parent','PARENT',now());
+      INSERT INTO "TeacherProfile" (id,"userId",bio,"hourlyRate",qualifications) VALUES ('tp','t','',0,'{}');
+      INSERT INTO "Course" (id,title,description,"teacherId",level,"ageGroup",price,"updatedAt")
+        VALUES ('c','Fixture','Test','tp','beginner','8',100,now());
+      INSERT INTO "Payment" (id,"userId","courseId",amount,currency,status,provider,"providerPaymentId") VALUES
+        ('p1','p','c',100,'JPY','COMPLETED','stripe','cs_test_one'),
+        ('p2','p','c',1.234,'KWD','REFUNDED','academy_verified','academy:test');
+      INSERT INTO "ParentPaymentInvoice" (id,"paymentId","invoiceNumber",pdf,"issuedById")
+        VALUES ('i','p1','TEST',convert_to('%PDF-1.4 إيصال %%EOF','UTF8'),'a');
+    `);
+    const snapshot = async () => (await db.query(`SELECT p.id,p.amount,p.currency,p.status,p."providerPaymentId",
+      p."createdAt",i."invoiceNumber",encode(i.pdf,'hex') AS bytes
+      FROM "Payment" p LEFT JOIN "ParentPaymentInvoice" i ON i."paymentId"=p.id ORDER BY p.id`)).rows;
+    const before = await snapshot();
+    assert.equal(before.length, 2);
+    await db.transaction(async tx => tx.exec(await sql(migration)));
+    assert.deepEqual(await snapshot(), before);
+    assert.equal((await db.query('SELECT * FROM "FinancialRefund"')).rows.length, 0);
+  } finally {
+    await db.close();
+  }
+});

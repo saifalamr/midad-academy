@@ -19,6 +19,7 @@ type Data = {
   policy: Row | null;
   settings: Row;
   auditRows: Row[];
+  finance: Record<"totals"|"refunded"|"net"|"monthly",Record<string,number>>;
   metrics: Record<string, number>;
 };
 const pages = [
@@ -123,7 +124,10 @@ export function AdminBatchE() {
   function headerAction() {
     if (!data) return;
     if (index === 3) {
-      downloadCsv('midad-verified-report.csv', ['metric', 'count'], Object.entries(data.metrics));
+      downloadCsv('midad-verified-report.csv', ['metric', 'count', 'currency', 'amount'], [
+        ...Object.entries(data.metrics),
+        ...(['totals','refunded','net','monthly'] as const).flatMap(k=>Object.entries(data.finance[k]).map(([c,v])=>[k,null,c,v])),
+      ]);
       return;
     }
     if (index === 5) {
@@ -585,6 +589,7 @@ export function AdminBatchE() {
                 [ui('الألعاب المكتملة'), data.metrics.completedGameAttempts],
                 [ui('الحصص المجدولة'), data.metrics.scheduledSessions],
                 [ui('تقارير التقدم المنشورة'), data.metrics.publishedProgressReports],
+                ...Object.entries(data.finance.net).map(([c,v])=>[(language==='ar'?'صافي المقبوضات':'Net receipts')+' '+c,v]),
               ].map(([label, value]) => (
                 <div key={label} className={`p-gutter-md ${card}`}>
                   <span className="font-label text-label-sm text-light-on-surface-variant">

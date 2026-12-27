@@ -15,3 +15,11 @@ Baseline `59160cc995a43337a6fd708ee7b2aa129f047c14`. Local verification only. No
 ## Initial checks
 
 The isolated API suite passed 98/98 including the two new E2 tests. An initial failure exposed missing RLS, corrected before acceptance. The finance tests use their own verified admin identity to respect rate limits.
+
+## Administration and receipts
+
+- The management form now posts to the registered admin-protected `/api/parent/invoices` route. Manual applications can be selected directly. A single receipt per payment and unique document number are enforced by the existing backend and database. Reissuing identical bytes is idempotent.
+- The print view uses the selected language, direction, browser text shaping and payment snapshot. Administrators can save as PDF, then upload the approved PDF. The existing size, PDF format, family ownership and download safeguards remain. This is an ordinary payment document. No VAT or statutory invoice generation.
+- Currency is selected per course in the admin subscription terms editor. The change applies to future quotes and is audited. No exchange rates. Pending and review amounts are separate from net. Admin financial exports provide signed rows by currency. The reports export includes currency-specific aggregates.
+- New coverage includes a populated migration fixture, verified payment reconciliation and access to historical receipts after cancellation. A separate local API run on loopback port 55433 passed all 99 tests with no skips. Stripe methods were replaced by controlled test responses. The migration test compared the actual bytes and monetary fields before and after the additive SQL.
+- The E2 Playwright journey passed receipt issuance, explicit manual partial refund confirmation, separate USD and JPY CSV entries and English/Arabic switching. Payment screens were inspected at 390, 768 and 1440 px. Existing tables scroll horizontally on narrow screens.

@@ -1207,6 +1207,9 @@ function englishLabel(text: string) {
 }
 const original = (text: string) => text;
 const codes: Record<string, [string, string]> = {
+  bank_transfer_verified: ['تحويل بنكي مؤكد','Verified bank transfer'],
+  academy_verified: ['دفع يدوي مؤكد','Verified manual payment'],
+  stripe: ['دفع إلكتروني عبر Stripe','Stripe checkout'],
   ADMIN_ACADEMY_SETTINGS_UPDATED: ['تحديث إعدادات الأكاديمية', 'Academy settings updated'],
   ADMIN_ANNOUNCEMENT_DRAFTED: ['إعداد مسودة إعلان', 'Announcement drafted'],
   ADMIN_ANNOUNCEMENT_PUBLISHED: ['نشر إعلان', 'Announcement published'],
@@ -1270,6 +1273,11 @@ const codes: Record<string, [string, string]> = {
   ADMIN_STUDENT_NOTE: ['ملاحظة إدارية للطالب', 'Admin student note'],
 };
 const arabicErrors: Record<string, string> = {
+  'Invalid currency precision': 'عدد المنازل العشرية غير صالح لهذه العملة',
+  'Unsupported payment precision': 'المبلغ غير مدعوم لدى مزود الدفع',
+  'Invalid currency': 'العملة غير صالحة',
+  'Payment mismatch': 'الدفعة لا تطابق الطلب',
+  'Payment not confirmed': 'لم يتم تأكيد الدفعة',
   'Account has linked educational records': 'الحساب مرتبط بسجلات تعليمية',
   'Administrator email changes require verified account recovery':
     'تغيير بريد المسؤول يتطلب استرداد الحساب بعد التحقق',

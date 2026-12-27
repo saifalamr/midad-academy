@@ -46,6 +46,7 @@ type Dashboard = {
   activeEnrollments: number;
   todayLessons: number;
   liveRooms: number;
+  financeTimeZone:string|null;
   monthlyCompletedPayments: { currency: string; amount: number }[];
   applications: number;
   placements: number;
@@ -562,9 +563,9 @@ export function AdminBatchA() {
                       : '—',
                   ],
                   [
-                    ui('مدفوعات مكتملة هذا الشهر'),
+                    language==='ar'?'صافي المقبوضات هذا الشهر':'Monthly net receipts',
                     dashboard
-                      ? dashboard.monthlyCompletedPayments.length
+                      ? !dashboard.financeTimeZone ? (language==='ar'?'اضبط المنطقة الزمنية':'Set academy timezone') : dashboard.monthlyCompletedPayments.length
                         ? dashboard.monthlyCompletedPayments
                             .map((p) => `${p.amount.toLocaleString(language)} ${p.currency}`)
                             .join(' • ')
