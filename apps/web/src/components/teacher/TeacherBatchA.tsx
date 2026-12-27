@@ -65,7 +65,7 @@ type StudentRow = {
   avatarUrl: string | null;
   age: number;
   level: string;
-  courses: { id: string; title: string }[];
+  courses: { id: string; title: string; accessStatus?:string }[];
   attendance: { attended: number; total: number };
   pendingReports: number;
 };
@@ -1081,9 +1081,9 @@ export function TeacherStudents() {
                     <h2 className="font-title text-title-md text-primary-navy"><bdi dir="auto">{s.name}</bdi></h2>
                     <p
                       className="font-label text-label-sm text-light-on-surface-variant line-clamp-1"
-                      title={s.courses.map((c) => c.title).join(english ? ', ' : '، ')}
+                      title={s.courses.map((c) => c.title+(c.accessStatus==='EXPIRED'?(english?' (expired)':' (منتهي)'):'')).join(english ? ', ' : '، ')}
                     >
-                      {levelLabel(s.level, english)} • {s.courses.map((c) => c.title).join(english ? ', ' : '، ')}
+                      {levelLabel(s.level, english)} • {s.courses.map((c) => c.title+(c.accessStatus==='EXPIRED'?(english?' (expired)':' (منتهي)'):'')).join(english ? ', ' : '، ')}
                     </p>
                   </div>
                 </div>

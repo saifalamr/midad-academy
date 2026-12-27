@@ -5,6 +5,7 @@ import { API_URL } from '@/lib/config';
 export type StudentContent = { id: string; title: string; description: string; order: number; type: 'VIDEO' | 'PDF' | 'IMAGE' | 'EXERCISE'; duration: number; completed: boolean; unlocked: boolean; contentUrl?: string | null; quiz?: { id: string; title: string } | null };
 export type StudentCourse = { id: string; title: string; description: string; level?: string; format?: string; coverImageUrl?: string | null; teacherName: string; teacherAvatarUrl?: string | null; contents: StudentContent[]; completed: number; total: number; next: StudentContent | null };
 export type StudentOverview = {
+  subscriptions?:{courseId:string;title:string;status:string;expiresAt:string|null}[];
   student: { id: string; level: string; totalPoints: number; uiLanguage?: 'ar' | 'en'; uiTheme?: 'light' | 'dark'; autoSpeak?: boolean; user: { name: string; avatarUrl: string | null } };
   courses: StudentCourse[];
   rewards: { lifetimeXp: number; coins: number; coursePoints: number };

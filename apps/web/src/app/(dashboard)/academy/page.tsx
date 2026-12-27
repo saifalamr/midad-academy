@@ -501,7 +501,7 @@ export default function AcademyPage() {
                       </p>
                       {c.enrollments?.map((e) => (
                         <p key={e.studentId}>
-                          {e.student.user.name}: {labels[e.status] || e.status}
+                          {e.student.user.name}: {e.status==='EXPIRED'?(en?'Expired':'منتهي'):labels[e.status] || e.status}
                         </p>
                       ))}
                       <div className="flow-actions">

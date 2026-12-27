@@ -15,6 +15,7 @@ if (selected.length) {
   for (const group of [
     ['account-menu'],
     ['e2-finance'],
+    ['e3-subscriptions'],
     ['global-language'],
     ['d4-0'],
     ['d4-1'],

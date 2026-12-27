@@ -121,6 +121,11 @@ export default function MyCoursesStitch({ data }: { data: StudentOverview }){
           </div>
         </article>)) : <p className="font-body text-body-md">لا توجد دورات في هذا التصنيف.</p>}
       </section>
+      {data.subscriptions?.filter(s=>s.status!=='ACTIVE').map(s=><section key={s.courseId} className="p-gutter-md rounded-xl bg-light-surface-container-lowest dark:bg-dark-surface-container">
+        <h2 className="font-title text-title-md"><bdi>{s.title}</bdi></h2>
+        {s.status==='EXPIRED'?<Link className="underline" href="/access-expired">{english?'Subscription expired. Ask your parent to renew.':'انتهى الاشتراك. اطلب من ولي أمرك التجديد.'}</Link>:
+        <p>{({PAUSED:english?'Paused':'متوقف مؤقتًا',CANCELLED:english?'Access cancelled':'أُلغي الوصول',COMPLETED:english?'Completed':'مكتمل',PENDING:english?'Pending':'معلق'} as Record<string,string>)[s.status]}</p>}
+      </section>)}
     </main>
 
 

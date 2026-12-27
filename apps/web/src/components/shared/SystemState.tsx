@@ -1,5 +1,6 @@
 'use client';
 import { useSharedLanguage } from '@/components/shared/useSharedLanguage';
+import { useAuth } from '../AuthProvider';
 import Image from 'next/image';
 import Link from 'next/link';
 import './system-states.css';
@@ -16,7 +17,12 @@ const copy = {
 
 export default function SystemState({ kind, onRetry }: { kind: Kind; onRetry?: () => void }) {
   const english = useSharedLanguage();
-  const item = copy[kind];
+  const {user}=useAuth();
+  const item = kind==='expired' && user?.role==='STUDENT' ? {
+    ...copy.expired,href:'/student/progress',
+    en:[copy.expired.en[0],'Ask your parent about renewal. Your progress is saved.','View progress'],
+    ar:[copy.expired.ar[0],'اطلب من ولي أمرك مراجعة التجديد. تقدمك محفوظ.','عرض التقدم']
+  }:copy[kind];
   const [title, description, action] = english ? item.en : item.ar;
   return <main className="shared-system" dir={english ? 'ltr' : 'rtl'}>
     <section className={`shared-system-card shared-system-${kind}`} role={kind === 'error' ? 'alert' : 'status'}>
