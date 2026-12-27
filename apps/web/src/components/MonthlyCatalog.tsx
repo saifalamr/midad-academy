@@ -63,7 +63,7 @@ function coursePrice(price: number, currency: string, language: Language) {
   if (price === 0) return homeMessages[language].priceFallback;
   if (language === 'en') return formatNumber(language, price, { style: 'currency', currency });
   const amount = new Intl.NumberFormat('ar-EG-u-nu-arab', {
-    maximumFractionDigits: 2,
+    maximumFractionDigits: new Intl.NumberFormat('en', {style:'currency',currency}).resolvedOptions().maximumFractionDigits,
   }).format(price);
   const unit =
     currencyNames[currency] || new Intl.DisplayNames(['ar'], { type: 'currency' }).of(currency);

@@ -10,12 +10,16 @@ type Refund = {
   enrollmentId: string | null;
   access: string | null;
   reference: string | null;
+  confirmedAt: string | null;
 };
 type Props = {
   id: string;
   application?: boolean;
   currency: string;
   review?: boolean;
+  course: string;
+  enrollmentName?: (id: string) => string | undefined;
+  closed?: boolean;
   online?: boolean;
   refunds?: Refund[];
   submit: (path: string, body: object) => Promise<void>;
@@ -27,6 +31,9 @@ export function RefundActions({
   application,
   currency,
   review,
+  course,
+  closed,
+  enrollmentName,
   online,
   refunds = [],
   submit,
@@ -36,6 +43,7 @@ export function RefundActions({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const key = useRef('');
+  const requestForm = useRef<HTMLFormElement>(null);
   const states: Record<string, string> = {
     REQUESTED: t('مطلوب', 'Requested'),
     PENDING: t('معتمد بانتظار التحقق', 'Approved, awaiting verification'),
@@ -55,7 +63,10 @@ export function RefundActions({
     setError('');
     try {
       await submit('/api/admin/finance/' + path, body);
-      key.current = '';
+      if (path === 'refunds') {
+        key.current = '';
+        requestForm.current?.reset();
+      }
     } catch {
       setError(
         t(
@@ -74,12 +85,20 @@ export function RefundActions({
         {number(refunds.length)})
       </summary>
       <fieldset disabled={busy} className="space-y-3 py-2">
+        <p dir="auto">{course}</p>
         {refunds.map((r) => (
           <section key={r.id} className="border-b pb-2">
             <p>
               {number(Number(r.amount))} {currency} · {states[r.state]}
             </p>
+            {r.enrollmentId && <p dir="auto">{enrollmentName?.(r.enrollmentId)}</p>}
             <p dir="auto">{r.reason}</p>
+            {r.reference && <p dir="ltr">{r.reference}</p>}
+            {r.confirmedAt && (
+              <time dateTime={r.confirmedAt}>
+                {new Date(r.confirmedAt).toLocaleString(language)}
+              </time>
+            )}
             {r.access && (
               <p>
                 {r.access === 'REVOKE'
@@ -190,46 +209,49 @@ export function RefundActions({
             )}
           </section>
         ))}
-        <form
-          className="space-y-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const form = new FormData(e.currentTarget);
-            const why = form.get('reason');
-            key.current ||= crypto.randomUUID();
-            void run(
-              review ? 'payments/' + id + '/reconcile' : 'refunds',
-              review
-                ? { reason: why }
-                : {
-                    [application ? 'applicationId' : 'paymentId']: id,
-                    requestKey: key.current,
-                    amount: form.get('amount'),
-                    reason: why,
-                  }
-            );
-          }}
-        >
-          {review ? (
-            <p>
-              {t(
-                'تأكيد استلام الدفعة وإدراجها في الإيرادات دون تغيير التسجيل',
-                'Confirm receipt and include in revenue without changing enrollment'
-              )}
-            </p>
-          ) : (
-            <label>
-              {t('مبلغ الاسترداد', 'Refund amount')} ({currency})
-              <input className={field} required name="amount" inputMode="decimal" dir="ltr" />
-            </label>
-          )}
-          {reason}
-          <button className={button}>
-            {review
-              ? t('تأكيد التسوية', 'Confirm reconciliation')
-              : t('طلب استرداد', 'Request refund')}
-          </button>
-        </form>
+        {!closed && (
+          <form
+            ref={requestForm}
+            className="space-y-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const form = new FormData(e.currentTarget);
+              const why = form.get('reason');
+              key.current ||= crypto.randomUUID();
+              void run(
+                review ? 'payments/' + id + '/reconcile' : 'refunds',
+                review
+                  ? { reason: why }
+                  : {
+                      [application ? 'applicationId' : 'paymentId']: id,
+                      requestKey: key.current,
+                      amount: form.get('amount'),
+                      reason: why,
+                    }
+              );
+            }}
+          >
+            {review ? (
+              <p>
+                {t(
+                  'تأكيد استلام الدفعة وإدراجها في الإيرادات دون تغيير التسجيل',
+                  'Confirm receipt and include in revenue without changing enrollment'
+                )}
+              </p>
+            ) : (
+              <label>
+                {t('مبلغ الاسترداد', 'Refund amount')} ({currency})
+                <input className={field} required name="amount" inputMode="decimal" dir="ltr" />
+              </label>
+            )}
+            {reason}
+            <button className={button}>
+              {review
+                ? t('تأكيد التسوية', 'Confirm reconciliation')
+                : t('طلب استرداد', 'Request refund')}
+            </button>
+          </form>
+        )}
       </fieldset>
       {error && <p role="alert">{error}</p>}
     </details>

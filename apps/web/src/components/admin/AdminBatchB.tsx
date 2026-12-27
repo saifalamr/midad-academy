@@ -112,6 +112,7 @@ type Rubric = {
   active: boolean;
 };
 type Overview = {
+  currencies: string[];
   programs: Program[];
   assets: Asset[];
   courses: Course[];
@@ -207,6 +208,7 @@ function Input({
       <input dir={type === "text" ? "auto" : undefined}
         name={name}
         type={type}
+        step={name==='price'?'any':undefined}
         required={required}
         defaultValue={defaultValue}
         className={field}
@@ -439,6 +441,7 @@ export function AdminBatchB() {
       month: val(f, 'month'),
       timeZone: val(f, 'timeZone'),
       price: Number(val(f, 'price')),
+      currency: val(f, 'currency'),
       billingPeriod: val(f, 'billingPeriod'),
       maxStudents: Number(val(f, 'maxStudents')),
       format: val(f, 'format'),
@@ -1099,7 +1102,12 @@ export function AdminBatchB() {
                   label={ui("المنطقة الزمنية")}
                   defaultValue={course?.timeZone || 'Europe/Istanbul'}
                 />
-                <Input name="price" label={ui("السعر")} type="number" defaultValue={course?.price ?? 0} />
+                <div className="grid grid-cols-2 gap-2">
+                  <Input name="price" label={ui("السعر")} type="number" defaultValue={course?.price ?? 0} />
+                  <Select name="currency" label={language==='ar'?'العملة':'Currency'} defaultValue={course?.currency??'USD'}>
+                    {Array.from(new Set([course?.currency??'USD',...(data?.currencies??[])])).map(c=><option key={c}>{c}</option>)}
+                  </Select>
+                </div>
                 <Input
                   name="billingPeriod"
                   label={ui("مدة الفوترة")}
@@ -1686,7 +1694,7 @@ export function AdminBatchB() {
                   <strong>{ui("السعة:")}</strong> {preview.maxStudents && number(Number(preview.maxStudents))}
                 </p>
                 <p>
-                  <strong>{ui("السعر:")}</strong> {preview.price && number(Number(preview.price))}
+                  <strong>{ui("السعر:")}</strong> {preview.price && number(Number(preview.price))} {preview.currency}
                 </p>
                 <p>
                   <strong>{ui("الحالة:")}</strong>{' '}

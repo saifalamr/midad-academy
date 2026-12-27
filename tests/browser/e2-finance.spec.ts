@@ -33,8 +33,9 @@ test('E2 bilingual payment documents and currency-separated exports', async ({
   await db.$disconnect();
   const { token } = await previewLogin(request, 'admin@preview.midad.test');
   await page.addInitScript((token) => {
-    localStorage.setItem('token', token);
+    if (window !== window.top) return;
     if (!sessionStorage.chosen) {
+      localStorage.setItem('token', token);
       localStorage.setItem('midad-language:guest', 'en');
       sessionStorage.chosen = '1';
     }
@@ -43,14 +44,36 @@ test('E2 bilingual payment documents and currency-separated exports', async ({
   const select = page.locator('select[name=paymentId]');
   await select.selectOption(paid[0].id);
   await page.locator('input[name=invoiceNumber]').fill('TEST-' + randomUUID());
-  await page
-    .locator('input[name=pdf]')
-    .setInputFiles({
-      name: 'test.pdf',
-      mimeType: 'application/pdf',
-      buffer: Buffer.from('%PDF-1.4\n%%EOF'),
-    });
-  const result = page.waitForResponse((r) => r.url().endsWith('/api/parent/invoices'));
+  const printReceipt = async (en: boolean) => {
+    await page
+      .getByRole('button', { name: en ? 'Print receipt or save PDF' : 'طباعة الإيصال أو حفظ PDF' })
+      .click();
+    const frame = page.frames().at(-1)!;
+    await expect(select).toHaveValue(en ? paid[0].id : paid[1].id);
+    await expect(frame.locator('html')).toHaveAttribute('dir', en ? 'ltr' : 'rtl');
+    await expect(frame.locator('body')).toContainText(en ? 'Payment receipt' : 'إيصال دفع');
+    await expect(frame.locator('body')).toContainText(en ? 'not a tax invoice' : 'غير ضريبي');
+    const printPage = await page.context().newPage();
+    await printPage.setContent(await frame.content());
+    const pdf = await printPage.pdf({ format: 'A4' });
+    await printPage.close();
+    expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
+    expect(pdf.length).toBeGreaterThan(1000);
+    return pdf;
+  };
+  const englishPdf = await printReceipt(true);
+  await page.bringToFront();
+  await expect(select).toHaveValue(paid[0].id);
+  await expect(page.locator('input[name=invoiceNumber]')).not.toHaveValue('');
+  await page.locator('input[name=pdf]').setInputFiles({
+    name: 'test.pdf',
+    mimeType: 'application/pdf',
+    buffer: englishPdf,
+  });
+  expect(await select.evaluate((s) => s.closest('form')!.checkValidity())).toBeTruthy();
+  const result = page.waitForResponse((r) => r.url().endsWith('/api/parent/invoices'), {
+    timeout: 15000,
+  });
   await page.locator('form:has(select[name=paymentId]) button:not([type=button])').click();
   expect((await result).status()).toBe(201);
   await expect(select.locator('option[value="' + paid[0].id + '"]')).toHaveCount(0);
@@ -87,4 +110,21 @@ test('E2 bilingual payment documents and currency-separated exports', async ({
   await page.getByRole('button', { name: 'Switch to Arabic' }).first().click();
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
   await expect(page.getByText(/صافي المقبوضات/).first()).toBeVisible();
+  await page.goto('/admin?screen=payments');
+  await select.selectOption(paid[1].id);
+  await page.locator('input[name=invoiceNumber]').fill('AR-' + randomUUID());
+  await printReceipt(false);
+  await page.goto('/admin?screen=course-builder');
+  await expect(
+    page
+      .locator('select[name=currency] option[value=KWD], select[name=currency] option')
+      .filter({ hasText: 'KWD' })
+  ).toHaveCount(1);
+  await page.locator('select[name=currency]').selectOption({ label: 'KWD' });
+  await page.locator('input[name=price]').fill('12.345');
+  expect(
+    await page
+      .locator('input[name=price]')
+      .evaluate((input: HTMLInputElement) => input.validity.valid)
+  ).toBeTruthy();
 });

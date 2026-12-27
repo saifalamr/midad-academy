@@ -115,10 +115,8 @@ function PaymentSuccessContent() {
                   {en ? 'We charged' : 'المبلغ المدفوع'}{' '}
                   <span className="font-medium text-gray-700">
                     {formatNumber(language, result.payment.amount, {
-                      minimumFractionDigits: 2,
-                      maximumFractionDigits: 2,
-                    })}{' '}
-                    {result.payment.currency}
+                      style: 'currency', currency: result.payment.currency, currencyDisplay: 'code',
+                    })}
                   </span>
                   .
                 </>

@@ -29,3 +29,11 @@ The isolated API suite passed 98/98 including the two new E2 tests. An initial f
 The same ledger supplies dashboard, payer directory, reporting and finance totals. A matching receipt must belong to the same course and payer or have a direct application link. Administrator review, pending, waiver, manual and full/partial refund breakdowns are currency-specific. A fully repaid payment contributes its cumulative confirmed refund amount to the full category. Amounts awaiting review never enter confirmed gross.
 
 API tests covered request races, duplicate IDs, approvals, pending and failed transfers, rejection, explicit access decisions, retained skill progress, duplicate documents, cross-family denial, Stripe intent and amount mismatch, idempotent success, and agreement across reports. The expanded suite passed 99/99 again. Six migration, configuration and calendar checks passed. The populated migration test runs with `node --test tests/finance-migration.test.mjs`.
+
+## Currency and print follow-up
+
+The creation and editing forms both use the API currency catalog. Catalog pricing and the success page honor currency precision. Fixed coupon configuration retains the original two-decimal storage limit and rejects values that would silently round. No coupon redemption or exchange-rate behavior was added.
+
+The receipt journey prints Arabic and English content with matching direction, checks the non-tax designation, generates actual Chromium PDF bytes and submits the English PDF. The initial test injected its authentication token into the print frame, which correctly triggered session revalidation. The fixture now initializes only on the first top-level navigation. Assertions check that printing preserves the selection and receipt number.
+
+The initial LiveKit check failed because the local build lacked loopback origins in the content security policy. Rebuilding with the repository CI values `NEXT_PUBLIC_API_URL=http://127.0.0.1:4000` and `LIVEKIT_URL=ws://127.0.0.1:7880` restored synchronization. The unmodified real LiveKit test passed. No CSP or security settings changed.
