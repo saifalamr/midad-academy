@@ -1,4 +1,4 @@
-import {quote,checkQuote,consume,releaseQuote,recordQuote,checkoutOpen} from '../lib/discounts';
+import {quote,validateGrant,consume,releaseQuote,recordQuote,checkoutOpen} from '../lib/discounts';
 import { accessState, expired, renewalSource, validateApplication } from '../lib/entitlement';
 import { applicationPayment } from '../lib/finance';
 import { requestRefund } from './financial-refunds';
@@ -418,7 +418,7 @@ export async function academyRoutes(app: FastifyInstance) {
       } else {
         if (!open) throw httpError(409, 'الطلب مغلق؛ استخدم طلب انسحاب أو استرجاع للتسجيل المعتمد');
         if(body.action==='REQUEST_PAYMENT'||body.action==='APPROVE'){
-          checkQuote(current);
+          await validateGrant(tx,current);
           const source=await validateApplication(tx,current,course);
           if(source&&!current.renewalEnrollmentId)data.renewalEnrollment={connect:{id:source}};
         }
@@ -503,7 +503,7 @@ export async function academyRoutes(app: FastifyInstance) {
       await lockCourse(tx, found.courseId);
       const current = await tx.courseApplication.findFirst({ where: { id: request.params.id, parentId: parent.id, student: { parentId: parent.id } }, include: { course: true } });
       if (!current) throw httpError(404, 'الطلب غير موجود');
-      checkQuote(current);
+      await validateGrant(tx,current);
       if(current.quotedAmount<=0)throw httpError(409,'No payment due');
       await validateApplication(tx,current,current.course);
       if (current.status !== 'PAYMENT_READY' || !current.course.bankTransferEnabled || current.paymentStatus !== 'UNPAID' || current.bankTransferSubmittedAt) throw httpError(409, 'التحويل غير متاح لهذا الطلب');

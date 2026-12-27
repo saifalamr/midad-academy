@@ -1,4 +1,4 @@
-import {checkQuote,consume,releaseQuote} from '../lib/discounts';
+import {checkQuote,validateGrant,consume,releaseQuote} from '../lib/discounts';
 import { expired, validateApplication } from '../lib/entitlement';
 import { minor } from '../lib/finance';
 import type { FastifyInstance } from 'fastify';
@@ -118,7 +118,7 @@ async function fulfillApplicationCheckout(session: CheckoutSession, applicationI
     const existing = await tx.enrollment.findUnique({ where: { courseId_studentId: { courseId, studentId } } });
     // A captured payment remains evidence if eligibility changed during Stripe checkout.
     let eligible=application.student.parentId===application.parentId;
-    try { await validateApplication(tx,application,course); }
+    try { await validateGrant(tx,application);await validateApplication(tx,application,course); }
     catch(error){if((error as {statusCode?:number}).statusCode!==409)throw error;eligible=false;}
     const hasSeat = eligible && (existing?.status === 'ACTIVE' || await availableSeat(tx, courseId, course.maxStudents, reservation.id));
     const payment = await tx.payment.create({ data: { applicationId,userId, courseId, amount: application.quotedAmount, currency: application.currency, status: 'COMPLETED', provider: 'stripe', providerPaymentId: session.id, requiresReview: !hasSeat } });
@@ -153,7 +153,7 @@ export async function startPaidCheckout(
     if (expired(current)) throw httpError(409,"Subscription expired");
     if (applicationId) {
       const application = await tx.courseApplication.findUnique({ where: { id: applicationId }, include: { parent: { select: { userId: true } }, student: { select: { parentId: true } } } });
-      if(application){checkQuote(application);await validateApplication(tx,application,current);}
+      if(application){await validateGrant(tx,application);await validateApplication(tx,application,current);}
       if (!application || application.parent.userId !== userId || application.student.parentId !== application.parentId || application.studentId !== studentId || application.courseId !== courseId || application.status !== 'PAYMENT_READY' || application.paymentStatus !== 'UNPAID' || application.bankTransferSubmittedAt || !current.onlinePaymentEnabled || courseHasEnded(current) || application.quotedAmount !== course.price || application.currency !== course.currency) throw httpError(409, 'Application is no longer payable');
     }
     const enrollment = await tx.enrollment.findUnique({
@@ -215,7 +215,7 @@ export async function paymentRoutes(app: FastifyInstance) {
     if (application.status !== 'PAYMENT_READY' || application.paymentStatus !== 'UNPAID' || application.bankTransferSubmittedAt || !application.course.onlinePaymentEnabled || courseHasEnded(application.course)) throw httpError(409, 'Online payment is not available for this application');
     if (application.quotedAmount <= 0) throw httpError(409, 'No online payment is due');
     await validateApplication(prisma,application,application.course);
-    checkQuote(application);
+    await validateGrant(prisma,application);
     const account=await stripe.accounts.retrieveCurrent();
     if(!account.country || !(await stripe.countrySpecs.retrieve(account.country)).supported_payment_currencies.includes(application.currency.toLowerCase())) throw httpError(400,'Unsupported checkout currency');
     return { data: await startPaidCheckout({ id: application.courseId, title: application.course.title, price: application.quotedAmount, currency: application.currency }, application.studentId, request.user.id, application.parent.user.email, params => stripe.checkout.sessions.create(params), application.id) };

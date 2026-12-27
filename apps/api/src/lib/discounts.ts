@@ -83,52 +83,8 @@ export async function quote(tx: Tx, o: Order, price: number, code?: string, orde
   }
   const rule = await tx.siblingRule.findUnique({ where: { id: 'academy' } });
   if (!linkedRenewal && rule?.enabled && applies(rule, o, now)) {
-    const siblings = await tx.enrollment.findMany({
-      where: {
-        student: { parentId: o.parentId },
-        studentId: { not: o.studentId },
-        status: {
-          in: rule.statuses.filter((s) => s !== 'CANCELLED') as (
-            | 'ACTIVE'
-            | 'COMPLETED'
-            | 'PAUSED'
-          )[],
-        },
-        enrolledAt: { lte: now },
-        course: { OR: [{ subscriptionEndsAt: null }, { subscriptionEndsAt: { gt: now } }] },
-      },
-      select: { studentId: true, courseId: true },
-    });
-    const qualified = new Set<string>();
-    for (const row of siblings) {
-      if (rule.paidOnly) {
-        const a = await tx.courseApplication.findFirst({
-          where: {
-            ...row,
-            parentId: o.parentId,
-            status: 'APPROVED',
-            paymentStatus: 'PAID',
-            paidAt: { not: null },
-            quotedAmount: { gt: 0 },
-          },
-        });
-        if (
-          !a ||
-          (await tx.payment.findFirst({
-            where: {
-              OR: [
-                { applicationId: a.id },
-                ...(a.paymentReference ? [{ providerPaymentId: a.paymentReference }] : []),
-              ],
-              NOT: { status: 'COMPLETED', requiresReview: false },
-            },
-          }))
-        )
-          continue;
-      }
-      qualified.add(row.studentId);
-    }
-    if (qualified.size >= rule.minimum) sibling = percent(rule.percent);
+    const count = await qualifyingSiblings(tx, o, rule, now);
+    if (count >= rule.minimum) sibling = percent(rule.percent);
   }
   const best = Math.max(coupon, sibling);
   const selected = best === 0 ? 'NONE' : coupon > sibling ? 'COUPON' : 'SIBLING';
@@ -142,6 +98,13 @@ export async function quote(tx: Tx, o: Order, price: number, code?: string, orde
     finalUnits: units - best,
     couponUnits: coupon,
     siblingUnits: sibling,
+    siblingTerms:
+      selected === 'SIBLING' && rule
+        ? { statuses: rule.statuses, minimum: rule.minimum, paidOnly: rule.paidOnly }
+        : null,
+    studentId: o.studentId,
+    courseId: o.courseId,
+    parentId: o.parentId,
     code: c?.code ?? null,
     couponId: c?.id ?? null,
     couponKind: c?.kind ?? null,
@@ -163,6 +126,77 @@ export async function quote(tx: Tx, o: Order, price: number, code?: string, orde
   };
 }
 
+type FamilyTerms = { statuses: string[]; minimum: number; paidOnly: boolean };
+async function qualifyingSiblings(tx: Tx, o: Order, rule: FamilyTerms, now: Date) {
+  const siblings = await tx.enrollment.findMany({
+    where: {
+      student: { parentId: o.parentId },
+      studentId: { not: o.studentId },
+      status: {
+        in: rule.statuses.filter((s) => s !== 'CANCELLED') as ('ACTIVE' | 'COMPLETED' | 'PAUSED')[],
+      },
+      enrolledAt: { lte: now },
+      course: { OR: [{ subscriptionEndsAt: null }, { subscriptionEndsAt: { gt: now } }] },
+    },
+    select: { studentId: true, courseId: true },
+  });
+  const qualified = new Set<string>();
+  for (const row of siblings) {
+    if (rule.paidOnly) {
+      const a = await tx.courseApplication.findFirst({
+        where: {
+          ...row,
+          parentId: o.parentId,
+          status: 'APPROVED',
+          paymentStatus: 'PAID',
+          paidAt: { not: null },
+          quotedAmount: { gt: 0 },
+        },
+      });
+      if (
+        !a ||
+        (await tx.payment.findFirst({
+          where: {
+            OR: [
+              { applicationId: a.id },
+              ...(a.paymentReference ? [{ providerPaymentId: a.paymentReference }] : []),
+            ],
+            NOT: { status: 'COMPLETED', requiresReview: false },
+          },
+        }))
+      )
+        continue;
+    }
+    qualified.add(row.studentId);
+  }
+
+  return qualified.size;
+}
+
+// Retain approved terms while checking the actual grants against today's ownership and cutoff.
+export async function validateGrant(tx: Tx, a: CourseApplication) {
+  checkQuote(a);
+  if (!a.pricing) return;
+  const saved = a.pricing as Record<string, Prisma.JsonValue>;
+  if (
+    saved.studentId !== a.studentId ||
+    saved.courseId !== a.courseId ||
+    saved.parentId !== a.parentId ||
+    saved.kind !== a.kind ||
+    saved.currency !== a.currency ||
+    saved.finalUnits !== minor(a.quotedAmount, a.currency) ||
+    (saved.selected === 'COUPON' &&
+      (!a.couponId ||
+        saved.couponId !== a.couponId ||
+        !['RESERVED', 'CONFIRMED'].includes(a.couponState ?? '')))
+  )
+    throw httpError(409, 'Refresh pricing');
+  if (saved.selected === 'SIBLING' && a.paymentStatus === 'UNPAID' && !a.bankTransferSubmittedAt) {
+    const terms = saved.siblingTerms as FamilyTerms;
+    if (!terms || (await qualifyingSiblings(tx, a, terms, new Date())) < terms.minimum)
+      throw httpError(409, 'Refresh pricing');
+  }
+}
 export function checkQuote(a: CourseApplication) {
   if (!a.pricing) return;
   if (
