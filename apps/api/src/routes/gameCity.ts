@@ -1,3 +1,4 @@
+import { entitled } from '../lib/entitlement';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma';
@@ -27,7 +28,7 @@ export async function gameCityRoutes(app: FastifyInstance) {
     return { data: { worlds, courses, games, audio } };
   });
   async function student(userId: string) { return prisma.studentProfile.findUnique({ where: { userId }, select: { id: true, level: true, totalPoints: true, user: { select: { name: true, avatarUrl: true } } } }); }
-  async function studentCourses(studentId: string) { const rows = await prisma.enrollment.findMany({ where: { studentId, status: 'ACTIVE' }, select: { courseId: true } }); return new Set(rows.map((row) => row.courseId)); }
+  async function studentCourses(studentId: string) { const rows = await prisma.enrollment.findMany({ where: { studentId, ...entitled() }, select: { courseId: true } }); return new Set(rows.map((row) => row.courseId)); }
   const versionSelect = { where: { publishedAt: { not: null } }, orderBy: { version: 'desc' as const }, take: 1, select: { id: true, version: true, publishedAt: true, rewardXp: true, rewardCoins: true, rewardCoursePoints: true } };
   const worldInclude = { courses: { select: { courseId: true, course: { select: { title: true } } } }, games: { include: { versions: versionSelect, assignments: { select: { courseId: true } }, teacherAssignments: { select: { studentId: true, session: { select: { courseId: true, individualStudentId: true } } } } }, orderBy: { createdAt: 'asc' as const } } };
   function worldAccess(world: { allowedLevels: string[]; courses: { courseId: string }[] }, level: string, courses: Set<string>) {

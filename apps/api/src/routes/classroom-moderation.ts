@@ -1,3 +1,4 @@
+import { entitled } from '../lib/entitlement';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma';
@@ -21,7 +22,7 @@ export async function classroomModerationRoutes(app: FastifyInstance) {
           course: {
             include: {
               enrollments: {
-                where: { status: 'ACTIVE', student: { user: { role: 'STUDENT' } } },
+                where: { ...entitled(), student: { user: { role: 'STUDENT' } } },
                 include: { student: { include: { user: { select: { id: true, name: true } } } } },
               },
             },
@@ -102,7 +103,7 @@ export async function classroomModerationRoutes(app: FastifyInstance) {
           !(await tx.enrollment.findFirst({
             where: {
               courseId: session.courseId,
-              status: 'ACTIVE',
+              ...entitled(),
               student: { userId: body.userId, user: { role: 'STUDENT' } },
             },
           }))
@@ -147,7 +148,7 @@ export async function classroomModerationRoutes(app: FastifyInstance) {
     const session = await prisma.classSession.findFirst({ where: { courseId: request.params.courseId, status: 'LIVE', teacher: { userId: request.user.id } },
       select: { id: true, microphoneVersion: true, cameraVersion: true, liveKitRoomId: true,
         speakingPermissions: { select: { userId: true } }, cameraRestrictions: { select: { userId: true } },
-        course: { select: { drawingPermissions: { select: { userId: true } }, enrollments: { where: { status: 'ACTIVE' }, select: { student: { select: { userId: true, user: { select: { name: true } } } } } } } } } });
+        course: { select: { drawingPermissions: { select: { userId: true } }, enrollments: { where: { ...entitled() }, select: { student: { select: { userId: true, user: { select: { name: true } } } } } } } } } });
     if (!session) throw httpError(404, 'Live classroom unavailable');
     const connected = session.liveKitRoomId ? await roomService().listParticipants(session.liveKitRoomId) : [];
     return { data: { sessionId: session.id, microphoneVersion: session.microphoneVersion, cameraVersion: session.cameraVersion,
@@ -160,7 +161,7 @@ export async function classroomModerationRoutes(app: FastifyInstance) {
   app.get<{ Params: { courseId: string } }>('/cameras/:courseId', { preHandler: [app.authenticate] }, async (request) => {
     if (request.user.role !== 'TEACHER') throw httpError(403, 'Teacher access required');
     const session = await prisma.classSession.findFirst({ where: { courseId: request.params.courseId, status: 'LIVE', teacher: { userId: request.user.id } },
-      select: { id: true, cameraVersion: true, cameraRestrictions: { select: { userId: true } }, course: { select: { enrollments: { where: { status: 'ACTIVE' }, select: { student: { select: { userId: true, user: { select: { name: true } } } } } } } } } });
+      select: { id: true, cameraVersion: true, cameraRestrictions: { select: { userId: true } }, course: { select: { enrollments: { where: { ...entitled() }, select: { student: { select: { userId: true, user: { select: { name: true } } } } } } } } } });
     if (!session) throw httpError(404, 'Live classroom unavailable');
     return { data: { sessionId: session.id, version: session.cameraVersion,
       students: session.course.enrollments.map(item => ({ userId: item.student.userId, name: item.student.user.name, allowed: !session.cameraRestrictions.some(restriction => restriction.userId === item.student.userId) })) } };
@@ -172,7 +173,7 @@ export async function classroomModerationRoutes(app: FastifyInstance) {
       await lockCourse(tx, request.params.courseId);
       const session = await tx.classSession.findFirst({ where: { id: body.sessionId, courseId: request.params.courseId, status: 'LIVE', teacher: { userId: request.user.id } } });
       if (!session || session.cameraVersion !== body.version) throw httpError(409, 'Classroom permission changed; reload');
-      const enrollment = await tx.enrollment.findFirst({ where: { courseId: session.courseId, status: 'ACTIVE', student: { userId: body.userId } } });
+      const enrollment = await tx.enrollment.findFirst({ where: { courseId: session.courseId, ...entitled(), student: { userId: body.userId } } });
       if (!enrollment) throw httpError(404, 'Student is not enrolled');
       if (body.allowed) await tx.sessionCameraRestriction.deleteMany({ where: { sessionId: session.id, userId: body.userId } });
       else await tx.sessionCameraRestriction.upsert({ where: { sessionId_userId: { sessionId: session.id, userId: body.userId } }, create: { sessionId: session.id, userId: body.userId }, update: {} });
@@ -207,7 +208,7 @@ export async function classroomModerationRoutes(app: FastifyInstance) {
         !(await prisma.enrollment.findFirst({
           where: {
             courseId: session.courseId,
-            status: 'ACTIVE',
+            ...entitled(),
             student: { userId: request.user.id },
           },
         }))

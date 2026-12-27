@@ -1,3 +1,4 @@
+import { entitled } from '../lib/entitlement';
 import { dashboardFinance } from '../lib/finance';
 import type { FastifyInstance } from 'fastify';
 import bcrypt from 'bcryptjs';
@@ -75,7 +76,7 @@ export async function adminBatchARoutes(app: FastifyInstance) {
       prisma.user.count({ where: { role: 'PARENT' } }),
       prisma.user.count({ where: { role: 'TEACHER' } }),
       prisma.course.count(),
-      prisma.enrollment.count({ where: { status: 'ACTIVE' } }),
+      prisma.enrollment.count({ where: { ...entitled() } }),
       prisma.classSession.count({
         where: { scheduledAt: { gte: dayStart, lt: dayEnd }, status: { not: 'CANCELLED' } },
       }),

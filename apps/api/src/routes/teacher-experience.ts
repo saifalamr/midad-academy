@@ -1,3 +1,4 @@
+import { entitled, accessState } from '../lib/entitlement';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma';
@@ -79,7 +80,7 @@ export async function teacherExperienceRoutes(app: FastifyInstance) {
           format: true,
           coverImageUrl: true,
           timeZone: true,
-          _count: { select: { enrollments: { where: { status: 'ACTIVE' } }, content: true } },
+          _count: { select: { enrollments: { where: { ...entitled() } }, content: true } },
           classSessions: {
             where: {
               status: { in: ['SCHEDULED', 'LIVE'] },
@@ -163,7 +164,7 @@ export async function teacherExperienceRoutes(app: FastifyInstance) {
       }),
     ]);
     const students = await prisma.enrollment.findMany({
-      where: { status: 'ACTIVE', course: { teacherId } },
+      where: { ...entitled(), course: { teacherId } },
       select: { studentId: true },
       distinct: ['studentId'],
     });
@@ -371,8 +372,8 @@ export async function teacherExperienceRoutes(app: FastifyInstance) {
       select: {
         studentId: true,
         courseId: true,
-        enrolledAt: true,
-        course: { select: { title: true } },
+        enrolledAt: true,status:true,
+        course: { select: { title: true,subscriptionEndsAt:true } },
         student: {
           select: { level: true, age: true, user: { select: { name: true, avatarUrl: true } } },
         },
@@ -416,7 +417,7 @@ export async function teacherExperienceRoutes(app: FastifyInstance) {
           avatarUrl: student.user.avatarUrl,
           age: student.age,
           level: student.level,
-          courses: related.map((entry) => ({ id: entry.courseId, title: entry.course.title })),
+          courses: related.map((entry) => ({ id: entry.courseId, title: entry.course.title,accessStatus:accessState(entry) })),
           attendance: {
             attended: attendance.filter(
               (entry) =>

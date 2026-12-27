@@ -1,3 +1,4 @@
+import { entitled } from '../lib/entitlement';
 import type { FastifyInstance } from 'fastify';
 import { Prisma } from '@prisma/client';
 import { z } from 'zod';
@@ -312,7 +313,7 @@ export async function quizRoutes(app: FastifyInstance) {
           where: {
             studentId: studentProfile.id,
             courseId: quiz.content.courseId,
-            status: 'ACTIVE',
+            ...entitled(),
           },
         });
         if (!enrollment) throw httpError(403, 'You cannot submit this quiz');

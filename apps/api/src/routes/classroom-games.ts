@@ -1,3 +1,4 @@
+import { entitled } from '../lib/entitlement';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma';
@@ -43,7 +44,7 @@ export async function classroomGameRoutes(app: FastifyInstance) {
         select: { id: true, type: true, world: { select: { allowedLevels: true } }, versions: { where: { publishedAt: { not: null } }, orderBy: { version: 'desc' }, take: 1 } },
       });
       if (!game) throw httpError(400, 'Select an approved published game for this course');
-      const students = await tx.enrollment.findMany({ where: { courseId, status: 'ACTIVE', ...(session.individualStudentId ? { studentId: session.individualStudentId } : {}) }, select: { student: { select: { level: true } } } });
+      const students = await tx.enrollment.findMany({ where: { courseId, ...entitled(), ...(session.individualStudentId ? { studentId: session.individualStudentId } : {}) }, select: { student: { select: { level: true } } } });
       if (!students.length || students.some(row => !game.world.allowedLevels.includes(row.student.level)))
         throw httpError(400, 'Game level does not match the enrolled classroom students');
       const active = await tx.teacherGameAssignment.findFirst({ where: { sessionId: session.id, mode: { in: ['CLASSROOM', 'CLASSROOM_INDIVIDUAL', 'CLASSROOM_GROUP'] }, launchedAt: { not: null }, endedAt: null } });

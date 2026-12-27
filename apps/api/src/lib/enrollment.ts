@@ -1,3 +1,4 @@
+import { expired } from './entitlement';
 import type { Prisma } from '@prisma/client';
 import { prisma } from './prisma';
 import { httpError } from './access';
@@ -21,6 +22,7 @@ export async function availableSeat(tx: Prisma.TransactionClient, courseId: stri
 export async function enrollFree(courseId: string, studentId: string) {
   return prisma.$transaction(async tx => {
     const course = await lockCourse(tx, courseId);
+    if (expired(course)) throw httpError(409,'Subscription expired');
     if (course.price > 0) throw httpError(402, 'Purchase this course through checkout first');
     const existing = await tx.enrollment.findUnique({ where: { courseId_studentId: { courseId, studentId } } });
     if (existing?.status === 'ACTIVE') throw httpError(409, 'You are already enrolled in this course');

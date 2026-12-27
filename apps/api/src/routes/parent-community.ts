@@ -1,3 +1,4 @@
+import { entitled } from '../lib/entitlement';
 import { createSessionId } from '../lib/tracked-session';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import bcrypt from 'bcryptjs';
@@ -25,20 +26,20 @@ function clearDelegation(reply: { header: (name: string, value: string | string[
 export async function parentCommunityRoutes(app: FastifyInstance) {
   app.get('/teacher-threads', { preHandler: [app.authenticate] }, async (request) => {
     const parent = await parentFor(request.user);
-    const enrollments = await prisma.enrollment.findMany({ where: { student: { parentId: parent.id }, status: 'ACTIVE' }, select: { studentId: true, courseId: true, student: { select: { user: { select: { name: true, avatarUrl: true } } } }, course: { select: { title: true, teacherId: true, teacher: { select: { user: { select: { name: true, avatarUrl: true } } } } } } } });
+    const enrollments = await prisma.enrollment.findMany({ where: { student: { parentId: parent.id }, ...entitled() }, select: { studentId: true, courseId: true, student: { select: { user: { select: { name: true, avatarUrl: true } } } }, course: { select: { title: true, teacherId: true, teacher: { select: { user: { select: { name: true, avatarUrl: true } } } } } } } });
     return { data: enrollments.map((item) => ({ studentId: item.studentId, studentName: item.student.user.name, courseId: item.courseId, courseTitle: item.course.title, teacherId: item.course.teacherId, teacherName: item.course.teacher.user.name, teacherAvatarUrl: item.course.teacher.user.avatarUrl })) };
   });
   app.get<{ Params: { childId: string; courseId: string } }>('/teacher-threads/:childId/:courseId', { preHandler: [app.authenticate] }, async (request) => {
     const child = await childFor(request.user, id.parse(request.params.childId));
     const courseId = id.parse(request.params.courseId);
-    const enrolled = await prisma.enrollment.findFirst({ where: { studentId: child.id, courseId, status: 'ACTIVE' } });
+    const enrolled = await prisma.enrollment.findFirst({ where: { studentId: child.id, courseId, ...entitled() } });
     if (!enrolled) throw httpError(404, 'المحادثة غير متاحة');
     return { data: await prisma.parentTeacherMessage.findMany({ where: { studentId: child.id, courseId }, select: { id: true, body: true, senderId: true, createdAt: true, attachmentUrl: true, attachmentName: true }, orderBy: { createdAt: 'asc' }, take: 200 }) };
   });
   app.post<{ Params: { childId: string; courseId: string } }>('/teacher-threads/:childId/:courseId/attachment', { preHandler: [app.authenticate], config: { rateLimit: { max: 5, timeWindow: '1 hour' } } }, async (request, reply) => {
     const child = await childFor(request.user, id.parse(request.params.childId));
     const courseId = id.parse(request.params.courseId);
-    const enrollment = await prisma.enrollment.findFirst({ where: { studentId: child.id, courseId, status: 'ACTIVE' }, select: { course: { select: { teacherId: true, teacher: { select: { userId: true } } } } } });
+    const enrollment = await prisma.enrollment.findFirst({ where: { studentId: child.id, courseId, ...entitled() }, select: { course: { select: { teacherId: true, teacher: { select: { userId: true } } } } } });
     if (!enrollment) throw httpError(404, 'المحادثة غير متاحة');
     if (!config.CLOUDINARY_CLOUD_NAME || !config.CLOUDINARY_API_KEY || !config.CLOUDINARY_API_SECRET) throw httpError(503, 'خدمة المرفقات غير متاحة');
     const file = await request.file({ limits: { fileSize: 5 * 1024 * 1024, files: 1 } });
@@ -60,7 +61,7 @@ export async function parentCommunityRoutes(app: FastifyInstance) {
     const child = await childFor(request.user, id.parse(request.params.childId));
     const courseId = id.parse(request.params.courseId);
     const { body } = z.object({ body: message }).strict().parse(request.body);
-    const enrollment = await prisma.enrollment.findFirst({ where: { studentId: child.id, courseId, status: 'ACTIVE' }, select: { course: { select: { teacherId: true, teacher: { select: { userId: true } } } } } });
+    const enrollment = await prisma.enrollment.findFirst({ where: { studentId: child.id, courseId, ...entitled() }, select: { course: { select: { teacherId: true, teacher: { select: { userId: true } } } } } });
     if (!enrollment) throw httpError(404, 'المحادثة غير متاحة');
     const parent = await parentFor(request.user);
     const saved = await prisma.$transaction(async (tx) => {
@@ -94,7 +95,7 @@ export async function parentCommunityRoutes(app: FastifyInstance) {
   });
   app.get('/live-observation', { preHandler: [app.authenticate] }, async (request) => {
     const parent = await parentFor(request.user);
-    const sessions = await prisma.classSession.findMany({ where: { status: 'LIVE', course: { enrollments: { some: { status: 'ACTIVE', student: { parentId: parent.id } } } }, individualStudent: { parentId: parent.id } }, select: { id: true, courseId: true, title: true, scheduledAt: true, startedAt: true, durationMinutes: true, teacher: { select: { user: { select: { name: true, avatarUrl: true } } } }, course: { select: { title: true } } }, orderBy: { scheduledAt: 'desc' } });
+    const sessions = await prisma.classSession.findMany({ where: { status: 'LIVE', course: { enrollments: { some: { ...entitled(), student: { parentId: parent.id } } } }, individualStudent: { parentId: parent.id } }, select: { id: true, courseId: true, title: true, scheduledAt: true, startedAt: true, durationMinutes: true, teacher: { select: { user: { select: { name: true, avatarUrl: true } } } }, course: { select: { title: true } } }, orderBy: { scheduledAt: 'desc' } });
     return { data: sessions.map((session) => ({ ...session, elapsedMinutes: session.startedAt ? Math.max(0, Math.floor((Date.now() - session.startedAt.getTime()) / 60_000)) : null })) };
   });
   app.get<{ Params: { childId: string } }>('/children/:childId/controls', { preHandler: [app.authenticate] }, async (request) => {

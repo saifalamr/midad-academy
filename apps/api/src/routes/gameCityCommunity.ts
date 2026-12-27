@@ -1,3 +1,4 @@
+import { entitled } from '../lib/entitlement';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma';
@@ -13,7 +14,7 @@ async function period(timeZone: string, cadence: Cadence) {
 async function activeStudent(userId: string) {
   const student = await prisma.studentProfile.findUnique({ where: { userId }, select: { id: true, level: true, user: { select: { name: true, avatarUrl: true } } } });
   if (!student) return null;
-  const enrollments = await prisma.enrollment.findMany({ where: { studentId: student.id, status: 'ACTIVE' }, select: { courseId: true, course: { select: { title: true } } } });
+  const enrollments = await prisma.enrollment.findMany({ where: { studentId: student.id, ...entitled() }, select: { courseId: true, course: { select: { title: true } } } });
   return { ...student, enrollments };
 }
 async function accessibleWorld(worldId: string, level: string, courses: Set<string>) {
@@ -88,7 +89,7 @@ export async function gameCityCommunityRoutes(app: FastifyInstance) {
     const settings = await prisma.gameCitySettings.findUnique({ where: { id: 'academy' } });
     const window = scope === 'ACADEMY' && settings?.timeZone ? await period(settings.timeZone, 'WEEKLY') : null;
     const consent = await prisma.studentLeaderboardConsent.findMany({
-      where: { consentedAt: { not: null }, ...(courseId && scope === 'COURSE' ? { student: { enrollments: { some: { courseId, status: 'ACTIVE' } } } } : {}) },
+      where: { consentedAt: { not: null }, ...(courseId && scope === 'COURSE' ? { student: { enrollments: { some: { courseId, ...entitled() } } } } : {}) },
       select: { studentId: true, student: { select: { user: { select: { name: true } } } } },
     });
     const ids = [...new Set([...consent.map((row) => row.studentId), student.id])];

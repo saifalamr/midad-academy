@@ -1,3 +1,4 @@
+import { expired } from '../lib/entitlement';
 import { refundRoutes } from './financial-refunds';
 import { minor } from '../lib/finance';
 import { queueFamilyNotification } from '../lib/notifications';
@@ -241,7 +242,7 @@ export async function adminRoutes(app: FastifyInstance) {
       if (body.renewalCourseId === current.id) throw httpError(400, 'دورة التجديد يجب أن تكون مختلفة');
       if (body.curriculumId && !(await tx.curriculumProgram.findFirst({ where: { id: body.curriculumId, status: 'PUBLISHED' } }))) throw httpError(400, 'اختر منهجًا منشورًا');
       if (body.renewalCourseId && !(await tx.course.findUnique({ where: { id: body.renewalCourseId } }))) throw httpError(404, 'دورة التجديد غير موجودة');
-      if ((body.renewalOpenAt ?? current.renewalOpenAt) && (body.subscriptionEndsAt ?? current.subscriptionEndsAt) && (body.renewalOpenAt ?? current.renewalOpenAt)! > (body.subscriptionEndsAt ?? current.subscriptionEndsAt)!) throw httpError(400, 'بداية التجديد بعد نهاية الاشتراك');
+      if ((body.renewalOpenAt === undefined ? current.renewalOpenAt : body.renewalOpenAt) && (body.subscriptionEndsAt === undefined ? current.subscriptionEndsAt : body.subscriptionEndsAt) && (body.renewalOpenAt === undefined ? current.renewalOpenAt : body.renewalOpenAt)! > (body.subscriptionEndsAt === undefined ? current.subscriptionEndsAt : body.subscriptionEndsAt)!) throw httpError(400, 'بداية التجديد بعد نهاية الاشتراك');
       if ((body.bankTransferEnabled ?? current.bankTransferEnabled) && !(body.bankTransferInstructions ?? current.bankTransferInstructions)) throw httpError(400, 'أضف تعليمات التحويل البنكي قبل تفعيله');
       if (await tx.classSession.count({ where: { courseId: current.id, status: 'LIVE' } }))
         throw httpError(409, 'أنهِ الحصة المباشرة قبل تعديل الدورة');
@@ -321,7 +322,10 @@ export async function adminRoutes(app: FastifyInstance) {
       const existing = await tx.enrollment.findUnique({
         where: { courseId_studentId: { courseId: course.id, studentId } },
       });
+      if (expired(course))throw httpError(409,'Subscription expired');
       if (existing?.status === 'ACTIVE') return existing;
+      const renewal=await tx.courseApplication.findUnique({where:{courseId_studentId:{courseId:course.id,studentId}}});
+      if(renewal?.kind==='RENEWAL' && renewal.status!=='APPROVED') throw httpError(409,'Approve the renewal application first');
       if (!(await availableSeat(tx, course.id, course.maxStudents)))
         throw httpError(409, 'اكتملت مقاعد الدورة');
       const saved = await tx.enrollment.upsert({

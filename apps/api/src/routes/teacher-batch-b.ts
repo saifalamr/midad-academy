@@ -1,3 +1,4 @@
+import { entitled } from '../lib/entitlement';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma';
@@ -59,7 +60,7 @@ export async function teacherBatchBRoutes(app: FastifyInstance) {
             level: true,
             timeZone: true,
             enrollments: {
-              where: { status: 'ACTIVE' },
+              where: { ...entitled() },
               select: {
                 studentId: true,
                 student: { select: { level: true, user: { select: { name: true } } } },
@@ -199,7 +200,7 @@ export async function teacherBatchBRoutes(app: FastifyInstance) {
       if (
         targetStudentId &&
         !(await tx.enrollment.findFirst({
-          where: { courseId: session.courseId, studentId: targetStudentId, status: 'ACTIVE' },
+          where: { courseId: session.courseId, studentId: targetStudentId, ...entitled() },
           select: { id: true },
         }))
       )
@@ -216,7 +217,7 @@ export async function teacherBatchBRoutes(app: FastifyInstance) {
       const assignedStudents = await tx.enrollment.findMany({
         where: {
           courseId: session.courseId,
-          status: 'ACTIVE',
+          ...entitled(),
           ...(targetStudentId ? { studentId: targetStudentId } : {}),
         },
         select: { student: { select: { level: true } } },

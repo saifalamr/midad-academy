@@ -1,3 +1,4 @@
+import { entitled } from '../lib/entitlement';
 import type { FastifyInstance } from 'fastify';
 import { prisma } from '../lib/prisma';
 import { httpError } from '../lib/access';
@@ -28,7 +29,7 @@ export async function adminSessionRoutes(app: FastifyInstance) {
             title: true,
             timeZone: true,
             enrollments: {
-              where: { status: 'ACTIVE' },
+              where: { ...entitled() },
               select: {
                 student: {
                   select: { id: true, user: { select: { id: true, name: true, username: true } } },

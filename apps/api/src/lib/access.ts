@@ -1,3 +1,4 @@
+import { entitled } from './entitlement';
 import { prisma } from './prisma';
 import { RoomServiceClient } from 'livekit-server-sdk';
 import { config } from '../config';
@@ -15,7 +16,7 @@ export async function canAccessCourse(actor: Actor, courseId: string): Promise<b
   }
   if (actor.role === 'STUDENT') {
     return !!(await prisma.enrollment.findFirst({
-      where: { courseId, status: 'ACTIVE', student: { userId: actor.id } },
+      where: { courseId, ...entitled(), student: { userId: actor.id } },
       select: { id: true },
     }));
   }
@@ -30,7 +31,7 @@ export function httpError(statusCode: number, message: string) {
 export async function canObserveCourse(actor: Actor, courseId: string): Promise<boolean> {
   if (actor.role !== 'PARENT') return false;
   return !!(await prisma.enrollment.findFirst({
-    where: { courseId, status: 'ACTIVE', student: { parent: { userId: actor.id } } },
+    where: { courseId, ...entitled(), student: { parent: { userId: actor.id } } },
     select: { id: true },
   }));
 }
@@ -40,7 +41,7 @@ export async function parentHasChildInRoom(parentUserId: string, courseId: strin
     where: {
       userId: { in: identities },
       parent: { userId: parentUserId },
-      enrollments: { some: { courseId, status: 'ACTIVE' } },
+      enrollments: { some: { courseId, ...entitled() } },
     },
     select: { id: true },
   }));

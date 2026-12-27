@@ -1,3 +1,4 @@
+import { homeworkTerm } from '../lib/entitlement';
 import type { FastifyInstance } from 'fastify';
 import type { Prisma, HomeworkSubmission } from '@prisma/client';
 import { z } from 'zod';
@@ -324,6 +325,7 @@ export async function homeworkRoutes(app: FastifyInstance) {
         where: { sessionId: session.id, ...(student ? { studentId: student.id } : {}) },
         select: { id: true, publishedAt: true, feedback: true, grades: true },
       });
+      if(student&&!submissions.length&&!await homeworkTerm(prisma,student.id,session.courseId))continue;
       data.push({
         id: session.id,
         title: session.homework!.title,
@@ -393,6 +395,7 @@ export async function homeworkRoutes(app: FastifyInstance) {
     const submission = await prisma.homeworkSubmission.findUnique({
       where: { sessionId_studentId: { sessionId: session.id, studentId: student.id } },
     });
+    if (!submission && !await homeworkTerm(prisma,student.id,session.courseId)) throw httpError(403,'Subscription expired');
     // Never expose session.homework or correct answers to students.
     return {
       data: {
@@ -481,7 +484,7 @@ export async function homeworkRoutes(app: FastifyInstance) {
       });
       if (!session?.homework || session.status !== 'COMPLETED')
         throw httpError(409, 'الواجب متاح بعد انتهاء الحصة فقط');
-      if (!(await eligible(tx, student.id, session)))
+      if (!(await homeworkTerm(tx,student.id,session.courseId)) || !(await eligible(tx, student.id, session)))
         throw httpError(403, 'هذا الواجب ليس من حصصك');
       if (body.version !== session.homework.version)
         throw httpError(409, 'حدّث الواجب قبل التسليم');

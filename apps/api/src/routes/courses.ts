@@ -1,3 +1,4 @@
+import { entitled } from '../lib/entitlement';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma';
@@ -43,7 +44,7 @@ export async function courseRoutes(app: FastifyInstance) {
           take: 3,
         },
         _count: {
-          select: { enrollments: { where: { status: 'ACTIVE' } }, seatReservations: true },
+          select: { enrollments: { where: { ...entitled() } }, seatReservations: true },
         },
       },
       orderBy: [{ month: 'asc' }, { createdAt: 'asc' }],
@@ -83,7 +84,7 @@ export async function courseRoutes(app: FastifyInstance) {
     const courses = await prisma.course.findMany({
       where:
         request.user.role === 'STUDENT'
-          ? { enrollments: { some: { status: 'ACTIVE', student: { userId: request.user.id } } } }
+          ? { enrollments: { some: { ...entitled(), student: { userId: request.user.id } } } }
           : request.user.role === 'TEACHER'
             ? { teacher: { userId: request.user.id } }
             : request.user.role === 'PARENT'
@@ -98,7 +99,7 @@ export async function courseRoutes(app: FastifyInstance) {
           take: 3,
         },
         _count: {
-          select: { enrollments: { where: { status: 'ACTIVE' } }, seatReservations: true },
+          select: { enrollments: { where: { ...entitled() } }, seatReservations: true },
         },
       },
       orderBy: { createdAt: 'desc' },
@@ -146,7 +147,7 @@ export async function courseRoutes(app: FastifyInstance) {
       where: { teacherId: teacherProfile.id },
       include: {
         _count: {
-          select: { enrollments: { where: { status: 'ACTIVE' } }, seatReservations: true },
+          select: { enrollments: { where: { ...entitled() } }, seatReservations: true },
         },
         lessons: {
           where: { scheduledAt: { gt: new Date() }, status: 'SCHEDULED' },

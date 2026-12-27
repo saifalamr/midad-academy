@@ -1,3 +1,4 @@
+import { entitled } from './entitlement';
 import type { ClassSession, Prisma } from '@prisma/client';
 import { RoomServiceClient, TrackSource, type ParticipantInfo } from 'livekit-server-sdk';
 import { config } from '../config';
@@ -36,7 +37,7 @@ export async function removeParentsWithoutChild(courseId: string, roomName: stri
     where: {
       userId: { in: identities },
       parentId: { not: null },
-      enrollments: { some: { courseId, status: 'ACTIVE' } },
+      enrollments: { some: { courseId, ...entitled() } },
     },
     select: { parent: { select: { userId: true } } },
   });
@@ -81,7 +82,7 @@ export async function recordPresence(
         where: { sessionId_studentId: { sessionId: session.id, studentId } },
       })) ||
       (await tx.enrollment.findFirst({
-        where: { courseId: session.courseId, studentId, status: 'ACTIVE' },
+        where: { courseId: session.courseId, studentId, ...entitled() },
       }));
     if (!eligible) return;
     if (kind !== 'LEAVE' || providerTime(participant.joinedAt)) {
@@ -206,7 +207,7 @@ export async function applySpeakingState(courseId: string, sessionId: string, on
         },
         select: {
           userId: true,
-          enrollments: { where: { courseId, status: 'ACTIVE' }, select: { id: true } },
+          enrollments: { where: { courseId, ...entitled() }, select: { id: true } },
         },
       });
       const allowed = await tx.sessionSpeakingPermission.findMany({

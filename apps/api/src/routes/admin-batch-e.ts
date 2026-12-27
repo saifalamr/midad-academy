@@ -1,3 +1,4 @@
+import { entitled } from '../lib/entitlement';
 import { dashboardFinance } from '../lib/finance';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
@@ -106,7 +107,7 @@ export async function adminBatchERoutes(app: FastifyInstance) {
         take: 200,
       }),
       Promise.all([
-        prisma.enrollment.count({ where: { status: 'ACTIVE' } }),
+        prisma.enrollment.count({ where: { ...entitled() } }),
         prisma.classSession.count({ where: { status: 'COMPLETED' } }),
         prisma.classSession.count({ where: { status: 'SCHEDULED' } }),
         prisma.learningState.count({ where: { completedAt: { not: null } } }),

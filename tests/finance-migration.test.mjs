@@ -37,6 +37,16 @@ test('E2 migration preserves pre-existing payment and receipt bytes across curre
     await db.transaction(async (tx) => tx.exec(await sql(migration)));
     assert.deepEqual(await snapshot(), before);
     assert.equal((await db.query('SELECT * FROM "FinancialRefund"')).rows.length, 0);
+    await db.exec(`
+      INSERT INTO "ParentProfile" (id,"userId") VALUES ('pp','p');
+      INSERT INTO "StudentProfile" (id,"userId",age,"parentId") VALUES ('sp','a',10,'pp');
+      INSERT INTO "Enrollment" (id,"studentId","courseId") VALUES ('en','sp','c');
+      INSERT INTO "CourseApplication" (id,"studentId","courseId","parentId","quotedAmount",currency,"updatedAt")
+        VALUES ('ap','sp','c','pp',100,'JPY',now());
+    `);
+    await db.transaction(async tx=>tx.exec(await sql('20261226100000_subscription_renewal')));
+    assert.deepEqual(await snapshot(),before);
+    assert.deepEqual((await db.query('SELECT id,"renewalEnrollmentId" FROM "CourseApplication"')).rows,[{id:'ap',renewalEnrollmentId:null}]);
   } finally {
     await db.close();
   }

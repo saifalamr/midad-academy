@@ -1,3 +1,4 @@
+import { entitled, classroomTTL } from '../lib/entitlement';
 import type { FastifyInstance } from 'fastify';
 import { AccessToken, RoomServiceClient, WebhookReceiver } from 'livekit-server-sdk';
 import { classroomModerationRoutes } from './classroom-moderation';
@@ -198,7 +199,7 @@ export async function sessionRoutes(app: FastifyInstance) {
     // Course rooms are named after the course id (see /create + the teacher
     // dashboard's "Start Class" button) — confirm the student is enrolled.
     const enrollment = await prisma.enrollment.findUnique({
-      where: { courseId_studentId: { courseId: roomName, studentId: studentProfile.id } },
+      where: { courseId_studentId: { courseId: roomName, studentId: studentProfile.id }, ...entitled() }, include: {course:true},
     });
     if (!enrollment || enrollment.status !== 'ACTIVE') {
       return reply.status(403).send({ error: 'You are not enrolled in this course' });
@@ -232,7 +233,7 @@ export async function sessionRoutes(app: FastifyInstance) {
 
     const at = new AccessToken(config.LIVEKIT_API_KEY, config.LIVEKIT_API_SECRET, {
       identity: userId,
-      ttl: '1m',
+      ttl: classroomTTL(enrollment.course),
       name: user.name,
       metadata: JSON.stringify({ role: role.toLowerCase() }),
     });
@@ -295,7 +296,7 @@ export async function sessionRoutes(app: FastifyInstance) {
     const at = new AccessToken(config.LIVEKIT_API_KEY, config.LIVEKIT_API_SECRET, {
       identity: request.user.id,
       name: user.name,
-      ttl: '1m',
+      ttl: request.user.role === 'PARENT' ? classroomTTL(await prisma.course.findUniqueOrThrow({where:{id:roomName}})) : '1m',
       metadata: JSON.stringify({ role: request.user.role.toLowerCase() }),
     });
     at.addGrant({
@@ -341,7 +342,7 @@ export async function sessionRoutes(app: FastifyInstance) {
       const sessions = await prisma.classSession.findMany({
         where: {
           status: 'LIVE',
-          course: { enrollments: { some: { status: 'ACTIVE', student: { parent: { userId } } } } },
+          course: { enrollments: { some: { ...entitled(), student: { parent: { userId } } } } },
           OR: [{ individualStudentId: null }, { individualStudent: { parent: { userId } } }],
         },
         select: {
@@ -391,7 +392,7 @@ export async function sessionRoutes(app: FastifyInstance) {
       }
 
       const enrollments = await prisma.enrollment.findMany({
-        where: { studentId: studentProfile.id, status: 'ACTIVE' },
+        where: { studentId: studentProfile.id, ...entitled() },
         select: { courseId: true },
       });
       const courseIds = enrollments.map((e) => e.courseId);
@@ -500,7 +501,7 @@ export async function sessionRoutes(app: FastifyInstance) {
           // Snapshot the starting roster so later enrollment changes do not erase
           // students who still need an end-of-class report. Empty drafts stay private.
           const roster = await tx.enrollment.findMany({
-            where: { courseId: current.courseId, status: 'ACTIVE', ...(current.individualStudentId ? { studentId: current.individualStudentId } : {}) },
+            where: { courseId: current.courseId, ...entitled(), ...(current.individualStudentId ? { studentId: current.individualStudentId } : {}) },
             select: { studentId: true },
           });
           await tx.sessionReport.createMany({
@@ -725,9 +726,9 @@ export async function sessionRoutes(app: FastifyInstance) {
         const user = await prisma.user.findUnique({ where: { id: identity }, select: { role: true } });
         const allowed = user?.role === 'ADMIN' || identity === active.teacher.userId ||
           (user?.role === 'STUDENT' && (!active.individualStudentId || identity === active.individualStudent?.userId) &&
-            !!(await prisma.enrollment.findFirst({ where: { courseId: active.courseId, status: 'ACTIVE', student: { userId: identity } }, select: { id: true } }))) ||
+            !!(await prisma.enrollment.findFirst({ where: { courseId: active.courseId, ...entitled(), student: { userId: identity } }, select: { id: true } }))) ||
           (user?.role === 'PARENT' && !!active.individualStudentId && identity === active.individualStudent?.parent?.userId &&
-            !!(await prisma.enrollment.findFirst({ where: { courseId: active.courseId, studentId: active.individualStudentId, status: 'ACTIVE' }, select: { id: true } })));
+            !!(await prisma.enrollment.findFirst({ where: { courseId: active.courseId, studentId: active.individualStudentId, ...entitled() }, select: { id: true } })));
         if (!allowed) {
           await new RoomServiceClient(toHttpUrl(config.LIVEKIT_URL), config.LIVEKIT_API_KEY, config.LIVEKIT_API_SECRET)
             .removeParticipant(roomName, identity, { revokeTokenTs: BigInt(Math.floor(Date.now() / 1000) + 1) }).catch(() => {});

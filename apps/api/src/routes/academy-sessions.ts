@@ -1,3 +1,4 @@
+import { entitled } from '../lib/entitlement';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma';
@@ -64,7 +65,7 @@ export async function academySessionRoutes(app: FastifyInstance) {
                           course: {
                             enrollments: {
                               some: {
-                                status: 'ACTIVE',
+                                ...entitled(),
                                 student:
                                   actor.role === 'PARENT'
                                     ? { parent: { userId: actor.id } }
@@ -129,7 +130,7 @@ export async function academySessionRoutes(app: FastifyInstance) {
               some: {
                 courseId: session.courseId,
                 enrolledAt: { lte: session.scheduledAt },
-                ...(staff || historical ? {} : { status: 'ACTIVE' }),
+                ...(staff || historical ? {} : { ...entitled() }),
               },
             },
           },
@@ -139,7 +140,7 @@ export async function academySessionRoutes(app: FastifyInstance) {
       select: {
         id: true,
         user: { select: { name: true } },
-        enrollments: { where: { courseId: session.courseId }, select: { status: true } },
+        enrollments: { where: { courseId: session.courseId,...entitled() }, select: { status: true } },
       },
     });
     if (!staff && !students.length) throw httpError(404, 'الحصة لا تتبع سجل الطالب');
@@ -211,7 +212,7 @@ export async function academySessionRoutes(app: FastifyInstance) {
         course: session.course,
         teacherName: session.teacher.user.name,
         ...(actor.role === 'ADMIN' ? { notificationReceipts: receipts } : {}),
-        materials: session.materials,
+        materials: staff||active?session.materials:[],
         canJoin: session.status === 'LIVE' && (staff || active),
         observer: actor.role === 'PARENT',
         students: students.map((s) => ({
@@ -400,7 +401,7 @@ export async function academySessionRoutes(app: FastifyInstance) {
           throw httpError(403, 'تغير معلم الدورة');
         if (
           !(await tx.enrollment.findFirst({
-            where: { courseId: skill.courseId, studentId: body.studentId, status: 'ACTIVE' },
+            where: { courseId: skill.courseId, studentId: body.studentId, ...entitled() },
           }))
         )
           throw httpError(403, 'الطالب غير مسجل في الدورة');

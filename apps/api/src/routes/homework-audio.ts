@@ -1,3 +1,4 @@
+import { homeworkTerm } from '../lib/entitlement';
 import type { FastifyInstance } from 'fastify';
 import { v2 as cloudinary, type UploadApiResponse } from 'cloudinary';
 import { randomUUID } from 'node:crypto';
@@ -36,7 +37,7 @@ export async function homeworkAudioRoutes(app: FastifyInstance) {
         !initial ||
         initial.status !== 'COMPLETED' ||
         !question ||
-        !(await eligible(prisma, student.id, initial))
+        !await homeworkTerm(prisma,student.id,initial.courseId) || !(await eligible(prisma, student.id, initial))
       )
         throw httpError(403, 'هذا السؤال الصوتي غير متاح لك');
       if (
@@ -108,7 +109,7 @@ export async function homeworkAudioRoutes(app: FastifyInstance) {
             !current ||
             current.status !== 'COMPLETED' ||
             current.homework?.version !== initial.homework?.version ||
-            !(await eligible(tx, student.id, current))
+            !await homeworkTerm(tx,student.id,current.courseId) || !(await eligible(tx, student.id, current))
           )
             throw httpError(409, 'الحصة أو صلاحية الواجب تغيرت؛ حدّث الصفحة');
           if (

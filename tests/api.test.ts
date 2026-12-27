@@ -5014,6 +5014,63 @@ test('E2 reviewed Stripe receipt and full reconciliation use verified sandbox ev
   );
 });
 
+test('E3 exact end, independent grants, family ownership and concurrent manual renewal',async()=>{
+  const {expired,accessState,classroomTTL}=await import('../apps/api/src/lib/entitlement');
+  const end=new Date('2027-03-28T02:00:00.000+02:00');
+  const term={subscriptionEndsAt:end};
+  assert.equal(expired(term,new Date(end.getTime()-1)),false);
+  assert.equal(expired(term,new Date('2027-03-28T00:00:00Z')),true);
+  assert.equal(accessState({status:'ACTIVE',course:term,enrolledAt:new Date(0)},end),'EXPIRED');
+  assert.equal(accessState({status:'CANCELLED',course:term,enrolledAt:new Date(0)},end),'CANCELLED');
+  assert.throws(()=>classroomTTL({subscriptionEndsAt:new Date(0)}));
+  const student=await prisma.studentProfile.findUniqueOrThrow({where:{userId:actors.student.id}});
+  const parent=await prisma.parentProfile.findUniqueOrThrow({where:{userId:actors.parent.id}});
+  await prisma.studentProfile.update({where:{id:student.id},data:{parentId:parent.id}});
+  const teacher=await prisma.teacherProfile.findUniqueOrThrow({where:{userId:actors.teacher.id}});
+  const make=(title:string)=>prisma.course.create({data:{title,description:title,level:'beginner',teacherId:teacher.id,
+    ageGroup:'8',price:50,format:'INDIVIDUAL',includedLessons:3,month:new Date(Date.now()+30*86400000).toISOString().slice(0,7)}});
+  const source=await make('E3 Source'),next=await make('E3 Next'),independent=await make('E3 Independent');
+  const studentId=student.id;
+  const grant=(courseId:string)=>prisma.enrollment.create({data:{studentId,courseId}});
+  const old=await grant(source.id);
+  const other=await grant(independent.id);
+  const lessons=(id:string)=>call('GET','/api/courses/'+id+'/lessons','student');
+  assert.equal((await lessons(source.id)).statusCode,200);
+  const request={kind:'RENEWAL',renewalEnrollmentId:old.id,studentId,courseId:next.id,quotedAmount:0};
+  const apply=(role='parent',body=request)=>call('POST','/api/academy/applications',role,body);
+  await prisma.course.update({where:{id:source.id},data:{renewalCourseId:next.id,renewalOpenAt:new Date(Date.now()+86400000)}});
+  assert.equal((await apply()).statusCode,409);
+  await prisma.course.update({where:{id:source.id},data:{subscriptionEndsAt:new Date(),renewalOpenAt:new Date(Date.now()-1000)}});
+  assert.equal((await lessons(source.id)).statusCode,403);
+  assert.equal((await lessons(independent.id)).statusCode,200);
+  assert.equal((await call('POST','/api/sessions/join','student',{roomName:source.id})).statusCode,403);
+  assert.equal((await call('GET','/api/parent/lesson-slots?childId='+studentId+'&courseId='+source.id,'parent')).statusCode,404);
+  const detail=()=>call('GET','/api/parent/subscriptions/'+old.id,'parent');
+  const state=(await detail()).json().data;
+  assert.equal(state.status,'EXPIRED');
+  assert.equal(state.remainingLessons,0);
+  assert.equal(state.renewalEligible,true);
+  assert.equal((await apply('otherParent')).statusCode,404);
+  assert.equal((await apply('parent',{...request,renewalEnrollmentId:other.id})).statusCode,409);
+  const [a,b]=await Promise.all([apply(),apply()]);
+  assert.equal(a.statusCode,201,a.body);
+  assert.equal(b.statusCode,201,b.body);
+  const application=a.json().data;
+  assert.equal(application.id,b.json().data.id);
+  assert.equal(application.quotedAmount,50);
+  assert.equal(application.renewalEnrollmentId,old.id);
+  assert.equal((await detail()).json().data.renewalEligible,false);
+  assert.equal((await lessons(next.id)).statusCode,403);
+  const approve=()=>call('PATCH','/api/academy/applications/'+application.id,'admin',{version:application.version,action:'APPROVE',paymentStatus:'PAID',paymentReference:'Local manual receipt'});
+  const results=await Promise.all([approve(),approve()]);
+  assert.deepEqual(results.map(r=>r.statusCode).sort(),[200,409],results.map(r=>r.body).join());
+  assert.equal((await lessons(next.id)).statusCode,200);
+  assert.equal((await lessons(source.id)).statusCode,403);
+  const successor=await prisma.enrollment.findFirstOrThrow({where:{courseId:next.id,studentId}});
+  assert.equal((await call('GET','/api/parent/subscriptions/'+successor.id,'parent')).json().data.remainingLessons,3);
+  assert.equal((await prisma.studentProfile.findUniqueOrThrow({where:{id:studentId}})).totalPoints,student.totalPoints);
+});
+
 test('Phase 7 Batch C: parent booking is scoped, atomic and idempotent; renewal consent and invoices stay authorized', async () => {
   const parent = await prisma.parentProfile.findUniqueOrThrow({ where: { userId: actors.parent.id } });
   const student = await prisma.studentProfile.findUniqueOrThrow({ where: { userId: actors.student.id } });

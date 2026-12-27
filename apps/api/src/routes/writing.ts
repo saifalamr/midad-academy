@@ -1,3 +1,4 @@
+import { canParticipate, entitled } from '../lib/entitlement';
 import type { FastifyInstance } from 'fastify';
 import type { Prisma } from '@prisma/client';
 import { z } from 'zod';
@@ -45,7 +46,7 @@ async function writingEligible(
   session: { id: string; courseId: string; scheduledAt: Date; individualStudentId: string | null }
 ) {
   return (
-    (await eligible(db, studentId, session)) ||
+    (await canParticipate(db,studentId,session.courseId) && await eligible(db, studentId, session)) ||
     !!(await db.writingAttempt.findFirst({
       where: { studentId, task: { sessionId: session.id } },
       select: { id: true },
@@ -96,7 +97,7 @@ async function studentCanSubmit(db: DB, actor: Actor, taskId: string) {
   const student = await db.studentProfile.findUniqueOrThrow({ where: { userId: actor.id } });
   if (
     !(await db.enrollment.findFirst({
-      where: { studentId: student.id, courseId: access.session.courseId, status: 'ACTIVE' },
+      where: { studentId: student.id, courseId: access.session.courseId, ...entitled() },
     }))
   )
     throw httpError(403, 'التسليم يحتاج تسجيلًا فعالًا في الدورة؛ تبقى المحاولات السابقة محفوظة');
@@ -400,7 +401,7 @@ export async function writingRoutes(app: FastifyInstance) {
       canSubmit = !!(await prisma.enrollment.findFirst({
         where: {
           courseId: session.courseId,
-          status: 'ACTIVE',
+          ...entitled(),
           student: { userId: request.user.id },
         },
       }));

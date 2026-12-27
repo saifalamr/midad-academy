@@ -1,3 +1,4 @@
+import { accessState } from '../lib/entitlement';
 import { currencies, minor, report } from '../lib/finance';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
@@ -36,7 +37,7 @@ export async function adminBatchDRoutes(app: FastifyInstance) {
       prisma.course.findMany({ select: { id: true, title: true, price: true, currency: true, billingPeriod: true, includedLessons: true, subscriptionEndsAt: true, renewalOpenAt: true, renewalCourseId: true, format: true, publicationStatus: true }, orderBy: { title: 'asc' } }),
       prisma.academyCoupon.findMany({ orderBy: { createdAt: 'desc' } }),
     ],{isolationLevel:'RepeatableRead'});
-    return { data: { payments, applications, enrollments, consents, invoices, courses, coupons, currencies,...await report(payments,applications) } };
+    return { data: { payments, applications, enrollments:enrollments.map(r=>({...r,accessStatus:accessState(r)})), consents, invoices, courses, coupons, currencies,...await report(payments,applications) } };
   });
 
   app.get<{ Params: { id: string } }>('/batch-d/invoices/:id/download', async (request, reply) => {

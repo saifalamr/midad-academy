@@ -757,6 +757,7 @@ model ClassSession {
 }
 
 model Enrollment {
+  renewals CourseApplication[] @relation("RenewalSource")
   id         String           @id @default(cuid())
   courseId   String
   studentId  String
@@ -1462,6 +1463,9 @@ model ClassroomVisit {
 
 // Academy operations are additive; existing accounts and learning records remain intact.
 model CourseApplication {
+  renewalEnrollmentId String?
+  renewalEnrollment Enrollment? @relation("RenewalSource", fields: [renewalEnrollmentId], references: [id], onDelete: Restrict)
+  @@index([renewalEnrollmentId])
   id                      String         @id @default(cuid())
   parentId                String
   studentId               String

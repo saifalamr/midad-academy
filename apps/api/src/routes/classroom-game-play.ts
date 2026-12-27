@@ -1,3 +1,4 @@
+import { entitled } from '../lib/entitlement';
 import type { FastifyInstance } from 'fastify';
 import type { Prisma } from '@prisma/client';
 import { z } from 'zod';
@@ -59,7 +60,7 @@ export async function classroomGamePlayRoutes(app: FastifyInstance) {
       const visibleScore = concealed ? attempt?.answers.filter(answer => answer.itemId !== content.items[currentIndex]?.id && !answer.itemId.startsWith(`${content.items[currentIndex]?.id}:`)).reduce((sum, answer) => sum + answer.points, 0) ?? 0 : attempt?.score ?? 0;
       return { data: { id, mode: assignment.mode, title: assignment.game.title, gameType: content.type, teacher: assignment.session.teacher.user, ended, paused: !!assignment.pausedAt, revealed, questionIndex: currentIndex, totalQuestions: content.items.length, attemptId: attempt?.id ?? null, status: attempt?.status ?? null, score: visibleScore, maxScore: attempt?.maxScore ?? maxGameScore(content), earned: attempt ? { xp: attempt.earnedXp, coins: attempt.earnedCoins, coursePoints: attempt.earnedCoursePoints } : null, item, answers: attempt?.answers.filter(answer => !group || answer.itemId === content.items[currentIndex]?.id || answer.itemId.startsWith(`${content.items[currentIndex]?.id}:`)).map(answer => ({ itemId: answer.itemId, response: answer.response, correct: concealed ? null : answer.correct, points: concealed ? null : answer.points })) ?? [], correctToken, message } };
     }
-    const roster = await prisma.enrollment.findMany({ where: { courseId: assignment.session.courseId, status: 'ACTIVE', ...(assignment.session.individualStudentId ? { studentId: assignment.session.individualStudentId } : {}) }, select: { student: { select: { id: true, user: { select: { name: true, avatarUrl: true } } } } } });
+    const roster = await prisma.enrollment.findMany({ where: { courseId: assignment.session.courseId, ...entitled(), ...(assignment.session.individualStudentId ? { studentId: assignment.session.individualStudentId } : {}) }, select: { student: { select: { id: true, user: { select: { name: true, avatarUrl: true } } } } } });
     const attempts = await prisma.educationalGameAttempt.findMany({ where: { classroomAssignmentId: id }, include: { answers: true } });
     const presentation = group && assignment.presentation ? parsePresentation(assignment.presentation) : null;
     const item = presentation ? presentGame(content, presentation).items[assignment.questionIndex] ?? null : null;
@@ -169,7 +170,7 @@ export async function classroomGamePlayRoutes(app: FastifyInstance) {
     const { assignment } = await run(id, request.user);
     if (assignment.endedAt || assignment.session.status !== 'LIVE') throw httpError(409, 'Game has ended');
     const body = z.object({ studentId: z.string().cuid(), message: z.string().trim().min(1).max(200) }).strict().parse(request.body);
-    const enrolled = await prisma.enrollment.findFirst({ where: { studentId: body.studentId, courseId: assignment.session.courseId, status: 'ACTIVE' }, select: { id: true } });
+    const enrolled = await prisma.enrollment.findFirst({ where: { studentId: body.studentId, courseId: assignment.session.courseId, ...entitled() }, select: { id: true } });
     if (!enrolled || (assignment.session.individualStudentId && assignment.session.individualStudentId !== body.studentId)) throw httpError(403, 'Assigned student required');
     return prisma.$transaction(async tx => {
       await tx.studentNotification.create({ data: { studentId: body.studentId, title: 'رسالة من معلمك أثناء اللعبة', body: body.message, href: `/classroom/${assignment.session.courseId}` } });

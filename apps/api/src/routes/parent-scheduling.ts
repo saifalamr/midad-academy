@@ -1,3 +1,4 @@
+import { accessState, entitled, expired } from '../lib/entitlement';
 import type { FastifyInstance } from 'fastify';
 import type { Prisma } from '@prisma/client';
 import { z } from 'zod';
@@ -38,7 +39,7 @@ async function availableSlot(tx: Prisma.TransactionClient, slotId: string, cours
   return slot;
 }
 async function linkedEnrollment(parentId: string, studentId: string, courseId: string) {
-  const row = await prisma.enrollment.findFirst({ where: { studentId, courseId, status: 'ACTIVE', student: { parentId } }, include: { course: true } });
+  const row = await prisma.enrollment.findFirst({ where: { studentId, courseId, ...entitled(), student: { parentId } }, include: { course: true } });
   if (!row) throw httpError(404, 'الدورة غير متاحة لهذا الطفل');
   return row;
 }
@@ -47,13 +48,13 @@ export async function parentSchedulingRoutes(app: FastifyInstance) {
     const parent = await parentFor(request.user);
     const query = z.object({ childId: z.string().optional(), courseId: z.string().optional(), from: when.optional(), to: when.optional(), status: z.enum(['SCHEDULED','LIVE','COMPLETED','CANCELLED']).optional() }).parse(request.query);
     if (query.childId) await childFor(request.user, query.childId);
-    const enrollments = await prisma.enrollment.findMany({ where: { student: { parentId: parent.id }, ...(query.childId ? { studentId: query.childId } : {}), ...(query.courseId ? { courseId: query.courseId } : {}) }, select: { studentId: true, enrolledAt: true, courseId: true, student: { select: { user: { select: { name: true, avatarUrl: true } } } }, course: { select: { title: true, format: true, timeZone: true } } } });
+    const enrollments = await prisma.enrollment.findMany({ where: { student: { parentId: parent.id }, ...(query.childId ? { studentId: query.childId } : {}), ...(query.courseId ? { courseId: query.courseId } : {}) }, select: { status:true,studentId: true, enrolledAt: true, courseId: true, student: { select: { user: { select: { name: true, avatarUrl: true } } } }, course: { select: { subscriptionEndsAt:true,title: true, format: true, timeZone: true } } } });
     const courses = [...new Set(enrollments.map((item) => item.courseId))];
     const sessions = await prisma.classSession.findMany({ where: { courseId: { in: courses }, ...(query.status ? { status: query.status } : {}), ...(query.from || query.to ? { scheduledAt: { ...(query.from ? { gte: new Date(query.from) } : {}), ...(query.to ? { lte: new Date(query.to) } : {}) } } : {}) }, select: { id: true, courseId: true, title: true, scheduledAt: true, durationMinutes: true, status: true, individualStudentId: true, makeupForId: true, teacher: { select: { user: { select: { name: true } } } }, homework: { select: { title: true, dueAt: true, publishedAt: true } }, attendance: { select: { studentId: true } } }, orderBy: { scheduledAt: 'asc' }, take: 500 });
     const events = enrollments.flatMap((enrollment) => sessions
       .filter((session) => session.courseId === enrollment.courseId && (!session.individualStudentId || session.individualStudentId === enrollment.studentId) && (session.scheduledAt >= enrollment.enrolledAt || session.attendance.some((item) => item.studentId === enrollment.studentId)))
       .flatMap((session) => {
-        const common = { sessionId: session.id, studentId: enrollment.studentId, studentName: enrollment.student.user.name, studentAvatarUrl: enrollment.student.user.avatarUrl, courseId: enrollment.courseId, courseTitle: enrollment.course.title, format: enrollment.course.format, timeZone: enrollment.course.timeZone, teacherName: session.teacher.user.name, durationMinutes: session.durationMinutes, status: session.status, makeupForId: session.makeupForId };
+        const common = { accessStatus:accessState(enrollment,session.scheduledAt>new Date()?session.scheduledAt:new Date()), sessionId: session.id, studentId: enrollment.studentId, studentName: enrollment.student.user.name, studentAvatarUrl: enrollment.student.user.avatarUrl, courseId: enrollment.courseId, courseTitle: enrollment.course.title, format: enrollment.course.format, timeZone: enrollment.course.timeZone, teacherName: session.teacher.user.name, durationMinutes: session.durationMinutes, status: session.status, makeupForId: session.makeupForId };
         return [
           { ...common, id: `${enrollment.studentId}:${session.id}`, kind: 'LESSON', title: session.title, scheduledAt: session.scheduledAt },
           ...(session.homework?.publishedAt && session.homework.dueAt ? [{ ...common, id: `${enrollment.studentId}:homework:${session.id}`, kind: 'HOMEWORK', title: session.homework.title, scheduledAt: session.homework.dueAt }] : []),
@@ -65,8 +66,8 @@ export async function parentSchedulingRoutes(app: FastifyInstance) {
   app.get('/lesson-slots', { preHandler: [app.authenticate] }, async (request) => {
     const parent = await parentFor(request.user);
     const { childId, courseId } = z.object({ childId: z.string(), courseId: z.string() }).parse(request.query);
-    await linkedEnrollment(parent.id, childId, courseId);
-    const slots = await prisma.teacherLessonSlot.findMany({ where: { courseId, approvedAt: { not: null }, canceledAt: null, startsAt: { gt: new Date() }, booking: null }, select: { id: true, startsAt: true, durationMinutes: true, teacher: { select: { user: { select: { name: true, avatarUrl: true } } } } }, orderBy: { startsAt: 'asc' }, take: 80 });
+    const grant=await linkedEnrollment(parent.id, childId, courseId);
+    const slots = await prisma.teacherLessonSlot.findMany({ where: { courseId, approvedAt: { not: null }, canceledAt: null, startsAt: { gt: new Date(), lt: grant.course.subscriptionEndsAt??undefined }, booking: null }, select: { id: true, startsAt: true, durationMinutes: true, teacher: { select: { user: { select: { name: true, avatarUrl: true } } } } }, orderBy: { startsAt: 'asc' }, take: 80 });
     return { data: slots.map(({ teacher, ...slot }) => ({ ...slot, teacherName: teacher.user.name, teacherAvatarUrl: teacher.user.avatarUrl })) };
   });
   app.post('/lesson-slots', { preHandler: [app.authenticate] }, async (request, reply) => {
@@ -121,8 +122,8 @@ export async function parentSchedulingRoutes(app: FastifyInstance) {
       await scheduleLocks(tx, slot.teacherId, body.childId);
       const currentEnrollment = await tx.enrollment.findUniqueOrThrow({ where: { courseId_studentId: { courseId: body.courseId, studentId: body.childId } }, include: { student: { select: { parentId: true } } } });
       if (currentEnrollment.student.parentId !== parent.id) throw httpError(404, 'الطفل لا يتبع حسابك');
-      if (currentEnrollment.status !== 'ACTIVE') throw httpError(409, 'الاشتراك غير نشط');
-      if (course.subscriptionEndsAt && slot.startsAt > course.subscriptionEndsAt) throw httpError(409, 'الموعد بعد نهاية الاشتراك');
+      if (accessState({...currentEnrollment,course}) !== 'ACTIVE') throw httpError(409, 'الاشتراك غير نشط');
+      if (expired(course,slot.startsAt)) throw httpError(409, 'الموعد بعد نهاية الاشتراك');
       if (course.includedLessons === null) throw httpError(409, 'لم تحدد الأكاديمية رصيد حصص هذه الباقة بعد');
       const booked = await tx.parentLessonBooking.count({ where: { studentId: body.childId, courseId: body.courseId, status: 'CONFIRMED' } });
       if (booked >= course.includedLessons) throw httpError(409, 'استُخدم رصيد حصص هذه الباقة');
@@ -199,7 +200,8 @@ export async function parentSchedulingRoutes(app: FastifyInstance) {
       const slot = await availableSlot(tx, body.replacementSlotId ?? current.requestedSlotId ?? '', current.courseId);
       await scheduleLocks(tx, slot.teacherId, current.studentId);
       const enrollment = await tx.enrollment.findUniqueOrThrow({ where: { courseId_studentId: { courseId: current.courseId, studentId: current.studentId } } });
-      if (enrollment.status !== 'ACTIVE') throw httpError(409, 'الاشتراك غير نشط');
+      const term = await lockCourse(tx,current.courseId);
+      if (accessState({...enrollment,course:term}) !== 'ACTIVE' || expired(term,slot.startsAt)) throw httpError(409, 'الاشتراك غير نشط');
       if (current.kind === 'RESCHEDULE' && (current.originalSession.status !== 'SCHEDULED' || current.originalSession.scheduledAt <= new Date())) throw httpError(409, 'الحصة الأصلية لم تعد قابلة للتغيير');
       if (current.kind === 'MAKEUP' && !['COMPLETED','CANCELLED'].includes(current.originalSession.status)) throw httpError(409, 'الحصة الأصلية لم تنته بعد');
       await assertFree(tx, slot.teacherId, current.studentId, slot.startsAt, slot.durationMinutes, current.kind === 'RESCHEDULE' ? current.originalSessionId : '');

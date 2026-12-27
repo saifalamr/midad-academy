@@ -1,3 +1,4 @@
+import { expired, renewalSource, validateApplication } from '../lib/entitlement';
 import { applicationPayment } from '../lib/finance';
 import { requestRefund } from './financial-refunds';
 import { queueFamilyNotification } from '../lib/notifications';
@@ -243,6 +244,7 @@ export async function academyRoutes(app: FastifyInstance) {
         studentId: z.string().min(1),
         courseId: z.string().min(1),
         kind: z.enum(['NEW', 'RENEWAL']).default('NEW'),
+        renewalEnrollmentId:z.string().min(1).optional(),
         preferredTime: text.default(''),
         levelNotes: text.default(''),
         needsAssessment: z.boolean().default(false),
@@ -251,11 +253,15 @@ export async function academyRoutes(app: FastifyInstance) {
     const result = await prisma.$transaction(async (tx) => {
       const course = await lockCourse(tx, body.courseId);
       if (course.publicationStatus !== 'PUBLISHED') throw httpError(404, 'الدورة غير متاحة للتسجيل');
-      if (courseHasEnded(course)) throw httpError(409, 'انتهى شهر الدورة؛ اختر دورة قادمة');
+      if (expired(course) || courseHasEnded(course)) throw httpError(409, 'انتهى شهر الدورة؛ اختر دورة قادمة');
       const child = await tx.studentProfile.findFirst({
         where: { id: body.studentId, parentId: parent.id },
       });
       if (!child) throw httpError(404, 'اختر طفلًا من حسابك');
+      if(body.kind!=='RENEWAL' && body.renewalEnrollmentId)throw httpError(400,'Invalid renewal');
+      const renewalEnrollmentId=body.kind==='RENEWAL'
+        ? await renewalSource(tx,child.id,parent.id,course,body.renewalEnrollmentId)
+        : null;
       const enrollment = await tx.enrollment.findUnique({
         where: { courseId_studentId: { courseId: course.id, studentId: child.id } },
       });
@@ -265,6 +271,7 @@ export async function academyRoutes(app: FastifyInstance) {
         where: { courseId_studentId: { courseId: course.id, studentId: child.id } },
       });
       if (prior) {
+        if(prior.kind!==body.kind || (prior.renewalEnrollmentId && prior.renewalEnrollmentId!==renewalEnrollmentId))throw httpError(409,'Application already exists');
         if (prior.parentId !== parent.id) throw httpError(409, 'يوجد طلب سابق؛ تواصل مع الإدارة');
         return prior;
       }
@@ -272,6 +279,7 @@ export async function academyRoutes(app: FastifyInstance) {
       const application = await tx.courseApplication.create({
         data: {
           ...body,
+          renewalEnrollmentId,
           parentId: parent.id,
           status: hasSeat ? 'PENDING' : 'WAITLIST',
           quotedAmount: course.price,
@@ -366,15 +374,19 @@ export async function academyRoutes(app: FastifyInstance) {
         }
       } else {
         if (!open) throw httpError(409, 'الطلب مغلق؛ استخدم طلب انسحاب أو استرجاع للتسجيل المعتمد');
+        if(body.action==='REQUEST_PAYMENT'||body.action==='APPROVE'){
+          const source=await validateApplication(tx,current,course);
+          if(source&&!current.renewalEnrollmentId)data.renewalEnrollment={connect:{id:source}};
+        }
         if (body.action === 'REQUEST_PAYMENT') {
           if (!isAdmin || !['PENDING', 'WAITLIST'].includes(current.status)) throw httpError(403, 'اعتماد الدفع من الإدارة فقط');
-          if (courseHasEnded(course)) throw httpError(409, 'انتهت الدورة');
+          if (expired(course) || courseHasEnded(course)) throw httpError(409, 'انتهت الدورة');
           if (!(await availableSeat(tx, course.id, course.maxStudents))) throw httpError(409, 'اكتملت المقاعد');
           if (!course.onlinePaymentEnabled && !course.bankTransferEnabled) throw httpError(409, 'لم تُفعّل وسيلة دفع لهذه الدورة');
           data.status = 'PAYMENT_READY';
         } else if (body.action === 'APPROVE') {
           if(current.paymentStatus==='REFUNDED'||body.paymentStatus==='REFUNDED') throw httpError(409,'Refunded application');
-          if (courseHasEnded(course)) throw httpError(409, 'انتهت الدورة');
+          if (expired(course) || courseHasEnded(course)) throw httpError(409, 'انتهت الدورة');
           if (await tx.seatReservation.findUnique({ where: { courseId_studentId: { courseId: course.id, studentId: current.studentId } } })) throw httpError(409, 'توجد جلسة دفع بالبطاقة قيد التنفيذ؛ انتظر نتيجتها');
           const existing = await tx.enrollment.findUnique({
             where: { courseId_studentId: { courseId: course.id, studentId: current.studentId } },
@@ -440,6 +452,7 @@ export async function academyRoutes(app: FastifyInstance) {
       await lockCourse(tx, found.courseId);
       const current = await tx.courseApplication.findFirst({ where: { id: request.params.id, parentId: parent.id, student: { parentId: parent.id } }, include: { course: true } });
       if (!current) throw httpError(404, 'الطلب غير موجود');
+      await validateApplication(tx,current,current.course);
       if (current.status !== 'PAYMENT_READY' || !current.course.bankTransferEnabled || current.paymentStatus !== 'UNPAID' || current.bankTransferSubmittedAt) throw httpError(409, 'التحويل غير متاح لهذا الطلب');
       if (await tx.seatReservation.findUnique({ where: { courseId_studentId: { courseId: current.courseId, studentId: current.studentId } } })) throw httpError(409, 'لديك جلسة دفع بالبطاقة قيد التنفيذ');
       const result = await tx.courseApplication.update({ where: { id: current.id }, data: { bankTransferReference: reference, bankTransferSubmittedAt: new Date(), version: { increment: 1 } } });

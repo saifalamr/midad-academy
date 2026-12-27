@@ -1,3 +1,4 @@
+import { entitled } from '../lib/entitlement';
 import type { FastifyInstance } from 'fastify';
 import { RoomServiceClient } from 'livekit-server-sdk';
 import { prisma } from '../lib/prisma';
@@ -35,7 +36,7 @@ export async function enrollmentRoutes(app: FastifyInstance) {
     }
 
     const enrollments = await prisma.enrollment.findMany({
-      where: { studentId: studentProfile.id, status: 'ACTIVE' },
+      where: { studentId: studentProfile.id, ...entitled() },
       include: {
         course: {
           include: { teacher: { include: { user: { select: { name: true } } } } },

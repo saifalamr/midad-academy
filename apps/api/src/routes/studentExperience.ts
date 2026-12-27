@@ -1,3 +1,4 @@
+import { entitled, accessState } from '../lib/entitlement';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma';
@@ -24,7 +25,7 @@ export async function studentExperienceRoutes(app: FastifyInstance) {
       where: {
         status: { in: ['SCHEDULED', 'LIVE', 'COMPLETED'] },
         OR: [{ individualStudentId: null }, { individualStudentId: student.id }],
-        course: { enrollments: { some: { studentId: student.id, status: 'ACTIVE' } } },
+        course: { enrollments: { some: { studentId: student.id, ...entitled() } } },
         scheduledAt: {
           gte: new Date(Date.now() - 30 * 86400000),
           lte: new Date(Date.now() + 90 * 86400000),
@@ -47,7 +48,7 @@ export async function studentExperienceRoutes(app: FastifyInstance) {
     const enrollments = await prisma.enrollment.findMany({
       where: {
         studentId: student.id,
-        status: 'ACTIVE',
+        ...entitled(),
         courseId: { in: [...new Set(sessions.map((s) => s.courseId))] },
       },
       select: { courseId: true, enrolledAt: true },
@@ -65,15 +66,18 @@ export async function studentExperienceRoutes(app: FastifyInstance) {
     const student = await studentFor(request.user.id);
     if (!student) return reply.code(404).send({ error: 'Student profile not found' });
     const [enrollments, rewardTotals, notifications, unreadCount, achievements, achievementCount, upcoming, selectedAvatar] = await Promise.all([
-      prisma.enrollment.findMany({ where: { studentId: student.id, status: 'ACTIVE' }, include: { course: { include: { teacher: { include: { user: { select: { name: true, avatarUrl: true } } } }, content: { orderBy: [{ order: 'asc' }, { id: 'asc' }], include: { learningStates: { where: { studentId: student.id }, select: { completedAt: true } }, unlocks: { where: { studentId: student.id }, select: { approvedAt: true } } } } } } }, orderBy: { enrolledAt: 'desc' } }),
+      prisma.enrollment.findMany({ where: { studentId: student.id, ...entitled() }, include: { course: { include: { teacher: { include: { user: { select: { name: true, avatarUrl: true } } } }, content: { orderBy: [{ order: 'asc' }, { id: 'asc' }], include: { learningStates: { where: { studentId: student.id }, select: { completedAt: true } }, unlocks: { where: { studentId: student.id }, select: { approvedAt: true } } } } } } }, orderBy: { enrolledAt: 'desc' } }),
       prisma.studentRewardEvent.aggregate({ where: { studentId: student.id }, _sum: { coins: true, coursePoints: true } }),
       prisma.studentNotification.findMany({ where: { studentId: student.id }, orderBy: { createdAt: 'desc' }, take: 20 }),
       prisma.studentNotification.count({ where: { studentId: student.id, readAt: null } }),
       prisma.achievement.findMany({ where: { studentId: student.id }, include: { badge: true }, orderBy: { earnedAt: 'desc' }, take: 4 }),
       prisma.achievement.count({ where: { studentId: student.id } }),
-      prisma.classSession.findMany({ where: { course: { enrollments: { some: { studentId: student.id, status: 'ACTIVE' } } }, OR: [{ individualStudentId: null }, { individualStudentId: student.id }], status: { in: ['SCHEDULED', 'LIVE'] }, scheduledAt: { gte: new Date(Date.now() - 2 * 60 * 60 * 1000) } }, select: { id: true, courseId: true, title: true, scheduledAt: true, status: true, course: { select: { title: true } }, teacher: { select: { user: { select: { name: true } } } } }, orderBy: { scheduledAt: 'asc' }, take: 4 }),
+      prisma.classSession.findMany({ where: { course: { enrollments: { some: { studentId: student.id, ...entitled() } } }, OR: [{ individualStudentId: null }, { individualStudentId: student.id }], status: { in: ['SCHEDULED', 'LIVE'] }, scheduledAt: { gte: new Date(Date.now() - 2 * 60 * 60 * 1000) } }, select: { id: true, courseId: true, title: true, scheduledAt: true, status: true, course: { select: { title: true } }, teacher: { select: { user: { select: { name: true } } } } }, orderBy: { scheduledAt: 'asc' }, take: 4 }),
       prisma.studentCosmeticSelection.findUnique({ where: { studentId_kind: { studentId: student.id, kind: 'AVATAR' } }, select: { item: { select: { imageUrl: true, approved: true, ownerships: { where: { studentId: student.id }, select: { studentId: true } } } } } }),
     ]);
+    const subscriptions = (await prisma.enrollment.findMany({
+      where:{studentId:student.id},select:{status:true,enrolledAt:true,course:{select:{id:true,title:true,subscriptionEndsAt:true}}}
+    })).map(row=>({courseId:row.course.id,title:row.course.title,status:accessState(row),expiresAt:row.course.subscriptionEndsAt}));
     const courses = enrollments.map(({ course, ...enrollment }) => {
       const contents = course.content.map((item, index, all) => ({
         id: item.id, title: item.title, description: item.description, order: item.order, type: item.type, duration: item.duration,
@@ -84,7 +88,7 @@ export async function studentExperienceRoutes(app: FastifyInstance) {
       return { id: course.id, title: course.title, description: course.description, level: course.level, format: course.format, coverImageUrl: course.coverImageUrl, teacherName: course.teacher.user.name, teacherAvatarUrl: course.teacher.user.avatarUrl, enrollmentId: enrollment.id, contents, completed: contents.filter(item => item.completed).length, total: contents.length, next: contents.find(item => !item.completed && item.unlocked) ?? null };
     });
     const avatarUrl = selectedAvatar?.item.approved && selectedAvatar.item.ownerships.length ? selectedAvatar.item.imageUrl : null;
-    return { data: { student: { ...student, user: { ...student.user, avatarUrl: avatarUrl || student.user.avatarUrl } }, courses, rewards: { lifetimeXp: student.totalPoints, coins: rewardTotals._sum.coins ?? 0, coursePoints: rewardTotals._sum.coursePoints ?? 0 }, notifications, unreadCount, achievements, achievementCount, upcoming } };
+    return { data: { student: { ...student, user: { ...student.user, avatarUrl: avatarUrl || student.user.avatarUrl } }, subscriptions,courses, rewards: { lifetimeXp: student.totalPoints, coins: rewardTotals._sum.coins ?? 0, coursePoints: rewardTotals._sum.coursePoints ?? 0 }, notifications, unreadCount, achievements, achievementCount, upcoming } };
   });
 
   app.get('/profile', { preHandler: [app.authenticate] }, async (request, reply) => {
@@ -205,7 +209,7 @@ export async function studentExperienceRoutes(app: FastifyInstance) {
     if (request.user.role !== 'STUDENT') return reply.code(403).send({ error: 'Student access required' });
     const student = await studentFor(request.user.id);
     if (!student) return reply.code(404).send({ error: 'Student profile not found' });
-    const enrollment = await prisma.enrollment.findUnique({ where: { courseId_studentId: { courseId: request.params.courseId, studentId: student.id } }, include: { course: { include: { teacher: { include: { user: { select: { name: true } } } }, content: { orderBy: [{ order: 'asc' }, { id: 'asc' }], include: { quiz: { select: { id: true, title: true } }, learningStates: { where: { studentId: student.id }, select: { completedAt: true } } } } } } } });
+    const enrollment = await prisma.enrollment.findUnique({ where: { courseId_studentId: { courseId: request.params.courseId, studentId: student.id }, ...entitled() }, include: { course: { include: { teacher: { include: { user: { select: { name: true } } } }, content: { orderBy: [{ order: 'asc' }, { id: 'asc' }], include: { quiz: { select: { id: true, title: true } }, learningStates: { where: { studentId: student.id }, select: { completedAt: true } } } } } } } });
     if (!enrollment || enrollment.status !== 'ACTIVE') return reply.code(403).send({ error: 'Active enrollment required' });
     const contents = await Promise.all(enrollment.course.content.map(async item => ({ id: item.id, title: item.title, description: item.description, order: item.order, type: item.type, duration: item.duration, quiz: item.quiz, completed: Boolean(item.learningStates[0]?.completedAt), unlocked: await getLessonAccess(student.id, item.id), contentUrl: await getLessonAccess(student.id, item.id) ? item.contentUrl : null })));
     return { data: { id: enrollment.course.id, title: enrollment.course.title, description: enrollment.course.description, teacherName: enrollment.course.teacher.user.name, contents } };
@@ -232,7 +236,7 @@ export async function studentExperienceRoutes(app: FastifyInstance) {
         },
       });
       if (!content) return reply.code(404).send({ error: 'Lesson not found' });
-      const enrollment = await prisma.enrollment.findUnique({ where: { courseId_studentId: { courseId: content.courseId, studentId: student.id } }, select: { status: true } });
+      const enrollment = await prisma.enrollment.findUnique({ where: { courseId_studentId: { courseId: content.courseId, studentId: student.id }, ...entitled() }, select: { status: true } });
       if (enrollment?.status !== 'ACTIVE') return reply.code(403).send({ error: 'Active enrollment required' });
       if (!(await getLessonAccess(student.id, request.params.contentId))) return reply.code(403).send({ error: 'This lesson is locked' });
       return { data: content };
@@ -249,7 +253,7 @@ export async function studentExperienceRoutes(app: FastifyInstance) {
     if (!state?.completedAt) return reply.code(403).send({ error: 'Verified lesson completion required' });
     const [reward, enrollment, next, totalLessons, completedLessons] = await Promise.all([
       prisma.studentRewardEvent.findUnique({ where: { sourceKey: `lesson_completed:${student.id}:${content.id}` }, select: { xp: true, coins: true, coursePoints: true, createdAt: true } }),
-      prisma.enrollment.findUnique({ where: { courseId_studentId: { courseId: content.courseId, studentId: student.id } }, select: { status: true } }),
+      prisma.enrollment.findUnique({ where: { courseId_studentId: { courseId: content.courseId, studentId: student.id }, ...entitled() }, select: { status: true } }),
       prisma.courseContent.findFirst({ where: { courseId: content.courseId, order: { gt: content.order } }, orderBy: [{ order: 'asc' }, { id: 'asc' }], select: { id: true } }),
       prisma.courseContent.count({ where: { courseId: content.courseId } }),
       prisma.learningState.count({ where: { studentId: student.id, completedAt: { not: null }, content: { courseId: content.courseId } } }),

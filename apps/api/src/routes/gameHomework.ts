@@ -1,3 +1,4 @@
+import { expired } from '../lib/entitlement';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma';
@@ -77,6 +78,7 @@ export async function gameHomeworkRoutes(app: FastifyInstance) {
             course: {
               select: {
                 title: true,
+                subscriptionEndsAt:true,
                 enrollments: {
                   where: roster,
                   select: {
@@ -111,6 +113,7 @@ export async function gameHomeworkRoutes(app: FastifyInstance) {
           if (!matchesHomework(row, student.id, row.session.courseId)) return [];
           const attempt = row.attempts.find((a) => a.studentId === student.id);
           const { world, versions } = row.game;
+          if (role!=='TEACHER'&&expired(row.session.course)&&attempt?.status!=='COMPLETE') return [];
           const complete = attempt?.status === 'COMPLETE';
           if (
             !complete &&
