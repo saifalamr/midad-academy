@@ -40,15 +40,16 @@ export default function GamePlayStitch({ gameId }: { gameId: string }) {
     (async () => {
       try {
         const assignmentId = new URLSearchParams(window.location.search).get('assignmentId');
-        const saved = assignmentId === null ? sessionStorage.getItem(storageKey) : null;
+        const stageKey=new URLSearchParams(window.location.search).get('stage')
+        const saved = !stageKey && assignmentId === null ? sessionStorage.getItem(storageKey) : null;
         let data: GameAttempt | null = null;
         if (saved) try { data = await request(`/attempts/${saved}`); } catch { sessionStorage.removeItem(storageKey); }
-        if (!data) data = await request(`/games/${gameId}/attempts`, { method: 'POST', body: JSON.stringify(assignmentId === null ? {} : { assignmentId }) });
-        if (!data || data.gameId !== gameId || (data.assignmentId ?? null) !== assignmentId) throw new Error('Game attempt is unavailable');
+        if (!data) data = await request(`/games/${gameId}/attempts`, { method: 'POST', body: JSON.stringify(assignmentId ? {assignmentId} : stageKey ? {stageKey} : {}) });
+        if (!data || data.gameId !== gameId || (data.stageKey??null)!==stageKey || (data.assignmentId ?? null) !== assignmentId) throw new Error('Game attempt is unavailable');
         if (!alive) return;
         if (data.pausedAt) { window.location.replace(`/student/games/attempts/${data.attemptId}/pause`); return; }
         if (data.status === 'COMPLETE') { window.location.replace(`/student/games/attempts/${data.attemptId}/result`); return; }
-        if (!assignmentId) sessionStorage.setItem(storageKey, data.attemptId);
+        if (!assignmentId && !stageKey) sessionStorage.setItem(storageKey, data.attemptId);
         setAttempt(data);
         const first = data.content.items.findIndex((item) => !itemDone(item, data.answers));
         setActiveIndex(first < 0 ? data.content.items.length : first);
@@ -57,6 +58,24 @@ export default function GamePlayStitch({ gameId }: { gameId: string }) {
     })();
     return () => { alive = false; audio.current?.pause(); };
   }, [gameId, request, storageKey]);
+  const activeId=attempt?.status==='IN_PROGRESS'&&!attempt.assignmentId?attempt.attemptId:null
+  useEffect(()=>{
+    if(!activeId)return
+    let recent=Date.now(),busy=false,closed=false
+    const touch=()=>{recent=Date.now()}
+    const tick=async()=>{
+      if(busy||document.hidden||Date.now()-recent>30000)return
+      busy=true
+      try{
+        const r=await gameFetch('/attempts/'+activeId+'/activity',{method:'POST',body:'{}'})
+        if(!closed&&r.status===403)setError(english?'Play unavailable. Check access or daily time.':'اللعب غير متاح. تحقق من صلاحية الاشتراك أو وقت اللعب.')
+      } catch { /* No backfill during interruption. */ }finally{busy=false}
+    }
+    const timer=setInterval(()=>void tick(),10000)
+    const events=['pointerdown','keydown','visibilitychange']
+    events.forEach(name=>document.addEventListener(name,touch))
+    return ()=>{closed=true;clearInterval(timer);events.forEach(name=>document.removeEventListener(name,touch))}
+  },[activeId,english])
   const item = attempt?.content.items[Math.min(activeIndex, Math.max(attempt.content.items.length - 1, 0))];
   const answered = attempt?.gameType === 'MEMORY_MATCHING' ? attempt.answers.filter((answer) => answer.correct).length : attempt?.answers.length ?? 0;
   const total = attempt?.content.items.reduce((sum, entry) => sum + (attempt.gameType === 'WORD_MATCHING' ? entry.words?.length ?? 0 : attempt.gameType === 'MEMORY_MATCHING' ? (entry.cards?.length ?? 0) / 2 : 1), 0) ?? 0;

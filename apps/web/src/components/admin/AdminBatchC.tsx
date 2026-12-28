@@ -1,4 +1,5 @@
 'use client';
+import PathEditor from '../game-city/PathEditor';
 import AccountMenu from '@/components/shared/AccountMenu';
 import LanguageSwitcher from '@/components/shared/LanguageSwitcher';
 import { useAdminLabels } from '@/components/admin/admin-labels';
@@ -492,6 +493,7 @@ export function AdminBatchC() {
     void run(async () => {
       await api('/api/game-city', `/games/${editing}/versions`, 'POST', {
         content: { type: gameType, items: questions },
+        stageOnly:(document.getElementById('stageOnly') as HTMLInputElement)?.checked??false,
         reward: {
           xp: Number((document.getElementById('xp') as HTMLInputElement)?.value || 0),
           coins: Number((document.getElementById('coins') as HTMLInputElement)?.value || 0),
@@ -608,6 +610,7 @@ export function AdminBatchC() {
                         <p className="font-body text-body-md text-light-on-surface-variant tabular-nums">
                           {number(w._count.games)} {ui("لعبة •")} {number(w.courses.length)} {ui("دورة")}
                         </p>
+                        <PathEditor en={dir==="ltr"} id={w.id}/>
                         <div className="flex gap-2">
                           <button className={outline} onClick={() => open('world', w.id)}>
                             {ui("إدارة العالم")}
@@ -1200,6 +1203,7 @@ export function AdminBatchC() {
                     {ui("إضافة السؤال المتقدم")}
                   </button>
                 </details>
+                <label><input type="checkbox" id="stageOnly" /> {dir==='ltr'?'Stage content only (exclude from free play and assignments)':'محتوى المرحلة فقط (لا يظهر في اللعب المستقل أو التكليفات)'}</label>
                 <span>{number(questions.length)} {ui("سؤال في الإصدار الحالي")}</span>
                 <label>
                   XP
