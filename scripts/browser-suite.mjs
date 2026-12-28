@@ -16,6 +16,7 @@ if (selected.length) {
     ['account-menu'],
     // Authoring a published path and changing language must not alter homework fixtures.
     ['adventure'],
+    ['engines'],
     ['e2-finance'],
     ['e3-subscriptions'],
     ['e4-discounts'],

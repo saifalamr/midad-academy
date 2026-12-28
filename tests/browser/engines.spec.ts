@@ -1,0 +1,261 @@
+import { expect, test } from '@playwright/test';
+import { PrismaClient, EducationalGameType } from '@prisma/client';
+import { previewLogin } from './fixtures/preview-auth';
+
+import { content } from '../engine-content';
+for (const type of Object.values(EducationalGameType)) {
+  test('E7.3.1 ' + type, async ({ browser, request }) => {
+    test.setTimeout(120000);
+    expect(new URL(process.env.DATABASE_URL!).host).toBe('127.0.0.1:5433');
+    const db = new PrismaClient();
+    const context = await browser.newContext({ hasTouch: true, reducedMotion: 'reduce' });
+    try {
+      // Each engine has a separate learner and independent activity history.
+      const courseId = 'preview-arabic';
+      const email = type.toLowerCase() + '@preview.midad.test';
+      const { passwordHash } = await db.user.findUniqueOrThrow({
+        where: { email: 'student@preview.midad.test' },
+        select: { passwordHash: true },
+      });
+      await db.user.create({
+        data: {
+          email,
+          passwordHash,
+          name: 'Engine test',
+          role: 'STUDENT',
+          studentProfile: { create: { age: 9, enrollments: { create: { courseId } } } },
+        },
+      });
+      const user = await previewLogin(request, email);
+      await context.addInitScript((token) => localStorage.setItem('token', token), user.token);
+      const page = await context.newPage();
+      const admin = await db.user.findUniqueOrThrow({
+        where: { email: 'admin@preview.midad.test' },
+      });
+      const world = await db.educationalGameWorld.create({
+        data: {
+          title: type,
+          slug: 'engine-' + type.toLowerCase(),
+          description: 'Test',
+          allowedLevels: ['beginner'],
+          publishedAt: new Date(),
+          courses: { create: { courseId } },
+        },
+      });
+      const game = await db.educationalGame.create({
+        data: {
+          title: type,
+          createdById: admin.id,
+          type,
+          description: 'Test',
+          instructions: 'اختر',
+          worldId: world.id,
+          assignments: { create: { courseId, assignedById: admin.id } },
+          versions: {
+            create: {
+              version: 1,
+              publishedAt: new Date(),
+              content: { type, items: [content(type)] },
+            },
+          },
+        },
+        include: { versions: true },
+      });
+      const versionId = game.versions[0].id;
+      const meta = {
+        title: 'اختبار',
+        titleEn: 'Test',
+        description: '',
+        descriptionEn: '',
+        objective: '',
+        image: '',
+        difficulty: '',
+        order: 0,
+        published: true,
+      };
+      await db.adventurePath.create({
+        data: {
+          worldId: world.id,
+          revision: 1,
+          metadata: { world: meta, regions: [] },
+          stages: {
+            create: {
+              key: 'entry',
+              versionId,
+              settings: {
+                ...meta,
+                key: 'entry',
+                versionId,
+                region: null,
+                required: true,
+                mode: 'ALL',
+                needs: [],
+                instructions: '',
+                instructionsEn: '',
+              },
+            },
+          },
+        },
+      });
+      const shot = async (name: string) => {
+        if (process.env.MIDAD_REVIEW_DIR)
+          await page.screenshot({
+            path: process.env.MIDAD_REVIEW_DIR + '/' + type + '-' + name + '.png',
+            fullPage: true,
+          });
+      };
+      const btn = (name: string | RegExp) =>
+        page.getByRole('button', { name, exact: typeof name === 'string' });
+      const intro = '/student/games/' + game.id;
+      await page.goto(intro);
+      await expect(page.getByRole('link', { name: /Start playing|ابدأ اللعب/ })).toBeVisible();
+      if (await btn('Switch to Arabic').isVisible()) await btn('Switch to Arabic').click();
+      await expect(
+        btn(/استمع|تشغيل|الصوت/)
+          .or(page.getByRole('link', { name: /ابدأ اللعب/ }))
+          .first()
+      ).toBeVisible();
+      await shot('intro');
+      const start = page.waitForResponse((r) => r.url().endsWith(game.id + '/attempts'));
+      await page.goto(intro + '/play?stage=entry');
+      const started = await start;
+      expect(started.status()).toBe(201);
+      const { attemptId } = (await started.json()).data;
+      const saved = () =>
+        db.educationalGameAttempt.findUniqueOrThrow({
+          where: { id: attemptId },
+          include: { answers: true },
+        });
+      const play = page.locator('.engine-play');
+      await expect(play).toBeVisible();
+      await page.reload();
+      await expect(play).toBeVisible();
+      await btn('إيقاف اللعبة').click();
+      await expect(btn(/استئناف/)).toBeVisible();
+      await shot('pause');
+      await btn(/استئناف/).click();
+      await expect(play).toBeVisible();
+      await context.setOffline(true);
+      await expect(btn('استعادة التقدم')).toBeVisible();
+      await shot('offline');
+      await context.setOffline(false);
+      await btn('استعادة التقدم').click();
+      await expect(play).toBeVisible();
+      for (const lang of ['ar', 'en']) {
+        if (lang === 'en') await btn('Switch to English').first().click();
+        await expect(play).toHaveAttribute('dir', lang === 'en' ? 'ltr' : 'rtl');
+        for (const width of [320, 390, 768, 1440]) {
+          await page.setViewportSize({ width, height: 900 });
+          await expect(play).toBeVisible();
+          expect(
+            await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
+            type + width
+          ).toBe(true);
+          if (width === 320 || width === 768) await shot(lang + width);
+        }
+      }
+      await page.setViewportSize({ width: 390, height: 900 });
+      await expect(page).toHaveURL(new RegExp(attemptId));
+      if (type === 'LETTER_RECOGNITION') {
+        // Simulate the server committing an answer before the response is lost.
+        await page.route(
+          '**/attempts/*/answers',
+          async (route) => {
+            expect((await route.fetch()).status()).toBe(200);
+            await route.abort();
+          },
+          { times: 1 }
+        );
+      }
+      if (type === 'LISTENING_SOUND') {
+        await page.route('**/test-only.wav', (r) => r.abort());
+        await btn(/Play sound/).click();
+        await expect(page.getByText(/Recording unavailable/)).toBeVisible();
+        await expect(btn('Confirm choice')).toBeDisabled();
+        await shot('missing-audio');
+        // Simulate browser playback events only. No pronunciation asset is generated.
+        await page.evaluate(() => {
+          // Keep the earlier failed URL from starting another request during simulated playback.
+          Object.defineProperty(HTMLAudioElement.prototype, 'src', { set: () => undefined });
+          HTMLMediaElement.prototype.play = async function () {
+            this.dispatchEvent(new Event('playing'));
+            this.dispatchEvent(new Event('ended'));
+          };
+        });
+        await btn(/Play sound/).click();
+        await expect(page.getByText('Playback finished')).toBeVisible();
+      }
+      if (type === 'SENTENCE_BUILDING') {
+        await btn('شَمْسٌ').tap();
+        await btn('هَذِهِ').press('Enter');
+        await btn('Move earlier 2').press('Enter');
+        await expect(page.getByLabel('Sentence order')).toHaveAttribute('dir', 'rtl');
+        await btn('Check sentence').click();
+      } else if (type === 'WORD_MATCHING') {
+        const first = btn(/شَمْس/);
+        await first.tap();
+        const photo = page
+          .locator('button')
+          .filter({ has: page.locator('img[src*="lesson_sun"]') });
+        await first.dragTo(photo);
+        await btn('Confirm match').click();
+        await btn('Next').click();
+        await btn(/كِتَاب/).press('Enter');
+        await page
+          .locator('button')
+          .filter({ has: page.locator('img[src*="placement_book"]') })
+          .press('Enter');
+        await btn('Confirm match').click();
+      } else if (type === 'MEMORY_MATCHING') {
+        const { items } = (await saved()).presentation as unknown as {
+          items: {
+            first: { cardOrder: string[]; pairs: { wordToken: string; imageToken: string }[] };
+          };
+        };
+        const [a, b] = items.first.pairs;
+        const card = (token: string) =>
+          page.locator('.memory-grid button').nth(items.first.cardOrder.indexOf(token));
+        for (const pair of [{ ...a, imageToken: b.imageToken }, a, b]) {
+          await card(pair.wordToken).tap();
+          await expect(card(pair.wordToken)).toHaveAttribute('data-revealed', 'true');
+          if (pair === a) {
+            await page.reload();
+            await expect(card(a.wordToken)).toHaveAttribute('data-revealed', 'true');
+          }
+          await expect(card(pair.imageToken)).toBeEnabled();
+          const answer = page.waitForResponse((r) => r.url().endsWith('/answers'));
+          await card(pair.imageToken).press('Enter');
+          expect((await answer).status()).toBe(200);
+          if (pair !== a && pair !== b) await shot('miss');
+        }
+      } else {
+        await btn('بَ').tap();
+        if (type === 'LISTENING_SOUND') await btn('Confirm choice').click();
+      }
+      if (type === 'LETTER_RECOGNITION') {
+        await btn('Restore progress').click();
+        await expect(play).toBeVisible();
+        expect((await saved()).answers.length).toBe(1);
+      }
+      if (type !== 'MEMORY_MATCHING') {
+        await expect(btn('Finish game')).toBeEnabled();
+        await shot('feedback');
+        await btn('Finish game').click();
+      }
+      await expect(page).toHaveURL(new RegExp(attemptId + '/result$'));
+      await expect(page.getByText('Accuracy', { exact: true })).toBeVisible();
+      await shot('result');
+      const result = await saved();
+      expect(result.status).toBe('COMPLETE');
+      expect(result.score).toBe(result.maxScore);
+      expect(result.versionId).toBe(versionId);
+      expect(await db.educationalGameAttempt.count({ where: { versionId } })).toBe(1);
+      expect(
+        await db.adventureMilestone.count({ where: { worldId: world.id, scope: 'world' } })
+      ).toBe(1);
+    } finally {
+      await context.close();
+      await db.$disconnect();
+    }
+  });
+}
