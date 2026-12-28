@@ -1,3 +1,4 @@
+import {emit,rule} from '../lib/communication';
 import {academyDefaultZone} from '../lib/deadline';
 import { entitled } from '../lib/entitlement';
 import { dashboardFinance } from '../lib/finance';
@@ -189,7 +190,8 @@ export async function adminBatchERoutes(app: FastifyInstance) {
               });
         const userIds = [...new Set(users.map((user) => user.userId))];
         if (!userIds.length) throw httpError(409, 'No eligible recipients');
-        await tx.academyNotice.createMany({
+        const settings=await rule(tx,'ANNOUNCEMENT');
+        if(settings.inApp)await tx.academyNotice.createMany({
           data: userIds.map((userId) => ({
             userId,
             title: row.title,
@@ -199,6 +201,7 @@ export async function adminBatchERoutes(app: FastifyInstance) {
               (row.audience === 'TEACHERS' ? '/teacher/notifications' : '/parent/notifications'),
           })),
         });
+        if(settings.email||settings.whatsapp)for(const userId of userIds)await emit(tx,'ANNOUNCEMENT',row.id,{userId,existingNotice:true});
         const saved = await tx.adminAnnouncement.update({
           where: { id: row.id },
           data: { status: 'PUBLISHED', publishedAt: new Date(), recipientCount: userIds.length },

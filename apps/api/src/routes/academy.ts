@@ -1,3 +1,4 @@
+import {emit} from '../lib/communication';
 import {quote,validateGrant,consume,releaseQuote,recordQuote,checkoutOpen} from '../lib/discounts';
 import { accessState, expired, renewalSource, validateApplication } from '../lib/entitlement';
 import { applicationPayment } from '../lib/finance';
@@ -180,6 +181,7 @@ export async function academyRoutes(app: FastifyInstance) {
         },
         select: { studentProfile: { select: { id: true } } },
       });
+      await emit(tx,'WELCOME',user.studentProfile!.id,{studentId:user.studentProfile!.id});
       await audit(tx, request.user.id, 'CHILD_CREATED', user.studentProfile!.id, {
         name: body.name,
         age: body.age,
@@ -458,7 +460,8 @@ export async function academyRoutes(app: FastifyInstance) {
               ...(existing?.status !== 'ACTIVE' ? { enrolledAt: new Date() } : {}),
             },
           });
-          await queueFamilyNotification(tx, 'ENROLLMENT', enrollment.id, current.studentId);
+          if(current.renewalEnrollmentId)await emit(tx,'RENEWED',enrollment.id,{studentId:current.studentId,existingNotice:true});
+          else await queueFamilyNotification(tx,'ENROLLMENT',enrollment.id,current.studentId,{existingNotice:true});
           data.status = 'APPROVED';
           Object.assign(data,await consume(tx,current,request.user.id));
           data.paymentStatus = current.quotedAmount === 0 ? (current.discountAmount?.gt(0)?'PROMOTIONAL':'WAIVED') : current.paymentStatus === 'PAID' ? 'PAID' : body.paymentStatus;
@@ -484,6 +487,8 @@ export async function academyRoutes(app: FastifyInstance) {
         reference: body.paymentReference,
         response: body.response,
       });
+      if(current.paymentStatus!=='PAID'&&result.paymentStatus==='PAID'&&result.quotedAmount>0)
+        await emit(tx,'PAYMENT',result.id,{studentId:result.studentId,userId:current.parent.userId,amount:String(result.quotedAmount),currency:result.currency});
       await notice(
         tx,
         current.parent.userId,

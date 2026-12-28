@@ -1,3 +1,4 @@
+import {forSession,rule} from '../lib/communication';
 import { entitled } from '../lib/entitlement';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
@@ -315,7 +316,8 @@ export async function academySessionRoutes(app: FastifyInstance) {
           reason: body.reason,
           resultId: updated.id,
         });
-        await notifyCourse(
+        await forSession(tx,updated.id,body.action==='CANCEL'?'CANCEL':'CHANGE',{existingNotice:true,date:updated.scheduledAt.toISOString(),revision:updated.updatedAt.toISOString()});
+        if((await rule(tx,body.action==='CANCEL'?'CANCEL':'CHANGE')).inApp)await notifyCourse(
           tx,
           current.courseId,
           body.action === 'CANCEL'

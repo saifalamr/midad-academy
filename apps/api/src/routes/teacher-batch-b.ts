@@ -1,3 +1,4 @@
+import {forSession} from '../lib/communication';
 import { deadlineFields, deadlineUpdate } from '../lib/deadline';
 import { entitled } from '../lib/entitlement';
 import type { FastifyInstance } from 'fastify';
@@ -231,7 +232,7 @@ export async function teacherBatchBRoutes(app: FastifyInstance) {
         assignedStudents.some((row) => !currentGame.world.allowedLevels.includes(row.student.level))
       )
         throw httpError(400, 'Game level does not match the selected students');
-      await tx.teacherGameAssignment.createMany({
+      const added=await tx.teacherGameAssignment.createMany({
         data: [
           {
             sessionId: session.id,
@@ -243,6 +244,10 @@ export async function teacherBatchBRoutes(app: FastifyInstance) {
         ],
         skipDuplicates: true,
       });
+      if(added.count&&body.mode==='HOMEWORK'){
+        const assigned=await tx.teacherGameAssignment.findFirstOrThrow({where:{gameId:game.id,sessionId:session.id,mode:body.mode,studentId:targetStudentId},orderBy:{createdAt:'desc'}});
+        await forSession(tx,session.id,'HOMEWORK',{game:true,date:assigned.dueAt?.toISOString()},assigned.id,targetStudentId??undefined);
+      }
     });
     return reply.code(201).send({ data: await ownedSession(request.user, session.id) });
   });
@@ -308,11 +313,14 @@ export async function teacherBatchBRoutes(app: FastifyInstance) {
         questions: body.questions,
         publishedAt: body.publish ? new Date() : null,
       };
-      return tx.sessionHomework.upsert({
+      const saved=await tx.sessionHomework.upsert({
         where: { sessionId: session.id },
         create: { sessionId: session.id, ...value },
         update: { ...value, version: { increment: 1 } },
       });
+      if(saved.publishedAt&&current.homework?.publishedAt&&saved.dueAt?.getTime()!==current.homework.dueAt?.getTime())
+        await forSession(tx,saved.sessionId,'DEADLINE',{date:saved.dueAt?.toISOString(),revision:String(saved.version)});
+      return saved;
     });
     return { data: homework };
   });

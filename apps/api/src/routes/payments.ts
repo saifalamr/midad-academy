@@ -1,3 +1,4 @@
+import {emit} from '../lib/communication';
 import {checkQuote,validateGrant,consume,releaseQuote} from '../lib/discounts';
 import { expired, validateApplication } from '../lib/entitlement';
 import { minor } from '../lib/finance';
@@ -80,6 +81,10 @@ export async function fulfillCheckout(session: CheckoutSession) {
           update: { status: 'ACTIVE' },
         })
       : enrollment;
+    if(hasSeat&&activated){
+      await queueFamilyNotification(tx,'ENROLLMENT',activated.id,studentId);
+      if(payment.amount>0)await emit(tx,'PAYMENT',payment.id,{studentId,amount:String(payment.amount),currency:payment.currency});
+    }
     if (reservation) await tx.seatReservation.delete({ where: { id: reservation.id } });
     return {
       enrollment: activated,
@@ -126,7 +131,8 @@ async function fulfillApplicationCheckout(session: CheckoutSession, applicationI
     if (hasSeat) {
       const enrollment = await tx.enrollment.upsert({ where: { courseId_studentId: { courseId, studentId } }, create: { courseId, studentId }, update: { status: 'ACTIVE' } });
       await tx.courseApplication.update({ where: { id: application.id }, data: { ...redemption,status: 'APPROVED', paymentStatus: 'PAID', paymentReference: session.id, paidAt: new Date(), version: { increment: 1 } } });
-      await queueFamilyNotification(tx, 'ENROLLMENT', enrollment.id, studentId);
+      await emit(tx,application.renewalEnrollmentId?'RENEWED':'ENROLLMENT',enrollment.id,{studentId,userId});
+      if(payment.amount>0)await emit(tx,'PAYMENT',application.id,{studentId,userId,amount:String(payment.amount),currency:payment.currency});
     } else {
       await tx.courseApplication.update({ where: { id: application.id }, data: { ...redemption,paymentStatus: 'PAID', paymentReference: session.id, paidAt: new Date(), version: { increment: 1 } } });
     }

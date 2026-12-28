@@ -1,3 +1,4 @@
+import {emit} from '../lib/communication';
 import { accessState, entitled, expired } from '../lib/entitlement';
 import type { FastifyInstance } from 'fastify';
 import type { Prisma } from '@prisma/client';
@@ -215,6 +216,7 @@ export async function parentSchedulingRoutes(app: FastifyInstance) {
         await tx.parentLessonBooking.updateMany({ where: { sessionId: current.originalSessionId, studentId: current.studentId }, data: { status: 'REPLACED' } });
       }
       const approved = await tx.parentScheduleRequest.update({ where: { id: current.id }, data: { status: 'APPROVED', response: body.response, replacementSessionId: replacement.id, requestedSlotId: slot.id, decidedById: request.user.id, decidedAt: new Date() } });
+      await emit(tx,'CHANGE',replacement.id,{studentId:current.studentId,existingNotice:true,date:replacement.scheduledAt.toISOString()});
       await audit(tx, request.user.id, 'SCHEDULE_CHANGE_APPROVED', approved.id, { replacementSessionId: replacement.id });
       const parent = await tx.parentProfile.findUniqueOrThrow({ where: { id: current.parentId }, select: { userId: true } });
       await notice(tx, parent.userId, 'اعتماد تغيير الحصة', body.response, `/sessions/${replacement.id}`);

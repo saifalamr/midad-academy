@@ -6191,7 +6191,10 @@ test('E4 quoted discounts, serialized limits, sibling ownership, payment expiry 
    assert.equal(req.statusCode,200,req.body);
    const path=refund+'/'+req.json().data.id;
    assert.equal((await call('POST',path,admin,{action:'APPROVE',access:'RETAIN',reason:'Verified'})).statusCode,200);
+   const confirmations=()=>prisma.academyNotice.count({where:{eventKey:{startsWith:'REFUND:'+req.json().data.id+':'}}});
+   assert.equal(await confirmations(),0);
    assert.equal((await call('POST',path,admin,{action:'CONFIRM_BANK',reference:randomUUID()})).statusCode,200);
+   assert.equal(await confirmations(),1);
    assert.equal((await prisma.courseApplication.findUniqueOrThrow({where:{id:order.id}})).couponState,'CONFIRMED');
  }
  const studentOnly={...equal,code:'STUDENT_'+base.code,perStudent:1};
@@ -6348,6 +6351,8 @@ test('E5 assessed play, revocation, publication and reward isolation', async () 
     );
     const result = await call('POST', path + '/complete', 'student', {});
     assert.equal(result.json().data.earned.xp, attemptNo === 1 ? 9 : 0);
+    const published = () => prisma.studentNotification.count({where:{studentId:student.id,eventKey:{startsWith:'GAME_GRADE:'+attemptId+':'}}});
+    assert.equal(await published(),0);
     const publish = await call('POST', manage, 'teacher', {
       action: 'PUBLISH',
       studentId: student.id,
@@ -6355,6 +6360,10 @@ test('E5 assessed play, revocation, publication and reward isolation', async () 
       reason: 'Verified performance',
     });
     assert.equal(publish.statusCode, 200, publish.body);
+    assert.equal(await published(), 1);
+    const replay = await call("POST", manage, "teacher", {action:"PUBLISH",studentId:student.id,attemptId,reason:"Already published"});
+    assert.equal(replay.statusCode, 409);
+    assert.equal(await published(), 1);
   }
   assert.equal((await launch(3)).statusCode, 403);
   for (const role of ['parent', 'teacher', 'student']) {
@@ -6573,4 +6582,271 @@ test('E5 unchanged legacy timestamps, child isolation, late acceptance, expired 
   assert.equal(history.length, 1);
   assert.equal(history[0].late, true);
   assert.equal(history[0].grades, undefined);
+});
+
+test('E6 consent, bilingual delivery, isolated recipients, worker claims and signed delivery receipts', async () => {
+  await freshStudentExperienceActors();
+  const { config } = await import('../apps/api/src/config');
+  const { emit, defaults, render, permitted } = await import('../apps/api/src/lib/communication');
+  const { dispatchNotifications } = await import('../apps/api/src/lib/notifications');
+  const { createHmac } = await import('node:crypto');
+  const { createServer } = await import('node:net');
+  const previous = { ...config },
+    fetchOriginal = globalThis.fetch;
+
+  const id = actors.parent.id;
+  const parent = await prisma.parentProfile.findUniqueOrThrow({ where: { userId: id } });
+  const child = await prisma.studentProfile.update({
+    where: { userId: actors.student.id },
+    data: { parentId: parent.id },
+  });
+  const other = await prisma.studentProfile.findUniqueOrThrow({
+    where: { userId: actors.outsider.id },
+  });
+  const recipient = await prisma.user.update({
+    where: { id },
+    data: { whatsappOptIn: true, whatsappPhone: '+201000000008' },
+  });
+  const path = '/api/notifications';
+  const mail: { to: string; text: string }[] = [];
+  const server = createServer((socket) => {
+    socket.setEncoding('utf8');
+    socket.write('220 localhost SMTP test\r\n');
+    let pending = '',
+      to = '',
+      data = false,
+      text = '';
+    socket.on('data', (chunk) => {
+      pending += chunk;
+      while (pending.includes('\r\n')) {
+        const i = pending.indexOf('\r\n'),
+          line = pending.slice(0, i);
+        pending = pending.slice(i + 2);
+        if (data) {
+          if (line !== '.') {
+            text += line + '\n';
+            continue;
+          }
+          mail.push({ to, text });
+          data = false;
+        } else if (line === 'DATA') {
+          data = true;
+          socket.write('354 continue\r\n');
+          continue;
+        } else if (line.startsWith('RCPT TO:')) to = line.split('<')[1].split('>')[0];
+        else if (line === 'QUIT') {
+          socket.end('221 bye\r\n');
+          return;
+        }
+        socket.write('250 OK\r\n');
+      }
+    });
+  });
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const ids: string[] = [];
+  const prefix = randomUUID();
+  const event = (n: string) =>
+    emit(prisma, 'PAYMENT', prefix + n, {
+      studentId: child.id,
+      userId: id,
+      amount: '12.345',
+      currency: 'KWD',
+    });
+  const inbox = (n: string, channel = 'WHATSAPP') =>
+    prisma.whatsAppNotification.findFirstOrThrow({ where: { referenceId: prefix + n, channel } });
+  try {
+    Object.assign(config, {
+      TRANSACTIONAL_EMAIL_ENABLED: true,
+      SMTP_HOST: '127.0.0.1',
+      MAIL_FROM: 'test@example.test',
+      WHATSAPP_ENABLED: true,
+      WHATSAPP_ACCESS_TOKEN: 'controlled-only',
+      WHATSAPP_PHONE_NUMBER_ID: '4321',
+      WHATSAPP_API_VERSION: 'v25.0',
+      WHATSAPP_TEMPLATE_NAME: 'controlled',
+      WHATSAPP_APP_SECRET: 'controlled-hook',
+    });
+    const address = server.address();
+    if (!address || typeof address === 'string') throw Error('No local SMTP listener');
+    Object.assign(config, { SMTP_PORT: address.port, SMTP_USER: '', SMTP_PASSWORD: '' });
+    globalThis.fetch = async (_url, init) => {
+      const body = JSON.parse(String(init?.body));
+      if (body.to !== '201000000008') return new Response('{}', { status: 400 });
+      ids.push(randomUUID());
+      return Response.json({ messages: [{ id: ids.at(-1) }] });
+    };
+    const settings = {
+      ...defaults('PAYMENT'),
+      email: true,
+      whatsapp: true,
+      templateAr: 'pay_ar',
+      templateEn: 'pay_en',
+      limit: 2,
+    };
+    const put = (role: string, data: unknown) => call('PUT', path + '/rules/PAYMENT', role, data);
+    assert.equal((await put('student', settings)).statusCode, 403);
+    assert.equal((await put('admin', { ...settings, en: '<img src=x>' })).statusCode, 400);
+    const configured = await put('admin', settings);
+    assert.equal(configured.statusCode, 200, configured.body);
+    assert.equal((await call('GET', path + '/rules', 'parent')).statusCode, 403);
+    assert.ok(!(await call('GET', path + '/rules', 'admin')).body.includes('controlled-hook'));
+    assert.equal(permitted(recipient, 'HOMEWORK', 'EMAIL'), false);
+    assert.equal(permitted(recipient, 'HOMEWORK', 'WHATSAPP'), false);
+    assert.equal(
+      (
+        await render(
+          prisma,
+          'PAYMENT',
+          { ...recipient, communication: { language: 'ar' } },
+          settings,
+          {}
+        )
+      ).title,
+      settings.ar
+    );
+    assert.equal(
+      (
+        await call('PUT', path + '/options', 'parent', {
+          language: 'en',
+          email: true,
+          events: ['HOMEWORK', 'PAYMENT'],
+        })
+      ).statusCode,
+      200
+    );
+    await emit(prisma, 'PAYMENT', prefix + 'foreign', { userId: id, studentId: other.id });
+    assert.equal(
+      await prisma.whatsAppNotification.count({ where: { referenceId: prefix + 'foreign' } }),
+      0
+    );
+    await Promise.all([event('one'), event('one')]);
+    assert.equal(
+      await prisma.whatsAppNotification.count({ where: { referenceId: prefix + 'one' } }),
+      2
+    );
+    await Promise.all([dispatchNotifications(), dispatchNotifications()]);
+    assert.equal(ids.length, 1);
+    assert.equal(mail.length, 1);
+    assert.equal(mail[0].to, recipient.email);
+    assert.match(mail[0].text, /Payment confirmed.*12\.345/);
+    assert.equal((await inbox('one', 'EMAIL')).status, 'ACCEPTED');
+    assert.equal((await inbox('one')).status, 'ACCEPTED');
+    const callback = (status: string, secret = 'controlled-hook',messageId=ids[0],opaque?:string) => {
+      const payload = JSON.stringify({
+        object: 'whatsapp_business_account',
+        entry: [
+          {
+            changes: [
+              {
+                field: 'messages',
+                value: {
+                  metadata: { phone_number_id: '4321' },
+                  statuses: [{ id: messageId, status,biz_opaque_callback_data:opaque }],
+                },
+              },
+            ],
+          },
+        ],
+      });
+      return app.inject({
+        method: 'POST',
+        url: path + '/whatsapp/webhook',
+        payload,
+        headers: {
+          'content-type': 'application/json',
+          'x-hub-signature-256':
+            'sha256=' + createHmac('sha256', secret).update(payload).digest('hex'),
+        },
+      });
+    };
+    assert.equal((await callback('delivered', 'invalid')).statusCode, 401);
+    assert.equal((await callback('delivered')).statusCode, 200);
+    await callback('delivered');
+    await callback('failed');
+    assert.equal((await inbox('one')).status, 'DELIVERED');
+    assert.equal(
+      await prisma.auditEvent.count({
+        where: { targetId: (await inbox('one')).id, action: 'WHATSAPP_STATUS' },
+      }),
+      1
+    );
+    await event('two');
+    await prisma.studentProfile.update({ where: { id: child.id }, data: { parentId: null } });
+    await dispatchNotifications();
+    assert.equal(mail.length, 1);
+    assert.equal((await inbox('two')).status, 'SKIPPED');
+    await prisma.studentProfile.update({ where: { id: child.id }, data: { parentId: parent.id } });
+    await event('three');
+    globalThis.fetch = async () => new Response('{}', { status: 429 });
+    await dispatchNotifications();
+    const retry = await inbox('three');
+    assert.equal(retry.status, 'PENDING');
+    assert.ok(retry.availableAt > new Date());
+    await prisma.whatsAppNotification.update({
+      where: { id: retry.id },
+      data: { availableAt: new Date(0) },
+    });
+    await dispatchNotifications();
+    assert.equal((await inbox('three')).status, 'FAILED');
+    assert.equal((await call('POST', path + '/retry/' + retry.id, 'admin')).statusCode, 409);
+    await event('four');
+    globalThis.fetch = async () => {
+      throw Error('timeout');
+    };
+    await dispatchNotifications();
+    await dispatchNotifications();
+    assert.equal((await inbox('four')).status, 'UNKNOWN');
+    assert.equal((await inbox('four')).attempts, 1);
+    await callback('delivered','controlled-hook','late-id',(await inbox('four')).id);
+    assert.equal((await inbox('four')).status,'DELIVERED');
+    await event('five');
+    await call('PUT', path + '/preferences', 'parent', { whatsappOptIn: false });
+    assert.equal((await inbox('five')).status, 'SKIPPED');
+  } finally {
+    server.close();
+    globalThis.fetch = fetchOriginal;
+    Object.assign(config, previous);
+  }
+});
+
+test('E6 scheduler uses current lesson and subscription dates exactly once', async () => {
+  await freshStudentExperienceActors();
+  const { defaults } = await import('../apps/api/src/lib/communication');
+  const { enqueueReminders } = await import('../apps/api/src/lib/notifications');
+  const courseId = (
+    await createCourse({ title: 'E6 reminders', description: 'Reminder window checks', price: 0 })
+  ).json().data.id;
+  const { id: studentId } = await prisma.studentProfile.findUniqueOrThrow({
+    where: { userId: actors.student.id },
+  });
+  const enrollment = await prisma.enrollment.create({ data: { courseId, studentId } });
+  const { id } = await fixtureSession(courseId, 'Reminder');
+  const now = new Date(),
+    date = new Date(+now + 300000);
+  await prisma.classSession.update({
+    where: { id },
+    data: { status: 'SCHEDULED', scheduledAt: date },
+  });
+  await prisma.course.update({ where: { id: courseId }, data: { subscriptionEndsAt: date } });
+  assert.equal(
+    (
+      await call('PUT', '/api/notifications/rules/EXPIRING', 'admin', {
+        ...defaults('EXPIRING'),
+        minutes: 30,
+      })
+    ).statusCode,
+    200
+  );
+  const count = (key: string) =>
+    prisma.studentNotification.count({ where: { studentId, eventKey: { startsWith: key + ':' } } });
+  await enqueueReminders(now);
+  await enqueueReminders(now);
+  assert.equal(await count('REMINDER:' + id), 1);
+  assert.equal(await count('EXPIRING:' + enrollment.id), 1);
+  await prisma.classSession.update({
+    where: { id },
+    data: { scheduledAt: new Date(+date + 60000) },
+  });
+  await enqueueReminders(now);
+  assert.equal(await count('REMINDER:' + id), 2);
 });

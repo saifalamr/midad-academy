@@ -1,3 +1,4 @@
+import {forSession} from '../lib/communication';
 import type { Prisma } from '@prisma/client';
 import { closeWhiteboardRoom, setDrawingPermission } from '../ws-server';
 import { finalizeClassroomGames } from './finalize-classroom-game';
@@ -15,6 +16,8 @@ export async function completeClassroom(
     data: { status: 'COMPLETED', endedAt },
   });
   if (!completed.count) return;
+  const assignments=await tx.sessionHomework.findMany({where:{sessionId:{in:sessionIds},publishedAt:{not:null},session:{courseId,endedAt}}});
+  for(const work of assignments)await forSession(tx,work.sessionId,'HOMEWORK',{date:work.dueAt?.toISOString()});
   const activeGames = await tx.teacherGameAssignment.findMany({ where: { sessionId: { in: sessionIds }, launchedAt: { not: null }, endedAt: null }, select: { id: true } });
   await finalizeClassroomGames(tx, activeGames.map(game => game.id));
   await tx.teacherGameAssignment.updateMany({

@@ -1,3 +1,4 @@
+import {financialEvent} from '../lib/communication';
 import type { FastifyInstance } from 'fastify';
 import { Prisma, type Payment, type FinancialRefund } from '@prisma/client';
 import { z } from 'zod';
@@ -173,7 +174,9 @@ export async function refundRoutes(app: FastifyInstance) {
         const p = await locked(tx, request.params.id);
         if (!p.requiresReview || p.status !== 'COMPLETED') throw conflict();
         await audit(tx, request.user.id, 'PAYMENT_RECONCILED', p.id, b);
-        return tx.payment.update({ where: { id: p.id }, data: { requiresReview: false } });
+        const paid=await tx.payment.update({where:{id:p.id},data:{requiresReview:false}});
+        if(paid.amount>0)await financialEvent(tx,'PAYMENT',paid,paid.applicationId??paid.id,String(paid.amount));
+        return paid;
       }),
     };
   });
@@ -253,6 +256,7 @@ export async function refundRoutes(app: FastifyInstance) {
           }
         }
         const saved = await tx.financialRefund.update({ where: { id: r.id }, data });
+        if(saved.state==='CONFIRMED')await financialEvent(tx,'REFUND',p,saved.id,saved.amount.toString());
         await audit(tx, actor, 'REFUND_' + saved.state, r.id, { ...b, paymentId: p.id });
         return saved;
       }),

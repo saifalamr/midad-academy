@@ -1,3 +1,4 @@
+import {emit} from '../lib/communication';
 import { entitled } from '../lib/entitlement';
 import { dashboardFinance } from '../lib/finance';
 import type { FastifyInstance } from 'fastify';
@@ -297,6 +298,7 @@ export async function adminBatchARoutes(app: FastifyInstance) {
         },
         select: { id: true, name: true, email: true, role: true },
       });
+      await emit(tx,'WELCOME',created.id,{userId:created.id});
       await audit(tx, request.user.id, 'ADMIN_PARENT_CREATED', created.id);
       return created;
     });

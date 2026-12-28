@@ -1,3 +1,4 @@
+import {forSession} from '../lib/communication';
 import { academicRoutes } from './academic';
 export { eligible } from '../lib/academic';
 import { availability, checkAttempt, eligible } from '../lib/academic';
@@ -489,7 +490,7 @@ export async function homeworkRoutes(app: FastifyInstance) {
       )
         throw httpError(400, 'اختر صور التوصيل من المواد المخصصة لهذه الحصة');
       const timing = await deadlineUpdate(tx, body);
-      return tx.sessionHomework.upsert({
+      const saved=await tx.sessionHomework.upsert({
         where: { sessionId: session.id },
         create: {
           sessionId: session.id,
@@ -504,6 +505,9 @@ export async function homeworkRoutes(app: FastifyInstance) {
           version: { increment: 1 },
         },
       });
+      if(saved.publishedAt&&session.homework?.publishedAt&&saved.dueAt?.getTime()!==session.homework.dueAt?.getTime())
+        await forSession(tx,saved.sessionId,'DEADLINE',{date:saved.dueAt?.toISOString(),revision:String(saved.version)});
+      return saved;
     });
     return { data: hw };
   });

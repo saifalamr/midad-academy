@@ -49,7 +49,7 @@ import { readSessionCookie, validBrowserOrigin } from './lib/session-cookie';
 
 export async function buildApp() {
   validateConfig();
-  const app = Fastify({ logger: config.NODE_ENV !== 'test', bodyLimit: 1024 * 1024 });
+  const app = Fastify({ logger: config.NODE_ENV === 'test'?false:{serializers:{req:(req)=>({method:req.method,url:req.url?.split('?')[0]})}}, bodyLimit: 1024 * 1024 });
   // ── Security middleware ──────────────────────────────────────────────────
   await app.register(helmet);
   await app.register(cors, {
@@ -145,7 +145,7 @@ export async function buildApp() {
     if (publicPaths.has(path) || (request.method === 'GET' && path === '/api/courses/catalog')) return;
     // Provider callbacks must keep processing verified payments and session
     // events during a web maintenance window.
-    if (path === '/api/payments/webhook' || path === '/api/sessions/webhook') return;
+    if (path === '/api/notifications/whatsapp/webhook' || path === '/api/payments/webhook' || path === '/api/sessions/webhook') return;
     const settings = await prisma.academySettings.findUnique({
       where: { id: 'academy' }, select: { maintenanceEnabled: true },
     });

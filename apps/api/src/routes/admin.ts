@@ -1,3 +1,4 @@
+import {emit,forSession} from '../lib/communication';
 import { expired } from '../lib/entitlement';
 import { refundRoutes } from './financial-refunds';
 import { minor } from '../lib/finance';
@@ -153,6 +154,7 @@ export async function adminRoutes(app: FastifyInstance) {
         },
         select: userSelect,
       });
+      await emit(tx,'WELCOME',created.id,{userId:created.id});
       await audit(tx, request.user.id, 'ADMIN_TEACHER_CREATED', created.id);
       return created;
     });
@@ -198,6 +200,8 @@ export async function adminRoutes(app: FastifyInstance) {
         },
         select: userSelect,
       });
+      const child=await tx.studentProfile.findUniqueOrThrow({where:{userId:created.id}});
+      await emit(tx,'WELCOME',created.id,{studentId:child.id});
       await audit(tx, request.user.id, 'ADMIN_STUDENT_CREATED', created.id);
       return created;
     });
@@ -398,6 +402,7 @@ export async function adminRoutes(app: FastifyInstance) {
         data: { status: 'CANCELLED' },
       });
       if (!changed.count) throw httpError(409, 'يمكن إلغاء الحصص المجدولة فقط');
+      await forSession(tx,session.id,'CANCEL',{date:session.scheduledAt.toISOString()});
     });
     return { message: 'تم إلغاء الموعد' };
   });

@@ -4,7 +4,8 @@ import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma';
 import { randomBytes, createHash } from 'node:crypto';
-import nodemailer from 'nodemailer';
+import {smtp} from '../lib/notification-providers';
+import {emit} from '../lib/communication';
 import { config } from '../config';
 import { clearSessionCookie, setSessionCookie, validBrowserOrigin } from '../lib/session-cookie';
 import { newSecret, encryptSecret, decryptSecret, matchingStep, newRecoveryCodes, recoveryHash, recoveryFormatValid } from '../lib/staff-mfa';
@@ -90,7 +91,7 @@ export async function authRoutes(app: FastifyInstance) {
 
     const passwordHash = await bcrypt.hash(body.password, 10);
 
-    const user = await prisma.user.create({
+    const user = await prisma.$transaction(async tx=>{const created=await tx.user.create({
       data: {
         name: body.name,
         email: body.email,
@@ -102,6 +103,7 @@ export async function authRoutes(app: FastifyInstance) {
       },
       select: { ...safeUserSelect, tokenVersion: true },
     });
+    await emit(tx,'WELCOME',created.id,{userId:created.id});return created;});
     const { tokenVersion, ...publicUser } = user;
     if (browser) {
       const token = await createLoginToken({ ...user, tokenVersion }, request);
@@ -335,16 +337,7 @@ export async function authRoutes(app: FastifyInstance) {
         ]);
         const url = `${config.FRONTEND_URL}/reset-password?token=${token}`;
         try {
-          await nodemailer
-            .createTransport({
-              host: config.SMTP_HOST,
-              port: config.SMTP_PORT,
-              secure: config.SMTP_PORT === 465,
-              ...(config.SMTP_USER
-                ? { auth: { user: config.SMTP_USER, pass: config.SMTP_PASSWORD } }
-                : {}),
-            })
-            .sendMail({
+          await smtp().sendMail({
               from: config.MAIL_FROM,
               to: user.email,
               subject: 'Reset your Midad Academy password',

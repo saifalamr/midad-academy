@@ -1,3 +1,4 @@
+import {savePreferences} from '../lib/communication';
 import { entitled } from '../lib/entitlement';
 import { createSessionId } from '../lib/tracked-session';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
@@ -222,7 +223,7 @@ export async function parentCommunityRoutes(app: FastifyInstance) {
     await parentFor(request.user);
     const body = z.object({ name: z.string().trim().min(2).max(100), whatsappPhone: z.string().regex(/^\+[1-9]\d{7,14}$/).nullable(), whatsappOptIn: z.boolean() }).strict().parse(request.body);
     if (body.whatsappOptIn && !body.whatsappPhone) throw httpError(400, 'أضف رقم واتساب صالحًا');
-    return { data: await prisma.user.update({ where: { id: request.user.id }, data: body, select: { name: true, email: true, whatsappPhone: true, whatsappOptIn: true } }) };
+    return {data:await prisma.$transaction(tx=>savePreferences(tx,request.user.id,body))};
   });
   app.post('/settings/password', { preHandler: [app.authenticate], config: { rateLimit: { max: 5, timeWindow: '15 minutes' } } }, async (request, reply) => {
     await parentFor(request.user);

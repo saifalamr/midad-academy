@@ -73,6 +73,7 @@ enum PaymentStatus {
 // ─── Users & Profiles ─────────────────────────────────────────────────────────
 
 model User {
+  communication Json?
   id            String                 @id @default(cuid())
   email         String                 @unique
   username      String?                @unique
@@ -1287,6 +1288,7 @@ model EducationalGameChallenge {
 }
 
 model StudentNotification {
+  eventKey String? @unique
   id String @id @default(cuid())
   studentId String
   title String
@@ -1428,12 +1430,17 @@ model HomeworkAudio {
 }
 
 model WhatsAppNotification {
+  channel String @default("WHATSAPP")
+  context Json?
+  deliveredAt DateTime?
+  retryable Boolean @default(false)
+  @@index([channel,providerId])
   id              String    @id @default(cuid())
   key             String    @unique
   recipientUserId String
   kind            String
   referenceId     String
-  studentId       String
+  studentId       String?
   status          String    @default("PENDING")
   attempts        Int       @default(0)
   availableAt     DateTime  @default(now())
@@ -1671,6 +1678,7 @@ model TeacherProgressReport {
 }
 
 model AcademyNotice {
+  eventKey String? @unique
   id        String    @id @default(cuid())
   userId    String
   title     String
@@ -2047,4 +2055,10 @@ model AcademicPermission {
   @@unique([sessionId, studentId])
   @@unique([assignmentId, studentId])
   @@index([studentId])
+}
+
+model CommunicationRule {
+  kind String @id
+  settings Json
+  updatedAt DateTime @updatedAt
 }

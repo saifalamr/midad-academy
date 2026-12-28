@@ -45,8 +45,9 @@ export async function notifyCourse(
   body: string,
   sessionId: string
 ) {
+  const session=await tx.classSession.findUniqueOrThrow({where:{id:sessionId}});
   const students = await tx.studentProfile.findMany({
-    where: { enrollments: { some: { courseId, status: 'ACTIVE' } } },
+    where: { id:session.individualStudentId??undefined,user:{suspendedAt:null},enrollments: { some: { courseId, status: 'ACTIVE',enrolledAt:{lte:new Date()},course:{OR:[{subscriptionEndsAt:null},{subscriptionEndsAt:{gt:new Date()}}]} } } },
     select: { userId: true, parent: { select: { userId: true } } },
   });
   const course = await tx.course.findUniqueOrThrow({

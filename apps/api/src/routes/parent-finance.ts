@@ -1,3 +1,4 @@
+import {financialEvent} from '../lib/communication';
 import { accessState, renewalEligible } from '../lib/entitlement';
 import { applicationPayment } from '../lib/finance';
 import type { FastifyInstance } from 'fastify';
@@ -105,6 +106,7 @@ export async function parentFinanceRoutes(app: FastifyInstance) {
         return prior;
       }
       const created = await tx.parentPaymentInvoice.create({ data: { paymentId: payment.id, invoiceNumber: body.invoiceNumber, pdf, issuedById: request.user.id } });
+      await financialEvent(tx,'RECEIPT',payment,created.id,String(payment.amount));
       await audit(tx, request.user.id, 'PAYMENT_INVOICE_ISSUED', created.id, { paymentId: payment.id });
       return created;
     });

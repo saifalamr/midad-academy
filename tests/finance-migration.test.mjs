@@ -72,6 +72,9 @@ test('E2 migration preserves pre-existing payment and receipt bytes across curre
     }
     assert.deepEqual((await db.query('SELECT "dueAt"::text,"latePolicy" FROM "SessionHomework"')).rows,[{dueAt:'2026-11-01 01:20:30.123',latePolicy:'ACCEPT'}]);
     assert.deepEqual((await db.query('SELECT grades,"attemptNo",accepted,late FROM "HomeworkSubmission"')).rows,[{grades:{q:65},attemptNo:1,accepted:true,late:null}]);
+    await db.exec(`INSERT INTO "WhatsAppNotification"(id,key,"recipientUserId",kind,"referenceId","studentId",status,"acceptedAt") VALUES ('existing','test-key','p','REPORT','rep','sp','ACCEPTED',now())`);
+    await db.transaction(async tx=>tx.exec(await sql('20261230100000_communication')));
+    assert.deepEqual((await db.query('SELECT channel,status,"deliveredAt" FROM "WhatsAppNotification"')).rows,[{channel:'WHATSAPP',status:'ACCEPTED',deliveredAt:null}]);
   } finally {
     await db.close();
   }

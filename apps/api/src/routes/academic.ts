@@ -1,3 +1,4 @@
+import {emit} from '../lib/communication';
 import type { AcademicPermission } from '@prisma/client';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
@@ -129,6 +130,7 @@ export function academicRoutes(app: FastifyInstance) {
               where: { id: best.id },
               data: { accepted: true, publishedAt: new Date(), academicFeedback: body.feedback },
             });
+            await emit(tx,'GAME_GRADE',best.id,{studentId});
             await record({
               studentId,
               previous: old?.id,
@@ -190,6 +192,7 @@ export function academicRoutes(app: FastifyInstance) {
                 : await tx.academicPermission.create({
                     data: { ...key, studentId: s.studentId, ...data },
                   });
+              if(action!=='REVOKE')await emit(tx,action,id,{studentId:s.studentId,game:!!game,date:extension?saved.dueAt?.toISOString():undefined,revision:extension?saved.dueAt?.toISOString():String(saved.allowedThrough)});
               await record({
                 studentId: s.studentId,
                 original: row.dueAt,
