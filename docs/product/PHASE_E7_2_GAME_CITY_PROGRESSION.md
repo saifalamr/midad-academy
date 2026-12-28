@@ -1,0 +1,49 @@
+# Phase E7.2 • Game City progression
+
+Baseline `0d693285b249075cfaddd87759f1ac44bcf72908`, branch `feat/phase11-shared-experience`. This is an additive extension of Game City. No hosted migration, educational publication, new game engine, grading scale, reward rate or paid access rule is part of this work.
+
+## Consent and access
+
+The catalog previously returned the internal student key used to sum XP. Both surfaces now keep that key internal. A preview row carries first name, XP and a self flag. The shared participant query checks opt-in, current guardian ownership and active accounts, with the existing course entitlement filter for course boards. Uncertain ownership excludes the child. The guardian trigger clears opt-in on a parent change, including removal, so returning to a former guardian needs a fresh opt-in. Reward and academic records are unaffected.
+
+The catalog previously allowed independently matching courses. The shared game eligibility function intersects the world links, applicable game grants and currently entitled enrollments on the **same course ID**. A mismatched pair does not grant paid access. No commercial exception for cross-course bundles is assumed. Existing targeted teacher links are scoped to the intended student or roster. Paths require explicit game course assignments. Paid access, level, publication, current guardian limits and path prerequisites are independent checks. Completing a prerequisite cannot create an enrollment. Suspended accounts remain subject to the existing authentication middleware.
+
+## Authoring and publication
+
+1. In admin Game City use the existing world controls for allowed levels, ordering, courses and publication. Create a game in that world, publish validated content and assign it to the appropriate linked course. Mark a version **Stage content only** when it should never be selected by free play, classroom or homework. Normal published versions remain independently playable under their existing rules even when also referenced by a stage.
+2. Open **Manage path** on the world. Configure localized labels, artwork, objectives and difficulty, then optional ordered regions and stages. Choose each stage's game version and optional region, instructions, publication and required flag. New stage and region keys are stable. Create a new stage for a different objective or game. Reusing a key preserves progress and changing its game is rejected.
+3. No incoming prerequisites means entry. All requires every selected predecessor. Any requires at least one. Multiple successors create branches. Required controls inclusion in completion, so even an optional activity can be an explicitly selected prerequisite. Completion means verified engine completion. No minimum score is inferred.
+4. Review the preview and validate. Save and apply creates a new revision. A hidden path suppresses the entire map. Unpublish dependent stages before withdrawing content. Current entry and completion counts are aggregate milestone counts, never a student directory.
+
+`GET /api/game-city/worlds/:id/path` gives administrators configuration and counts, students their own map. Admin-only POST suffixes `/validate` and `/publish` use the same strict schema. Publication locks the world, rejects a stale revision and writes the audit event atomically. A topological traversal rejects cycles, duplicate keys or dependencies, unknown or self references, hidden prerequisites and hidden regions. Publication checks version ownership, content validity and course reachability through each branch. World course edits and game withdrawal check published paths. No world names or curriculum sequence are embedded in the graph.
+
+## Participation and history
+
+Students open the learning path from the illustrated world map. Current required counts are distinct from earned completion. The map suggests a resumable attempt first, then an available unfinished stage. Locked stages show the missing prerequisites or current restriction. English and Arabic labels use the existing language setting. Authored content stays in its original language.
+
+The existing attempts endpoint takes an optional stageKey, mutually exclusive with assignmentId. The server selects the version, serializes stage launches and reuses eligible open attempts. Pause, resume, answer verification, result and replay reuse the six engines. Stage keys are world scoped. Attempts reference immutable stage rows and the original content version. Current publication, access and prerequisites still apply on return. Unavailable attempts are retained. Completion is derived from verified completed attempts. Best score uses only the current version. A new version does not erase completion or silently combine scores. The initial earned milestone survives additional required stages, even when the new denominator increases. Empty required sets issue no automatic milestone. A milestone is recorded on verified play, never by a map read.
+
+Legacy games have no synthetic stage or new prerequisite. Homework keeps its assignment, version, attempt authorization and publication rules independently of the graph. Existing classroom state and permissions remain separate. Replay uses the existing game-level reward source, so additional stages of one game do not each issue another first-game award. No new world rewards, mission events or purchases are issued.
+
+## Recreational time
+
+The server records a bounded activity interval per active independent attempt. The visible game requests renewal every 10 seconds while interaction is recent (30 seconds). The server also observes starts, resumes, answers and memory moves. It accepts no client duration. A lease stops after 15 seconds without renewal. A gap starts a fresh interval without charging the disconnected gap. Pause and completion close intervals. The calculation clips to the configured Game City local day, falling back to academy configuration then UTC, and unions overlapping intervals across devices. It checks the allowance during play. Teacher homework and classroom sessions are exempt.
+
+This is an activity estimate. A disconnect can include the remaining lease and quiet reading can outlast the activity window. No camera, cursor coordinates or keystrokes are recorded. Closed historical intervals retain their original evidence. Open pre-migration intervals lack pulse evidence and count on the original day only while open. No historical activity was synthesized.
+
+## Local data changes
+
+- `20261231100000_guardian_consent` installs the relationship-change trigger.
+- `20261231110000_adventure_paths` adds AdventurePath revisions with region metadata, AdventureStage version links and settings, and unique student/world/scope AdventureMilestone rows. New tables have restricted access and RLS. Existing attempts gain a nullable stage reference, versions gain a false-by-default stage-only flag and activity intervals gain a nullable last-activity timestamp. No historical attempt is assigned a stage.
+
+## Boundaries and future dependencies
+
+Use academy-approved artwork and reviewed educational versions. New illustrated geography, recordings and curriculum choices require owner and academic review. Do not treat a template as a published curriculum. Cross-course commercial exceptions, comparisons across incompatible assessed versions or extra rewards per stage would require separate approval. E7.3 can reuse version dispatch, E7.4 the publication checks, E7.5 the existing inventory, E7.6 the durable milestone identities and E7.7 the admin aggregates and regression fixtures. None of those phases is enabled here.
+
+## Verification evidence
+
+- API baseline with new paths passed 108/108. Expanded suite passed **109/109** with no skips in a single run on loopback PGlite port 55433. The parallel harness used the same application and test sources with a different database port. Review setup passed separately. Coverage includes all six templates, guardian changes, graph rejection, concurrency, replay, revisions, grant intersections, activity limits, revocation, homework and assessed retakes.
+- Final production browser suite at `6268fc9` passed **128/128 executions in one clean run**, 127 distinct tests across 33 isolated previews. The homework filename also matches the runner's homework batch. Real local LiveKit passed with synchronized ink, permissions and late-join material. Adventure coverage exercised MFA-authenticated authoring, validation, publication, localized student paths at 390, 768 and 1440 pixels, play, completion, refresh and replay availability. This is representative coverage, not visual certification of every data combination.
+- Earlier full runs yielded 126/128 and 127/128. A shared authoring fixture made another game assignable. A mixed localization rerun also saw a transient connection screen. Adventure now uses stage-only content in its own preview. The legacy admin test timed out capturing screenshots after a redundant second login could wait up to 30 seconds for a fresh MFA step. It now checks the overview response using the existing verified browser session. The original 45-second timeout, assertions and MFA enforcement remain. No isolated rerun counts are substituted in the final full result.
+- Supporting tests passed 14/14 including the populated migration check. A preexisting completed game attempt retained its score without fabricated progress. Prisma client generation and schema validation passed. Strict ESLint with zero warnings, workspace TypeScript and both production builds passed.
+- The design tree is unchanged from baseline. No hosted data, provider configuration, deployments or hosted migrations were involved. Hosted grants, representative production volumes, reviewed artwork and actual curriculum mappings still need environment-specific verification before release.
