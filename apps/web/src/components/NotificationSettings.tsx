@@ -1,4 +1,6 @@
 'use client';
+import CommunicationSettings, { eventLabel, stateLabel } from './CommunicationSettings';
+import { academyApi } from '@/lib/academy-workflow';
 import { useAdminLabels } from '@/components/admin/admin-labels';
 import { PopupNotice } from '@/components/FeedbackProvider';
 import { useEffect, useState } from 'react';
@@ -6,20 +8,6 @@ import { useAuth } from './AuthProvider';
 import { API_URL } from '@/lib/config';
 import './homework.css';
 import './notification-settings.css';
-const statusLabels: Record<string, string> = {
-  PENDING: 'بانتظار الإرسال',
-  SENDING: 'جارٍ الإرسال',
-  ACCEPTED: 'قبلها مزود واتساب',
-  SKIPPED: 'لم تُرسل',
-  FAILED: 'رفضها المزود',
-  UNKNOWN: 'تحتاج فحص تأكيد الإرسال',
-};
-const kindLabels: Record<string, string> = {
-  ENROLLMENT: 'تأكيد التسجيل',
-  REPORT: 'تقرير الحصة',
-  GRADE: 'نتيجة الواجب',
-  REMINDER: 'تذكير الحصة',
-};
 type Data = {
   whatsappOptIn?: boolean;
   whatsappPhone?: string;
@@ -30,6 +18,9 @@ type Data = {
   notifications?: {
     id: string;
     kind: string;
+    channel: string;
+    attempts: number;
+    retryable: boolean;
     status: string;
     lastError: string;
     createdAt: string;
@@ -96,7 +87,7 @@ export default function NotificationSettings() {
       dir={dir}
     >
       <header>
-        <span className="eyebrow">{ui("التواصل مع الأسرة")}</span>
+        <span className="eyebrow">{ui('التواصل مع الأسرة')}</span>
         <h1>{admin ? ui('إعدادات التنبيهات') : ui('رسائل واتساب')}</h1>
         <p>
           {admin
@@ -106,22 +97,27 @@ export default function NotificationSettings() {
       </header>
       {error && (
         <PopupNotice role="alert" className="homework-error">
-          {errorText(error)} <button onClick={() => setRevision((n) => n + 1)}>{ui("إعادة المحاولة")}</button>
+          {errorText(error)}{' '}
+          <button onClick={() => setRevision((n) => n + 1)}>{ui('إعادة المحاولة')}</button>
         </PopupNotice>
       )}
-      {!data && !error && <p role="status">{ui("جارٍ التحميل…")}</p>}
+      {!data && !error && <p role="status">{ui('جارٍ التحميل…')}</p>}
       {data &&
         (admin ? (
           <>
             <section className="card notification-status">
               <span className="notification-state-dot" aria-hidden="true" />
               <h2>
-                {data.enabled && data.configured ? ui('الإرسال مفعّل') : ui('الإرسال التلقائي غير مفعّل')}
+                {data.enabled && data.configured
+                  ? ui('الإرسال مفعّل')
+                  : ui('الإرسال التلقائي غير مفعّل')}
               </h2>
               <p>
-                {ui("رسائل تأكيد التسجيل وتقارير الحصص ودرجات الواجبات والتذكير قبل الحصة بعشر دقائق.")}
+                {ui(
+                  'رسائل تأكيد التسجيل وتقارير الحصص ودرجات الواجبات والتذكير قبل الحصة بعشر دقائق.'
+                )}
               </p>
-              <ul className="notification-checks" aria-label={ui("جاهزية خدمة واتساب")}>
+              <ul className="notification-checks" aria-label={ui('جاهزية خدمة واتساب')}>
                 {data.setupChecks?.map((check) => (
                   <li key={check.label}>
                     <span>{ui(check.label)}:</span>
@@ -132,54 +128,79 @@ export default function NotificationSettings() {
                 ))}
               </ul>
               <details className="notification-details">
-                <summary>{ui("ملاحظات تشغيل الخدمة")}</summary>
+                <summary>{ui('ملاحظات تشغيل الخدمة')}</summary>
                 <p>
                   {data.schedulerConfigured
                     ? ui('مفتاح تشغيل المجدول جاهز.')
                     : ui('مفتاح تشغيل المجدول الخارجي لم يُضبط.')}{' '}
-                  {ui("التشغيل الدقيق أثناء سكون الخادم يحتاج مجدولًا خارجيًا يعمل باستمرار.")}
+                  {ui('التشغيل الدقيق أثناء سكون الخادم يحتاج مجدولًا خارجيًا يعمل باستمرار.')}
                 </p>
                 <p>
-                  {ui("قبول المزود للرسالة لا يؤكد وصولها. حالات التأكيد غير المعروف تحتاج مراجعة المزود.")}
+                  {ui(
+                    'قبول المزود للرسالة لا يؤكد وصولها. حالات التأكيد غير المعروف تحتاج مراجعة المزود.'
+                  )}
                 </p>
               </details>
               <button className="btn btn-outline" onClick={() => setRevision((n) => n + 1)}>
-                {ui("تحديث السجل")}
+                {ui('تحديث السجل')}
               </button>
             </section>
-            <h2 className="notification-list-title">{ui("آخر الرسائل")}</h2>
+            <CommunicationSettings admin />
+            <h2 className="notification-list-title">{ui('آخر الرسائل')}</h2>
             {data.notifications?.length ? (
               data.notifications.map((item) => (
                 <article key={item.id} className="card notification-log">
                   <h3>
-                    {ui(kindLabels[item.kind] || item.kind)} · {item.recipient.name}
+                    {eventLabel(item.kind, language === 'en')} · {item.recipient.name}
                   </h3>
                   <p className="notification-log-status">
-                    {ui(statusLabels[item.status] || 'تحتاج مراجعة')}
+                    {eventLabel(item.channel, language === 'en')} ·{' '}
+                    {stateLabel(item.status, language === 'en')} ·{' '}
+                    {item.attempts.toLocaleString(language)}
                   </p>
+                  {item.retryable && item.status === 'FAILED' && (
+                    <button
+                      className="btn"
+                      onClick={async () => {
+                        try {
+                          await academyApi('/notifications/retry/' + item.id, 'POST');
+                          setRevision((v) => v + 1);
+                        } catch {
+                          setError(language === 'en' ? 'Check retry limit' : 'راجع حد المحاولات');
+                        }
+                      }}
+                    >
+                      {language === 'en' ? 'Retry' : 'إعادة المحاولة'}
+                    </button>
+                  )}
                   {item.lastError && (
                     <details className="notification-details">
-                      <summary>{ui("تفاصيل الإخفاق للإدارة")}</summary>
-                      <p>{item.lastError}</p>
+                      <summary>{ui('تفاصيل الإخفاق للإدارة')}</summary>
+                      <p>{eventLabel(item.lastError, language === 'en')}</p>
                     </details>
                   )}
                   <time>{new Date(item.createdAt).toLocaleString(language)}</time>
                 </article>
               ))
             ) : (
-              <p>{ui("لا توجد رسائل مسجلة بعد.")}</p>
+              <p>{ui('لا توجد رسائل مسجلة بعد.')}</p>
             )}
           </>
         ) : (
           <section className="card">
-            <h2>{ui("إشعارات أبنائك")}</h2>
+            <h2>{ui('إشعارات أبنائك')}</h2>
             <p>
-              {ui("رقم واتساب المسجل:")} <b dir="ltr">{data.whatsappPhone || ui('لم يُضف رقم')}</b>
+              {ui('رقم واتساب المسجل:')} <b dir="ltr">{data.whatsappPhone || ui('لم يُضف رقم')}</b>
             </p>
             <p>
-              {ui("يمكن للأكاديمية إرسال تأكيد التسجيل وتذكير الحصة وتقرير المعلم ونتيجة الواجب إلى هذا الرقم بعد تفعيل خدمة الإرسال.")}
+              {ui(
+                'يمكن للأكاديمية إرسال تأكيد التسجيل وتذكير الحصة وتقرير المعلم ونتيجة الواجب إلى هذا الرقم بعد تفعيل خدمة الإرسال.'
+              )}
             </p>
-            <p>{ui("حالة الموافقة:")} {data.whatsappOptIn ? ui('موافق على الرسائل') : ui('الرسائل متوقفة')}</p>
+            <p>
+              {ui('حالة الموافقة:')}{' '}
+              {data.whatsappOptIn ? ui('موافق على الرسائل') : ui('الرسائل متوقفة')}
+            </p>
             <button className="btn btn-gold" disabled={saving} onClick={toggle}>
               {saving
                 ? ui('جارٍ الحفظ…')
@@ -187,7 +208,7 @@ export default function NotificationSettings() {
                   ? ui('إيقاف الرسائل')
                   : ui('أوافق على رسائل واتساب')}
             </button>
-            {saved && <p role="status">{ui("تم حفظ اختيارك.")}</p>}
+            {saved && <p role="status">{ui('تم حفظ اختيارك.')}</p>}
           </section>
         ))}
     </main>
