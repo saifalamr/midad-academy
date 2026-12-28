@@ -1,4 +1,5 @@
 'use client';
+import SpatialBoard, { type Turn } from './SpatialBoard';
 import { useGameAudio } from './useGameAudio';
 import LanguageSwitcher from '@/components/shared/LanguageSwitcher';
 import Image from 'next/image';
@@ -213,8 +214,9 @@ export default function GamePlayStitch({ gameId }: { gameId: string }) {
   }, [activeId, english]);
   const item =
     attempt?.content.items[Math.min(activeIndex, Math.max(attempt.content.items.length - 1, 0))];
-  const answered =
-    attempt?.gameType === 'MEMORY_MATCHING'
+  const answered = attempt?.state
+    ? attempt.state.solved.length
+    : attempt?.gameType === 'MEMORY_MATCHING'
       ? attempt.answers.filter((answer) => answer.correct).length
       : (attempt?.answers.length ?? 0);
   const total =
@@ -328,7 +330,7 @@ export default function GamePlayStitch({ gameId }: { gameId: string }) {
     setShowHint(false);
     setMemoryFlipped([]);
     const nextIndex = attempt.content.items.findIndex((entry) => !itemDone(entry, attempt.answers));
-    if (nextIndex >= 0) {
+    if (!attempt.board && nextIndex >= 0) {
       setActiveIndex(nextIndex);
       return;
     }
@@ -524,313 +526,277 @@ export default function GamePlayStitch({ gameId }: { gameId: string }) {
         <main
           className={`flex-1 ${gameType === 'MEMORY_MATCHING' ? 'max-w-[960px] justify-center' : 'max-w-[1040px] justify-between'} w-full mx-auto px-page-margin lg:px-gutter-xl py-gutter-lg flex flex-col gap-gutter-lg`}
         >
-          {item &&
-            (item.promptAudioUrl || item.audioUrl || item.words?.some((w) => w.audioUrl)) && (
-              <div className="flex flex-wrap items-center justify-center gap-3">
-                <label className="flex items-center gap-2">
-                  {english ? 'Volume' : 'الصوت'}
-                  <input
-                    type="range"
-                    min="0.05"
-                    max="1"
-                    step="0.05"
-                    value={sound.volume}
-                    onChange={(e) => sound.change(Number(e.target.value))}
-                  />
-                </label>
-                <span role="status">{sound.label}</span>
-              </div>
-            )}
-          {gameType === 'MEMORY_MATCHING' && (
-            <div role="status" className="text-center font-bold">
-              {feedback ? (
-                feedback.correct ? (
-                  english ? (
-                    'Matched!'
-                  ) : (
-                    'تطابق!'
-                  )
-                ) : english ? (
-                  'Try another pair'
-                ) : (
-                  'جرّب زوجًا آخر'
-                )
-              ) : answered === total ? (
-                <button
-                  className="min-h-12 rounded-full bg-primary-gold px-4"
-                  disabled={busy}
-                  onClick={() => void next()}
-                >
-                  {english ? 'Finish game' : 'إنهاء اللعبة'}
-                </button>
-              ) : (
-                memoryFlipped.length === 2 && (
-                  <button
-                    disabled={busy}
-                    className="min-h-12 px-4 rounded-full bg-primary-gold"
-                    onClick={() => {
-                      const pair = item?.cards?.filter((c) => memoryFlipped.includes(c.token));
-                      void submit({
-                        wordToken: pair?.find((c) => c.kind === 'word')?.token,
-                        imageToken: pair?.find((c) => c.kind === 'image')?.token,
-                      });
-                    }}
-                  >
-                    {english ? 'Check pair' : 'تحقق من الزوج'}
-                  </button>
-                )
-              )}
-            </div>
-          )}
-          {completion ? (
-            <section className="bg-light-surface-container-lowest dark:bg-dark-surface-container rounded-2xl p-gutter-xl text-center border border-light-outline-variant/40 flex flex-col items-center gap-gutter-md">
-              <span
-                className="material-symbols-outlined text-[64px] text-primary-gold"
-                aria-hidden="true"
-              >
-                stars
-              </span>
-              <h1 className="font-headline text-headline-md text-primary-navy dark:text-dark-on-surface">
-                {english ? 'Game completed!' : 'أكملت اللعبة!'}
-              </h1>
-              <p className="font-title text-title-lg tabular-nums">
-                {formatNumber(english ? 'en' : 'ar', completion.score)} /{' '}
-                {formatNumber(english ? 'en' : 'ar', completion.maxScore)}{' '}
-                {english ? 'points' : 'نقطة'}
-              </p>
-              <p className="font-body text-body-md">
-                {completion.earned.xp || completion.earned.coins || completion.earned.coursePoints
-                  ? english
-                    ? `Earned ${completion.earned.xp} XP, ${completion.earned.coins} coins, ${completion.earned.coursePoints} course points`
-                    : `حصلت على ${completion.earned.xp} XP و${completion.earned.coins} عملة و${completion.earned.coursePoints} نقطة للدورة`
-                  : english
-                    ? 'Practice complete. Completion rewards are awarded only once.'
-                    : 'اكتمل التدريب. تُمنح مكافأة الإكمال مرة واحدة فقط.'}
-              </p>
-              <div className="flex flex-wrap gap-gutter-sm justify-center">
-                <button
-                  type="button"
-                  onClick={() => {
-                    window.location.assign(
-                      '/student/games/attempts/' + attempt.attemptId + '/result'
-                    );
-                  }}
-                  className="min-h-12 px-gutter-xl rounded-full bg-primary-gold text-deep-navy font-label text-label-lg"
-                >
-                  {english ? 'Practice again' : 'تدرّب مجدداً'}
-                </button>
-                <Link
-                  prefetch={false}
-                  href="/student/games/library"
-                  className="min-h-12 px-gutter-xl rounded-full bg-soft-blue text-primary-navy font-label text-label-lg inline-flex items-center"
-                >
-                  {english ? 'Game library' : 'مكتبة الألعاب'}
-                </Link>
-              </div>
-            </section>
+          {attempt.board && attempt.state ? (
+            <SpatialBoard
+              board={attempt.board}
+              state={attempt.state}
+              race={gameType === 'WORD_RACING'}
+              items={attempt.content.items}
+              en={english}
+              busy={busy}
+              finish={() => void next()}
+              act={async (command) => {
+                setBusy(true);
+                try {
+                  const turn: Turn = await request('/attempts/' + attempt.attemptId + '/spatial', {
+                    method: 'POST',
+                    body: JSON.stringify(command),
+                  });
+                  setAttempt({ ...attempt, state: turn.state, score: turn.score });
+                  return turn;
+                } catch (error) {
+                  setError(
+                    english ? 'Restore the latest saved position.' : 'استعد آخر موقع محفوظ.'
+                  );
+                  throw error;
+                } finally {
+                  setBusy(false);
+                }
+              }}
+            />
           ) : (
-            item &&
-            (gameType === 'SENTENCE_BUILDING' ? (
-              <SentenceBoard
-                key={item.id}
-                item={item}
-                english={english}
-                order={sentenceOrder}
-                onOrder={setSentenceOrder}
-                onAdd={(token) => setSentenceOrder((old) => [...old, token])}
-                onRemove={(token) =>
-                  setSentenceOrder((old) => old.filter((value) => value !== token))
-                }
-                showHint={showHint}
-                feedback={feedback}
-                onHint={() => setShowHint(true)}
-                onPlay={playAudio}
-                disabled={busy || Boolean(feedback)}
-              />
-            ) : gameType === 'VOWEL_MADD' ? (
-              <VowelBoard
-                key={item.id}
-                item={item}
-                english={english}
-                selected={selected}
-                answer={itemAnswers[0]}
-                replayLabel={feedback?.replayLabel}
-                onSelect={(token) => {
-                  setSelected(token);
-                  void submit(token);
-                }}
-                onPlay={playAudio}
-                disabled={busy || Boolean(feedback)}
-              />
-            ) : gameType === 'MEMORY_MATCHING' ? (
-              <MemoryBoard
-                key={item.id}
-                item={item}
-                english={english}
-                answers={itemAnswers}
-                flipped={memoryFlipped}
-                feedback={feedback}
-                onFlip={(token) => void flipMemory(token)}
-                disabled={busy || Boolean(feedback)}
-              />
-            ) : gameType === 'WORD_MATCHING' ? (
-              <MatchingBoard
-                key={item.id}
-                item={item}
-                english={english}
-                answers={itemAnswers}
-                selected={wordToken}
-                selectedImage={imageToken}
-                onWord={setWordToken}
-                onImage={setImageToken}
-                onPlay={playAudio}
-                disabled={busy || Boolean(feedback)}
-              />
-            ) : (
-              <ChoiceBoard
-                key={item.id}
-                item={item}
-                heard={sound.heard}
-                listening={gameType === 'LISTENING_SOUND'}
-                english={english}
-                selected={selected}
-                answer={itemAnswers[0]}
-                onSelect={(token) => {
-                  setSelected(token);
-                  if (gameType === 'LETTER_RECOGNITION') void submit(token);
-                }}
-                onPlay={playAudio}
-                disabled={busy || Boolean(feedback)}
-              />
-            ))
-          )}
-          {!completion && gameType === 'SENTENCE_BUILDING' && (
-            <div className="flex items-center justify-between gap-gutter-md">
-              <button
-                type="button"
-                onClick={() => setSentenceOrder([])}
-                disabled={busy || Boolean(feedback)}
-                className="min-h-12 px-gutter-lg rounded-full bg-light-surface-container-lowest text-primary-navy font-label text-label-lg"
-              >
-                {english ? 'Reset order' : 'إعادة الترتيب'}
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  feedback || answered === total ? void next() : void submit(sentenceOrder)
-                }
-                disabled={
-                  busy ||
-                  (!feedback && answered !== total && sentenceOrder.length !== item?.tokens?.length)
-                }
-                className="min-h-12 px-gutter-xl rounded-full bg-primary-gold text-deep-navy font-label text-label-lg shadow-[0_3px_0_#C9810B] disabled:opacity-50"
-              >
-                {feedback || answered === total
-                  ? answered === total
-                    ? english
-                      ? 'Finish game'
-                      : 'إنهاء اللعبة'
-                    : english
-                      ? 'Next'
-                      : 'التالي'
-                  : english
-                    ? 'Check sentence'
-                    : 'تحقق من الجملة'}
-              </button>
-            </div>
-          )}
-          {!completion && gameType === 'VOWEL_MADD' && (
-            <div
-              className="flex items-center justify-between gap-gutter-md bg-light-surface-container-lowest p-gutter-md rounded-2xl"
-              aria-live="polite"
-            >
-              <span className="font-title text-title-md text-light-success">
-                {feedback
-                  ? feedback.correct
-                    ? (feedback.feedbackMessage ??
-                      (english ? 'Excellent! Correct sound.' : 'ممتاز! الإجابة صحيحة.'))
-                    : english
-                      ? 'Keep practicing this sound.'
-                      : 'واصل التدريب على الصوت.'
-                  : english
-                    ? 'Choose the correct vowel or Madd.'
-                    : 'اختر الحركة أو المد الصحيح.'}
-              </span>
-              <button
-                type="button"
-                onClick={() => void next()}
-                disabled={busy || (!feedback && answered !== total)}
-                className="min-h-12 px-gutter-xl rounded-full bg-primary-gold text-deep-navy font-label text-label-lg shadow-[0_3px_0_#C9810B] shrink-0 disabled:opacity-50"
-              >
-                {answered === total
-                  ? english
-                    ? 'Finish game'
-                    : 'إنهاء اللعبة'
-                  : english
-                    ? 'Next'
-                    : 'التالي'}
-              </button>
-            </div>
-          )}
-          {!completion &&
-            !['SENTENCE_BUILDING', 'VOWEL_MADD', 'MEMORY_MATCHING'].includes(gameType ?? '') && (
-              <section
-                className={`${gameType === 'LETTER_RECOGNITION' ? 'bg-pastel-mint text-on-pastel-mint border border-on-pastel-mint/15' : gameType === 'LISTENING_SOUND' ? 'bg-soft-blue text-primary-navy' : 'text-on-pastel-mint'} ${gameType === 'LETTER_RECOGNITION' ? 'flex-col sm:flex-row' : 'flex-row'} rounded-2xl ${gameType === 'WORD_MATCHING' ? '' : 'p-gutter-md'} flex items-center justify-between gap-gutter-md`}
-                aria-live="polite"
-              >
-                <div className="flex items-center gap-gutter-md">
-                  {gameType !== 'WORD_MATCHING' && (
-                    <Image
-                      width={1024}
-                      height={1024}
-                      sizes="48px"
-                      loading="eager"
-                      src="/stitch/pet_fox_companion.png"
-                      alt={studentText('نور', english)}
-                      className="w-12 h-12 rounded-full object-cover shrink-0"
-                    />
-                  )}
-                  <div>
-                    <p className="font-title text-title-md">
-                      {feedback?.feedbackMessage ??
-                        (feedback
-                          ? feedback.correct
-                            ? english
-                              ? 'Well done! Correct answer.'
-                              : 'أحسنت! إجابة صحيحة.'
-                            : english
-                              ? 'Good try. Keep learning!'
-                              : 'محاولة جيدة، واصل التعلم!'
-                          : gameType === 'LISTENING_SOUND'
-                            ? selected
-                              ? english
-                                ? 'Great! You can replay the word at any time.'
-                                : 'رائع! يمكنك إعادة سماع الكلمة في أي وقت.'
-                              : english
-                                ? 'Listen again whenever you need.'
-                                : 'يمكنك إعادة سماع الكلمة في أي وقت.'
-                            : gameType === 'WORD_MATCHING'
-                              ? english
-                                ? 'Select a word, then its picture.'
-                                : 'اختر الكلمة ثم صورتها المطابقة.'
-                              : english
-                                ? 'Choose an answer.'
-                                : 'اختر إجابة.')}
-                    </p>
-                    {feedback && (
-                      <p className="font-body text-label-sm">
-                        +{formatNumber(english ? 'en' : 'ar', feedback.points)}{' '}
-                        {english ? 'game points' : 'نقطة في اللعبة'}
-                      </p>
-                    )}
+            <>
+              {item &&
+                (item.promptAudioUrl || item.audioUrl || item.words?.some((w) => w.audioUrl)) && (
+                  <div className="flex flex-wrap items-center justify-center gap-3">
+                    <label className="flex items-center gap-2">
+                      {english ? 'Volume' : 'الصوت'}
+                      <input
+                        type="range"
+                        min="0.05"
+                        max="1"
+                        step="0.05"
+                        value={sound.volume}
+                        onChange={(e) => sound.change(Number(e.target.value))}
+                      />
+                    </label>
+                    <span role="status">{sound.label}</span>
                   </div>
+                )}
+              {gameType === 'MEMORY_MATCHING' && (
+                <div role="status" className="text-center font-bold">
+                  {feedback ? (
+                    feedback.correct ? (
+                      english ? (
+                        'Matched!'
+                      ) : (
+                        'تطابق!'
+                      )
+                    ) : english ? (
+                      'Try another pair'
+                    ) : (
+                      'جرّب زوجًا آخر'
+                    )
+                  ) : answered === total ? (
+                    <button
+                      className="min-h-12 rounded-full bg-primary-gold px-4"
+                      disabled={busy}
+                      onClick={() => void next()}
+                    >
+                      {english ? 'Finish game' : 'إنهاء اللعبة'}
+                    </button>
+                  ) : (
+                    memoryFlipped.length === 2 && (
+                      <button
+                        disabled={busy}
+                        className="min-h-12 px-4 rounded-full bg-primary-gold"
+                        onClick={() => {
+                          const pair = item?.cards?.filter((c) => memoryFlipped.includes(c.token));
+                          void submit({
+                            wordToken: pair?.find((c) => c.kind === 'word')?.token,
+                            imageToken: pair?.find((c) => c.kind === 'image')?.token,
+                          });
+                        }}
+                      >
+                        {english ? 'Check pair' : 'تحقق من الزوج'}
+                      </button>
+                    )
+                  )}
                 </div>
-                {feedback || answered === total ? (
+              )}
+              {completion ? (
+                <section className="bg-light-surface-container-lowest dark:bg-dark-surface-container rounded-2xl p-gutter-xl text-center border border-light-outline-variant/40 flex flex-col items-center gap-gutter-md">
+                  <span
+                    className="material-symbols-outlined text-[64px] text-primary-gold"
+                    aria-hidden="true"
+                  >
+                    stars
+                  </span>
+                  <h1 className="font-headline text-headline-md text-primary-navy dark:text-dark-on-surface">
+                    {english ? 'Game completed!' : 'أكملت اللعبة!'}
+                  </h1>
+                  <p className="font-title text-title-lg tabular-nums">
+                    {formatNumber(english ? 'en' : 'ar', completion.score)} /{' '}
+                    {formatNumber(english ? 'en' : 'ar', completion.maxScore)}{' '}
+                    {english ? 'points' : 'نقطة'}
+                  </p>
+                  <p className="font-body text-body-md">
+                    {completion.earned.xp ||
+                    completion.earned.coins ||
+                    completion.earned.coursePoints
+                      ? english
+                        ? `Earned ${completion.earned.xp} XP, ${completion.earned.coins} coins, ${completion.earned.coursePoints} course points`
+                        : `حصلت على ${completion.earned.xp} XP و${completion.earned.coins} عملة و${completion.earned.coursePoints} نقطة للدورة`
+                      : english
+                        ? 'Practice complete. Completion rewards are awarded only once.'
+                        : 'اكتمل التدريب. تُمنح مكافأة الإكمال مرة واحدة فقط.'}
+                  </p>
+                  <div className="flex flex-wrap gap-gutter-sm justify-center">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        window.location.assign(
+                          '/student/games/attempts/' + attempt.attemptId + '/result'
+                        );
+                      }}
+                      className="min-h-12 px-gutter-xl rounded-full bg-primary-gold text-deep-navy font-label text-label-lg"
+                    >
+                      {english ? 'Practice again' : 'تدرّب مجدداً'}
+                    </button>
+                    <Link
+                      prefetch={false}
+                      href="/student/games/library"
+                      className="min-h-12 px-gutter-xl rounded-full bg-soft-blue text-primary-navy font-label text-label-lg inline-flex items-center"
+                    >
+                      {english ? 'Game library' : 'مكتبة الألعاب'}
+                    </Link>
+                  </div>
+                </section>
+              ) : (
+                item &&
+                (gameType === 'SENTENCE_BUILDING' ? (
+                  <SentenceBoard
+                    key={item.id}
+                    item={item}
+                    english={english}
+                    order={sentenceOrder}
+                    onOrder={setSentenceOrder}
+                    onAdd={(token) => setSentenceOrder((old) => [...old, token])}
+                    onRemove={(token) =>
+                      setSentenceOrder((old) => old.filter((value) => value !== token))
+                    }
+                    showHint={showHint}
+                    feedback={feedback}
+                    onHint={() => setShowHint(true)}
+                    onPlay={playAudio}
+                    disabled={busy || Boolean(feedback)}
+                  />
+                ) : gameType === 'VOWEL_MADD' ? (
+                  <VowelBoard
+                    key={item.id}
+                    item={item}
+                    english={english}
+                    selected={selected}
+                    answer={itemAnswers[0]}
+                    replayLabel={feedback?.replayLabel}
+                    onSelect={(token) => {
+                      setSelected(token);
+                      void submit(token);
+                    }}
+                    onPlay={playAudio}
+                    disabled={busy || Boolean(feedback)}
+                  />
+                ) : gameType === 'MEMORY_MATCHING' ? (
+                  <MemoryBoard
+                    key={item.id}
+                    item={item}
+                    english={english}
+                    answers={itemAnswers}
+                    flipped={memoryFlipped}
+                    feedback={feedback}
+                    onFlip={(token) => void flipMemory(token)}
+                    disabled={busy || Boolean(feedback)}
+                  />
+                ) : gameType === 'WORD_MATCHING' ? (
+                  <MatchingBoard
+                    key={item.id}
+                    item={item}
+                    english={english}
+                    answers={itemAnswers}
+                    selected={wordToken}
+                    selectedImage={imageToken}
+                    onWord={setWordToken}
+                    onImage={setImageToken}
+                    onPlay={playAudio}
+                    disabled={busy || Boolean(feedback)}
+                  />
+                ) : (
+                  <ChoiceBoard
+                    key={item.id}
+                    item={item}
+                    heard={sound.heard}
+                    listening={gameType === 'LISTENING_SOUND'}
+                    english={english}
+                    selected={selected}
+                    answer={itemAnswers[0]}
+                    onSelect={(token) => {
+                      setSelected(token);
+                      if (gameType === 'LETTER_RECOGNITION') void submit(token);
+                    }}
+                    onPlay={playAudio}
+                    disabled={busy || Boolean(feedback)}
+                  />
+                ))
+              )}
+              {!completion && gameType === 'SENTENCE_BUILDING' && (
+                <div className="flex items-center justify-between gap-gutter-md">
+                  <button
+                    type="button"
+                    onClick={() => setSentenceOrder([])}
+                    disabled={busy || Boolean(feedback)}
+                    className="min-h-12 px-gutter-lg rounded-full bg-light-surface-container-lowest text-primary-navy font-label text-label-lg"
+                  >
+                    {english ? 'Reset order' : 'إعادة الترتيب'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      feedback || answered === total ? void next() : void submit(sentenceOrder)
+                    }
+                    disabled={
+                      busy ||
+                      (!feedback &&
+                        answered !== total &&
+                        sentenceOrder.length !== item?.tokens?.length)
+                    }
+                    className="min-h-12 px-gutter-xl rounded-full bg-primary-gold text-deep-navy font-label text-label-lg shadow-[0_3px_0_#C9810B] disabled:opacity-50"
+                  >
+                    {feedback || answered === total
+                      ? answered === total
+                        ? english
+                          ? 'Finish game'
+                          : 'إنهاء اللعبة'
+                        : english
+                          ? 'Next'
+                          : 'التالي'
+                      : english
+                        ? 'Check sentence'
+                        : 'تحقق من الجملة'}
+                  </button>
+                </div>
+              )}
+              {!completion && gameType === 'VOWEL_MADD' && (
+                <div
+                  className="flex items-center justify-between gap-gutter-md bg-light-surface-container-lowest p-gutter-md rounded-2xl"
+                  aria-live="polite"
+                >
+                  <span className="font-title text-title-md text-light-success">
+                    {feedback
+                      ? feedback.correct
+                        ? (feedback.feedbackMessage ??
+                          (english ? 'Excellent! Correct sound.' : 'ممتاز! الإجابة صحيحة.'))
+                        : english
+                          ? 'Keep practicing this sound.'
+                          : 'واصل التدريب على الصوت.'
+                      : english
+                        ? 'Choose the correct vowel or Madd.'
+                        : 'اختر الحركة أو المد الصحيح.'}
+                  </span>
                   <button
                     type="button"
                     onClick={() => void next()}
-                    disabled={busy}
-                    className="min-h-12 px-gutter-xl rounded-full bg-primary-gold text-deep-navy font-label text-label-lg shadow-[0_3px_0_#C9810B] shrink-0"
+                    disabled={busy || (!feedback && answered !== total)}
+                    className="min-h-12 px-gutter-xl rounded-full bg-primary-gold text-deep-navy font-label text-label-lg shadow-[0_3px_0_#C9810B] shrink-0 disabled:opacity-50"
                   >
                     {answered === total
                       ? english
@@ -838,33 +804,107 @@ export default function GamePlayStitch({ gameId }: { gameId: string }) {
                         : 'إنهاء اللعبة'
                       : english
                         ? 'Next'
-                        : 'السؤال التالي'}
+                        : 'التالي'}
                   </button>
-                ) : gameType === 'LISTENING_SOUND' ? (
-                  <button
-                    type="button"
-                    onClick={() => void submit(selected)}
-                    disabled={!selected || busy || !sound.heard}
-                    className="min-h-12 px-gutter-xl rounded-full bg-primary-gold text-deep-navy font-label text-label-lg shadow-[0_3px_0_#C9810B] shrink-0 disabled:opacity-50"
+                </div>
+              )}
+              {!completion &&
+                !['SENTENCE_BUILDING', 'VOWEL_MADD', 'MEMORY_MATCHING'].includes(
+                  gameType ?? ''
+                ) && (
+                  <section
+                    className={`${gameType === 'LETTER_RECOGNITION' ? 'bg-pastel-mint text-on-pastel-mint border border-on-pastel-mint/15' : gameType === 'LISTENING_SOUND' ? 'bg-soft-blue text-primary-navy' : 'text-on-pastel-mint'} ${gameType === 'LETTER_RECOGNITION' ? 'flex-col sm:flex-row' : 'flex-row'} rounded-2xl ${gameType === 'WORD_MATCHING' ? '' : 'p-gutter-md'} flex items-center justify-between gap-gutter-md`}
+                    aria-live="polite"
                   >
-                    {english ? 'Confirm choice' : 'تأكيد الاختيار'}
-                  </button>
-                ) : gameType === 'WORD_MATCHING' ? (
-                  <button
-                    type="button"
-                    onClick={() => void submit({ wordToken, imageToken })}
-                    disabled={!wordToken || !imageToken || busy}
-                    className="min-h-12 px-gutter-xl rounded-full bg-primary-gold text-deep-navy font-label text-label-lg shadow-[0_3px_0_#C9810B] shrink-0 disabled:opacity-50"
-                  >
-                    {english ? 'Confirm match' : 'متابعة'}
-                  </button>
-                ) : null}
-              </section>
-            )}
-          {error && (
-            <p role="alert" className="font-body text-label-sm text-light-error">
-              {studentError(error, english)}
-            </p>
+                    <div className="flex items-center gap-gutter-md">
+                      {gameType !== 'WORD_MATCHING' && (
+                        <Image
+                          width={1024}
+                          height={1024}
+                          sizes="48px"
+                          loading="eager"
+                          src="/stitch/pet_fox_companion.png"
+                          alt={studentText('نور', english)}
+                          className="w-12 h-12 rounded-full object-cover shrink-0"
+                        />
+                      )}
+                      <div>
+                        <p className="font-title text-title-md">
+                          {feedback?.feedbackMessage ??
+                            (feedback
+                              ? feedback.correct
+                                ? english
+                                  ? 'Well done! Correct answer.'
+                                  : 'أحسنت! إجابة صحيحة.'
+                                : english
+                                  ? 'Good try. Keep learning!'
+                                  : 'محاولة جيدة، واصل التعلم!'
+                              : gameType === 'LISTENING_SOUND'
+                                ? selected
+                                  ? english
+                                    ? 'Great! You can replay the word at any time.'
+                                    : 'رائع! يمكنك إعادة سماع الكلمة في أي وقت.'
+                                  : english
+                                    ? 'Listen again whenever you need.'
+                                    : 'يمكنك إعادة سماع الكلمة في أي وقت.'
+                                : gameType === 'WORD_MATCHING'
+                                  ? english
+                                    ? 'Select a word, then its picture.'
+                                    : 'اختر الكلمة ثم صورتها المطابقة.'
+                                  : english
+                                    ? 'Choose an answer.'
+                                    : 'اختر إجابة.')}
+                        </p>
+                        {feedback && (
+                          <p className="font-body text-label-sm">
+                            +{formatNumber(english ? 'en' : 'ar', feedback.points)}{' '}
+                            {english ? 'game points' : 'نقطة في اللعبة'}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                    {feedback || answered === total ? (
+                      <button
+                        type="button"
+                        onClick={() => void next()}
+                        disabled={busy}
+                        className="min-h-12 px-gutter-xl rounded-full bg-primary-gold text-deep-navy font-label text-label-lg shadow-[0_3px_0_#C9810B] shrink-0"
+                      >
+                        {answered === total
+                          ? english
+                            ? 'Finish game'
+                            : 'إنهاء اللعبة'
+                          : english
+                            ? 'Next'
+                            : 'السؤال التالي'}
+                      </button>
+                    ) : gameType === 'LISTENING_SOUND' ? (
+                      <button
+                        type="button"
+                        onClick={() => void submit(selected)}
+                        disabled={!selected || busy || !sound.heard}
+                        className="min-h-12 px-gutter-xl rounded-full bg-primary-gold text-deep-navy font-label text-label-lg shadow-[0_3px_0_#C9810B] shrink-0 disabled:opacity-50"
+                      >
+                        {english ? 'Confirm choice' : 'تأكيد الاختيار'}
+                      </button>
+                    ) : gameType === 'WORD_MATCHING' ? (
+                      <button
+                        type="button"
+                        onClick={() => void submit({ wordToken, imageToken })}
+                        disabled={!wordToken || !imageToken || busy}
+                        className="min-h-12 px-gutter-xl rounded-full bg-primary-gold text-deep-navy font-label text-label-lg shadow-[0_3px_0_#C9810B] shrink-0 disabled:opacity-50"
+                      >
+                        {english ? 'Confirm match' : 'متابعة'}
+                      </button>
+                    ) : null}
+                  </section>
+                )}
+              {error && (
+                <p role="alert" className="font-body text-label-sm text-light-error">
+                  {studentError(error, english)}
+                </p>
+              )}
+            </>
           )}
         </main>
       </div>

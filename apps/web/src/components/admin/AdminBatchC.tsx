@@ -1,4 +1,6 @@
 'use client';
+import SpatialEditor,{blankBoard} from '../game-city/SpatialEditor'
+import type {Board} from '../game-city/SpatialBoard'
 import PathEditor from '../game-city/PathEditor';
 import AccountMenu from '@/components/shared/AccountMenu';
 import LanguageSwitcher from '@/components/shared/LanguageSwitcher';
@@ -47,7 +49,7 @@ const types = [
   'WORD_MATCHING',
   'SENTENCE_BUILDING',
   'VOWEL_MADD',
-  'MEMORY_MATCHING',
+  'MEMORY_MATCHING','LANGUAGE_MAZE','WORD_RACING',
 ];
 const kinds = [
   'AVATAR',
@@ -177,7 +179,7 @@ function Empty() {
     </div>
   );
 }
-function QuestionEditor({ type, onAdd }: { type: string; onAdd: (entry: Row) => void }) {
+function QuestionEditor({ type, onAdd,checkpoint }: { checkpoint:boolean;type: string; onAdd: (entry: Row) => void }) {
   const { ui,dir } = useAdminLabels();
   const choices = !['WORD_MATCHING', 'MEMORY_MATCHING', 'SENTENCE_BUILDING'].includes(type);
   const sentence = type === 'SENTENCE_BUILDING';
@@ -201,6 +203,7 @@ function QuestionEditor({ type, onAdd }: { type: string; onAdd: (entry: Row) => 
           ...(audioUrl ? { audioUrl } : {}),
         })),
         answerId: value(f, 'answerId'),
+        ...(checkpoint&&(type==='LISTENING_SOUND'||type==='VOWEL_MADD')?{activity:type}:{}),
         ...(value(f, 'promptAudioUrl') ? { promptAudioUrl: value(f, 'promptAudioUrl') } : {}),
       };
     else if (sentence) {
@@ -270,6 +273,8 @@ export function AdminBatchC() {
     WORD_MATCHING: ui('مطابقة الكلمات'),
     SENTENCE_BUILDING: ui('ترتيب الجمل'),
     VOWEL_MADD: ui('الحركات والمدود'),
+    LANGUAGE_MAZE:dir==='ltr'?'Language Maze':'متاهة اللغة',
+    WORD_RACING:dir==='ltr'?'Word Racing':'سباق الكلمات',
     MEMORY_MATCHING: ui('ألعاب الذاكرة'),
   };
   const params = useSearchParams();
@@ -300,7 +305,15 @@ export function AdminBatchC() {
       live = false;
     };
   }, [refresh]);
+  const [layout,setLayout]=useState<Board>(()=>blankBoard(false))
+  const [activity,chooseActivity]=useState('LETTER_RECOGNITION')
+  const spatial=gameType==='WORD_RACING'||gameType==='LANGUAGE_MAZE'
   const open = (name: string, id = '') => {
+    if(name==='version'){
+      const target=data?.games.find(g=>g.id===id)
+      setLayout(target?.versions[0]?.content?.board??blankBoard(target?.type==='WORD_RACING'))
+      chooseActivity('LETTER_RECOGNITION')
+    }
     setModal(name);
     setEditing(id);
     setError('');
@@ -494,7 +507,7 @@ export function AdminBatchC() {
     }
     void run(async () => {
       await api('/api/game-city', `/games/${editing}/versions`, 'POST', {
-        content: { type: gameType, items: questions },
+        content: { type: gameType, items: questions,...(spatial?{board:layout}:{}) },
         stageOnly:(document.getElementById('stageOnly') as HTMLInputElement)?.checked??false,
         reward: {
           xp: Number((document.getElementById('xp') as HTMLInputElement)?.value || 0),
@@ -817,6 +830,7 @@ export function AdminBatchC() {
                           </p>
                           <div className="flex gap-2">
                             <button
+                              data-testid={'edit-version-'+g.id}
                               className={outline}
                               onClick={() => {
                                 setGameType(g.type);
@@ -1185,8 +1199,16 @@ export function AdminBatchC() {
                 <p>
                   {ui("نوع القالب:")} {templates[gameType]}{ui(". أضف سؤالًا ببيانات القالب المعتمد؛ يتحقق الخادم من الإجابات والتسجيلات قبل النشر.")}
                 </p>
-                <QuestionEditor
-                  type={gameType}
+                {spatial&&<>
+                  <SpatialEditor key={questions.length} type={gameType} board={layout} onChange={setLayout} en={dir==='ltr'} items={questions} remove={index=>setQuestions(q=>q.filter((_,i)=>i!==index))}/>
+                  <label>{dir==='ltr'?'Checkpoint activity':'نشاط المحطة'}
+                    <select className={field} value={activity} onChange={e=>chooseActivity(e.target.value)}>
+                    {['LETTER_RECOGNITION','LISTENING_SOUND','SENTENCE_BUILDING','VOWEL_MADD'].map(t=><option key={t} value={t}>{templates[t]}</option>)}
+                    </select>
+                  </label>
+                </>}
+                <QuestionEditor checkpoint={spatial} key={activity}
+                  type={spatial?activity:gameType}
                   onAdd={(entry) => {
                     setQuestions((q) => [...q, entry]);
                     setError('');
@@ -1205,7 +1227,7 @@ export function AdminBatchC() {
                     {ui("إضافة السؤال المتقدم")}
                   </button>
                 </details>
-                <label><input type="checkbox" id="stageOnly" /> {dir==='ltr'?'Stage content only (exclude from free play and assignments)':'محتوى المرحلة فقط (لا يظهر في اللعب المستقل أو التكليفات)'}</label>
+                <label><input type="checkbox" id="stageOnly" defaultChecked={spatial&&Boolean(game?.versions[0]?.stageOnly)} /> {dir==='ltr'?'Stage content only (exclude from free play and assignments)':'محتوى المرحلة فقط (لا يظهر في اللعب المستقل أو التكليفات)'}</label>
                 <span>{number(questions.length)} {ui("سؤال في الإصدار الحالي")}</span>
                 <label>
                   XP
@@ -1219,7 +1241,7 @@ export function AdminBatchC() {
                   {ui("نقاط الدورة")}
                   <input id="points" type="number" min="0" defaultValue="0" className={field} />
                 </label>
-                <button className={gold} onClick={publishVersion} disabled={busy}>
+                <button className={gold} data-testid="save-version" onClick={publishVersion} disabled={busy}>
                   {ui("حفظ إصدار اللعبة")}
                 </button>
               </div>

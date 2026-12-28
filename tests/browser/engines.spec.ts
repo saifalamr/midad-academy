@@ -2,9 +2,10 @@ import { expect, test } from '@playwright/test';
 import { PrismaClient, EducationalGameType } from '@prisma/client';
 import { previewLogin } from './fixtures/preview-auth';
 
-import { content } from '../engine-content';
+import { content, spatialFixture } from '../engine-content';
 for (const type of Object.values(EducationalGameType)) {
-  test('E7.3.1 ' + type, async ({ browser, request }) => {
+  const spatial = type === 'LANGUAGE_MAZE' || type === 'WORD_RACING';
+  test((spatial ? 'E7.3.2 ' : 'E7.3.1 ') + type, async ({ browser, request }) => {
     test.setTimeout(120000);
     expect(new URL(process.env.DATABASE_URL!).host).toBe('127.0.0.1:5433');
     const db = new PrismaClient();
@@ -55,7 +56,7 @@ for (const type of Object.values(EducationalGameType)) {
             create: {
               version: 1,
               publishedAt: new Date(),
-              content: { type, items: [content(type)] },
+              content: spatial ? spatialFixture(type) : { type, items: [content(type)] },
             },
           },
         },
@@ -151,7 +152,7 @@ for (const type of Object.values(EducationalGameType)) {
             await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
             type + width
           ).toBe(true);
-          if (width === 320 || width === 768) await shot(lang + width);
+          if (spatial || width === 320 || width === 768) await shot(lang + width);
         }
       }
       await page.setViewportSize({ width: 390, height: 900 });
@@ -185,7 +186,24 @@ for (const type of Object.values(EducationalGameType)) {
         await btn(/Play sound/).click();
         await expect(page.getByText('Playback finished')).toBeVisible();
       }
-      if (type === 'SENTENCE_BUILDING') {
+      if (spatial) {
+        const tile = (i: number) => page.locator('[data-cell="' + i + '"]');
+        await tile(2).tap();
+        await expect(page.getByText(/Blocked/)).toBeVisible();
+        await shot('locked');
+        await page.getByRole('group', { name: /Use arrow/ }).press('ArrowRight');
+        await expect(page.getByTestId('checkpoint')).toBeVisible();
+        await btn('بُ').tap();
+        await expect(page.getByText('Try again')).toBeVisible();
+        await shot('checkpoint');
+        await page.reload();
+        await btn('بَ').tap();
+        await expect(page.getByText('Well done! Path open')).toBeVisible();
+        await shot('unlocked');
+        await tile(3).tap();
+        await expect(page.getByText('Object collected')).toBeVisible();
+        await tile(4).tap();
+      } else if (type === 'SENTENCE_BUILDING') {
         await btn('شَمْسٌ').tap();
         await btn('هَذِهِ').press('Enter');
         await btn('Move earlier 2').press('Enter');
@@ -259,3 +277,74 @@ for (const type of Object.values(EducationalGameType)) {
     }
   });
 }
+
+test('E7.3.2 author previews and saves both spatial drafts without student progress', async ({
+  request,
+  page,
+}) => {
+  test.setTimeout(120000);
+  expect(new URL(process.env.DATABASE_URL!).host).toBe('127.0.0.1:5433');
+  const db = new PrismaClient();
+  try {
+    const email = 'admin@preview.midad.test';
+    const admin = await db.user.findUniqueOrThrow({ where: { email } });
+    const user = await previewLogin(request, email);
+    await page.addInitScript((token) => localStorage.setItem('token', token), user.token);
+    const world = await db.educationalGameWorld.create({
+      data: {
+        title: 'Draft',
+        slug: 'engine-author',
+        description: 'Test',
+        allowedLevels: ['beginner'],
+      },
+    });
+    for (const type of ['LANGUAGE_MAZE', 'WORD_RACING'] as const) {
+      const game = await db.educationalGame.create({
+        data: {
+          title: type,
+          createdById: admin.id,
+          type,
+          description: 'Test',
+          instructions: 'اختبار',
+          worldId: world.id,
+          versions: {
+            create: { version: 1, publishedAt: new Date(), content: spatialFixture(type) },
+          },
+        },
+      });
+      await page.goto('/admin?screen=game-builder');
+      const edit = page.getByTestId('edit-version-' + game.id);
+      await expect(edit).toBeVisible();
+      if (type === 'WORD_RACING')
+        await page.getByRole('button', { name: 'Switch to English' }).first().click();
+      await edit.click();
+      const editor = page.getByTestId('layout-editor');
+      await editor.locator('[data-tile="10"]').click();
+      await editor.getByRole('button', { name: /تحقق وجرّب|Validate and play/ }).click();
+      await expect(editor.getByTestId('spatial')).toBeVisible();
+      await editor.locator('[data-cell="1"]').click();
+      await expect(editor.getByTestId('checkpoint')).toBeVisible();
+      if (process.env.MIDAD_REVIEW_DIR)
+        await editor.screenshot({
+          path: process.env.MIDAD_REVIEW_DIR + '/' + type + '-editor.png',
+        });
+      const draft = page.waitForResponse(
+        (r) => r.url().endsWith(game.id + '/versions') && r.request().method() === 'POST'
+      );
+      await page.getByTestId('save-version').click();
+      expect((await draft).ok()).toBe(true);
+      const updated = await db.educationalGame.findUniqueOrThrow({
+        where: { id: game.id },
+        include: { versions: { orderBy: { version: 'desc' } } },
+      });
+      expect(updated.versions).toHaveLength(2);
+      expect(updated.versions[0].publishedAt).toBeNull();
+      expect(
+        (updated.versions[0].content as ReturnType<typeof spatialFixture>).board.rows[2][0]
+      ).toBe('#');
+      expect(await db.educationalGameAttempt.count({ where: { versionId:{in:updated.versions.map(v=>v.id)} } })).toBe(0);
+    }
+  } finally {
+    await db.$disconnect();
+  }
+});

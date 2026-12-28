@@ -20,7 +20,7 @@ export default function ClassroomGameLauncher({ sessionId, courseId, onClose, on
   useEffect(() => {
     let active = true;
     academyApi<{ games: Game[] }>(`/teacher/batch-b/games?sessionId=${encodeURIComponent(sessionId)}`)
-      .then(data => { if (active) setGames(data.games); })
+      .then(data => { if (active) setGames(data.games.filter(game=>!['LANGUAGE_MAZE','WORD_RACING'].includes(game.type))); })
       .catch(reason => { if (active) setError(reason instanceof Error ? reason.message : 'تعذر تحميل الألعاب'); });
     return () => { active = false; };
   }, [sessionId]);

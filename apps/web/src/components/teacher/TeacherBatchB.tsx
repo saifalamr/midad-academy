@@ -481,6 +481,7 @@ const gameTypes: Record<string, [string, string]> = {
   WORD_MATCHING: ['مطابقة الكلمات', 'Word matching'],
   SENTENCE_BUILDING: ['ترتيب الجمل', 'Sentence building'],
   VOWEL_MADD: ['الحركات والمدود', 'Vowels and long vowels'],
+  LANGUAGE_MAZE:['متاهة اللغة','Language Maze'],WORD_RACING:['سباق الكلمات','Word Racing'],
   MEMORY_MATCHING: ['ألعاب الذاكرة', 'Memory matching'],
 };
 
@@ -553,14 +554,14 @@ export function EducationalGameLibrary({ sessionId }: { sessionId: string }) {
                   <bdi dir="auto">{game.description}</bdi>
                 </p>
                 <div className="mt-auto flex flex-wrap gap-gutter-xs pt-gutter-sm">
-                  <button
+                  {!['LANGUAGE_MAZE','WORD_RACING'].includes(game.type)&&(<button
                     type="button"
                     disabled={!!saving || data.session.status !== 'SCHEDULED'}
                     className={`flex-1 ${navy}`}
                     onClick={() => setPending({ gameId: game.id, mode: 'CLASSROOM' })}
                   >
                     إضافة للحصة
-                  </button>
+                  </button>)}
                   <button
                     type="button"
                     disabled={!!saving || data.session.status !== 'SCHEDULED'}
