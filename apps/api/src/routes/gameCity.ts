@@ -1,3 +1,4 @@
+import {participants} from '../lib/leaderboard';
 import { entitled } from '../lib/entitlement';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
@@ -51,7 +52,7 @@ export async function gameCityRoutes(app: FastifyInstance) {
     const [settings, rewardTotals, consent, rewardRule] = await Promise.all([
       prisma.gameCitySettings.findUnique({ where: { id: 'academy' } }),
       prisma.studentRewardEvent.aggregate({ where: { studentId: profile.id }, _sum: { coins: true } }),
-      prisma.studentLeaderboardConsent.findUnique({ where: { studentId: profile.id } }),
+      participants(undefined,profile.id),
       prisma.rewardRule.findUnique({ where: { event: 'game_complete' } }),
     ]);
     const now = new Date();
@@ -72,7 +73,7 @@ export async function gameCityRoutes(app: FastifyInstance) {
     let entries: { studentId: string; firstName: string; xp: number }[] = [];
     if (settings?.timeZone) {
       const [{ start }] = await prisma.$queryRaw<{ start: Date }[]>`SELECT date_trunc('week', now() AT TIME ZONE ${settings.timeZone}) AT TIME ZONE ${settings.timeZone} AS start`;
-      const consenting = await prisma.studentLeaderboardConsent.findMany({ where: { consentedAt: { not: null } }, select: { studentId: true, student: { select: { user: { select: { name: true } } } } } });
+      const consenting = await participants();
       if (consenting.length) {
         const ids = consenting.map((row) => row.studentId);
         const [earned, legacy] = await Promise.all([
@@ -82,10 +83,10 @@ export async function gameCityRoutes(app: FastifyInstance) {
         const totals = new Map(ids.map((id) => [id, 0]));
         for (const row of earned) totals.set(row.studentId, (totals.get(row.studentId) ?? 0) + (row._sum.xp ?? 0));
         for (const row of legacy) totals.set(row.studentId, (totals.get(row.studentId) ?? 0) + (row._sum.points ?? 0));
-        entries = consenting.map((row) => ({ studentId: row.studentId, firstName: row.student.user.name.trim().split(/\s+/)[0], xp: totals.get(row.studentId) ?? 0 })).filter((row) => row.xp > 0).sort((a, b) => b.xp - a.xp).slice(0, 3);
+        entries = consenting.map((row) => ({ studentId: row.studentId, firstName: row.student.user.name.trim().split(/\s+/)[0], xp: totals.get(row.studentId) ?? 0 })).filter((row) => row.xp > 0).sort((a, b) => b.xp - a.xp || a.studentId.localeCompare(b.studentId)).slice(0, 3);
       }
     }
-    return { data: { student: { name: profile.user.name, avatarUrl: profile.user.avatarUrl, level: profile.level, lifetimeXp: profile.totalPoints, coins: rewardTotals._sum.coins ?? 0 }, worlds: owned, challenges, leaderboard: { consented: Boolean(consent?.consentedAt), entries }, configuredReward: rewardRule?.enabled ? { xp: rewardRule.xp, coins: rewardRule.coins, coursePoints: rewardRule.coursePoints } : null, academyTimeZone: settings?.timeZone ?? null } };
+    return { data: { student: { name: profile.user.name, avatarUrl: profile.user.avatarUrl, level: profile.level, lifetimeXp: profile.totalPoints, coins: rewardTotals._sum.coins ?? 0 }, worlds: owned, challenges, leaderboard: { consented: Boolean(consent.length), entries:entries.map(({studentId,firstName,xp})=>({firstName,xp,isSelf:studentId===profile.id})) }, configuredReward: rewardRule?.enabled ? { xp: rewardRule.xp, coins: rewardRule.coins, coursePoints: rewardRule.coursePoints } : null, academyTimeZone: settings?.timeZone ?? null } };
   });
   app.get<{ Params: { id: string } }>('/games/:id', { preHandler: [app.authenticate] }, async (request, reply) => {
     if (request.user.role !== 'STUDENT') return reply.code(403).send({ error: 'Student access required' });

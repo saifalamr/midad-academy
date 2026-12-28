@@ -103,7 +103,7 @@ export async function parentCommunityRoutes(app: FastifyInstance) {
     const child = await childFor(request.user, id.parse(request.params.childId));
     const [control, consent] = await Promise.all([prisma.parentChildControl.findUnique({ where: { studentId: child.id } }), prisma.studentLeaderboardConsent.findUnique({ where: { studentId: child.id } })]);
     const usage = await independentGameUsage(child.id);
-    return { data: { dailyGameMinutes: control?.dailyGameMinutes ?? null, usedMinutes: usage.usedMinutes, leaderboardConsent: !!consent?.consentedAt } };
+    return { data: { dailyGameMinutes: control?.dailyGameMinutes ?? null, usedMinutes: usage.usedMinutes, leaderboardConsent: !!consent?.consentedAt && consent.parentUserId === request.user.id } };
   });
   app.put<{ Params: { childId: string } }>('/children/:childId/controls', { preHandler: [app.authenticate], config: { rateLimit: { max: 5, timeWindow: '15 minutes' } } }, async (request) => {
     const child = await childFor(request.user, id.parse(request.params.childId));

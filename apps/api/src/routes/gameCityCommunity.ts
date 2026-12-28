@@ -1,3 +1,4 @@
+import {participants} from '../lib/leaderboard';
 import { entitled } from '../lib/entitlement';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
@@ -88,10 +89,7 @@ export async function gameCityCommunityRoutes(app: FastifyInstance) {
     if (scope === 'COURSE' && !course) return reply.code(403).send({ error: 'Active course required' });
     const settings = await prisma.gameCitySettings.findUnique({ where: { id: 'academy' } });
     const window = scope === 'ACADEMY' && settings?.timeZone ? await period(settings.timeZone, 'WEEKLY') : null;
-    const consent = await prisma.studentLeaderboardConsent.findMany({
-      where: { consentedAt: { not: null }, ...(courseId && scope === 'COURSE' ? { student: { enrollments: { some: { courseId, ...entitled() } } } } : {}) },
-      select: { studentId: true, student: { select: { user: { select: { name: true } } } } },
-    });
+    const consent=await participants(course?.courseId);
     const ids = [...new Set([...consent.map((row) => row.studentId), student.id])];
     // No academy ranking period exists until a time zone is configured.
     const earned = scope === 'ACADEMY' && !window ? [] : await prisma.studentRewardEvent.groupBy({

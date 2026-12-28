@@ -4184,10 +4184,19 @@ test('Phase 5 Batch A gates worlds, versions, assignments and leaderboard consen
   assert.deepEqual(unconfigured.json().data.entries, []);
   assert.equal((await call('PUT', '/api/game-city/settings', 'admin', { timeZone: 'Asia/Riyadh' })).statusCode, 200);
   await prisma.studentRewardEvent.create({ data: { studentId: profile.id, event: 'test_game', sourceKey: `phase5:${randomUUID()}`, xp: 7 } });
-  assert.equal((await call('GET', '/api/game-city/catalog', 'student')).json().data.leaderboard.entries.some((entry: { studentId: string }) => entry.studentId === profile.id), false);
+  assert.equal((await call('GET', '/api/game-city/catalog', 'student')).json().data.leaderboard.entries.some((entry: { isSelf: boolean }) => entry.isSelf), false);
   assert.equal((await call('PUT', `/api/game-city/leaderboard-consent/${profile.id}`, 'parent', { consent: true })).statusCode, 200);
   assert.equal((await call('GET', '/api/game-city/catalog', 'student')).json().data.leaderboard.consented, true);
-  assert.equal((await call('GET', '/api/game-city/catalog', 'student')).json().data.leaderboard.entries.find((entry: { studentId: string }) => entry.studentId === profile.id).xp, 7);
+  assert.equal((await call('GET', '/api/game-city/catalog', 'student')).json().data.leaderboard.entries.find((entry: { isSelf: boolean }) => entry.isSelf).xp, 7);
+  const board=async()=> (await call('GET','/api/game-city/catalog','student')).json().data.leaderboard;
+  for(const entry of (await board()).entries)assert.deepEqual(Object.keys(entry).sort(),['firstName','isSelf','xp']);
+  const prior=await prisma.studentProfile.findUniqueOrThrow({where:{id:profile.id}});
+  const other=await prisma.parentProfile.findUniqueOrThrow({where:{userId:actors.otherParent.id}});
+  for(const parentId of [other.id,prior.parentId]){
+    await prisma.studentProfile.update({where:{id:profile.id},data:{parentId}});
+    assert.equal((await board()).consented,false);
+    assert.equal((await call('GET','/api/game-city/leaderboards?scope=ACADEMY','student')).json().data.self.shared,false);
+  }
 });
 
 test('Phase 5 Batch B validates playable attempts, opaque answers, audio, and one-time rewards', async () => {
