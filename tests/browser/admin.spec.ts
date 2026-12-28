@@ -1,9 +1,8 @@
-import { previewLogin, completeStaffMfa } from './fixtures/preview-auth';
+import { completeStaffMfa } from './fixtures/preview-auth';
 import { test, expect } from '@playwright/test';
 
 test('parent registration, admin child account, monthly course, enrollment and scheduling form a complete journey', async ({
   page,
-  request,
   browser,
 }) => {
   await page.goto('/register');
@@ -46,13 +45,11 @@ test('parent registration, admin child account, monthly course, enrollment and s
   const childForm = page
     .locator('form')
     .filter({ has: page.getByRole('button', { name: 'إنشاء حساب الطالب', exact: true }) });
-  const overview = await (
-    await request.get('http://127.0.0.1:4000/api/admin/overview', {
-      headers: {
-        Authorization: `Bearer ${(await previewLogin(request, 'admin@preview.midad.test')).token}`,
-      },
-    })
-  ).json();
+  // Reuse the administrator's verified session for this fixture lookup.
+  // A second sign-in here would wait for the next authenticator window.
+  const response = await page.request.get('http://127.0.0.1:4000/api/admin/overview');
+  expect(response.status()).toBe(200);
+  const overview = await response.json();
   const parent = overview.data.parents.find((p) => p.user.email === 'browser-parent@midad.test');
   await childForm.getByLabel('ولي الأمر', { exact: true }).selectOption(parent.id);
   await childForm.getByLabel('اسم الطالب', { exact: true }).fill('Browser child');

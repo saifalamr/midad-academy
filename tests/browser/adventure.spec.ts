@@ -35,7 +35,7 @@ test('admin publishes a stage and student continues across languages and widths'
     });
     await db.educationalGame.create({
       data: {
-        title: 'اختبار واجب الحروف',
+        title: 'اختبار مسار الحروف',
         type: 'LETTER_RECOGNITION',
         worldId: world.id,
         createdById: admin.id,
@@ -45,6 +45,7 @@ test('admin publishes a stage and student continues across languages and widths'
         versions: {
           create: {
             version: 1,
+            stageOnly: true,
             publishedAt: new Date(),
             content: {
               type: 'LETTER_RECOGNITION',

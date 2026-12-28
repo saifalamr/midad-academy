@@ -14,6 +14,8 @@ if (selected.length) {
   );
   for (const group of [
     ['account-menu'],
+    // Authoring a published path and changing language must not alter homework fixtures.
+    ['adventure'],
     ['e2-finance'],
     ['e3-subscriptions'],
     ['e4-discounts'],

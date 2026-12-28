@@ -9,6 +9,6 @@ export default function GameIntroductionPage() {
   const params = useParams<{ id: string }>();
   const { data, error } = useGameDetail(params.id);
   if (!data) return <main className="student-stitch p-gutter-lg" role={error ? 'alert' : 'status'}>{studentError(error, english) || studentText('جارٍ تحميل اللعبة…', english)}</main>;
-  if (!data.unlocked) return <main className="student-stitch p-gutter-lg" role="alert">{studentText('هذه اللعبة تحتاج إلى دورة نشطة ومستوى معتمد.', english)} <Link prefetch={false} href="/student/games/worlds">{studentText('متطلبات الفتح', english)}</Link></main>;
+  if (!data.unlocked) return <main className="student-stitch p-gutter-lg" role="alert">{data.timeLimited ? (english ? 'Daily play limit reached' : 'انتهى وقت اللعب اليومي') : studentText('هذه اللعبة تحتاج إلى دورة نشطة ومستوى معتمد.', english)} <Link prefetch={false} href="/student/games/worlds">{studentText('متطلبات الفتح', english)}</Link></main>;
   return <GameIntroductionStitch game={data} />;
 }

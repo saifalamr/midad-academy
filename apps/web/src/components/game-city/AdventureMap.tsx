@@ -24,6 +24,7 @@ export type Stage = Region & {
   needs: string[];
 };
 type MapData = {
+  world: Meta;
   regions: Region[];
   stages: (Stage & {
     gameId: string;
@@ -110,6 +111,9 @@ export default function AdventureMap({ id, en }: { id: string; en: boolean }) {
         {t('مسار التعلم', 'Learning path')}
         {progress('world')}
       </summary>
+      {data && (
+        <small>{[data.world.objective, data.world.difficulty].filter(Boolean).join(' · ')}</small>
+      )}
       {!data ? (
         <p role="status">
           {failed ? t('تعذر فتح المسار', 'Path unavailable') : t('جارٍ التحميل', 'Loading')}

@@ -102,16 +102,18 @@ export default function PathEditor({ id, en }: { id: string; en: boolean }) {
             />
           </label>
         ))}
-        <label>
-          {t('الترتيب', 'Order')}{' '}
-          <input
-            type="number"
-            min="0"
-            className="w-full"
-            value={m.order}
-            onChange={(e) => update({ order: Number(e.target.value) })}
-          />
-        </label>
+        {m !== d?.world && (
+          <label>
+            {t('الترتيب', 'Order')}{' '}
+            <input
+              type="number"
+              min="0"
+              className="w-full"
+              value={m.order}
+              onChange={(e) => update({ order: Number(e.target.value) })}
+            />
+          </label>
+        )}
       </>
     );
   }
