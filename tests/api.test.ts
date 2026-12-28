@@ -4331,6 +4331,8 @@ test('Phase 5 Batch C validates sentence, vowel, and memory gameplay', async () 
   assert.equal(memory.body.includes('شَمْس'), false);
   assert.equal(memory.body.includes('lesson_sun_3d'), false);
   const memoryAttempt = memory.json().data.attemptId;
+  const recover = () => call('POST', `/api/game-city/games/${memoryId}/attempts`, 'student', {recover:true});
+  for (const r of await Promise.all([recover(), recover()])) assert.equal(r.json().data.attemptId,memoryAttempt);
   assert.equal((await call('GET', `/api/game-city/attempts/${memoryAttempt}`, 'outsider')).statusCode, 404);
   const presentation = (await prisma.educationalGameAttempt.findUniqueOrThrow({ where: { id: memoryAttempt } })).presentation as { items: { memory: { pairs: { wordToken: string; imageToken: string }[] } } };
   const pairs = presentation.items.memory.pairs;
@@ -4349,6 +4351,12 @@ test('Phase 5 Batch C validates sentence, vowel, and memory gameplay', async () 
     assert.equal(result.json().data.correct, true);
   }
   assert.equal((await call('POST', `/api/game-city/attempts/${memoryAttempt}/complete`, 'student', {})).json().data.score, 6);
+  const resultUrl = `/api/game-city/attempts/${memoryAttempt}/result`;
+  for (const read of [1,2]) {
+    const report=(await call('GET',resultUrl,'student')).json().data;
+    assert.deepEqual([report.score,report.correct,report.incorrect,report.total,report.completedPairs,report.requiredPairs,report.accuracy],[6,2,1,3,2,2,67],String(read));
+  }
+  assert.equal((await call('GET',resultUrl,'outsider')).statusCode,404);
   assert.equal((await prisma.studentRewardEvent.count({ where: { studentId: student.id, event: 'game_complete' } })), 3);
 });
 
@@ -6336,6 +6344,13 @@ test('E5 assessed play, revocation, publication and reward isolation', async () 
     call('POST', manage, 'teacher', { action, studentId: student.id, reason: 'Assessment' });
   for (const attemptNo of [1, 2]) {
     if (attemptNo === 2) {
+      const original=await prisma.educationalGameVersion.findFirstOrThrow({where:{gameId,version:1}})
+      const revision=await call('POST', '/api/game-city/games/'+gameId+'/versions','admin',{
+        content:{type:'LETTER_RECOGNITION',items:[{id:'new',prompt:'ب',points:7,options:[{id:'a',label:'أ'},{id:'b',label:'ب'}],answerId:'b'}]}
+      })
+      assert.equal(revision.statusCode,201,revision.body)
+      assert.equal((await call('POST','/api/game-city/games/'+gameId+'/versions/2/publish','admin')).statusCode,200)
+      assert.equal((await prisma.teacherGameAssignment.findUniqueOrThrow({where:{id:assignmentId}})).versionId,original.id)
       assert.equal((await launch(2)).statusCode, 403);
       assert.equal((await grant('AUTHORIZE')).statusCode, 200);
     }

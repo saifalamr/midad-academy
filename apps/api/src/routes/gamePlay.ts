@@ -25,7 +25,7 @@ async function lockParticipation(tx:Prisma.TransactionClient,attempt:{id:string;
  }
  return tx.educationalGameAttempt.findUniqueOrThrow({where:{id}});
 }
-const startBody = z.object({stageKey:z.string().min(1).max(80).optional(),attemptNo:z.number().int().positive().optional(), courseId: z.string().cuid().optional(), assignmentId: z.string().cuid().optional() }).strict();
+const startBody = z.object({recover:z.boolean().optional(),restartId:z.string().cuid().optional(),stageKey:z.string().min(1).max(80).optional(),attemptNo:z.number().int().positive().optional(), courseId: z.string().cuid().optional(), assignmentId: z.string().cuid().optional() }).strict();
 const answerBody = z.object({ itemId: z.string().min(1).max(80), response: z.unknown() }).strict();
 const playableTypes = new Set(['LETTER_RECOGNITION', 'LISTENING_SOUND', 'WORD_MATCHING', 'SENTENCE_BUILDING', 'VOWEL_MADD', 'MEMORY_MATCHING']);
 
@@ -56,13 +56,13 @@ export async function gamePlayRoutes(app: FastifyInstance) {
   app.post<{ Params: { id: string } }>('/games/:id/attempts', { preHandler: [app.authenticate] }, async (request, reply) => {
     if (request.user.role !== 'STUDENT') return reply.code(403).send({ error: 'Student access required' });
     const { id } = params.parse(request.params);
-    const { courseId, assignmentId,attemptNo,stageKey } = startBody.parse(request.body ?? {});
+    const { courseId, assignmentId,attemptNo,stageKey,recover,restartId } = startBody.parse(request.body ?? {});
     const student = await studentId(request.user.id);
     if (!student) return reply.code(404).send({ error: 'Student profile not found' });
     if(stageKey&&assignmentId)throw httpError(400,'Invalid assignment')
     const stageWorld=stageKey?await prisma.educationalGame.findUnique({where:{id},select:{worldId:true}}):null
     const stage=stageWorld&&stageKey?await allowedStage(prisma,stageWorld.worldId,student.id,stageKey):null
-    const assigned=assignmentId?await prisma.teacherGameAssignment.findUnique({where:{id:assignmentId},select:{versionId:true,attempts:{where:{studentId:student.id},select:{versionId:true},take:1}}}):null
+    const assigned=assignmentId?await prisma.teacherGameAssignment.findUnique({where:{id:assignmentId},select:{versionId:true,attempts:{where:{studentId:student.id},orderBy:{attemptNo:"asc"},select:{versionId:true},take:1}}}):null
     const pinned=assigned?.attempts[0]?.versionId??assigned?.versionId
     const game = await prisma.educationalGame.findUnique({ where: { id }, include: { world: { include: { courses: true } }, assignments: true, teacherAssignments: { include: { session: { select: { courseId: true, individualStudentId: true } } } }, versions: { where: { ...(stage?{id:stage.versionId}:{stageOnly:false,id:pinned??undefined}), publishedAt: { not: null } }, orderBy: { version: 'desc' }, take: 1 } } });
     if (!game || !game.world.publishedAt || !game.versions.length) return reply.code(404).send({ error: 'Game not found' });
@@ -80,6 +80,18 @@ export async function gamePlayRoutes(app: FastifyInstance) {
     const presentation = createPresentation(content);
     const grantCourseId=homework?.session.courseId ?? courseId ?? eligibleCourses[0];
     const attempt = await prisma.$transaction(async (tx) => {
+      if(recover && !assignmentId && !stageKey){
+        // Serialize recovery across tabs, including a lost start response.
+        await tx.$queryRaw`SELECT id FROM "StudentProfile" WHERE id=${student.id} FOR UPDATE`
+        const latest = await tx.educationalGameAttempt.findFirst({
+          where:{studentId:student.id,stageId:null,classroomAssignmentId:null,
+            courseId:{in:courseId?[courseId]:eligibleCourses},
+            version:{gameId:id,stageOnly:false,publishedAt:{not:null}}},
+          orderBy:[{startedAt:'desc'},{id:'desc'}]
+        })
+        if(latest?.status==='IN_PROGRESS' && latest.id!==restartId)return latest
+        if(latest?.id===restartId && latest && !latest.pausedAt)throw httpError(409,'Pause before restarting')
+      }
       if(stage&&stageKey){
        await lockWorld(tx,game.worldId)
        const currentWorld=await tx.educationalGameWorld.findFirst({where:{id:game.worldId,publishedAt:{not:null},allowedLevels:{has:student.level},courses:{some:{courseId:grantCourseId}}}})
@@ -106,7 +118,7 @@ export async function gamePlayRoutes(app: FastifyInstance) {
       if (!homework) await tx.studentGameTimeInterval.create({ data: { attemptId: created.id, startedAt: created.startedAt,lastActivity:created.startedAt } });
       return created;
     });
-    if (assignmentId||stage) {
+    if (assignmentId||stage||recover) {
       const saved = await loadAttempt(attempt.id, request.user.id);
       if (!saved) return reply.code(404).send({ error: 'Homework unavailable' });
       return reply.code(201).send(attemptView(saved));
@@ -146,10 +158,13 @@ export async function gamePlayRoutes(app: FastifyInstance) {
     const attempt = await prisma.educationalGameAttempt.findFirst({ where: { id, studentId: student.id, status: 'COMPLETE' }, include: { stage:{select:{key:true}},version: { include: { game: true } }, answers: true } });
     if (!attempt) return reply.code(404).send({ error: 'Completed attempt not found' });
     const content = parseGameContent(attempt.version.content, attempt.version.game.type);
-    const total = expectedAnswerCount(content);
+    // Mismatches already have distinct persisted answer rows. Keep pair points and
+    // grades unchanged. Only the descriptive accuracy denominator changes.
+    const memory = content.type === 'MEMORY_MATCHING';
+    const total = memory ? attempt.answers.length : expectedAnswerCount(content);
     const correct = attempt.answers.filter((answer) => answer.correct).length;
     const next = attempt.stageId||!attempt.version.game||!await canParticipate(prisma,student.id,attempt.courseId)?null:await prisma.educationalGame.findFirst({ where: {world:{publishedAt:{not:null},allowedLevels:{has:student.level},courses:{some:{courseId:attempt.courseId}}}, worldId: attempt.version.game.worldId, id: { not: attempt.version.gameId }, assignments: { some: { courseId: attempt.courseId } }, versions: { some: { stageOnly:false,publishedAt: { not: null } } } }, orderBy: { createdAt: 'asc' }, select: { id: true } });
-    return { data: { attemptId: id,stageKey:attempt.stage?.key,worldId:attempt.version.game.worldId, assignmentId: attempt.classroomAssignmentId, gameId: attempt.version.gameId, gameTitle: attempt.version.game.title, score: attempt.score, maxScore: attempt.maxScore, correct, total, accuracy: total ? Math.round(correct / total * 100) : 0, earned: { xp: attempt.earnedXp, coins: attempt.earnedCoins, coursePoints: attempt.earnedCoursePoints }, nextGameId: next?.id ?? null, completedAt: attempt.completedAt } };
+    return { data: { attemptId: id,stageKey:attempt.stage?.key,worldId:attempt.version.game.worldId, assignmentId: attempt.classroomAssignmentId, gameId: attempt.version.gameId, gameTitle: attempt.version.game.title, score: attempt.score, maxScore: attempt.maxScore, correct, total, ...(memory ? {completedPairs:correct, requiredPairs:expectedAnswerCount(content), incorrect:total-correct, status:attempt.status} : {}), accuracy: total ? Math.round(correct / total * 100) : 0, earned: { xp: attempt.earnedXp, coins: attempt.earnedCoins, coursePoints: attempt.earnedCoursePoints }, nextGameId: next?.id ?? null, completedAt: attempt.completedAt } };
   });
   for (const action of ['pause', 'resume'] as const) app.post<{ Params: { id: string } }>(`/attempts/:id/${action}`, { preHandler: [app.authenticate] }, async (request, reply) => {
     if (request.user.role !== 'STUDENT') return reply.code(403).send({ error: 'Student access required' });
@@ -189,6 +204,11 @@ export async function gamePlayRoutes(app: FastifyInstance) {
       const current=await lockParticipation(tx,attempt);
       if(current.status!=='IN_PROGRESS'||current.pausedAt)throw httpError(409,'Attempt is paused or complete');
       if(!attempt.classroomAssignmentId)await recordIndependentGameActivity(tx,id);
+    const matches = await tx.educationalGameAnswer.findMany({where:{attemptId:id,correct:true},select:{response:true}})
+    if(matches.some(({response})=>{
+      const pair=response as {wordToken?:string,imageToken?:string}
+      return pair.wordToken===token || pair.imageToken===token
+    }))throw httpError(409,'Card already matched')
     let result: ReturnType<typeof revealMemoryCard>;
     try { result = revealMemoryCard(content, parsePresentation(current.presentation), itemId, token); }
     catch { throw httpError(400,'Invalid or unavailable card'); }
