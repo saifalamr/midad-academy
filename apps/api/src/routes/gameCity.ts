@@ -14,7 +14,7 @@ import bcrypt from 'bcryptjs';
 
 const id = z.string().cuid();
 const mediaUrl = z.string().max(2048).refine((value) => value.startsWith('https://') || value.startsWith('/stitch/'), 'Approved HTTPS or local media required');
-const gameType = z.enum(['LETTER_RECOGNITION', 'LISTENING_SOUND', 'WORD_MATCHING', 'SENTENCE_BUILDING', 'VOWEL_MADD', 'MEMORY_MATCHING']);
+const gameType = z.enum(['LETTER_RECOGNITION', 'LISTENING_SOUND', 'WORD_MATCHING', 'SENTENCE_BUILDING', 'VOWEL_MADD', 'MEMORY_MATCHING','LANGUAGE_MAZE','WORD_RACING']);
 const worldInput = z.object({ slug: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).max(80), title: z.string().trim().min(1).max(160), description: z.string().trim().min(1).max(1000), imageUrl: mediaUrl.nullable().optional(), sortOrder: z.number().int().min(0).optional(), allowedLevels: z.array(z.string().trim().min(1).max(80)).min(1).max(30), courseIds: z.array(id).min(1).max(100) }).strict();
 const gameInput = z.object({ worldId: id, type: gameType, title: z.string().trim().min(1).max(160), description: z.string().trim().min(1).max(1000), imageUrl: mediaUrl.nullable().optional(), difficulty: z.string().trim().max(80).nullable().optional(), instructions: z.string().trim().min(1).max(2000), instructionAudioUrl: mediaUrl.nullable().optional() }).strict();
 const versionInput = z.object({stageOnly:z.boolean().optional(), content: z.unknown(), reward: z.object({ xp: z.number().int().min(0), coins: z.number().int().min(0), coursePoints: z.number().int().min(0) }).strict().optional() }).strict();

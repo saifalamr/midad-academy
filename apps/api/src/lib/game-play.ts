@@ -119,7 +119,7 @@ export function validatePresentedAnswer(content: EducationalGameContent, present
     const result = scoreGameAnswer(content, itemId, original.optionId);
     return { answerKey: itemId, response: { token }, ...result };
   }
-  if ('tokens' in item && view.kind === 'order' && content.type === 'SENTENCE_BUILDING') {
+  if ('tokens' in item && view.kind === 'order') {
     const tokens = z.array(z.string().uuid()).parse(response);
     if (tokens.length !== view.tokens.length || new Set(tokens).size !== tokens.length) throw new Error('Incomplete sentence');
     const original = tokens.map((token) => view.tokens.find((candidate) => candidate.token === token)?.sourceId);

@@ -1,0 +1,2 @@
+ALTER TYPE "EducationalGameType" ADD VALUE 'LANGUAGE_MAZE';
+ALTER TYPE "EducationalGameType" ADD VALUE 'WORD_RACING';

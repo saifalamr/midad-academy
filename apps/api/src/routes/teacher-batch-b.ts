@@ -186,6 +186,7 @@ export async function teacherBatchBRoutes(app: FastifyInstance) {
     const game = await prisma.educationalGame.findFirst({
       where: {
         id: body.gameId,
+        ...(body.mode==='CLASSROOM'?{type:{notIn:['LANGUAGE_MAZE' as const,'WORD_RACING' as const]}}:{}),
         world: { publishedAt: { not: null }, courses: { some: { courseId: session.courseId } } },
         versions: { some: { stageOnly:false,publishedAt: { not: null } } },
       },

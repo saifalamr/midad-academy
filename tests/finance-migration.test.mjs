@@ -81,7 +81,7 @@ test('E2 migration preserves pre-existing payment and receipt bytes across curre
       INSERT INTO "EducationalGameVersion"(id,"gameId",version,content) VALUES ('v','g',1,'{}');
       INSERT INTO "EducationalGameAttempt"(id,"studentId","courseId","versionId",presentation,score,status) VALUES ('run','sp','c','v','{}',4,'COMPLETE');
     `);
-    for(const name of ['20261231100000_guardian_consent','20261231110000_adventure_paths'])await db.transaction(async tx=>tx.exec(await sql(name)));
+    for(const name of ['20261231100000_guardian_consent','20261231110000_adventure_paths','20270101100000_spatial_games'])await db.transaction(async tx=>tx.exec(await sql(name)));
     assert.deepEqual((await db.query('SELECT score,"stageId","stageOnly" FROM "EducationalGameAttempt" a JOIN "EducationalGameVersion" v ON v.id=a."versionId"')).rows,[{score:4,stageId:null,stageOnly:false}]);
     assert.deepEqual((await db.query('SELECT * FROM "AdventureMilestone"')).rows,[]);
   } finally {

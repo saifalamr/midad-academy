@@ -40,7 +40,7 @@ export async function classroomGameRoutes(app: FastifyInstance) {
       const session = await tx.classSession.findFirst({ where: { courseId, status: 'LIVE', teacher: { userId: request.user.id } } });
       if (!session) throw httpError(403, 'Assigned live classroom required');
       const game = await tx.educationalGame.findFirst({
-        where: { id: gameId, world: { publishedAt: { not: null }, courses: { some: { courseId } } }, versions: { some: { stageOnly:false,publishedAt: { not: null } } } },
+        where: { id: gameId, type:{notIn:['LANGUAGE_MAZE','WORD_RACING']}, world: { publishedAt: { not: null }, courses: { some: { courseId } } }, versions: { some: { stageOnly:false,publishedAt: { not: null } } } },
         select: { id: true, type: true, world: { select: { allowedLevels: true } }, versions: { where: { stageOnly:false,publishedAt: { not: null } }, orderBy: { version: 'desc' }, take: 1 } },
       });
       if (!game) throw httpError(400, 'Select an approved published game for this course');

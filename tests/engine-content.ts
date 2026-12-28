@@ -41,3 +41,34 @@ export const content = (type: EducationalGameType) => {
     answerId: 'a',
   };
 };
+
+export function spatialFixture(type: 'LANGUAGE_MAZE' | 'WORD_RACING', variant = 0) {
+  const race = type === 'WORD_RACING';
+  const rows =
+    variant === 0
+      ? race
+        ? ['S...E', '.#...', '...#.']
+        : ['S...E', '##.##', '.....']
+      : variant === 1
+        ? race
+          ? ['S.#..', '....E', '.#...']
+          : ['S.#..', '....E', '.#...']
+        : race
+          ? ['..#..', 'S...E', '.#.#.']
+          : ['.#...', 'S...E', '..#..'];
+  const start = rows.join('').indexOf('S');
+  const item = content(
+    variant === 1 ? 'SENTENCE_BUILDING' : variant === 2 ? 'VOWEL_MADD' : 'LETTER_RECOGNITION'
+  );
+  return {
+    type,
+    items: [item],
+    board: {
+      rows,
+      theme: 'oasis',
+      checks: [{ at: start + 1, id: 'first', required: true }],
+      gates: [{ at: variant === 1 ? 7 : start + 2, id: 'first' }],
+      objects: [{ at: variant === 1 ? 8 : start + 3, label: 'ب', required: true }],
+    },
+  };
+}

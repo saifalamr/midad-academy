@@ -1088,6 +1088,8 @@ model StudentStoreSelection {
 }
 
 enum EducationalGameType {
+  LANGUAGE_MAZE
+  WORD_RACING
   LETTER_RECOGNITION
   LISTENING_SOUND
   WORD_MATCHING

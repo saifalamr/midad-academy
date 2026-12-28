@@ -7146,147 +7146,409 @@ test('E7.3.1 only explicitly authored sentence orders qualify', async () => {
   assert.throws(() => parse([['a', 'a']]));
   assert.throws(() => parse([['a', 'unknown']]));
 });
-test('E7.3.1 all six staged templates reject forged input, retain incorrect answers and protect history', async () => {
-  const { content } = await import('./engine-content');
-  const { EducationalGameType } = await import('@prisma/client');
-  const { parsePresentation } = await import('../apps/api/src/lib/game-play');
-  await freshStudentExperienceActors();
-  const student = await prisma.studentProfile.findUniqueOrThrow({
-    where: { userId: actors.student.id },
-  });
-  const courseId = (
-    await createCourse({ title: 'Engine stages', description: 'Test course for stages', price: 0 })
-  ).json().data.id;
-  await prisma.enrollment.create({ data: { studentId: student.id, courseId } });
-  const world = await prisma.educationalGameWorld.create({
-    data: {
-      slug: 'engine-' + randomUUID(),
-      title: 'Test',
-      description: 'Test',
-      publishedAt: new Date(),
-      allowedLevels: ['beginner'],
-      courses: { create: { courseId } },
-    },
-  });
-  const meta = {
-    title: 'Path',
-    titleEn: 'Path',
-    description: '',
-    descriptionEn: '',
-    order: 0,
-    image: '',
-    objective: '',
-    difficulty: '',
-    published: true,
-  };
-  let revision = 0;
-  for (const type of Object.values(EducationalGameType)) {
-    const game = await prisma.educationalGame.create({
-      data: {
+for (const group of ['classic', 'spatial'])
+  test(
+    'E7.3 ' +
+      group +
+      ' staged templates reject forged input, retain incorrect answers and protect history',
+    async () => {
+      const { content, spatialFixture } = await import('./engine-content');
+      const { EducationalGameType } = await import('@prisma/client');
+      const { parsePresentation } = await import('../apps/api/src/lib/game-play');
+      await freshStudentExperienceActors();
+      const student = await prisma.studentProfile.findUniqueOrThrow({
+        where: { userId: actors.student.id },
+      });
+      const courseId = (
+        await createCourse({
+          title: 'Engine stages',
+          description: 'Test course for stages',
+          price: 0,
+        })
+      ).json().data.id;
+      await prisma.enrollment.create({ data: { studentId: student.id, courseId } });
+      const world = await prisma.educationalGameWorld.create({
+        data: {
+          slug: 'engine-' + randomUUID(),
+          title: 'Test',
+          description: 'Test',
+          publishedAt: new Date(),
+          allowedLevels: ['beginner'],
+          courses: { create: { courseId } },
+        },
+      });
+      const meta = {
+        title: 'Path',
+        titleEn: 'Path',
+        description: '',
+        descriptionEn: '',
+        order: 0,
+        image: '',
+        objective: '',
+        difficulty: '',
+        published: true,
+      };
+      let revision = 0;
+      const batches = { classic: [], spatial: [] } as Record<
+        string,
+        Array<import('@prisma/client').EducationalGameType>
+      >;
+      for (const engine of Object.values(EducationalGameType))
+        batches[['LANGUAGE_MAZE', 'WORD_RACING'].includes(engine) ? 'spatial' : 'classic'].push(
+          engine
+        );
+      for (const type of batches[group]) {
+        const spatial = type === 'LANGUAGE_MAZE' || type === 'WORD_RACING';
+        const game = await prisma.educationalGame.create({
+          data: {
+            type,
+            worldId: world.id,
+            title: type,
+            description: 'Test',
+            instructions: 'Test',
+            createdById: actors.admin.id,
+            assignments: { create: { courseId, assignedById: actors.admin.id } },
+            versions: {
+              create: {
+                version: 1,
+                publishedAt: new Date(),
+                stageOnly: true,
+                content: spatial ? spatialFixture(type) : { type, items: [content(type)] },
+                rewardXp: 5,
+                rewardCoins: 2,
+                rewardCoursePoints: 1,
+              },
+            },
+          },
+          include: { versions: true },
+        });
+        const key = type.toLowerCase(),
+          versionId = game.versions[0].id;
+        const base = '/api/game-city';
+        const published = await call(
+          'POST',
+          base + '/worlds/' + world.id + '/path/publish',
+          'admin',
+          {
+            world: meta,
+            regions: [],
+            revision: revision++,
+            stages: [
+              {
+                ...meta,
+                key,
+                versionId,
+                required: true,
+                region: null,
+                needs: [],
+                mode: 'ALL',
+                instructions: '',
+                instructionsEn: '',
+              },
+            ],
+          }
+        );
+        assert.equal(published.statusCode, 200, published.body);
+        const launch = () =>
+          call('POST', base + '/games/' + game.id + '/attempts', 'student', { stageKey: key });
+        const [one, two] = await Promise.all([launch(), launch()]);
+        assert.equal(one.statusCode, 201, one.body);
+        const id = one.json().data.attemptId;
+        assert.equal(two.json().data.attemptId, id);
+        const url = base + '/attempts/' + id;
+        const post = (action: string, body: unknown = {}) =>
+          call('POST', url + '/' + action, 'student', body);
+        assert.equal((await post('complete')).statusCode, 409);
+        assert.equal((await post('pause')).statusCode, 200);
+        assert.equal((await launch()).json().data.attemptId, id);
+        assert.equal((await post('resume')).statusCode, 200);
+        const saved = await prisma.educationalGameAttempt.findUniqueOrThrow({ where: { id } });
+        const view = parsePresentation(saved.presentation).items.first;
+        const answer = (response: unknown) => post('answers', { itemId: 'first', response });
+        assert.equal((await answer(randomUUID())).statusCode, 400);
+        let score = 0;
+        if (spatial) {
+          assert.ok(view.kind === 'choice');
+          const move = (revision: number, steps: string[]) =>
+            post('spatial', { kind: 'move', revision, steps });
+          const solve = (revision: number, choice: string) =>
+            post('spatial', {
+              kind: 'solve',
+              revision,
+              itemId: 'first',
+              response: view.options.find((o) => o.optionId === choice)!.token,
+            });
+          assert.equal((await move(0, ['left'])).statusCode, 409);
+          assert.equal((await move(0, ['right', 'right'])).statusCode, 409);
+          assert.equal((await solve(0, 'a')).statusCode, 409);
+          assert.equal(
+            (await post('spatial', { kind: 'move', revision: 0, steps: ['right'], at: 4 }))
+              .statusCode,
+            400
+          );
+          const pair = await Promise.all([move(0, ['right']), move(0, ['right'])]);
+          assert.deepEqual(pair.map((r) => r.statusCode).sort(), [200, 409]);
+          assert.equal((await solve(1, 'b')).json().data.correct, false);
+          assert.equal((await solve(2, 'a')).json().data.correct, true);
+          assert.equal((await solve(2, 'a')).statusCode, 409);
+          assert.equal((await post('complete')).statusCode, 409);
+          assert.equal(
+            (
+              await move(
+                3,
+                type === 'WORD_RACING' ? ['right', 'right'] : ['right', 'right', 'right']
+              )
+            ).json().data.state.at,
+            4
+          );
+          score = 3;
+        } else if (view.kind === 'match') {
+          const [a, b] = view.pairs;
+          const pair = async (wordToken: string, imageToken: string) => {
+            if (type === 'MEMORY_MATCHING')
+              for (const token of [wordToken, imageToken])
+                assert.equal((await post('flip', { itemId: 'first', token })).statusCode, 200);
+            return answer({ wordToken, imageToken });
+          };
+          assert.equal((await pair(a.wordToken, b.imageToken)).json().data.correct, false);
+          if (type === 'MEMORY_MATCHING') {
+            assert.equal(
+              (await answer({ wordToken: a.wordToken, imageToken: b.imageToken })).statusCode,
+              400
+            );
+            assert.equal((await pair(a.wordToken, a.imageToken)).json().data.correct, true);
+            score += 3;
+          }
+          assert.equal((await pair(b.wordToken, b.imageToken)).json().data.correct, true);
+          score += 3;
+        } else {
+          const wrong =
+            view.kind === 'choice'
+              ? view.options.find((o) => o.optionId === 'b')!.token
+              : ['b', 'a'].map((k) => view.tokens.find((o) => o.sourceId === k)!.token);
+          for (const r of await Promise.all([answer(wrong), answer(wrong)]))
+            assert.equal(r.json().data.correct, false);
+        }
+        assert.equal((await call('GET', url, 'student')).json().data.score, score);
+        const [done, repeated] = await Promise.all([post('complete'), post('complete')]);
+        assert.equal(done.json().data.score, score);
+        assert.equal(repeated.json().data.score, score);
+        assert.equal(
+          await prisma.studentRewardEvent.count({
+            where: { sourceKey: 'game_complete:' + student.id + ':' + game.id },
+          }),
+          1
+        );
+        await prisma.course.update({
+          where: { id: courseId },
+          data: { subscriptionEndsAt: new Date(0) },
+        });
+        assert.equal((await launch()).statusCode, 403);
+        assert.equal((await call('GET', url + '/result', 'student')).json().data.score, score);
+        await prisma.course.update({ where: { id: courseId }, data: { subscriptionEndsAt: null } });
+      }
+    }
+  );
+
+for (const type of ['LANGUAGE_MAZE', 'WORD_RACING'] as const)
+  test(
+    'E7.3.2 ' + type + ' authoring, three layouts, recovery, time and assessed retakes',
+    async () => {
+      const { spatialFixture } = await import('./engine-content');
+      await freshStudentExperienceActors();
+      const student = await prisma.studentProfile.findUniqueOrThrow({
+        where: { userId: actors.student.id },
+      });
+      const courseId = (
+        await createCourse({ title: 'Spatial games', description: 'Engine test course', price: 0 })
+      ).json().data.id;
+      await prisma.enrollment.create({ data: { courseId, studentId: student.id } });
+      const world = await prisma.educationalGameWorld.create({
+        data: {
+          slug: 'map-' + randomUUID(),
+          title: 'Test',
+          description: 'Test',
+          publishedAt: new Date(),
+          allowedLevels: ['beginner'],
+          courses: { create: { courseId } },
+        },
+      });
+      const base = '/api/game-city';
+      const create = await call('POST', base + '/games', 'admin', {
         type,
-        worldId: world.id,
         title: type,
         description: 'Test',
         instructions: 'Test',
-        createdById: actors.admin.id,
-        assignments: { create: { courseId, assignedById: actors.admin.id } },
-        versions: {
-          create: {
-            version: 1,
-            publishedAt: new Date(),
-            stageOnly: true,
-            content: { type, items: [content(type)] },
-            rewardXp: 5,
-            rewardCoins: 2,
-            rewardCoursePoints: 1,
-          },
-        },
-      },
-      include: { versions: true },
-    });
-    const key = type.toLowerCase(),
-      versionId = game.versions[0].id;
-    const base = '/api/game-city';
-    const published = await call('POST', base + '/worlds/' + world.id + '/path/publish', 'admin', {
-      world: meta,
-      regions: [],
-      revision: revision++,
-      stages: [
+        worldId: world.id,
+      });
+      assert.equal(create.statusCode, 201, create.body);
+      const gameId = create.json().data.id,
+        path = base + '/games/' + gameId;
+      const start = (body: unknown) => call('POST', path + '/attempts', 'student', body);
+      const first = spatialFixture(type);
+      const preview = base + '/spatial/preview';
+      assert.equal(
+        (await call('POST', preview, 'student', { type, content: first })).statusCode,
+        403
+      );
+      assert.equal(
+        (await call('POST', preview, 'admin', { type, content: first })).statusCode,
+        200
+      );
+      assert.equal(
+        await prisma.educationalGameAttempt.count({ where: { version: { gameId } } }),
+        0
+      );
+      for (const patch of [
+        { rows: ['S##.E', '#####'] },
+        { checks: [{ id: 'first', required: true, at: 88 }] },
+        { gates: [{ id: 'bad', at: 2 }] },
         {
-          ...meta,
-          key,
-          versionId,
-          required: true,
-          region: null,
-          needs: [],
-          mode: 'ALL',
-          instructions: '',
-          instructionsEn: '',
+          checks: [{ id: 'first', required: true, at: 2 }],
+          gates: [{ id: 'first', at: 1 }],
+          rows: ['S...E', '#####'],
         },
-      ],
-    });
-    assert.equal(published.statusCode, 200, published.body);
-    const launch = () =>
-      call('POST', base + '/games/' + game.id + '/attempts', 'student', { stageKey: key });
-    const [one, two] = await Promise.all([launch(), launch()]);
-    assert.equal(one.statusCode, 201, one.body);
-    const id = one.json().data.attemptId;
-    assert.equal(two.json().data.attemptId, id);
-    const url = base + '/attempts/' + id;
-    const post = (action: string, body: unknown = {}) =>
-      call('POST', url + '/' + action, 'student', body);
-    assert.equal((await post('complete')).statusCode, 409);
-    assert.equal((await post('pause')).statusCode, 200);
-    assert.equal((await launch()).json().data.attemptId, id);
-    assert.equal((await post('resume')).statusCode, 200);
-    const saved = await prisma.educationalGameAttempt.findUniqueOrThrow({ where: { id } });
-    const view = parsePresentation(saved.presentation).items.first;
-    const answer = (response: unknown) => post('answers', { itemId: 'first', response });
-    assert.equal((await answer(randomUUID())).statusCode, 400);
-    let score = 0;
-    if (view.kind === 'match') {
-      const [a, b] = view.pairs;
-      const pair = async (wordToken: string, imageToken: string) => {
-        if (type === 'MEMORY_MATCHING')
-          for (const token of [wordToken, imageToken])
-            assert.equal((await post('flip', { itemId: 'first', token })).statusCode, 200);
-        return answer({ wordToken, imageToken });
-      };
-      assert.equal((await pair(a.wordToken, b.imageToken)).json().data.correct, false);
-      if (type === 'MEMORY_MATCHING') {
-        assert.equal(
-          (await answer({ wordToken: a.wordToken, imageToken: b.imageToken })).statusCode,
-          400
-        );
-        assert.equal((await pair(a.wordToken, a.imageToken)).json().data.correct, true);
-        score += 3;
+        { rows: ['S.S.E', '.....'] },
+      ]) {
+        const res = await call('POST', path + '/versions', 'admin', {
+          content: { ...first, board: { ...first.board, ...patch } },
+        });
+        assert.equal(res.statusCode, 400, res.body);
       }
-      assert.equal((await pair(b.wordToken, b.imageToken)).json().data.correct, true);
-      score += 3;
-    } else {
-      const wrong =
-        view.kind === 'choice'
-          ? view.options.find((o) => o.optionId === 'b')!.token
-          : ['b', 'a'].map((k) => view.tokens.find((o) => o.sourceId === k)!.token);
-      for (const r of await Promise.all([answer(wrong), answer(wrong)]))
-        assert.equal(r.json().data.correct, false);
+      const play = async (
+        data: {
+          attemptId: string;
+          content: {
+            items: {
+              options?: { token: string; label: string }[];
+              tokens?: { token: string; text: string }[];
+            }[];
+          };
+        },
+        variant: number
+      ) => {
+        const url = base + '/attempts/' + data.attemptId;
+        const act = (payload: unknown) => call('POST', url + '/spatial', 'student', payload);
+        const right = { kind: 'move', revision: 0, steps: ['right'] };
+        assert.equal((await call('POST', url + '/spatial', 'outsider', right)).statusCode, 404);
+        assert.equal((await act(right)).statusCode, 200);
+        const item = data.content.items[0];
+        const response = item.tokens
+          ? ['هَذِهِ', 'شَمْسٌ'].map((text) => item.tokens!.find((t) => t.text === text)!.token)
+          : item.options!.find((o) => o.label === 'بَ')!.token;
+        const solved = await act({ kind: 'solve', revision: 1, itemId: 'first', response });
+        assert.equal(solved.json().data.correct, true, solved.body);
+        assert.equal((await call('GET', url, 'student')).json().data.state.revision, 2);
+        const finish = await act({
+          kind: 'move',
+          revision: 2,
+          steps:
+            variant === 1
+              ? ['down', 'right', 'right', 'right']
+              : type === 'WORD_RACING'
+                ? ['right', 'right']
+                : ['right', 'right', 'right'],
+        });
+        assert.equal(finish.statusCode, 200, finish.body);
+        const complete = await call('POST', url + '/complete', 'student', {});
+        assert.equal(complete.statusCode, 200, complete.body);
+        assert.equal(complete.json().data.score, 3);
+      };
+      let assignmentId = '',
+        pinned = '';
+      for (const variant of [0, 1, 2]) {
+        const config = spatialFixture(type, variant);
+        if (variant === 2)
+          config.items = [{ ...first.items[0], imageUrl: '/stitch/lesson_sun_3d.png' }];
+        const draft = await call('POST', path + '/versions', 'admin', {
+          content: config,
+          reward: { xp: 2, coins: 1, coursePoints: 1 },
+        });
+        assert.equal(draft.statusCode, 201, draft.body);
+        if (!variant) {
+          pinned = draft.json().data.id;
+          assert.equal((await start({})).statusCode, 404);
+        }
+        const published = await call(
+          'POST',
+          path + '/versions/' + (variant + 1) + '/publish',
+          'admin'
+        );
+        assert.equal(published.statusCode, 200, published.body);
+        if (!variant) {
+          await call('POST', path + '/assignments/' + courseId, 'admin');
+          const session = await fixtureSession(courseId, 'Homework');
+          const route = '/api/teacher/batch-b/sessions/' + session.id + '/games';
+          assert.equal(
+            (await call('POST', route, 'teacher', { gameId, mode: 'CLASSROOM' })).statusCode,
+            400
+          );
+          const assigned = await call('POST', route, 'teacher', {
+            gameId,
+            mode: 'HOMEWORK',
+            studentId: student.id,
+            assessed: true,
+            maxAttempts: 2,
+          });
+          assert.equal(assigned.statusCode, 201, assigned.body);
+          assignmentId = (await call('GET', base + '/homework', 'student')).json().data[0]
+            .assignmentId;
+        }
+        const launched = await start({ recover: true });
+        assert.equal(launched.statusCode, 201, launched.body);
+        await play(launched.json().data, variant);
+      }
+      assert.equal(
+        await prisma.studentRewardEvent.count({
+          where: { sourceKey: 'game_complete:' + student.id + ':' + gameId },
+        }),
+        1
+      );
+      const practice = await start({ recover: true });
+      const attemptId = practice.json().data.attemptId;
+      await prisma.parentChildControl.upsert({
+        where: { studentId: student.id },
+        create: { studentId: student.id, dailyGameMinutes: 1 },
+        update: { dailyGameMinutes: 1 },
+      });
+      await prisma.studentGameTimeInterval.updateMany({
+        where: { attemptId },
+        data: { startedAt: new Date(Date.now() - 90000), lastActivity: new Date() },
+      });
+      assert.equal(
+        (
+          await call('POST', base + '/attempts/' + attemptId + '/spatial', 'student', {
+            kind: 'move',
+            revision: 0,
+            steps: ['right'],
+          })
+        ).statusCode,
+        403
+      );
+      for (const attemptNo of [1, 2]) {
+        if (attemptNo === 2) {
+          assert.equal((await start({ assignmentId, attemptNo })).statusCode, 403);
+          assert.equal(
+            (
+              await call('POST', '/api/homework/academic/game/' + assignmentId, 'teacher', {
+                action: 'AUTHORIZE',
+                studentId: student.id,
+                reason: 'Retake test',
+              })
+            ).statusCode,
+            200
+          );
+        }
+        const homework = await start({ assignmentId, attemptNo });
+        assert.equal(homework.statusCode, 201, homework.body);
+        const data = homework.json().data;
+        assert.equal(data.assignmentId, assignmentId);
+        assert.equal(
+          (await prisma.educationalGameAttempt.findUniqueOrThrow({ where: { id: data.attemptId } }))
+            .versionId,
+          pinned
+        );
+        await play(data, 0);
+      }
     }
-    assert.equal((await call('GET', url, 'student')).json().data.score, score);
-    const [done, repeated] = await Promise.all([post('complete'), post('complete')]);
-    assert.equal(done.json().data.score, score);
-    assert.equal(repeated.json().data.score, score);
-    assert.equal(
-      await prisma.studentRewardEvent.count({
-        where: { sourceKey: 'game_complete:' + student.id + ':' + game.id },
-      }),
-      1
-    );
-    await prisma.course.update({
-      where: { id: courseId },
-      data: { subscriptionEndsAt: new Date(0) },
-    });
-    assert.equal((await launch()).statusCode, 403);
-    assert.equal((await call('GET', url + '/result', 'student')).json().data.score, score);
-    await prisma.course.update({ where: { id: courseId }, data: { subscriptionEndsAt: null } });
-  }
-});
+  );

@@ -1,3 +1,5 @@
+import {initial,action,ready} from '../lib/spatial'
+import {readState,transition} from '../lib/spatial-transition'
 import {allowedStage,lockWorld,recordProgress} from '../lib/adventure';
 import {eligibleGameCourses} from '../lib/game-eligibility';
 import {checkAttempt} from '../lib/academic';
@@ -27,7 +29,7 @@ async function lockParticipation(tx:Prisma.TransactionClient,attempt:{id:string;
 }
 const startBody = z.object({recover:z.boolean().optional(),restartId:z.string().cuid().optional(),stageKey:z.string().min(1).max(80).optional(),attemptNo:z.number().int().positive().optional(), courseId: z.string().cuid().optional(), assignmentId: z.string().cuid().optional() }).strict();
 const answerBody = z.object({ itemId: z.string().min(1).max(80), response: z.unknown() }).strict();
-const playableTypes = new Set(['LETTER_RECOGNITION', 'LISTENING_SOUND', 'WORD_MATCHING', 'SENTENCE_BUILDING', 'VOWEL_MADD', 'MEMORY_MATCHING']);
+const playableTypes = new Set(['LETTER_RECOGNITION', 'LISTENING_SOUND', 'WORD_MATCHING', 'SENTENCE_BUILDING', 'VOWEL_MADD', 'MEMORY_MATCHING','LANGUAGE_MAZE','WORD_RACING']);
 
 export async function gamePlayRoutes(app: FastifyInstance) {
   await gameHomeworkRoutes(app);
@@ -77,10 +79,10 @@ export async function gamePlayRoutes(app: FastifyInstance) {
     // Phase 7 excludes assigned work from the independent play allowance.
     if (!homework) await assertIndependentGameTime(student.id);
     const content = parseGameContent(game.versions[0].content, game.type);
-    const presentation = createPresentation(content);
+    const presentation = {...createPresentation(content),...('board' in content?{spatial:initial(content.board)}:{})};
     const grantCourseId=homework?.session.courseId ?? courseId ?? eligibleCourses[0];
     const attempt = await prisma.$transaction(async (tx) => {
-      if(recover && !assignmentId && !stageKey){
+      if((recover||'board' in content) && !assignmentId && !stageKey){
         // Serialize recovery across tabs, including a lost start response.
         await tx.$queryRaw`SELECT id FROM "StudentProfile" WHERE id=${student.id} FOR UPDATE`
         const latest = await tx.educationalGameAttempt.findFirst({
@@ -118,7 +120,7 @@ export async function gamePlayRoutes(app: FastifyInstance) {
       if (!homework) await tx.studentGameTimeInterval.create({ data: { attemptId: created.id, startedAt: created.startedAt,lastActivity:created.startedAt } });
       return created;
     });
-    if (assignmentId||stage||recover) {
+    if (assignmentId||stage||recover||'board' in content) {
       const saved = await loadAttempt(attempt.id, request.user.id);
       if (!saved) return reply.code(404).send({ error: 'Homework unavailable' });
       return reply.code(201).send(attemptView(saved));
@@ -148,7 +150,7 @@ export async function gamePlayRoutes(app: FastifyInstance) {
   function attemptView(attempt: NonNullable<Awaited<ReturnType<typeof loadAttempt>>>) {
     const content = parseGameContent(attempt.version.content, attempt.version.game.type);
     const matched = new Set(attempt.answers.filter((answer) => answer.correct).flatMap((answer) => { const response = answer.response as { wordToken?: string; imageToken?: string }; return [response.wordToken, response.imageToken].filter((token): token is string => Boolean(token)); }));
-    return { data: { attemptId: attempt.id,stageKey:attempt.stage?.key, assignmentId: attempt.classroomAssignmentId, status: attempt.status, pausedAt: attempt.pausedAt, gameId: attempt.version.gameId, gameTitle: attempt.version.game.title, gameType: attempt.version.game.type, score: attempt.score, maxScore: attempt.maxScore, content: presentGame(content, parsePresentation(attempt.presentation), matched), answers: attempt.answers.map((answer) => ({ itemId: answer.itemId, response: answer.response, correct: answer.correct, points: answer.points })) } };
+    return { data: { attemptId: attempt.id,...('board' in content?{board:content.board,state:readState(attempt.presentation)}:{}),stageKey:attempt.stage?.key, assignmentId: attempt.classroomAssignmentId, status: attempt.status, pausedAt: attempt.pausedAt, gameId: attempt.version.gameId, gameTitle: attempt.version.game.title, gameType: attempt.version.game.type, score: attempt.score, maxScore: attempt.maxScore, content: presentGame(content, parsePresentation(attempt.presentation), matched), answers: attempt.answers.map((answer) => ({ itemId: answer.itemId, response: answer.response, correct: answer.correct, points: answer.points })) } };
   }
   app.get<{ Params: { id: string } }>('/attempts/:id/result', { preHandler: [app.authenticate] }, async (request, reply) => {
     if (request.user.role !== 'STUDENT') return reply.code(403).send({ error: 'Student access required' });
@@ -161,7 +163,7 @@ export async function gamePlayRoutes(app: FastifyInstance) {
     // Mismatches already have distinct persisted answer rows. Keep pair points and
     // grades unchanged. Only the descriptive accuracy denominator changes.
     const memory = content.type === 'MEMORY_MATCHING';
-    const total = memory ? attempt.answers.length : expectedAnswerCount(content);
+    const total = 'board' in content ? attempt.answers.length+readState(attempt.presentation).misses : memory ? attempt.answers.length : expectedAnswerCount(content);
     const correct = attempt.answers.filter((answer) => answer.correct).length;
     const next = attempt.stageId||!attempt.version.game||!await canParticipate(prisma,student.id,attempt.courseId)?null:await prisma.educationalGame.findFirst({ where: {world:{publishedAt:{not:null},allowedLevels:{has:student.level},courses:{some:{courseId:attempt.courseId}}}, worldId: attempt.version.game.worldId, id: { not: attempt.version.gameId }, assignments: { some: { courseId: attempt.courseId } }, versions: { some: { stageOnly:false,publishedAt: { not: null } } } }, orderBy: { createdAt: 'asc' }, select: { id: true } });
     return { data: { attemptId: id,stageKey:attempt.stage?.key,worldId:attempt.version.game.worldId, assignmentId: attempt.classroomAssignmentId, gameId: attempt.version.gameId, gameTitle: attempt.version.game.title, score: attempt.score, maxScore: attempt.maxScore, correct, total, ...(memory ? {completedPairs:correct, requiredPairs:expectedAnswerCount(content), incorrect:total-correct, status:attempt.status} : {}), accuracy: total ? Math.round(correct / total * 100) : 0, earned: { xp: attempt.earnedXp, coins: attempt.earnedCoins, coursePoints: attempt.earnedCoursePoints }, nextGameId: next?.id ?? null, completedAt: attempt.completedAt } };
@@ -216,6 +218,39 @@ export async function gamePlayRoutes(app: FastifyInstance) {
     return { data: { card: result.card, openTokens: result.openTokens } };
     });
   });
+  // Admin simulation never touches a real attempt, grade, activity interval or reward.
+  app.post('/spatial/preview',{preHandler:[app.authenticate]},async request=>{
+    if(request.user.role!=='ADMIN')throw httpError(403,'Administrator required')
+    const body=z.object({type:z.enum(['LANGUAGE_MAZE','WORD_RACING']),content:z.unknown(),presentation:z.unknown().optional(),action:action.optional()}).strict().parse(request.body)
+    const config=parseGameContent(body.content,body.type)
+    if(!('board' in config))throw httpError(400,'Invalid board')
+    const simulation=body.action?transition(config,body.presentation,body.action):{presentation:{...createPresentation(config),spatial:initial(config.board)},answer:undefined}
+    return {data:{board:config.board,content:presentGame(config,simulation.presentation),presentation:simulation.presentation,state:simulation.presentation.spatial,correct:simulation.answer?.correct}}
+  })
+  app.post<{Params:{id:string}}>('/attempts/:id/spatial',{preHandler:[app.authenticate]},async request=>{
+    if(request.user.role!=='STUDENT')throw httpError(403,'Student required')
+    const {id}=params.parse(request.params)
+    const body=action.parse(request.body)
+    const attempt=await loadAttempt(id,request.user.id)
+    if(!attempt)throw httpError(404,'Attempt unavailable')
+    if(!attempt.classroomAssignmentId)await assertIndependentGameTime(attempt.studentId)
+    const config=parseGameContent(attempt.version.content,attempt.version.game.type)
+    if(!('board' in config))throw httpError(400,'Invalid game')
+    return prisma.$transaction(async tx=>{
+      const current=await lockParticipation(tx,attempt)
+      if(current.status!=='IN_PROGRESS'||current.pausedAt)throw httpError(409,'Attempt unavailable')
+      if(current.stageId){
+        await lockWorld(tx,attempt.version.game.worldId)
+        await allowedStage(tx,attempt.version.game.worldId,current.studentId,attempt.stage!.key)
+      }
+      const {presentation,answer}=transition(config,current.presentation,body)
+      if(!current.classroomAssignmentId)await recordIndependentGameActivity(tx,id)
+      if(answer?.correct)await tx.educationalGameAnswer.create({data:{attemptId:id,itemId:answer.answerKey,correct:true,response:answer.response,points:answer.points}})
+      const score=current.score+(answer?.points??0)
+      await tx.educationalGameAttempt.update({where:{id},data:{score,presentation:presentation as unknown as Prisma.InputJsonValue}})
+      return {data:{state:presentation.spatial,correct:answer?.correct,score}}
+    })
+  })
   app.post<{ Params: { id: string } }>('/attempts/:id/answers', { preHandler: [app.authenticate] }, async (request, reply) => {
     if (request.user.role !== 'STUDENT') return reply.code(403).send({ error: 'Student access required' });
     const { id } = params.parse(request.params);
@@ -226,6 +261,7 @@ export async function gamePlayRoutes(app: FastifyInstance) {
     if (attempt.status !== 'IN_PROGRESS' || attempt.pausedAt) return reply.code(409).send({ error: 'Attempt is paused or complete' });
     const content = parseGameContent(attempt.version.content, attempt.version.game.type);
 
+    if('board' in content)throw httpError(400,'Checkpoint action required')
     return prisma.$transaction(async tx=>{
       const current=await lockParticipation(tx,attempt);
       if(current.status!=='IN_PROGRESS'||current.pausedAt)throw httpError(409,'Attempt is paused or complete');
@@ -251,7 +287,7 @@ export async function gamePlayRoutes(app: FastifyInstance) {
     if (!attempt) return reply.code(404).send({ error: 'Attempt not found' });
     const content = parseGameContent(attempt.version.content, attempt.version.game.type);
     const answered = await prisma.educationalGameAnswer.count({ where: { attemptId: id, ...(content.type === 'MEMORY_MATCHING' ? { correct: true } : {}) } });
-    if (attempt.pausedAt || answered !== expectedAnswerCount(content)) return reply.code(409).send({ error: 'Resume and answer every item before completing' });
+    if (attempt.pausedAt || (!('board' in content)&&answered !== expectedAnswerCount(content))) return reply.code(409).send({ error: 'Resume and answer every item before completing' });
     const result = await prisma.$transaction(async tx=>{
       await tx.$queryRaw`SELECT id FROM "EducationalGameAttempt" WHERE id = ${id} FOR UPDATE`;
       if(!await canParticipate(tx,attempt.studentId,attempt.courseId))throw httpError(403,'Game unavailable');
@@ -262,6 +298,10 @@ export async function gamePlayRoutes(app: FastifyInstance) {
       }
       const locked=await tx.educationalGameAttempt.findUniqueOrThrow({where:{id}})
       if(locked.pausedAt)throw httpError(409,'Resume first')
+      if('board' in content){
+        const state=readState(locked.presentation)
+        if(content.board.rows.join('')[state.at]!=='E'||!ready(content.board,state))throw httpError(409,'Finish the course first')
+      }
       const finished=await completeGameAttempt(tx,id);
       if(attempt.stageId&&finished.newlyCompleted){
         const worldId=attempt.version.game.worldId;
