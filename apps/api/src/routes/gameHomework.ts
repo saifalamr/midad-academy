@@ -75,7 +75,7 @@ export async function gameHomeworkRoutes(app: FastifyInstance) {
                 courses: { select: { courseId: true } },
               },
             },
-            versions: { where: { publishedAt: { not: null } }, select: { id: true } },
+            versions: { where: { stageOnly:false,publishedAt: { not: null } }, select: { id: true } },
           },
         },
         session: {

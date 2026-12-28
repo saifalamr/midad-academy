@@ -1,3 +1,4 @@
+import {latest,lockWorld,validatePath} from '../lib/adventure';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma';
@@ -136,9 +137,12 @@ export async function adminBatchCRoutes(app: FastifyInstance) {
       data: await prisma.$transaction(async (tx) => {
         const game = await tx.educationalGame.findUnique({
           where: { id: cuid.parse(request.params.id) },
-          select: { id: true },
+          select: { id: true,worldId:true },
         });
         if (!game) throw httpError(404, 'Game not found');
+        await lockWorld(tx,game.worldId);
+        const path=await latest(tx,game.worldId)
+        if(path.world.published)await validatePath(tx,game.worldId,path,undefined,game.id)
         const changed = await tx.educationalGameVersion.updateMany({
           where: { gameId: game.id, publishedAt: { not: null } },
           data: { publishedAt: null },

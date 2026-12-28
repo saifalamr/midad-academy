@@ -150,7 +150,7 @@ export async function teacherBatchBRoutes(app: FastifyInstance) {
     const games = await prisma.educationalGame.findMany({
       where: {
         world: { publishedAt: { not: null }, courses: { some: { courseId: session.courseId } } },
-        versions: { some: { publishedAt: { not: null } } },
+        versions: { some: { stageOnly:false,publishedAt: { not: null } } },
       },
       select: {
         id: true,
@@ -161,7 +161,7 @@ export async function teacherBatchBRoutes(app: FastifyInstance) {
         type: true,
         world: { select: { title: true } },
         versions: {
-          where: { publishedAt: { not: null } },
+          where: { stageOnly:false,publishedAt: { not: null } },
           orderBy: { version: 'desc' },
           take: 1,
           select: { version: true },
@@ -187,7 +187,7 @@ export async function teacherBatchBRoutes(app: FastifyInstance) {
       where: {
         id: body.gameId,
         world: { publishedAt: { not: null }, courses: { some: { courseId: session.courseId } } },
-        versions: { some: { publishedAt: { not: null } } },
+        versions: { some: { stageOnly:false,publishedAt: { not: null } } },
       },
       select: { id: true, world: { select: { allowedLevels: true } } },
     });
@@ -214,9 +214,9 @@ export async function teacherBatchBRoutes(app: FastifyInstance) {
         where: {
           id: game.id,
           world: { publishedAt: { not: null }, courses: { some: { courseId: session.courseId } } },
-          versions: { some: { publishedAt: { not: null } } },
+          versions: { some: { stageOnly:false,publishedAt: { not: null } } },
         },
-        select: { world: { select: { allowedLevels: true } } },
+        select: {versions:{where:{stageOnly:false,publishedAt:{not:null}},orderBy:{version:'desc'},take:1,select:{id:true}}, world: { select: { allowedLevels: true } } },
       });
       if (!currentGame) throw httpError(409, 'Game publication or course access changed');
       const assignedStudents = await tx.enrollment.findMany({
@@ -237,6 +237,7 @@ export async function teacherBatchBRoutes(app: FastifyInstance) {
           {
             sessionId: session.id,
             gameId: game.id,
+            versionId:body.mode==='HOMEWORK'?currentGame.versions[0].id:null,
             studentId: targetStudentId,
             mode: body.mode,assessed:body.assessed,maxAttempts:body.maxAttempts,...await deadlineUpdate(tx,body),
             assignedById: request.user.id,

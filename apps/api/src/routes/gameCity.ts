@@ -1,3 +1,7 @@
+import {adventureRoutes} from './adventure';
+import {latest,lockWorld,validatePath} from '../lib/adventure';
+import {independentGameUsage} from '../lib/parent-game-time';
+import {eligibleGameCourses} from '../lib/game-eligibility';
 import {participants} from '../lib/leaderboard';
 import { entitled } from '../lib/entitlement';
 import type { FastifyInstance } from 'fastify';
@@ -13,11 +17,12 @@ const mediaUrl = z.string().max(2048).refine((value) => value.startsWith('https:
 const gameType = z.enum(['LETTER_RECOGNITION', 'LISTENING_SOUND', 'WORD_MATCHING', 'SENTENCE_BUILDING', 'VOWEL_MADD', 'MEMORY_MATCHING']);
 const worldInput = z.object({ slug: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).max(80), title: z.string().trim().min(1).max(160), description: z.string().trim().min(1).max(1000), imageUrl: mediaUrl.nullable().optional(), sortOrder: z.number().int().min(0).optional(), allowedLevels: z.array(z.string().trim().min(1).max(80)).min(1).max(30), courseIds: z.array(id).min(1).max(100) }).strict();
 const gameInput = z.object({ worldId: id, type: gameType, title: z.string().trim().min(1).max(160), description: z.string().trim().min(1).max(1000), imageUrl: mediaUrl.nullable().optional(), difficulty: z.string().trim().max(80).nullable().optional(), instructions: z.string().trim().min(1).max(2000), instructionAudioUrl: mediaUrl.nullable().optional() }).strict();
-const versionInput = z.object({ content: z.unknown(), reward: z.object({ xp: z.number().int().min(0), coins: z.number().int().min(0), coursePoints: z.number().int().min(0) }).strict().optional() }).strict();
+const versionInput = z.object({stageOnly:z.boolean().optional(), content: z.unknown(), reward: z.object({ xp: z.number().int().min(0), coins: z.number().int().min(0), coursePoints: z.number().int().min(0) }).strict().optional() }).strict();
 const challengeInput = z.object({ title: z.string().trim().min(1).max(160), description: z.string().trim().min(1).max(1000), cadence: z.enum(['DAILY', 'WEEKLY']), metric: z.enum(['GAMES_COMPLETED', 'EARNED_XP']), target: z.number().int().positive(), rewardRuleEvent: z.string().regex(/^[a-z][a-z0-9_]{1,63}$/).nullable().optional(), worldId: id.nullable().optional(), activeFrom: z.coerce.date(), activeUntil: z.coerce.date() }).strict().refine((body) => body.activeUntil > body.activeFrom, 'End must follow start').refine((body) => body.metric !== 'EARNED_XP' || !body.worldId, 'Earned XP is an academy-wide metric');
 
 export async function gameCityRoutes(app: FastifyInstance) {
   const admin = (role: string) => role === 'ADMIN';
+  adventureRoutes(app);
   app.get('/manage', { preHandler: [app.authenticate] }, async (request, reply) => {
     if (!admin(request.user.role)) return reply.code(403).send({ error: 'Administrator access required' });
     const [worlds, courses, games, audio] = await Promise.all([
@@ -30,24 +35,23 @@ export async function gameCityRoutes(app: FastifyInstance) {
   });
   async function student(userId: string) { return prisma.studentProfile.findUnique({ where: { userId }, select: { id: true, level: true, totalPoints: true, user: { select: { name: true, avatarUrl: true } } } }); }
   async function studentCourses(studentId: string) { const rows = await prisma.enrollment.findMany({ where: { studentId, ...entitled() }, select: { courseId: true } }); return new Set(rows.map((row) => row.courseId)); }
-  const versionSelect = { where: { publishedAt: { not: null } }, orderBy: { version: 'desc' as const }, take: 1, select: { id: true, version: true, publishedAt: true, rewardXp: true, rewardCoins: true, rewardCoursePoints: true } };
+  const versionSelect = { where: { stageOnly:false, publishedAt: { not: null } }, orderBy: { version: 'desc' as const }, take: 1, select: { id: true, version: true, publishedAt: true, rewardXp: true, rewardCoins: true, rewardCoursePoints: true } };
   const worldInclude = { courses: { select: { courseId: true, course: { select: { title: true } } } }, games: { include: { versions: versionSelect, assignments: { select: { courseId: true } }, teacherAssignments: { select: { studentId: true, session: { select: { courseId: true, individualStudentId: true } } } } }, orderBy: { createdAt: 'asc' as const } } };
-  function worldAccess(world: { allowedLevels: string[]; courses: { courseId: string }[] }, level: string, courses: Set<string>) {
-    return world.allowedLevels.includes(level) && world.courses.some((link) => courses.has(link.courseId));
-  }
   app.get('/catalog', { preHandler: [app.authenticate] }, async (request, reply) => {
     if (request.user.role !== 'STUDENT') return reply.code(403).send({ error: 'Student access required' });
     const profile = await student(request.user.id);
     if (!profile) return reply.code(404).send({ error: 'Student profile not found' });
     const courses = await studentCourses(profile.id);
-    const worlds = await prisma.educationalGameWorld.findMany({ where: { publishedAt: { not: null } }, include: worldInclude, orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }] });
-    const assignedCourse = (game: typeof worlds[number]['games'][number]) => game.assignments.find((assignment) => courses.has(assignment.courseId))?.courseId ?? game.teacherAssignments.find((assignment) => (assignment.studentId === profile.id || (!assignment.studentId && !assignment.session.individualStudentId)) && courses.has(assignment.session.courseId) && (!assignment.session.individualStudentId || assignment.session.individualStudentId === profile.id))?.session.courseId ?? null;
+    const worlds = await prisma.educationalGameWorld.findMany({ where: { publishedAt: { not: null } }, include: {...worldInclude,paths:{select:{metadata:true},orderBy:{revision:"desc"},take:1}}, orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }] });
+    const {exhausted}=await independentGameUsage(profile.id);
+    const assignedCourse=(game:typeof worlds[number]['games'][number],world:typeof worlds[number])=>eligibleGameCourses(game,world.courses,courses,profile.id)[0]??null;
     const owned = worlds.map((world) => {
       const levelAllowed = world.allowedLevels.includes(profile.level);
       const courseAllowed = world.courses.some((link) => courses.has(link.courseId));
-      return { id: world.id, slug: world.slug, title: world.title, description: world.description, imageUrl: world.imageUrl, sortOrder: world.sortOrder, unlocked: levelAllowed && courseAllowed, levelAllowed, courseAllowed, requiredLevels: world.allowedLevels, eligibleCourses: world.courses.map((link) => ({ id: link.courseId, title: link.course.title })),
+      const path=world.paths[0]?.metadata as {world?:{published:boolean,title:string,titleEn:string,description:string,descriptionEn:string,image:string}}|undefined;
+      return { path:path?.world?.published?path.world:null,id: world.id, slug: world.slug, title: world.title, description: world.description, imageUrl: world.imageUrl, sortOrder: world.sortOrder, unlocked: levelAllowed && courseAllowed, levelAllowed, courseAllowed, requiredLevels: world.allowedLevels, eligibleCourses: world.courses.map((link) => ({ id: link.courseId, title: link.course.title })),
         lockReason: !levelAllowed ? 'LEVEL' : !courseAllowed ? 'COURSE' : null,
-        games: world.games.filter((game) => game.versions.length).map((game) => ({ id: game.id, worldId: world.id, type: game.type, title: game.title, description: game.description, imageUrl: game.imageUrl, difficulty: game.difficulty, version: game.versions[0].version, reward: game.versions[0].rewardXp === null ? null : { xp: game.versions[0].rewardXp, coins: game.versions[0].rewardCoins ?? 0, coursePoints: game.versions[0].rewardCoursePoints ?? 0 }, unlocked: levelAllowed && courseAllowed && Boolean(assignedCourse(game)), assignedCourseId: assignedCourse(game) })) };
+        games: world.games.filter((game) => game.versions.length).map((game) => ({ id: game.id, worldId: world.id, type: game.type, title: game.title, description: game.description, imageUrl: game.imageUrl, difficulty: game.difficulty, version: game.versions[0].version, reward: game.versions[0].rewardXp === null ? null : { xp: game.versions[0].rewardXp, coins: game.versions[0].rewardCoins ?? 0, coursePoints: game.versions[0].rewardCoursePoints ?? 0 }, timeLimited:exhausted,unlocked: !exhausted && levelAllowed && courseAllowed && Boolean(assignedCourse(game,world)), assignedCourseId: assignedCourse(game,world) })) };
     });
     const [settings, rewardTotals, consent, rewardRule] = await Promise.all([
       prisma.gameCitySettings.findUnique({ where: { id: 'academy' } }),
@@ -95,10 +99,11 @@ export async function gameCityRoutes(app: FastifyInstance) {
     const game = await prisma.educationalGame.findUnique({ where: { id: request.params.id }, include: { world: { include: { courses: true } }, versions: versionSelect, assignments: true, teacherAssignments: { include: { session: { select: { courseId: true, individualStudentId: true } } } } } });
     if (!game || !game.versions.length || !game.world.publishedAt) return reply.code(404).send({ error: 'Game not found' });
     const courses = await studentCourses(profile.id);
-    const unlocked = worldAccess(game.world, profile.level, courses) && (game.assignments.some((assignment) => courses.has(assignment.courseId)) || game.teacherAssignments.some((assignment) => (assignment.studentId === profile.id || (!assignment.studentId && !assignment.session.individualStudentId)) && courses.has(assignment.session.courseId) && (!assignment.session.individualStudentId || assignment.session.individualStudentId === profile.id)));
+    const {exhausted}=await independentGameUsage(profile.id);
+    const unlocked = !exhausted && game.world.allowedLevels.includes(profile.level) && eligibleGameCourses(game,game.world.courses,courses,profile.id).length>0;
     const rewardRule = await prisma.rewardRule.findUnique({ where: { event: 'game_complete' } });
     const versionReward = game.versions[0].rewardXp === null ? null : { xp: game.versions[0].rewardXp, coins: game.versions[0].rewardCoins ?? 0, coursePoints: game.versions[0].rewardCoursePoints ?? 0 };
-    return { data: { id: game.id, worldId: game.worldId, worldTitle: game.world.title, type: game.type, title: game.title, description: game.description, imageUrl: game.imageUrl, difficulty: game.difficulty, instructions: game.instructions, instructionAudioUrl: unlocked ? game.instructionAudioUrl : null, version: game.versions[0].version, unlocked, configuredReward: versionReward ?? (rewardRule?.enabled ? { xp: rewardRule.xp, coins: rewardRule.coins, coursePoints: rewardRule.coursePoints } : null) } };
+    return { data: { id: game.id, worldId: game.worldId, worldTitle: game.world.title, type: game.type, title: game.title, description: game.description, imageUrl: game.imageUrl, difficulty: game.difficulty, instructions: game.instructions, timeLimited:exhausted,instructionAudioUrl: unlocked ? game.instructionAudioUrl : null, version: game.versions[0].version, unlocked, configuredReward: versionReward ?? (rewardRule?.enabled ? { xp: rewardRule.xp, coins: rewardRule.coins, coursePoints: rewardRule.coursePoints } : null) } };
   });
   app.post('/worlds', { preHandler: [app.authenticate] }, async (request, reply) => {
     if (!admin(request.user.role)) return reply.code(403).send({ error: 'Administrator access required' });
@@ -114,7 +119,12 @@ export async function gameCityRoutes(app: FastifyInstance) {
     const body = worldInput.partial().parse(request.body);
     const { courseIds, ...data } = body;
     if (courseIds) { const count = await prisma.course.count({ where: { id: { in: courseIds } } }); if (count !== new Set(courseIds).size) return reply.code(400).send({ error: 'Unknown course' }); }
-    const world = await prisma.educationalGameWorld.update({ where: { id: request.params.id }, data: { ...data, ...(courseIds ? { courses: { deleteMany: {}, create: [...new Set(courseIds)].map((courseId) => ({ courseId })) } } : {}) } });
+    const world = await prisma.$transaction(async tx=>{
+    const id=request.params.id;
+    await lockWorld(tx,id);
+    if(courseIds)await validatePath(tx,id,await latest(tx,id),courseIds);
+    return tx.educationalGameWorld.update({ where: { id: request.params.id }, data: { ...data, ...(courseIds ? { courses: { deleteMany: {}, create: [...new Set(courseIds)].map((courseId) => ({ courseId })) } } : {}) } });
+    });
     return { data: world };
   });
   app.post<{ Params: { id: string } }>('/worlds/:id/publish', { preHandler: [app.authenticate] }, async (request, reply) => {
@@ -136,7 +146,7 @@ export async function gameCityRoutes(app: FastifyInstance) {
     if (!game) return reply.code(404).send({ error: 'Game not found' });
     const body = versionInput.parse(request.body);
     const parsed = parseGameContent(body.content, game.type);
-    return reply.code(201).send({ data: await prisma.educationalGameVersion.create({ data: { gameId: game.id, version: (game.versions[0]?.version ?? 0) + 1, content: parsed, rewardXp: body.reward?.xp, rewardCoins: body.reward?.coins, rewardCoursePoints: body.reward?.coursePoints } }) });
+    return reply.code(201).send({ data: await prisma.educationalGameVersion.create({ data: { gameId: game.id, version: (game.versions[0]?.version ?? 0) + 1, content: parsed, stageOnly:body.stageOnly, rewardXp: body.reward?.xp, rewardCoins: body.reward?.coins, rewardCoursePoints: body.reward?.coursePoints } }) });
   });
   app.post<{ Params: { id: string; version: string } }>('/games/:id/versions/:version/publish', { preHandler: [app.authenticate] }, async (request, reply) => {
     if (!admin(request.user.role)) return reply.code(403).send({ error: 'Administrator access required' });

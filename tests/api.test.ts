@@ -6859,3 +6859,81 @@ test('E6 scheduler uses current lesson and subscription dates exactly once', asy
   await enqueueReminders(now);
   assert.equal(await count('REMINDER:' + id), 2);
 });
+
+test('E7 verified stages, branching, privacy, publication, replay and entitlement',async()=>{
+  await freshStudentExperienceActors();
+  const course = await createCourse({ title: 'Path course', description: 'Game course', price: 0 });
+  assert.equal(course.statusCode, 201, course.body);
+  const courseId = course.json().data.id;
+  const student = await prisma.studentProfile.findUniqueOrThrow({ where: { userId: actors.student.id } });
+
+  const parent = await prisma.parentProfile.findUniqueOrThrow({ where: { userId: actors.parent.id } });
+  await prisma.studentProfile.update({ where: { id: student.id }, data: { parentId: parent.id } });
+  const worldResponse = await call('POST', '/api/game-city/worlds', 'admin', { slug: `batch-d-${randomUUID()}`, title: 'عالم الحروف', description: 'الألعاب', allowedLevels: ['beginner'], courseIds: [courseId] });
+  const worldId = worldResponse.json().data.id;
+  await call('POST', `/api/game-city/worlds/${worldId}/publish`, 'admin');
+  const gameResponse = await call('POST', '/api/game-city/games', 'admin', { worldId, type: 'LETTER_RECOGNITION', title: 'لعبة الحروف', description: 'اختر الحرف', instructions: 'اختر الإجابة' });
+  const gameId = gameResponse.json().data.id;
+  await call('POST', `/api/game-city/games/${gameId}/versions`, 'admin', { content: { type: 'LETTER_RECOGNITION', items: [{ id: 'letter', prompt: 'ب', points: 4, options: [{ id: 'a', label: 'أ' }, { id: 'b', label: 'ب' }], answerId: 'b' }] }, reward: { xp: 9, coins: 2, coursePoints: 3 } });
+  await call('POST', `/api/game-city/games/${gameId}/versions/1/publish`, 'admin');
+  await call('POST', `/api/game-city/games/${gameId}/assignments/${courseId}`, 'teacher');
+  assert.equal((await call('POST', `/api/game-city/games/${gameId}/attempts`, 'student', {})).statusCode, 403);
+  await prisma.enrollment.create({ data: { courseId, studentId: student.id } });
+ const base='/api/game-city', path=base+'/worlds/'+worldId+'/path'
+ const game=await prisma.educationalGameVersion.findFirstOrThrow({where:{gameId}})
+ const stageVersion=await call('POST',base+'/games/'+gameId+'/versions','admin',{stageOnly:true,content:game.content,reward:{xp:9,coins:2,coursePoints:3}})
+ assert.equal(stageVersion.statusCode,201)
+ await call('POST',base+'/games/'+gameId+'/versions/2/publish','admin')
+ const versionId=stageVersion.json().data.id
+ const meta={title:'Path',titleEn:'Path',description:'',descriptionEn:'',order:0,image:'',objective:'',difficulty:'',published:true}
+ const stage=(key:string,needs:string[]=[],mode='ALL')=>({...meta,key,versionId,region:'zone',instructions:'',instructionsEn:'',needs,mode,required:key!=='extra'})
+ const plan={revision:0,world:meta,regions:[{...meta,key:'zone'}],stages:[stage('entry'),stage('left',['entry']),stage('right',['entry']),stage('either',['left','right'],'ANY'),stage('both',['left','right']),stage('extra')]}
+ const post=(value:unknown)=>call('POST',path+'/publish','admin',value)
+ assert.equal((await call('POST',path+'/publish','student',plan)).statusCode,403)
+ for(const invalid of [[stage('x',['x'])],[stage('x',['unknown'])],[stage('x',['y']),stage('y',['x'])],[stage('x',['y']),{...stage('y'),published:false}]]){
+ assert.equal((await post({...plan,stages:invalid})).statusCode,400)
+ }
+ const published=await post(plan);assert.equal(published.statusCode,200,published.body)
+ assert.equal((await post(plan)).statusCode,409)
+ const launch=(stageKey?:string)=>call('POST',base+'/games/'+gameId+'/attempts','student',stageKey?{stageKey}:{})
+ const get=async()=> (await call('GET',path,'student')).json().data
+ const legacy=await launch()
+ assert.equal((await prisma.educationalGameAttempt.findUniqueOrThrow({where:{id:legacy.json().data.attemptId}})).versionId,game.id)
+ assert.equal((await launch('left')).statusCode,403)
+ const [one,two]=await Promise.all([launch('entry'),launch('entry')])
+ assert.equal(one.statusCode,201,one.body)
+ assert.equal(one.json().data.attemptId,two.json().data.attemptId)
+ assert.equal((await get()).continuation,'entry')
+ const play=async(key:string)=>{
+ const start=await launch(key);assert.equal(start.statusCode,201,start.body)
+ const {attemptId,content}=start.json().data
+ const url=base+'/attempts/'+attemptId
+ const token=content.items[0].options.find((o:{label:string})=>o.label==='ب').token
+ assert.equal((await call('POST',url+'/answers','student',{itemId:'letter',response:token})).statusCode,200)
+ const end=await call('POST',url+'/complete','student',{})
+ assert.equal(end.statusCode,200,end.body)
+ assert.equal((await call('POST',url+'/complete','student',{})).json().data.earned.xp,0)
+ }
+ await play('entry');await play('left')
+ assert.equal((await launch('both')).statusCode,403)
+ await play('either');await play('right');await play('both');await play('entry')
+ const map=await get()
+ assert.equal(map.stages[0].best.score,4)
+ assert.equal(map.stages[0].completed,true)
+ assert.equal(await prisma.adventureMilestone.count({where:{studentId:student.id,worldId}}),3)
+ assert.equal(map.progress[0].count,5)
+ assert.ok(map.progress[1].earned)
+ assert.equal(await prisma.studentRewardEvent.count({where:{sourceKey:'game_complete:'+student.id+':'+gameId}}),1)
+ assert.equal((await post({...plan,revision:1,stages:[...plan.stages,stage('another')]})).statusCode,200)
+ assert.ok((await get()).progress[0].earned)
+ await prisma.course.update({where:{id:courseId},data:{subscriptionEndsAt:new Date(0)}})
+ assert.equal((await launch('entry')).statusCode,403)
+ assert.ok((await get()).progress[0].earned)
+ assert.equal((await get()).stages[0].reason,'COURSE')
+})
+test('E7 server activity union clips cross-day overlaps and expired leases',async()=>{
+ const {activeMilliseconds}=await import('../apps/api/src/lib/parent-game-time')
+ const row=(start:number,last:number,end?:number)=>({startedAt:new Date(start),lastActivity:new Date(last),endedAt:end===undefined?null:new Date(end)})
+ assert.equal(activeMilliseconds([row(0,5000),row(2000,3000),row(40000,40000,42000)],new Date(1000),new Date(60000),80000),21000)
+ assert.equal(activeMilliseconds([row(0,0)],new Date(20000),new Date(60000),50000),0)
+})
