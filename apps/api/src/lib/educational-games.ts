@@ -9,9 +9,11 @@ const choiceItem = z.object({ ...common, imageUrl: mediaUrl.optional(), options:
   new Set(item.options.map((option) => option.id)).size === item.options.length && item.options.some((option) => option.id === item.answerId),
   'Answers must reference a distinct option');
 const matchingItem = z.object({ ...common, pairs: z.array(z.object({ id, word: prompt, imageUrl: mediaUrl, audioUrl: mediaUrl.optional() }).strict()).min(2).max(8) }).strict().refine((item) => new Set(item.pairs.map((pair) => pair.id)).size === item.pairs.length, 'Match pair IDs must be unique');
-const sentenceItem = z.object({ ...common, imageUrl: mediaUrl, audioUrl: mediaUrl.optional(), hint: prompt.optional(), tokens: z.array(z.object({ id, text: prompt }).strict()).min(2).max(12), correctOrder: z.array(id).min(2).max(12) }).strict().refine((item) =>
+const sentenceItem = z.object({ ...common, imageUrl: mediaUrl, audioUrl: mediaUrl.optional(), hint: prompt.optional(), tokens: z.array(z.object({ id, text: prompt }).strict()).min(2).max(12), correctOrder: z.array(id).min(2).max(12), acceptedOrders: z.array(z.array(id).min(2).max(12)).optional() }).strict().refine((item) =>
   item.tokens.length === item.correctOrder.length && new Set(item.tokens.map((token) => token.id)).size === item.tokens.length &&
-  new Set(item.correctOrder).size === item.correctOrder.length && item.correctOrder.every((tokenId) => item.tokens.some((token) => token.id === tokenId)),
+  [item.correctOrder, ...(item.acceptedOrders ?? [])].every(order =>
+    order.length === item.tokens.length && new Set(order).size === order.length &&
+    order.every(tokenId => item.tokens.some(token => token.id === tokenId))),
   'The correct order must include each token exactly once');
 const memoryItem = z.object({ ...common, pairs: z.array(z.object({ id, front: prompt, back: prompt, imageUrl: mediaUrl }).strict()).min(2).max(12) }).strict().refine((item) => new Set(item.pairs.map((pair) => pair.id)).size === item.pairs.length, 'Memory pair IDs must be unique');
 const content = z.discriminatedUnion('type', [
@@ -36,7 +38,10 @@ export function scoreGameAnswer(game: EducationalGameContent, itemId: string, re
   let correct = false;
   if (game.type === 'SENTENCE_BUILDING') {
     const answer = z.array(id).parse(response);
-    correct = JSON.stringify(answer) === JSON.stringify((item as z.infer<typeof sentenceItem>).correctOrder);
+    const sentence = item as z.infer<typeof sentenceItem>;
+    correct = [sentence.correctOrder, ...(sentence.acceptedOrders ?? [])].some(
+      order => order.length === answer.length && order.every((token, i) => token === answer[i])
+    );
   } else if (game.type === 'WORD_MATCHING' || game.type === 'MEMORY_MATCHING') {
     const answer = z.record(id, id).parse(response);
     const pairs = (item as z.infer<typeof matchingItem> | z.infer<typeof memoryItem>).pairs;

@@ -178,7 +178,7 @@ function Empty() {
   );
 }
 function QuestionEditor({ type, onAdd }: { type: string; onAdd: (entry: Row) => void }) {
-  const { ui } = useAdminLabels();
+  const { ui,dir } = useAdminLabels();
   const choices = !['WORD_MATCHING', 'MEMORY_MATCHING', 'SENTENCE_BUILDING'].includes(type);
   const sentence = type === 'SENTENCE_BUILDING';
   const submit = (event: React.FormEvent<HTMLFormElement>) => {
@@ -210,6 +210,7 @@ function QuestionEditor({ type, onAdd }: { type: string; onAdd: (entry: Row) => 
         imageUrl: value(f, 'imageUrl'),
         tokens,
         correctOrder: list(value(f, 'correctOrder')),
+        ...(value(f,'acceptedOrders') ? {acceptedOrders:value(f,'acceptedOrders').split('\n').filter(line=>line.trim()).map(line=>list(line))}:{}),
         ...(value(f, 'promptAudioUrl') ? { audioUrl: value(f, 'promptAudioUrl') } : {}),
       };
     } else if (type === 'WORD_MATCHING')
@@ -255,7 +256,8 @@ function QuestionEditor({ type, onAdd }: { type: string; onAdd: (entry: Row) => 
         <textarea dir="auto" className={`${field} min-h-28`} name="rows" required />
       </label>
       {choices && <Input name="answerId" label={ui("معرّف الإجابة الصحيحة")} />}
-      {sentence && <Input name="correctOrder" label={ui("ترتيب المعرّفات الصحيح، مفصول بفواصل")} />}
+      {sentence && <label>{dir==='ltr'?'Approved alternative orders (optional, comma-separated IDs, one order per line)':'ترتيبات بديلة معتمدة (اختياري، معرّفات مفصولة بفواصل، ترتيب واحد في كل سطر)'}<textarea dir="ltr" className={field} name="acceptedOrders"/></label>}
+      {sentence && <Input name="correctOrder"  label={ui("ترتيب المعرّفات الصحيح، مفصول بفواصل")} />}
       <button className={`${outline} sm:col-span-2`}>{ui("إضافة السؤال إلى الإصدار")}</button>
     </form>
   );

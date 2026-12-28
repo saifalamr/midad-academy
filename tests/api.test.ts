@@ -7133,3 +7133,160 @@ test('E7 mapping grants require an intersection even when both courses are activ
   assert.deepEqual(eligibleGameCourses(academic, [b], held, 'owner'), ['b']);
   assert.deepEqual(eligibleGameCourses(academic, [b], held), []);
 });
+
+test('E7.3.1 only explicitly authored sentence orders qualify', async () => {
+  const { parseGameContent, scoreGameAnswer } =
+    await import('../apps/api/src/lib/educational-games');
+  const { content } = await import('./engine-content');
+  const type = 'SENTENCE_BUILDING';
+  const parse = (acceptedOrders: string[][]) =>
+    parseGameContent({ type, items: [{ ...content(type), acceptedOrders }] }, type);
+  assert.equal(scoreGameAnswer(parse([]), 'first', ['b', 'a']).correct, false);
+  assert.equal(scoreGameAnswer(parse([['b', 'a']]), 'first', ['b', 'a']).correct, true);
+  assert.throws(() => parse([['a', 'a']]));
+  assert.throws(() => parse([['a', 'unknown']]));
+});
+test('E7.3.1 all six staged templates reject forged input, retain incorrect answers and protect history', async () => {
+  const { content } = await import('./engine-content');
+  const { EducationalGameType } = await import('@prisma/client');
+  const { parsePresentation } = await import('../apps/api/src/lib/game-play');
+  await freshStudentExperienceActors();
+  const student = await prisma.studentProfile.findUniqueOrThrow({
+    where: { userId: actors.student.id },
+  });
+  const courseId = (
+    await createCourse({ title: 'Engine stages', description: 'Test course for stages', price: 0 })
+  ).json().data.id;
+  await prisma.enrollment.create({ data: { studentId: student.id, courseId } });
+  const world = await prisma.educationalGameWorld.create({
+    data: {
+      slug: 'engine-' + randomUUID(),
+      title: 'Test',
+      description: 'Test',
+      publishedAt: new Date(),
+      allowedLevels: ['beginner'],
+      courses: { create: { courseId } },
+    },
+  });
+  const meta = {
+    title: 'Path',
+    titleEn: 'Path',
+    description: '',
+    descriptionEn: '',
+    order: 0,
+    image: '',
+    objective: '',
+    difficulty: '',
+    published: true,
+  };
+  let revision = 0;
+  for (const type of Object.values(EducationalGameType)) {
+    const game = await prisma.educationalGame.create({
+      data: {
+        type,
+        worldId: world.id,
+        title: type,
+        description: 'Test',
+        instructions: 'Test',
+        createdById: actors.admin.id,
+        assignments: { create: { courseId, assignedById: actors.admin.id } },
+        versions: {
+          create: {
+            version: 1,
+            publishedAt: new Date(),
+            stageOnly: true,
+            content: { type, items: [content(type)] },
+            rewardXp: 5,
+            rewardCoins: 2,
+            rewardCoursePoints: 1,
+          },
+        },
+      },
+      include: { versions: true },
+    });
+    const key = type.toLowerCase(),
+      versionId = game.versions[0].id;
+    const base = '/api/game-city';
+    const published = await call('POST', base + '/worlds/' + world.id + '/path/publish', 'admin', {
+      world: meta,
+      regions: [],
+      revision: revision++,
+      stages: [
+        {
+          ...meta,
+          key,
+          versionId,
+          required: true,
+          region: null,
+          needs: [],
+          mode: 'ALL',
+          instructions: '',
+          instructionsEn: '',
+        },
+      ],
+    });
+    assert.equal(published.statusCode, 200, published.body);
+    const launch = () =>
+      call('POST', base + '/games/' + game.id + '/attempts', 'student', { stageKey: key });
+    const [one, two] = await Promise.all([launch(), launch()]);
+    assert.equal(one.statusCode, 201, one.body);
+    const id = one.json().data.attemptId;
+    assert.equal(two.json().data.attemptId, id);
+    const url = base + '/attempts/' + id;
+    const post = (action: string, body: unknown = {}) =>
+      call('POST', url + '/' + action, 'student', body);
+    assert.equal((await post('complete')).statusCode, 409);
+    assert.equal((await post('pause')).statusCode, 200);
+    assert.equal((await launch()).json().data.attemptId, id);
+    assert.equal((await post('resume')).statusCode, 200);
+    const saved = await prisma.educationalGameAttempt.findUniqueOrThrow({ where: { id } });
+    const view = parsePresentation(saved.presentation).items.first;
+    const answer = (response: unknown) => post('answers', { itemId: 'first', response });
+    assert.equal((await answer(randomUUID())).statusCode, 400);
+    let score = 0;
+    if (view.kind === 'match') {
+      const [a, b] = view.pairs;
+      const pair = async (wordToken: string, imageToken: string) => {
+        if (type === 'MEMORY_MATCHING')
+          for (const token of [wordToken, imageToken])
+            assert.equal((await post('flip', { itemId: 'first', token })).statusCode, 200);
+        return answer({ wordToken, imageToken });
+      };
+      assert.equal((await pair(a.wordToken, b.imageToken)).json().data.correct, false);
+      if (type === 'MEMORY_MATCHING') {
+        assert.equal(
+          (await answer({ wordToken: a.wordToken, imageToken: b.imageToken })).statusCode,
+          400
+        );
+        assert.equal((await pair(a.wordToken, a.imageToken)).json().data.correct, true);
+        score += 3;
+      }
+      assert.equal((await pair(b.wordToken, b.imageToken)).json().data.correct, true);
+      score += 3;
+    } else {
+      const wrong =
+        view.kind === 'choice'
+          ? view.options.find((o) => o.optionId === 'b')!.token
+          : ['b', 'a'].map((k) => view.tokens.find((o) => o.sourceId === k)!.token);
+      for (const r of await Promise.all([answer(wrong), answer(wrong)]))
+        assert.equal(r.json().data.correct, false);
+    }
+    assert.equal((await call('GET', url, 'student')).json().data.score, score);
+    const [done, repeated] = await Promise.all([post('complete'), post('complete')]);
+    assert.equal(done.json().data.score, score);
+    assert.equal(repeated.json().data.score, score);
+    assert.equal(
+      await prisma.studentRewardEvent.count({
+        where: { sourceKey: 'game_complete:' + student.id + ':' + game.id },
+      }),
+      1
+    );
+    await prisma.course.update({
+      where: { id: courseId },
+      data: { subscriptionEndsAt: new Date(0) },
+    });
+    assert.equal((await launch()).statusCode, 403);
+    assert.equal((await call('GET', url + '/result', 'student')).json().data.score, score);
+    await prisma.course.update({ where: { id: courseId }, data: { subscriptionEndsAt: null } });
+  }
+});
