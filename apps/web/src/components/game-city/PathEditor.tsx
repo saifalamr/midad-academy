@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { gameFetch } from './data';
 import type { Meta, Region, Stage } from './AdventureMap';
-type Plan = { revision: number; world: Meta; regions: Region[]; stages: Stage[] };
+export type Plan = { revision: number; world: Meta; regions: Region[]; stages: Stage[] };
 type Catalog = {
   path: Plan;
   versions: {
@@ -28,7 +28,7 @@ function named(order: number): Region {
     published: false,
   };
 }
-export default function PathEditor({ id, en }: { id: string; en: boolean }) {
+export default function PathEditor({ id, en, imported }: { id: string; en: boolean; imported?:Plan }) {
   const [data, set] = useState<Catalog>();
   const [busy, wait] = useState(false);
   const [message, notify] = useState('');
@@ -48,7 +48,7 @@ export default function PathEditor({ id, en }: { id: string; en: boolean }) {
         notify(body.error || t('تعذر الحفظ', 'Unable to save'));
         return;
       }
-      if (!action) set(body.data);
+      if (!action) set(imported?{...body.data,path:imported}:body.data);
       else if (data) {
         set({ ...data, path: body.data });
         notify(

@@ -14,7 +14,7 @@ export type PresentedItem = { id: string; prompt: string; promptAudioUrl?: strin
 export type GameAttempt = { scene?:Page;board?:Board;state?:Position;stageKey?:string; assignmentId?: string | null; attemptId: string; status: 'IN_PROGRESS' | 'COMPLETE' | 'ABANDONED'; pausedAt?: string | null; gameId: string; gameTitle: string; gameType: Game['type']; score: number; maxScore: number; content: { type: Game['type']; items: PresentedItem[] }; answers: { itemId: string; response: { token?: string; tokens?: string[]; wordToken?: string; imageToken?: string }; correct: boolean; points: number }[] };
 export function gameFetch(path: string, options: RequestInit = {}) {
   const token = localStorage.getItem('token') ?? sessionStorage.getItem('token');
-  return fetch(`${API_URL}/api/game-city${path}`, { ...options, credentials: 'include', headers: { ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...(token ? { Authorization: `Bearer ${token}` } : {}), ...options.headers } });
+  return fetch(`${API_URL}/api/game-city${path}`, { ...options, credentials: 'include', headers: { ...(options.body && !(options.body instanceof FormData) ? { 'Content-Type': 'application/json' } : {}), ...(token ? { Authorization: `Bearer ${token}` } : {}), ...options.headers } });
 }
 export function useGameCatalog() {
   const [data, setData] = useState<Catalog | null>(null);

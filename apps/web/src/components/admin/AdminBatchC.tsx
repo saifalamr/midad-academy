@@ -1,4 +1,6 @@
 'use client';
+import ContentStudio,{type Source} from './ContentStudio'
+import StudioPreview,{studio} from './StudioPreview'
 import SceneEditor,{emptyBook} from '../game-city/SceneEditor'
 import SpatialEditor,{blankBoard} from '../game-city/SpatialEditor'
 import type {Board} from '../game-city/SpatialBoard'
@@ -313,8 +315,23 @@ export function AdminBatchC() {
   const [book,setBook]=useState(emptyBook)
   const scenes=['INTERACTIVE_STORY','TREASURE_HUNT'].includes(gameType)
   const spatial=scenes||gameType==='WORD_RACING'||gameType==='LANGUAGE_MAZE'
-  const open = (name: string, id = '') => {
+  const [sources,bind]=useState<Source[]>([])
+ const [studioNote,note]=useState('')
+ const config={type:gameType,items:questions,...(spatial?{board:scenes?book:layout}:{})}
+ const en=dir==='ltr'
+ async function keep(kind:'ACTIVITY'|'CONFIG',q?:Row){
+ const title=(document.getElementById('library-title') as HTMLInputElement)?.value.trim()
+ if(!title){note(en?'Enter a library title':'أدخل عنوان المكتبة');return}
+ try{
+ const payload=q?{type:spatial?q.tokens?'SENTENCE_BUILDING':q.activity??'LETTER_RECOGNITION':gameType,items:[Object.fromEntries(Object.entries(q).filter(([key])=>key!=='activity'))]}:config
+ const documentData={schema:1,title,kind,category:payload.type,metadata:{},payload}
+ await studio('exchange',{save:true,document:documentData})
+ note(en?'Library draft saved':'تم حفظ مسودة المكتبة');reload()
+ }catch(e){note((e as Error).message)}
+ }
+ const open = (name: string, id = '') => {
     if(name==='version'){
+      bind([]);note('')
       const target=data?.games.find(g=>g.id===id)
       setBook(target?.versions[0]?.content?.board??emptyBook())
       setLayout(target?.versions[0]?.content?.board??blankBoard(target?.type==='WORD_RACING'))
@@ -513,7 +530,7 @@ export function AdminBatchC() {
     }
     void run(async () => {
       await api('/api/game-city', `/games/${editing}/versions`, 'POST', {
-        content: { type: gameType, items: questions,...(spatial?{board:scenes?book:layout}:{}) },
+        content: config,sources,
         stageOnly:(document.getElementById('stageOnly') as HTMLInputElement)?.checked??false,
         reward: {
           xp: Number((document.getElementById('xp') as HTMLInputElement)?.value || 0),
@@ -716,6 +733,8 @@ export function AdminBatchC() {
               </>
             ) : screen === 'game-builder' ? (
               <>
+                <ContentStudio en={en} templates={templates} refresh={refresh}
+ publish={async(id,version)=>{await api('/api/game-city','/games/'+id+'/versions/'+version+'/publish','POST');reload()}}/>
                 <section className="flex flex-wrap gap-gutter-sm" aria-label={ui("قوالب الألعاب")}>
                   {types.map((t) => (
                     <button
@@ -1205,6 +1224,32 @@ export function AdminBatchC() {
                 <p>
                   {ui("نوع القالب:")} {templates[gameType]}{ui(". أضف سؤالًا ببيانات القالب المعتمد؛ يتحقق الخادم من الإجابات والتسجيلات قبل النشر.")}
                 </p>
+                <ContentStudio en={en} engine={gameType} templates={templates} refresh={refresh} select={({id,kind,payload})=>{
+ if(kind==='CONFIG'){
+ if(questions.length&&!window.confirm(en?'Replace the unsaved editor contents?':'استبدال المحتوى غير المحفوظ؟'))return
+ setQuestions(payload.items as Row[])
+ if(scenes)setBook(payload.board as typeof book)
+ else if(spatial)setLayout(payload.board as Board)
+ bind([{revisionId:id}])
+ }else if(kind==='ACTIVITY'){
+ const q=(payload.items as Row[])[0]
+ if((!spatial&&payload.type!==gameType)||(spatial&&q.pairs)||questions.some(v=>v.id===q.id)){note(en?'Check template or duplicate ID':'تحقق من القالب أو المعرّف المكرر');return}
+ setQuestions([...questions,q]);bind([...sources,{revisionId:id,itemId:q.id}])
+ }else if(!sources.some(x=>x.revisionId===id))bind([...sources,{revisionId:id}])
+ note(en?'Linked to this draft':'تم الربط بالمسودة')
+ }}/>
+ <section className="studio">
+ <label>{en?'Library title':'عنوان المكتبة'}<input id="library-title" maxLength={200}/></label>
+ <button type="button" onClick={()=>void keep('CONFIG')}>{en?'Save configuration to library':'حفظ الإعداد في المكتبة'}</button>
+ {questions.map((q,i)=><details key={i}><summary>{q.id} · {q.prompt}</summary>
+ <pre dir="auto">{JSON.stringify(q,null,2)}</pre>
+ <button type="button" onClick={()=>void keep('ACTIVITY',q)}>{en?'Save activity to library':'حفظ النشاط في المكتبة'}</button>
+ {!spatial&&<button type="button" onClick={()=>{setQuestions(questions.filter((_,j)=>i!==j));bind(sources.filter(v=>v.itemId!==q.id))}}>{en?'Remove from draft':'حذف من المسودة'}</button>}
+ </details>)}
+ {sources.map(v=><button key={v.revisionId} type="button" onClick={()=>bind(sources.filter(u=>u!==v))}>{en?'Unlink':'فصل'} · {v.itemId??v.revisionId}</button>)}
+ <p role="status">{studioNote}</p>
+ </section>
+ {!spatial&&<StudioPreview key={JSON.stringify(questions)} config={config} en={en}/>}
                 {spatial&&<>
                   {scenes?<SceneEditor key={questions.length} type={gameType} book={book} onChange={setBook} en={dir==='ltr'} items={questions} remove={index=>setQuestions(q=>q.filter((_,i)=>i!==index))}/>:<SpatialEditor key={questions.length} type={gameType} board={layout} onChange={setLayout} en={dir==='ltr'} items={questions} remove={index=>setQuestions(q=>q.filter((_,i)=>i!==index))}/>}
                   <label>{dir==='ltr'?'Checkpoint activity':'نشاط المحطة'}
