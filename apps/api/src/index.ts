@@ -210,6 +210,7 @@ export async function buildApp() {
         request.url.startsWith('/api/admin/') ||
         request.url.startsWith('/api/game-city/worlds') ||
         request.url.startsWith('/api/game-city/games') ||
+        request.url.startsWith('/api/game-city/studio') ||
         request.url.startsWith('/api/game-city/audio') ||
         request.url.startsWith('/api/game-city/challenges') ||
         request.url.startsWith('/api/game-city/settings') ||

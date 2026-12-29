@@ -1,3 +1,5 @@
+import {mediaCheck} from '../lib/studio'
+import {resolveMedia} from '../lib/studio-media'
 import {page,cleared} from '../lib/scenes'
 import {initial,action,ready} from '../lib/spatial'
 import {readState,transition} from '../lib/spatial-transition'
@@ -33,6 +35,12 @@ const answerBody = z.object({ itemId: z.string().min(1).max(80), response: z.unk
 const playableTypes = new Set(['LETTER_RECOGNITION', 'LISTENING_SOUND', 'WORD_MATCHING', 'SENTENCE_BUILDING', 'VOWEL_MADD', 'MEMORY_MATCHING','LANGUAGE_MAZE','WORD_RACING','INTERACTIVE_STORY','TREASURE_HUNT']);
 
 export async function gamePlayRoutes(app: FastifyInstance) {
+ app.addHook('preSerialization',async(req,reply,payload)=>{
+ if(reply.statusCode>=400||!req.user||!/^\/api\/game-city\/(attempts\/|games\/[^/]+\/attempts|spatial\/preview)/.test(req.url))return payload
+ reply.header('Cache-Control','private, no-store')
+ return resolveMedia(payload,req.user.role==='ADMIN')
+ })
+
   await gameHomeworkRoutes(app);
   async function studentId(userId: string) {
     return (await prisma.studentProfile.findUnique({ where: { userId }, select: { id: true, level: true } })) ?? null;
@@ -224,6 +232,7 @@ export async function gamePlayRoutes(app: FastifyInstance) {
     if(request.user.role!=='ADMIN')throw httpError(403,'Administrator required')
     const body=z.object({type:z.enum(['LANGUAGE_MAZE','WORD_RACING','INTERACTIVE_STORY','TREASURE_HUNT']),content:z.unknown(),presentation:z.unknown().optional(),action:action.optional()}).strict().parse(request.body)
     const config=parseGameContent(body.content,body.type)
+    await mediaCheck(prisma,config,false)
     if(!('board' in config))throw httpError(400,'Invalid board')
     const simulation=body.action?transition(config,body.presentation,body.action):{presentation:{...createPresentation(config),spatial:initial(config.board)},answer:undefined}
     return {data:{...('scenes' in config.board?{scene:page(config.board,simulation.presentation.spatial)}:{board:config.board}),content:presentGame(config,simulation.presentation),presentation:simulation.presentation,state:simulation.presentation.spatial,correct:simulation.answer?.correct}}

@@ -73,6 +73,8 @@ enum PaymentStatus {
 // ─── Users & Profiles ─────────────────────────────────────────────────────────
 
 model User {
+  studioDecisions GameStudioDecision[]
+  studioRevisions GameStudioRevision[]
   communication Json?
   id            String                 @id @default(cuid())
   email         String                 @unique
@@ -1183,6 +1185,7 @@ model EducationalGameAudioAsset {
 }
 
 model EducationalGameVersion {
+  studio GameStudioRevision?
   stageOnly Boolean @default(false)
   pathStages AdventureStage[]
   id          String @id @default(cuid())
@@ -2110,4 +2113,45 @@ model AdventureMilestone {
   createdAt DateTime @default(now())
   @@id([studentId,worldId,scope])
   @@index([worldId,scope])
+}
+
+model GameStudioRevision {
+  id String @id @default(uuid())
+  family String
+  revision Int
+  kind String
+  title String
+  category String
+  metadata Json
+  payload Json
+  status String @default("DRAFT")
+  authorId String
+  author User @relation(fields:[authorId],references:[id],onDelete:Restrict)
+  createdAt DateTime @default(now())
+  versionId String? @unique
+  version EducationalGameVersion? @relation(fields:[versionId],references:[id],onDelete:Restrict)
+  decisions GameStudioDecision[]
+  sources GameStudioUse[] @relation("consumer")
+  usages GameStudioUse[] @relation("source")
+  @@unique([family,revision])
+  @@index([kind,status,category])
+}
+model GameStudioUse {
+  sourceId String
+  consumerId String
+  source GameStudioRevision @relation("source",fields:[sourceId],references:[id],onDelete:Restrict)
+  consumer GameStudioRevision @relation("consumer",fields:[consumerId],references:[id],onDelete:Restrict)
+  @@id([sourceId,consumerId])
+  @@index([consumerId])
+}
+model GameStudioDecision {
+  id String @id @default(cuid())
+  revisionId String
+  revision GameStudioRevision @relation(fields:[revisionId],references:[id],onDelete:Restrict)
+  actorId String
+  actor User @relation(fields:[actorId],references:[id],onDelete:Restrict)
+  status String
+  feedback String
+  createdAt DateTime @default(now())
+  @@index([revisionId,createdAt])
 }

@@ -1,3 +1,7 @@
+import {studioRoutes} from './game-studio'
+import {decision,mediaCheck,binding,invalid,validateGame} from '../lib/studio'
+import {isDeepStrictEqual} from 'node:util'
+import { assetPrefix } from '../lib/studio-media'
 import {adventureRoutes} from './adventure';
 import {latest,lockWorld,validatePath} from '../lib/adventure';
 import {independentGameUsage} from '../lib/parent-game-time';
@@ -7,7 +11,6 @@ import { entitled } from '../lib/entitlement';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma';
-import { parseGameContent } from '../lib/educational-games';
 import { config } from '../config';
 import { uploadToCloudinary } from './upload';
 import bcrypt from 'bcryptjs';
@@ -17,10 +20,11 @@ const mediaUrl = z.string().max(2048).refine((value) => value.startsWith('https:
 const gameType = z.enum(['LETTER_RECOGNITION', 'LISTENING_SOUND', 'WORD_MATCHING', 'SENTENCE_BUILDING', 'VOWEL_MADD', 'MEMORY_MATCHING','LANGUAGE_MAZE','WORD_RACING','INTERACTIVE_STORY','TREASURE_HUNT']);
 const worldInput = z.object({ slug: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).max(80), title: z.string().trim().min(1).max(160), description: z.string().trim().min(1).max(1000), imageUrl: mediaUrl.nullable().optional(), sortOrder: z.number().int().min(0).optional(), allowedLevels: z.array(z.string().trim().min(1).max(80)).min(1).max(30), courseIds: z.array(id).min(1).max(100) }).strict();
 const gameInput = z.object({ worldId: id, type: gameType, title: z.string().trim().min(1).max(160), description: z.string().trim().min(1).max(1000), imageUrl: mediaUrl.nullable().optional(), difficulty: z.string().trim().max(80).nullable().optional(), instructions: z.string().trim().min(1).max(2000), instructionAudioUrl: mediaUrl.nullable().optional() }).strict();
-const versionInput = z.object({stageOnly:z.boolean().optional(), content: z.unknown(), reward: z.object({ xp: z.number().int().min(0), coins: z.number().int().min(0), coursePoints: z.number().int().min(0) }).strict().optional() }).strict();
+const versionInput = z.object({sources:z.array(binding).max(100).default([]),stageOnly:z.boolean().optional(), content: z.unknown(), reward: z.object({ xp: z.number().int().min(0), coins: z.number().int().min(0), coursePoints: z.number().int().min(0) }).strict().optional() }).strict();
 const challengeInput = z.object({ title: z.string().trim().min(1).max(160), description: z.string().trim().min(1).max(1000), cadence: z.enum(['DAILY', 'WEEKLY']), metric: z.enum(['GAMES_COMPLETED', 'EARNED_XP']), target: z.number().int().positive(), rewardRuleEvent: z.string().regex(/^[a-z][a-z0-9_]{1,63}$/).nullable().optional(), worldId: id.nullable().optional(), activeFrom: z.coerce.date(), activeUntil: z.coerce.date() }).strict().refine((body) => body.activeUntil > body.activeFrom, 'End must follow start').refine((body) => body.metric !== 'EARNED_XP' || !body.worldId, 'Earned XP is an academy-wide metric');
 
 export async function gameCityRoutes(app: FastifyInstance) {
+  await app.register(studioRoutes,{prefix:"/studio"})
   const admin = (role: string) => role === 'ADMIN';
   adventureRoutes(app);
   app.get('/manage', { preHandler: [app.authenticate] }, async (request, reply) => {
@@ -145,23 +149,39 @@ export async function gameCityRoutes(app: FastifyInstance) {
     const game = await prisma.educationalGame.findUnique({ where: { id: request.params.id }, include: { versions: { orderBy: { version: 'desc' }, take: 1 } } });
     if (!game) return reply.code(404).send({ error: 'Game not found' });
     const body = versionInput.parse(request.body);
-    const parsed = parseGameContent(body.content, game.type);
-    return reply.code(201).send({ data: await prisma.educationalGameVersion.create({ data: { gameId: game.id, version: (game.versions[0]?.version ?? 0) + 1, content: parsed, stageOnly:body.stageOnly, rewardXp: body.reward?.xp, rewardCoins: body.reward?.coins, rewardCoursePoints: body.reward?.coursePoints } }) });
+    const parsed=validateGame(body.content,game.type)
+ const refs=new Set(await mediaCheck(prisma,parsed,false))
+ for(const link of body.sources){
+ const source=await prisma.gameStudioRevision.findUnique({where:{id:link.revisionId}})
+ if(!source||source.status!=='PUBLISHED')invalid('Publish source first / انشر المصدر أولاً')
+ if(source.kind==='ACTIVITY'){
+ const item=validateGame(source.payload).items[0]
+ if(!parsed.items.some(i=>i.id===link.itemId&&isDeepStrictEqual(i,{...item,id:i.id})))invalid('Activity changed / تغير النشاط')
+ }else if(source.kind==='TEXT'){
+ const text=(source.payload as {text:string}).text
+ const contains=(v:unknown):boolean=>v===text||!!v&&typeof v==='object'&&Object.values(v).some(contains)
+ if(!contains(parsed))invalid('Text changed / تغير النص')
+ }else if(source.kind!=='CONFIG'||!isDeepStrictEqual(source.payload,parsed))invalid('Configuration changed / تغير الإعداد')
+ refs.add(source.id)
+ }
+ const version=(game.versions[0]?.version??0)+1
+ return reply.code(201).send({data:await prisma.educationalGameVersion.create({data:{gameId:game.id,version,content:parsed,stageOnly:body.stageOnly,rewardXp:body.reward?.xp,rewardCoins:body.reward?.coins,rewardCoursePoints:body.reward?.coursePoints,
+ studio:{create:{authorId:request.user.id,title:game.title,category:game.type,kind:'GAME',family:game.id,revision:version,metadata:{},payload:parsed,sources:{create:[...refs].map(sourceId=>({sourceId}))}}}
+ },include:{studio:true}})})
   });
   app.post<{ Params: { id: string; version: string } }>('/games/:id/versions/:version/publish', { preHandler: [app.authenticate] }, async (request, reply) => {
     if (!admin(request.user.role)) return reply.code(403).send({ error: 'Administrator access required' });
     const version = await prisma.educationalGameVersion.findUnique({ where: { gameId_version: { gameId: request.params.id, version: z.coerce.number().int().positive().parse(request.params.version) } }, include: { game: true } });
     if (!version) return reply.code(404).send({ error: 'Version not found' });
-    const parsed = parseGameContent(version.content, version.game.type);
-    if (version.game.type === 'LISTENING_SOUND' && parsed.items.some((item) => !('options' in item) || !item.promptAudioUrl)) return reply.code(400).send({ error: 'Every listening question requires verified pronunciation audio' });
-    const audioUrls = parsed.items.flatMap((item) => {
-      if ('options' in item) return [item.promptAudioUrl, ...item.options.map((option) => option.audioUrl)].filter((url): url is string => Boolean(url));
-      if ('pairs' in item && parsed.type === 'WORD_MATCHING') return item.pairs.map((pair) => pair.audioUrl).filter((url): url is string => Boolean(url));
-      if ('tokens' in item) return [item.audioUrl].filter((url): url is string => Boolean(url));
-      return [];
-    });
-    if (audioUrls.length) { const verified = await prisma.educationalGameAudioAsset.count({ where: { url: { in: audioUrls }, verifiedAt: { not: null } } }); if (verified !== new Set(audioUrls).size) return reply.code(400).send({ error: 'Every pronunciation audio file must be verified' }); }
-    return { data: await prisma.educationalGameVersion.update({ where: { id: version.id }, data: { publishedAt: version.publishedAt ?? new Date() } }) };
+    if(version.publishedAt)return {data:version}
+ const parsed=validateGame(version.content,version.game.type)
+ await mediaCheck(prisma,parsed,true)
+ return {data:await prisma.$transaction(async tx=>{
+ const row=await tx.gameStudioRevision.findUnique({where:{versionId:version.id}})
+ if(!row||row.status!=='APPROVED'||!isDeepStrictEqual(row.payload,version.content))invalid('Approved version required / يلزم اعتماد الإصدار')
+ await decision(tx,row,request.user.id,'PUBLISHED','Game publication')
+ return tx.educationalGameVersion.update({where:{id:version.id,publishedAt:null},data:{publishedAt:new Date()}})
+ })}
   });
   app.post<{ Params: { id: string; courseId: string } }>('/games/:id/assignments/:courseId', { preHandler: [app.authenticate] }, async (request, reply) => {
     if (!['ADMIN', 'TEACHER'].includes(request.user.role)) return reply.code(403).send({ error: 'Staff access required' });
@@ -177,6 +197,7 @@ export async function gameCityRoutes(app: FastifyInstance) {
   app.post('/audio', { preHandler: [app.authenticate] }, async (request, reply) => {
     if (!admin(request.user.role)) return reply.code(403).send({ error: 'Administrator access required' });
     const body = z.object({ label: z.string().trim().min(1).max(160), url: mediaUrl }).strict().parse(request.body);
+    if(body.url.startsWith(assetPrefix)||!/^https:\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)+\//i.test(body.url)||body.url.includes('\\'))invalid('Use a verified HTTPS audio reference')
     return reply.code(201).send({ data: await prisma.educationalGameAudioAsset.create({ data: { ...body, uploadedById: request.user.id } }) });
   });
   app.post('/audio/upload', { preHandler: [app.authenticate] }, async (request, reply) => {

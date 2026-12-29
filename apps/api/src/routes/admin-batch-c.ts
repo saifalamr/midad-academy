@@ -143,6 +143,8 @@ export async function adminBatchCRoutes(app: FastifyInstance) {
         await lockWorld(tx,game.worldId);
         const path=await latest(tx,game.worldId)
         if(path.world.published)await validatePath(tx,game.worldId,path,undefined,game.id)
+        const published=await tx.gameStudioRevision.findMany({where:{version:{gameId:game.id},status:'PUBLISHED'}})
+ for(const v of published)await tx.gameStudioRevision.update({where:{id:v.id,status:'PUBLISHED'},data:{status:'APPROVED',decisions:{create:{actorId:request.user.id,status:'UNPUBLISHED',feedback:'Game unpublished'}}}})
         const changed = await tx.educationalGameVersion.updateMany({
           where: { gameId: game.id, publishedAt: { not: null } },
           data: { publishedAt: null },

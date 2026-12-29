@@ -66,6 +66,14 @@ const call = (method: any, url: string, role?: string, payload?: any) =>
     ...(payload ? { payload } : {}),
   });
 
+async function reviewGame(gameId:string,version=1,actor='admin'){
+ const row=await prisma.gameStudioRevision.findUniqueOrThrow({where:{family_revision:{family:gameId,revision:version}}})
+ for(const status of ['REVIEW','APPROVED']){
+ const res=await call('POST','/api/game-city/studio/review',actor,{id:row.id,status,feedback:'Isolated fixture review'})
+ assert.equal(res.statusCode,200,res.body)
+ }
+}
+
 async function enroll(courseId: string, actor: string) {
   const student = await prisma.studentProfile.findUniqueOrThrow({
     where: { userId: actors[actor].id },
@@ -4153,6 +4161,7 @@ test('Phase 5 Batch A gates worlds, versions, assignments and leaderboard consen
   const gameId = game.json().data.id;
   const version = await call('POST', `/api/game-city/games/${gameId}/versions`, 'admin', { content: definition, reward: { xp: 12, coins: 3, coursePoints: 2 } });
   assert.equal(version.statusCode, 201, version.body);
+  await reviewGame(gameId);
   assert.equal((await call('POST', `/api/game-city/games/${gameId}/versions/1/publish`, 'admin')).statusCode, 200);
   assert.equal((await call('POST', `/api/game-city/games/${gameId}/assignments/${courseId}`, 'otherTeacher')).statusCode, 403);
   assert.equal((await call('POST', `/api/game-city/games/${gameId}/assignments/${courseId}`, 'teacher')).statusCode, 200);
@@ -4174,6 +4183,7 @@ test('Phase 5 Batch A gates worlds, versions, assignments and leaderboard consen
   assert.equal((await call('POST', `/api/game-city/games/${listeningId}/versions`, 'admin', { content: { type: 'LISTENING_SOUND', items: [{ id: 'sound-1', prompt: 'استمع', promptAudioUrl: 'https://example.com/phase5-pronunciation.mp3', points: 3, options: [{ id: 'a', label: 'أ' }, { id: 'b', label: 'ب' }], answerId: 'b' }] } })).statusCode, 201);
   assert.equal((await call('POST', `/api/game-city/games/${listeningId}/versions/1/publish`, 'admin')).statusCode, 400);
   assert.equal((await call('POST', `/api/game-city/audio/${audio.json().data.id}/verify`, 'admin')).statusCode, 200);
+  await reviewGame(listeningId);
   assert.equal((await call('POST', `/api/game-city/games/${listeningId}/versions/1/publish`, 'admin')).statusCode, 200);
   assert.equal((await call('PUT', `/api/game-city/leaderboard-consent/${profile.id}`, 'student', { consent: true })).statusCode, 403);
   assert.equal((await call('PUT', `/api/game-city/leaderboard-consent/${profile.id}`, 'otherParent', { consent: true })).statusCode, 404);
@@ -4214,6 +4224,7 @@ test('Phase 5 Batch B validates playable attempts, opaque answers, audio, and on
     assert.equal(game.statusCode, 201, game.body);
     const gameId = game.json().data.id;
     assert.equal((await call('POST', `/api/game-city/games/${gameId}/versions`, 'admin', { content, reward })).statusCode, 201);
+    await reviewGame(gameId);
     assert.equal((await call('POST', `/api/game-city/games/${gameId}/versions/1/publish`, 'admin')).statusCode, 200);
     assert.equal((await call('POST', `/api/game-city/games/${gameId}/assignments/${courseId}`, 'teacher')).statusCode, 200);
     return gameId;
@@ -4289,6 +4300,7 @@ test('Phase 5 Batch C validates sentence, vowel, and memory gameplay', async () 
     return id;
   };
   const sentenceId = await makeGame('SENTENCE_BUILDING', { type: 'SENTENCE_BUILDING', items: [{ id: 'sentence', prompt: 'رتّب الكلمات', points: 7, imageUrl: '/stitch/game_cat_3d.png', tokens: [{ id: 'the-cat', text: 'القِطَّةُ' }, { id: 'plays', text: 'تَلْعَبُ' }], correctOrder: ['the-cat', 'plays'] }] });
+  await reviewGame(sentenceId);
   assert.equal((await call('POST', `/api/game-city/games/${sentenceId}/versions/1/publish`, 'admin')).statusCode, 200);
   assert.equal((await call('POST', `/api/game-city/games/${sentenceId}/assignments/${courseId}`, 'teacher')).statusCode, 200);
   const startSentence = await call('POST', `/api/game-city/games/${sentenceId}/attempts`, 'student', {});
@@ -4311,6 +4323,7 @@ test('Phase 5 Batch C validates sentence, vowel, and memory gameplay', async () 
   const vowelId = await makeGame('VOWEL_MADD', { type: 'VOWEL_MADD', items: [{ id: 'vowel', prompt: 'استمع واختر المد', points: 4, promptAudioUrl: soundUrl, correctFeedback: 'مد طويل', replayLabel: 'استمع مرة أخرى', options: [{ id: 'short', label: 'بَ', description: 'فتحة' }, { id: 'long', label: 'بَا', description: 'مد بالألف' }], answerId: 'long' }] });
   assert.equal((await call('POST', `/api/game-city/games/${vowelId}/versions/1/publish`, 'admin')).statusCode, 400);
   await call('POST', `/api/game-city/audio/${audio.json().data.id}/verify`, 'admin');
+  await reviewGame(vowelId);
   assert.equal((await call('POST', `/api/game-city/games/${vowelId}/versions/1/publish`, 'admin')).statusCode, 200);
   await call('POST', `/api/game-city/games/${vowelId}/assignments/${courseId}`, 'teacher');
   const vowel = await call('POST', `/api/game-city/games/${vowelId}/attempts`, 'student', {});
@@ -4323,6 +4336,7 @@ test('Phase 5 Batch C validates sentence, vowel, and memory gameplay', async () 
   assert.equal(vowelAnswer.json().data.feedbackMessage, 'مد طويل');
   assert.equal((await call('POST', `/api/game-city/attempts/${vowelAttempt}/complete`, 'student', {})).statusCode, 200);
   const memoryId = await makeGame('MEMORY_MATCHING', { type: 'MEMORY_MATCHING', items: [{ id: 'memory', prompt: 'طابق الصور', points: 3, pairs: [{ id: 'sun', front: 'شَمْس', back: 'الشمس', imageUrl: '/stitch/lesson_sun_3d.png' }, { id: 'cat', front: 'قِطَّة', back: 'القطة', imageUrl: '/stitch/game_cat_3d.png' }] }] });
+  await reviewGame(memoryId);
   await call('POST', `/api/game-city/games/${memoryId}/versions/1/publish`, 'admin');
   await call('POST', `/api/game-city/games/${memoryId}/assignments/${courseId}`, 'teacher');
   const memory = await call('POST', `/api/game-city/games/${memoryId}/attempts`, 'student', {});
@@ -4375,6 +4389,7 @@ test('Phase 5 Batch D persists pause and verified results, claims challenges onc
   const gameResponse = await call('POST', '/api/game-city/games', 'admin', { worldId, type: 'LETTER_RECOGNITION', title: 'لعبة الحروف', description: 'اختر الحرف', instructions: 'اختر الإجابة' });
   const gameId = gameResponse.json().data.id;
   await call('POST', `/api/game-city/games/${gameId}/versions`, 'admin', { content: { type: 'LETTER_RECOGNITION', items: [{ id: 'letter', prompt: 'ب', points: 4, options: [{ id: 'a', label: 'أ' }, { id: 'b', label: 'ب' }], answerId: 'b' }] }, reward: { xp: 9, coins: 2, coursePoints: 3 } });
+  await reviewGame(gameId);
   await call('POST', `/api/game-city/games/${gameId}/versions/1/publish`, 'admin');
   await call('POST', `/api/game-city/games/${gameId}/assignments/${courseId}`, 'teacher');
   assert.equal((await call('POST', `/api/game-city/games/${gameId}/attempts`, 'student', {})).statusCode, 403);
@@ -5837,6 +5852,7 @@ test('Phase 10 Batch C admin game, challenge and reward configuration require ve
   assert.equal((await call('GET', `/api/admin/batch-c/games/${gameId}`, 'student')).statusCode, 403);
   const version = await call('POST', `/api/game-city/games/${gameId}/versions`, 'batchCAdmin', { content: { type: 'LETTER_RECOGNITION', items: [{ id: 'q1', prompt: 'Which letter?', points: 1, options: [{ id: 'a', label: 'أ' }, { id: 'b', label: 'ب' }], answerId: 'a' }] }, reward: { xp: 0, coins: 0, coursePoints: 0 } });
   assert.equal(version.statusCode, 201, version.body);
+  await reviewGame(gameId, 1, 'batchCAdmin');
   assert.equal((await call('POST', `/api/game-city/games/${gameId}/versions/1/publish`, 'batchCAdmin')).statusCode, 200);
   const rule = await call('PUT', '/api/student-experience/reward-rules/game_complete', 'batchCAdmin', { xp: 0, coins: 0, coursePoints: 0, enabled: false });
   assert.equal(rule.statusCode, 200, rule.body);
@@ -6027,6 +6043,7 @@ test('Phase C binds homework to one verified attempt and scoped reports', async 
   const gameResponse = await call('POST', '/api/game-city/games', 'admin', { worldId, type: 'LETTER_RECOGNITION', title: 'لعبة الحروف', description: 'اختر الحرف', instructions: 'اختر الإجابة' });
   const gameId = gameResponse.json().data.id;
   await call('POST', `/api/game-city/games/${gameId}/versions`, 'admin', { content: { type: 'LETTER_RECOGNITION', items: [{ id: 'letter', prompt: 'ب', points: 4, options: [{ id: 'a', label: 'أ' }, { id: 'b', label: 'ب' }], answerId: 'b' }] }, reward: { xp: 9, coins: 2, coursePoints: 3 } });
+  await reviewGame(gameId);
   await call('POST', `/api/game-city/games/${gameId}/versions/1/publish`, 'admin');
   assert.equal((await call('POST', `/api/game-city/games/${gameId}/attempts`, 'student', {})).statusCode, 403);
   await prisma.enrollment.create({ data: { courseId, studentId: student.id } });
@@ -6314,6 +6331,7 @@ test('E5 assessed play, revocation, publication and reward isolation', async () 
     },
     reward: { xp: 9, coins: 2, coursePoints: 3 },
   });
+  await reviewGame(gameId);
   await call('POST', `/api/game-city/games/${gameId}/versions/1/publish`, 'admin');
   assert.equal(
     (await call('POST', `/api/game-city/games/${gameId}/attempts`, 'student', {})).statusCode,
@@ -6349,6 +6367,7 @@ test('E5 assessed play, revocation, publication and reward isolation', async () 
         content:{type:'LETTER_RECOGNITION',items:[{id:'new',prompt:'ب',points:7,options:[{id:'a',label:'أ'},{id:'b',label:'ب'}],answerId:'b'}]}
       })
       assert.equal(revision.statusCode,201,revision.body)
+      await reviewGame(gameId, 2);
       assert.equal((await call('POST','/api/game-city/games/'+gameId+'/versions/2/publish','admin')).statusCode,200)
       assert.equal((await prisma.teacherGameAssignment.findUniqueOrThrow({where:{id:assignmentId}})).versionId,original.id)
       assert.equal((await launch(2)).statusCode, 403);
@@ -6923,6 +6942,7 @@ test('E7 verified stages, branching, privacy, publication, replay and entitlemen
     },
     reward: { xp: 9, coins: 2, coursePoints: 3 },
   });
+  await reviewGame(gameId);
   await call('POST', `/api/game-city/games/${gameId}/versions/1/publish`, 'admin');
   await call('POST', `/api/game-city/games/${gameId}/assignments/${courseId}`, 'teacher');
   assert.equal(
@@ -6939,6 +6959,7 @@ test('E7 verified stages, branching, privacy, publication, replay and entitlemen
     reward: { xp: 9, coins: 2, coursePoints: 3 },
   });
   assert.equal(stageVersion.statusCode, 201);
+  await reviewGame(gameId, 2);
   await call('POST', base + '/games/' + gameId + '/versions/2/publish', 'admin');
   const versionId = stageVersion.json().data.id;
   const meta = {
@@ -7580,6 +7601,7 @@ for (const type of ['LANGUAGE_MAZE', 'WORD_RACING', 'INTERACTIVE_STORY', 'TREASU
           pinned = draft.json().data.id;
           assert.equal((await start({})).statusCode, 404);
         }
+        await reviewGame(gameId, variant + 1);
         const published = await call(
           'POST',
           path + '/versions/' + (variant + 1) + '/publish',
@@ -7663,3 +7685,260 @@ for (const type of ['LANGUAGE_MAZE', 'WORD_RACING', 'INTERACTIVE_STORY', 'TREASU
       }
     }
   );
+
+test('E7.4.1 library snapshots, import validation, review and protected asset delivery', async () => {
+  await freshStudentExperienceActors();
+  const { v2: cloud } = await import('cloudinary');
+  const { Writable } = await import('node:stream');
+  const { config } = await import('../apps/api/src/config');
+  const { decodeAsset } = await import('../apps/api/src/lib/studio-media');
+  const orig = { ...config },
+    upload = cloud.uploader.upload_stream,
+    sign = cloud.utils.private_download_url;
+  const root = '/api/game-city/studio';
+  const review = (id: string, status: string) =>
+    call('POST', root + '/review', 'admin', { id, status, feedback: 'Local fixture' });
+  const release = async (id: string) => {
+    for (const state of ['REVIEW', 'APPROVED', 'PUBLISHED']) {
+      const r = await review(id, state);
+      assert.equal(r.statusCode, 200, r.body);
+    }
+  };
+  const file = async (bytes: Buffer, rights = 'ORIGINAL', mime = 'image/png') => {
+    const details = {
+      title: 'Local picture',
+      category: 'Object',
+      metadata: {
+        source: 'Local fixture',
+        rights,
+        license: '',
+        use: 'test',
+        evidence: 'isolated',
+        alt: 'بَ',
+        anchorX: 0.5,
+        anchorY: 1,
+        decorative: false,
+        tags: 'test',
+        transcript: 'بَ',
+        language: 'ar',
+      },
+    };
+    return app.inject({
+      method: 'POST',
+      url: root + '/assets',
+      remoteAddress,
+      headers: {
+        authorization: 'Bearer ' + actors.admin.token,
+        'content-type': 'multipart/form-data; boundary=bound',
+      },
+      payload: Buffer.concat([
+        Buffer.from(
+          '--bound\r\nContent-Disposition: form-data; name="details"\r\n\r\n' +
+            JSON.stringify(details) +
+            '\r\n--bound\r\nContent-Disposition: form-data; name="file"; filename="test.png"\r\nContent-Type: ' +
+            mime +
+            '\r\n\r\n'
+        ),
+        bytes,
+        Buffer.from('\r\n--bound--\r\n'),
+      ]),
+    });
+  };
+  const data = await (
+    await import('sharp')
+  )
+    .default({ create: { width: 2, height: 3, channels: 4, background: '#fff0' } })
+    .png()
+    .toBuffer();
+  const wav = Buffer.alloc(60);
+  wav.write('RIFF');
+  wav.writeUInt32LE(52, 4);
+  wav.write('WAVEfmt ', 8);
+  wav.writeUInt32LE(16, 16);
+  wav.writeUInt16LE(1, 20);
+  wav.writeUInt16LE(1, 22);
+  wav.writeUInt32LE(8000, 24);
+  wav.writeUInt32LE(16000, 28);
+  wav.writeUInt16LE(2, 32);
+  wav.writeUInt16LE(16, 34);
+  wav.write('data', 36);
+  wav.writeUInt32LE(16, 40);
+  assert.equal((await decodeAsset(wav, 'audio/wav')).info.duration, 0.001);
+  await assert.rejects(decodeAsset(wav.subarray(0, 48), 'audio/wav'));
+  await assert.rejects(decodeAsset(data, 'image/jpeg'));
+  Object.assign(config, {
+    CLOUDINARY_API_KEY: 'local',
+    CLOUDINARY_API_SECRET: 'local',
+    CLOUDINARY_CLOUD_NAME: 'local',
+  });
+  Object.assign(cloud.uploader, {
+    upload_stream: (
+      opts: { public_id: string; resource_type: string; type: string; overwrite: boolean },
+      cb: (e: null, val: object) => void
+    ) =>
+      new Writable({
+        write(_c, _e, next) {
+          next();
+        },
+        final(next) {
+          assert.equal(opts.type, 'authenticated');
+          assert.equal(opts.overwrite, false);
+          cb(null, { ...opts, format: opts.resource_type === 'video' ? 'wav' : 'webp' });
+          next();
+        },
+      }),
+  });
+  Object.assign(cloud.utils, { private_download_url: () => 'https://example.test/signed' });
+  try {
+    assert.equal((await file(Buffer.from('<svg/>'))).statusCode, 400);
+    const bad = await file(data, 'UNKNOWN');
+    assert.equal(bad.statusCode, 200, bad.body);
+    await review(bad.json().data.id, 'REVIEW');
+    assert.equal((await review(bad.json().data.id, 'APPROVED')).statusCode, 400);
+    assert.equal((await review(bad.json().data.id, 'CHANGES')).statusCode, 200);
+    const audio = await file(wav, 'ORIGINAL', 'audio/wav');
+    assert.equal(audio.statusCode, 200, audio.body);
+    await release(audio.json().data.id);
+    const saved = await file(data);
+    assert.equal(saved.statusCode, 200, saved.body);
+    const asset = saved.json().data;
+    assert.equal(asset.payload.width, 2);
+    assert.equal((await call('GET', root + '/assets/' + asset.id, 'teacher')).statusCode, 403);
+    assert.equal(
+      (await call('GET', root + '/assets/' + asset.id, 'admin')).json().data,
+      'https://example.test/signed'
+    );
+    await release(asset.id);
+    const content = {
+      type: 'LETTER_RECOGNITION',
+      items: [
+        {
+          id: 'letter',
+          prompt: 'بَ',
+          points: 2,
+          imageUrl: asset.payload.ref,
+          options: [
+            { id: 'a', label: 'بَ' },
+            { id: 'b', label: 'بُ' },
+          ],
+          answerId: 'a',
+        },
+      ],
+    };
+    const document = {
+      schema: 1,
+      title: 'فَتْحَة',
+      category: 'Letter',
+      metadata: { level: 'Test' },
+      kind: 'ACTIVITY',
+      payload: content,
+    };
+    const exchange = (body: unknown) => call('POST', root + '/exchange', 'admin', body);
+    assert.equal(
+      (await exchange({ save: true, document: { ...document, schema: 2 } })).statusCode,
+      400
+    );
+    assert.equal(
+      (
+        await exchange({
+          save: true,
+          document: {
+            ...document,
+            payload: {
+              ...content,
+              items: [{ ...content.items[0], imageUrl: 'https://localhost/p.png' }],
+            },
+          },
+        })
+      ).statusCode,
+      400
+    );
+    assert.equal((await exchange({ save: false, document })).statusCode, 200);
+    const original = (await exchange({ save: true, document })).json().data;
+    assert.equal(original.status, 'DRAFT');
+    assert.equal((await review(original.id, 'PUBLISHED')).statusCode, 409);
+    await release(original.id);
+    const edit = await exchange({
+      save: true,
+      previous: original.id,
+      document: { ...document, title: 'Revision' },
+    });
+    assert.equal(edit.json().data.revision, 2);
+    assert.equal((await review(asset.id, 'ARCHIVED')).statusCode, 409);
+    const listing = await call(
+      'GET',
+      root + '/?category=Letter&level=Test&q=' + encodeURIComponent(document.title),
+      'admin'
+    );
+    assert.equal(listing.statusCode, 200, listing.body);
+    assert.equal(listing.json().data.rows[0].payload.items[0].prompt, 'بَ');
+    assert.equal((await call('GET', root + '/', 'student')).statusCode, 403);
+    const world = await prisma.educationalGameWorld.create({
+      data: {
+        title: 'Studio',
+        slug: 'studio-' + randomUUID(),
+        description: 'Local',
+        allowedLevels: ['beginner'],
+      },
+    });
+    const game = await prisma.educationalGame.create({
+      data: {
+        title: 'Test',
+        type: content.type,
+        worldId: world.id,
+        createdById: actors.admin.id,
+        description: 'Test',
+        instructions: 'Test',
+      },
+    });
+    const path = '/api/game-city/games/' + game.id + '/versions';
+    const draft = await call('POST', path, 'admin', {
+      content,
+      sources: [{ revisionId: original.id, itemId: 'letter' }],
+    });
+    assert.equal(draft.statusCode, 201, draft.body);
+    assert.equal((await call('POST', path + '/1/publish', 'admin')).statusCode, 400);
+    await reviewGame(game.id);
+    assert.equal((await call('POST', path + '/1/publish', 'admin')).statusCode, 200);
+    assert.equal((await review(original.id, 'ARCHIVED')).statusCode, 409);
+    assert.deepEqual(
+      (await call('GET', root + '/version/' + draft.json().data.id, 'admin')).json().data.payload,
+      content
+    );
+    const count = await prisma.educationalGameAttempt.count();
+    assert.equal((await call('POST', root + '/preview', 'student', content)).statusCode, 403);
+    const result = await call('POST', root + '/preview', 'admin', content);
+    assert.equal(result.statusCode, 200, result.body);
+    assert.equal(result.json().data.content.items[0].imageUrl, 'https://example.test/signed');
+    const { content: example, sceneFixture, spatialFixture } = await import('./engine-content');
+    const { EducationalGameType } = await import('@prisma/client');
+    for (const type of Object.values(EducationalGameType)) {
+      const sample =
+        type === 'INTERACTIVE_STORY' || type === 'TREASURE_HUNT'
+          ? sceneFixture(type)
+          : type === 'WORD_RACING' || type === 'LANGUAGE_MAZE'
+            ? spatialFixture(type)
+            : { type, items: [example(type)] };
+      const config = JSON.parse(
+        JSON.stringify(sample).replaceAll('/stitch/test-only.wav', audio.json().data.payload.ref)
+      );
+      const sim = await call('POST', root + '/preview', 'admin', config);
+      assert.equal(sim.statusCode, 200, sim.body);
+      const { presentation, content: view } = sim.json().data;
+      if (type === 'LETTER_RECOGNITION') {
+        const check = await call('POST', root + '/try', 'admin', {
+          config,
+          presentation,
+          itemId: 'first',
+          response: view.items[0].options.find((o: { label: string }) => o.label === 'بَ').token,
+        });
+        assert.equal(check.json().data.correct, true, check.body);
+      }
+    }
+    assert.equal(await prisma.educationalGameAttempt.count(), count);
+  } finally {
+    Object.assign(config, orig);
+    cloud.uploader.upload_stream = upload;
+    cloud.utils.private_download_url = sign;
+  }
+});
