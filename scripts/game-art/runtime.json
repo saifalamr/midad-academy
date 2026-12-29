@@ -23,6 +23,27 @@
       "review": "Owner review pending"
     }
   ],
+  "steps": {
+    "id": "steps",
+    "prompt": "Make one transparent 4 by 4 animation sprite sheet for MIDAD, 16 separate complete sprites. Match supplied MIDAD boy and girl reference sheets, same identity and costume, face, hair, details and painted style. ONLY walking north and south, orthographic front and back. Layout EXACT four rows, four equal cells each with one fully visible entire body. ROW ONE the boy from reference 1 facing directly FRONT, walking toward us four sequential frames: right foot forward, feet passing, left foot forward, feet passing. ROW TWO same boy seen from BEHIND, walking directly away from us, backpack, back of curly hair, four alternating steps. ROW THREE the girl of reference 2, facing directly FRONT walking toward us with same four sequential frames. ROW FOUR same GIRL seen from BEHIND, walking away with backpack and high ponytail, four sequential steps. Swing arms opposite feet, animated walking. All same scale, substantial margin between sprites. No side views. No floor shadows. No labels. Transparent background.",
+    "source": "OpenAI ImageGen",
+    "refs": [
+      "boy",
+      "girl"
+    ],
+    "review": "Pending owner and rights review"
+  },
+  "interface": {
+    "id": "interface",
+    "prompt": "Original MIDAD production art. Keep the supplied reference identity, hand painted gouache ink edges, strong warm upper left sunlight, teal navy cream and saffron. No writing, labels, sheet lines, letters, symbols of brands or watermark anywhere. Exactly 4 columns by 4 rows of separate square-centered illustrated game interface sprites on transparent background. Row 1 turquoise wayfinding pin, brass padlock, teal seal with cream checkmark, golden objective flag. Row 2 speaker, speaker with sound waves, circular replay arrow, muted speaker. Row 3 blank ivory card with narrow turquoise rim, navy patterned playing card back with gold arch ornament, empty wide cream word tile, hollow saffron portrait frame. Row 4 small golden starburst, curved branching arrow, coiled rope path, tiny white cloud. Simple bold clean silhouettes. Genuine transparent alpha behind every individual sprite. No shadows on ground, no glow, no overlapping cells. Each sprite completely isolated with generous clear space on all sides. No border.",
+    "refs": [
+      "08-objects",
+      "04-courtyard"
+    ],
+    "source": "OpenAI ImageGen",
+    "version": 1,
+    "review": "Pending owner and rights review"
+  },
   "sounds": {
     "navigation": 0,
     "collect": 2,
@@ -33,6 +54,35 @@
     "discovery": 4,
     "completion": 5,
     "celebration": 5
+  },
+  "clips": {
+    "idle": "actions-idle actions-breathe actions-idle actions-blink actions-idle",
+    "hello": "front angle wave front",
+    "up": "up1 up2 up3 up4",
+    "down": "down1 down2 down3 down4",
+    "walk": "stride1 stride2 stride3 stride4",
+    "run": "actions-run1 actions-run2 actions-run3 actions-run4",
+    "turn": "front angle right back",
+    "read": "actions-read1 actions-read2 actions-read3 actions-read4",
+    "find": "actions-reach1 actions-reach2 actions-reach3 actions-reach4",
+    "think": "front angle think",
+    "rest": "front sit",
+    "correct": "front wave @correct",
+    "retry": "angle think @retry",
+    "win": "front wave jump win",
+    "fly": "guide-up guide-glide guide-down guide-glide guide-land guide-idle",
+    "look": "guide-left guide-front guide-right guide-front guide-blink guide-front",
+    "point": "guide-idle guide-angle guide-point",
+    "cheer": "guide-up guide-glide guide-cheer",
+    "hint": "guide-angle guide-think guide-point",
+    "sleep": "guide-idle guide-blink guide-rest",
+    "hop": "guide-step guide-walk guide-step guide-idle"
+  },
+  "masters": {
+    "steps": "a4573fcbd51b755ca8bf337fde4d1eab66ef6985981b6ebb625288a912cc1213",
+    "interface": "1850412ffb9a6b0cd03ce3a555b8344a3aaf51dc7e15b3ee44e8f8aaf263f64d",
+    "boy-actions": "a84a785b38bb156dc4fc80e6553a368c77906a30440fc3ba0befadd057a64e46",
+    "girl-actions": "1dc70c729e80cab94418ff72aed4a42e6d2f68a6010464d8ad6c87e06662b59a"
   },
   "assets": [
     {
@@ -3406,6 +3456,1113 @@
       "anchor": [
         0.5,
         0.9535714285714286
+      ]
+    },
+    {
+      "id": "steps-boy-down1",
+      "file": "steps-boy-down1.webp",
+      "version": 1,
+      "source": "steps",
+      "usage": "Vertical movement",
+      "bytes": 17986,
+      "sha256": "91cbd85fa19f14f4aa97ca58d30cb36a6121448315668ac08bed68341f9d9957",
+      "description": "steps boy down1",
+      "review": "draft",
+      "rights": "pending",
+      "academic": "unreviewed",
+      "crop": {
+        "left": 73,
+        "top": 23,
+        "width": 142,
+        "height": 323
+      },
+      "width": 280,
+      "height": 280,
+      "alpha": true,
+      "format": "webp",
+      "anchor": [
+        0.5,
+        0.9535714285714286
+      ]
+    },
+    {
+      "id": "steps-boy-down2",
+      "file": "steps-boy-down2.webp",
+      "version": 1,
+      "source": "steps",
+      "usage": "Vertical movement",
+      "bytes": 18398,
+      "sha256": "535d651aba61fb703a7d7883bc5c50f2fddef0970b67d94b0a617ddb192b30e7",
+      "description": "steps boy down2",
+      "review": "draft",
+      "rights": "pending",
+      "academic": "unreviewed",
+      "crop": {
+        "left": 340,
+        "top": 22,
+        "width": 140,
+        "height": 317
+      },
+      "width": 280,
+      "height": 280,
+      "alpha": true,
+      "format": "webp",
+      "anchor": [
+        0.5,
+        0.9535714285714286
+      ]
+    },
+    {
+      "id": "steps-boy-down3",
+      "file": "steps-boy-down3.webp",
+      "version": 1,
+      "source": "steps",
+      "usage": "Vertical movement",
+      "bytes": 17672,
+      "sha256": "f0723a1f5de25061d0ad8b06b551090086c652ccf1caf69c086500f1c7359133",
+      "description": "steps boy down3",
+      "review": "draft",
+      "rights": "pending",
+      "academic": "unreviewed",
+      "crop": {
+        "left": 611,
+        "top": 26,
+        "width": 141,
+        "height": 320
+      },
+      "width": 280,
+      "height": 280,
+      "alpha": true,
+      "format": "webp",
+      "anchor": [
+        0.5,
+        0.9535714285714286
+      ]
+    },
+    {
+      "id": "steps-boy-down4",
+      "file": "steps-boy-down4.webp",
+      "version": 1,
+      "source": "steps",
+      "usage": "Vertical movement",
+      "bytes": 17670,
+      "sha256": "929e214441837370aa3b92a03616792ede98efbb97128444856de65c56a2efde",
+      "description": "steps boy down4",
+      "review": "draft",
+      "rights": "pending",
+      "academic": "unreviewed",
+      "crop": {
+        "left": 896,
+        "top": 22,
+        "width": 131,
+        "height": 319
+      },
+      "width": 280,
+      "height": 280,
+      "alpha": true,
+      "format": "webp",
+      "anchor": [
+        0.5,
+        0.9535714285714286
+      ]
+    },
+    {
+      "id": "steps-boy-up1",
+      "file": "steps-boy-up1.webp",
+      "version": 1,
+      "source": "steps",
+      "usage": "Vertical movement",
+      "bytes": 16980,
+      "sha256": "d0aaf19fc3f3fdf98b455af2192733df77a3d3acc7d2b98275c2124cdafd678d",
+      "description": "steps boy up1",
+      "review": "draft",
+      "rights": "pending",
+      "academic": "unreviewed",
+      "crop": {
+        "left": 89,
+        "top": 371,
+        "width": 134,
+        "height": 310
+      },
+      "width": 280,
+      "height": 280,
+      "alpha": true,
+      "format": "webp",
+      "anchor": [
+        0.5,
+        0.9535714285714286
+      ]
+    },
+    {
+      "id": "steps-boy-up2",
+      "file": "steps-boy-up2.webp",
+      "version": 1,
+      "source": "steps",
+      "usage": "Vertical movement",
+      "bytes": 17226,
+      "sha256": "3eb56345753b2a59a6b55405ace582fa41d0160a8f2518c3a7b42002524857b4",
+      "description": "steps boy up2",
+      "review": "draft",
+      "rights": "pending",
+      "academic": "unreviewed",
+      "crop": {
+        "left": 358,
+        "top": 371,
+        "width": 130,
+        "height": 307
+      },
+      "width": 280,
+      "height": 280,
+      "alpha": true,
+      "format": "webp",
+      "anchor": [
+        0.5,
+        0.9535714285714286
+      ]
+    },
+    {
+      "id": "steps-boy-up3",
+      "file": "steps-boy-up3.webp",
+      "version": 1,
+      "source": "steps",
+      "usage": "Vertical movement",
+      "bytes": 17342,
+      "sha256": "32fee6e9d252e14d9106b60aa1f5ded27f3ff58e76e9fba73020181e4fb7d1c3",
+      "description": "steps boy up3",
+      "review": "draft",
+      "rights": "pending",
+      "academic": "unreviewed",
+      "crop": {
+        "left": 627,
+        "top": 372,
+        "width": 133,
+        "height": 303
+      },
+      "width": 280,
+      "height": 280,
+      "alpha": true,
+      "format": "webp",
+      "anchor": [
+        0.5,
+        0.9535714285714286
+      ]
+    },
+    {
+      "id": "steps-boy-up4",
+      "file": "steps-boy-up4.webp",
+      "version": 1,
+      "source": "steps",
+      "usage": "Vertical movement",
+      "bytes": 17002,
+      "sha256": "09dc8be301f6a393c558ed6a18899fba9ca3bd9d841981184ae50265f2c44bc2",
+      "description": "steps boy up4",
+      "review": "draft",
+      "rights": "pending",
+      "academic": "unreviewed",
+      "crop": {
+        "left": 908,
+        "top": 372,
+        "width": 126,
+        "height": 306
+      },
+      "width": 280,
+      "height": 280,
+      "alpha": true,
+      "format": "webp",
+      "anchor": [
+        0.5,
+        0.9535714285714286
+      ]
+    },
+    {
+      "id": "steps-girl-down1",
+      "file": "steps-girl-down1.webp",
+      "version": 1,
+      "source": "steps",
+      "usage": "Vertical movement",
+      "bytes": 18364,
+      "sha256": "306e3a4e1379f80cfd11528c0adec0c7052d96e07717786134a7408dce22f043",
+      "description": "steps girl down1",
+      "review": "draft",
+      "rights": "pending",
+      "academic": "unreviewed",
+      "crop": {
+        "left": 80,
+        "top": 706,
+        "width": 135,
+        "height": 332
+      },
+      "width": 280,
+      "height": 280,
+      "alpha": true,
+      "format": "webp",
+      "anchor": [
+        0.5,
+        0.9535714285714286
+      ]
+    },
+    {
+      "id": "steps-girl-down2",
+      "file": "steps-girl-down2.webp",
+      "version": 1,
+      "source": "steps",
+      "usage": "Vertical movement",
+      "bytes": 18302,
+      "sha256": "cbd3788476559130c261ba129717c1b3486a4fa81eb75689aa125ccdd8909f95",
+      "description": "steps girl down2",
+      "review": "draft",
+      "rights": "pending",
+      "academic": "unreviewed",
+      "crop": {
+        "left": 349,
+        "top": 704,
+        "width": 134,
+        "height": 328
+      },
+      "width": 280,
+      "height": 280,
+      "alpha": true,
+      "format": "webp",
+      "anchor": [
+        0.5,
+        0.9535714285714286
+      ]
+    },
+    {
+      "id": "steps-girl-down3",
+      "file": "steps-girl-down3.webp",
+      "version": 1,
+      "source": "steps",
+      "usage": "Vertical movement",
+      "bytes": 18260,
+      "sha256": "21e4b5ee246022a332ec3df1e6ea3960ea7588c85a8a2f10b589b2dc12829715",
+      "description": "steps girl down3",
+      "review": "draft",
+      "rights": "pending",
+      "academic": "unreviewed",
+      "crop": {
+        "left": 622,
+        "top": 704,
+        "width": 128,
+        "height": 334
+      },
+      "width": 280,
+      "height": 280,
+      "alpha": true,
+      "format": "webp",
+      "anchor": [
+        0.5,
+        0.9535714285714286
+      ]
+    },
+    {
+      "id": "steps-girl-down4",
+      "file": "steps-girl-down4.webp",
+      "version": 1,
+      "source": "steps",
+      "usage": "Vertical movement",
+      "bytes": 18454,
+      "sha256": "e6c4525762f1a6a8933a7786d935eb29aae217ea547a9325e162926de6d17bd0",
+      "description": "steps girl down4",
+      "review": "draft",
+      "rights": "pending",
+      "academic": "unreviewed",
+      "crop": {
+        "left": 898,
+        "top": 703,
+        "width": 134,
+        "height": 328
+      },
+      "width": 280,
+      "height": 280,
+      "alpha": true,
+      "format": "webp",
+      "anchor": [
+        0.5,
+        0.9535714285714286
+      ]
+    },
+    {
+      "id": "steps-girl-up1",
+      "file": "steps-girl-up1.webp",
+      "version": 1,
+      "source": "steps",
+      "usage": "Vertical movement",
+      "bytes": 17710,
+      "sha256": "6601d64e703d1ed48b72ce0c318695c39423f1823bf01dcb6af144d96777553f",
+      "description": "steps girl up1",
+      "review": "draft",
+      "rights": "pending",
+      "academic": "unreviewed",
+      "crop": {
+        "left": 92,
+        "top": 1060,
+        "width": 132,
+        "height": 315
+      },
+      "width": 280,
+      "height": 280,
+      "alpha": true,
+      "format": "webp",
+      "anchor": [
+        0.5,
+        0.9535714285714286
+      ]
+    },
+    {
+      "id": "steps-girl-up2",
+      "file": "steps-girl-up2.webp",
+      "version": 1,
+      "source": "steps",
+      "usage": "Vertical movement",
+      "bytes": 18344,
+      "sha256": "645af5a2801b992934c5304d145cb1ef6a12b1a05685ad7af849ec491c8e1026",
+      "description": "steps girl up2",
+      "review": "draft",
+      "rights": "pending",
+      "academic": "unreviewed",
+      "crop": {
+        "left": 355,
+        "top": 1060,
+        "width": 131,
+        "height": 315
+      },
+      "width": 280,
+      "height": 280,
+      "alpha": true,
+      "format": "webp",
+      "anchor": [
+        0.5,
+        0.9535714285714286
+      ]
+    },
+    {
+      "id": "steps-girl-up3",
+      "file": "steps-girl-up3.webp",
+      "version": 1,
+      "source": "steps",
+      "usage": "Vertical movement",
+      "bytes": 18432,
+      "sha256": "6a5155868ba38f2ffc2b4e09d1553c82555a802e19065a7b1ee6737173700e1c",
+      "description": "steps girl up3",
+      "review": "draft",
+      "rights": "pending",
+      "academic": "unreviewed",
+      "crop": {
+        "left": 634,
+        "top": 1060,
+        "width": 127,
+        "height": 317
+      },
+      "width": 280,
+      "height": 280,
+      "alpha": true,
+      "format": "webp",
+      "anchor": [
+        0.5,
+        0.9535714285714286
+      ]
+    },
+    {
+      "id": "steps-girl-up4",
+      "file": "steps-girl-up4.webp",
+      "version": 1,
+      "source": "steps",
+      "usage": "Vertical movement",
+      "bytes": 18158,
+      "sha256": "0512021afd4cf4a268b4791450d012ff14cb60a837f1fd3330545eff6dd44be5",
+      "description": "steps girl up4",
+      "review": "draft",
+      "rights": "pending",
+      "academic": "unreviewed",
+      "crop": {
+        "left": 910,
+        "top": 1060,
+        "width": 129,
+        "height": 313
+      },
+      "width": 280,
+      "height": 280,
+      "alpha": true,
+      "format": "webp",
+      "anchor": [
+        0.5,
+        0.9535714285714286
+      ]
+    },
+    {
+      "id": "interface-pin",
+      "file": "interface-pin.webp",
+      "version": 1,
+      "source": "interface",
+      "usage": "shared",
+      "bytes": 22358,
+      "sha256": "144176e91b4f97d50b66296ef9a75a5d958f2b13f77c222740451e4804865e2b",
+      "description": "interface pin",
+      "review": "draft",
+      "rights": "pending",
+      "academic": "unreviewed",
+      "crop": {
+        "left": 55,
+        "top": 26,
+        "width": 211,
+        "height": 275
+      },
+      "width": 266,
+      "height": 266,
+      "alpha": true,
+      "format": "webp",
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "id": "interface-lock",
+      "file": "interface-lock.webp",
+      "version": 1,
+      "source": "interface",
+      "usage": "shared",
+      "bytes": 25762,
+      "sha256": "1d94fe6dfeba936485bcd97fe0e1b5cba4717575bf40623da9d68b29ec20130e",
+      "description": "interface lock",
+      "review": "draft",
+      "rights": "pending",
+      "academic": "unreviewed",
+      "crop": {
+        "left": 365,
+        "top": 26,
+        "width": 215,
+        "height": 272
+      },
+      "width": 266,
+      "height": 266,
+      "alpha": true,
+      "format": "webp",
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "id": "interface-done",
+      "file": "interface-done.webp",
+      "version": 1,
+      "source": "interface",
+      "usage": "shared",
+      "bytes": 26922,
+      "sha256": "d84ef0bdc42da6cecd595f8f9beba87603612f9087c1dceb57cf214a1e193d44",
+      "description": "interface done",
+      "review": "draft",
+      "rights": "pending",
+      "academic": "unreviewed",
+      "crop": {
+        "left": 648,
+        "top": 30,
+        "width": 277,
+        "height": 273
+      },
+      "width": 266,
+      "height": 266,
+      "alpha": true,
+      "format": "webp",
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "id": "interface-flag",
+      "file": "interface-flag.webp",
+      "version": 1,
+      "source": "interface",
+      "usage": "shared",
+      "bytes": 19688,
+      "sha256": "34b05a6e81128c139b03424ec382ca370c46994613659ba928b1514056691da9",
+      "description": "interface flag",
+      "review": "draft",
+      "rights": "pending",
+      "academic": "unreviewed",
+      "crop": {
+        "left": 987,
+        "top": 30,
+        "width": 254,
+        "height": 268
+      },
+      "width": 266,
+      "height": 266,
+      "alpha": true,
+      "format": "webp",
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "id": "interface-listen",
+      "file": "interface-listen.webp",
+      "version": 1,
+      "source": "interface",
+      "usage": "shared",
+      "bytes": 15722,
+      "sha256": "18b67c8ffff18c7c353328bda7cdd0e3921e0daf0ffd52655ee0521d84165f78",
+      "description": "interface listen",
+      "review": "draft",
+      "rights": "pending",
+      "academic": "unreviewed",
+      "crop": {
+        "left": 58,
+        "top": 358,
+        "width": 179,
+        "height": 228
+      },
+      "width": 238,
+      "height": 238,
+      "alpha": true,
+      "format": "webp",
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "id": "interface-playing",
+      "file": "interface-playing.webp",
+      "version": 1,
+      "source": "interface",
+      "usage": "shared",
+      "bytes": 26946,
+      "sha256": "70e413c430af3fd274fac1b85863e0b17126ee88a6826a048512a5d7ef73a20e",
+      "description": "interface playing",
+      "review": "draft",
+      "rights": "pending",
+      "academic": "unreviewed",
+      "crop": {
+        "left": 341,
+        "top": 361,
+        "width": 262,
+        "height": 220
+      },
+      "width": 266,
+      "height": 266,
+      "alpha": true,
+      "format": "webp",
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "id": "interface-replay",
+      "file": "interface-replay.webp",
+      "version": 1,
+      "source": "interface",
+      "usage": "shared",
+      "bytes": 21148,
+      "sha256": "33b8a902990c314d94fe84f985519ebeadcedd13d429bdc5a3755ae958e69e0b",
+      "description": "interface replay",
+      "review": "draft",
+      "rights": "pending",
+      "academic": "unreviewed",
+      "crop": {
+        "left": 668,
+        "top": 360,
+        "width": 231,
+        "height": 231
+      },
+      "width": 241,
+      "height": 241,
+      "alpha": true,
+      "format": "webp",
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "id": "interface-mute",
+      "file": "interface-mute.webp",
+      "version": 1,
+      "source": "interface",
+      "usage": "shared",
+      "bytes": 17418,
+      "sha256": "6024c9808cabfbeaee086259da4ff93aafce020f6271b27c79029ad4df4c3e0f",
+      "description": "interface mute",
+      "review": "draft",
+      "rights": "pending",
+      "academic": "unreviewed",
+      "crop": {
+        "left": 998,
+        "top": 364,
+        "width": 212,
+        "height": 217
+      },
+      "width": 227,
+      "height": 227,
+      "alpha": true,
+      "format": "webp",
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "id": "interface-front",
+      "file": "interface-front.webp",
+      "version": 1,
+      "source": "interface",
+      "usage": "shared",
+      "bytes": 17324,
+      "sha256": "0a8cdbb753171fae8f4c801ee6a1aac09e3aa2e8fa99f5e8248a6859ea4b7165",
+      "description": "interface front",
+      "review": "draft",
+      "rights": "pending",
+      "academic": "unreviewed",
+      "crop": {
+        "left": 56,
+        "top": 641,
+        "width": 207,
+        "height": 265
+      },
+      "width": 266,
+      "height": 266,
+      "alpha": true,
+      "format": "webp",
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "id": "interface-back",
+      "file": "interface-back.webp",
+      "version": 1,
+      "source": "interface",
+      "usage": "shared",
+      "bytes": 22012,
+      "sha256": "7318bc5d7ad2558207907dd7eca7710a1093bc24aaed0519bc4e42444f1358b6",
+      "description": "interface back",
+      "review": "draft",
+      "rights": "pending",
+      "academic": "unreviewed",
+      "crop": {
+        "left": 369,
+        "top": 640,
+        "width": 207,
+        "height": 269
+      },
+      "width": 266,
+      "height": 266,
+      "alpha": true,
+      "format": "webp",
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "id": "interface-tile",
+      "file": "interface-tile.webp",
+      "version": 1,
+      "source": "interface",
+      "usage": "shared",
+      "bytes": 10706,
+      "sha256": "9f13b58a7779b185032bb7f3ba298bae44bfb7cc516e089c3ea8c62dc396573a",
+      "description": "interface tile",
+      "review": "draft",
+      "rights": "pending",
+      "academic": "unreviewed",
+      "crop": {
+        "left": 638,
+        "top": 718,
+        "width": 299,
+        "height": 123
+      },
+      "width": 266,
+      "height": 266,
+      "alpha": true,
+      "format": "webp",
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "id": "interface-arch",
+      "file": "interface-arch.webp",
+      "version": 1,
+      "source": "interface",
+      "usage": "shared",
+      "bytes": 18326,
+      "sha256": "45aadf533747a69374b117dff8d142adb38ded02a746c84a4312bcf7839e6555",
+      "description": "interface arch",
+      "review": "draft",
+      "rights": "pending",
+      "academic": "unreviewed",
+      "crop": {
+        "left": 980,
+        "top": 629,
+        "width": 244,
+        "height": 279
+      },
+      "width": 266,
+      "height": 266,
+      "alpha": true,
+      "format": "webp",
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "id": "interface-star",
+      "file": "interface-star.webp",
+      "version": 1,
+      "source": "interface",
+      "usage": "shared",
+      "bytes": 15092,
+      "sha256": "fa1cfce54069115b92d4e128fbb42101f14d7dcedddcbf6a2f67bca66d377f56",
+      "description": "interface star",
+      "review": "draft",
+      "rights": "pending",
+      "academic": "unreviewed",
+      "crop": {
+        "left": 44,
+        "top": 969,
+        "width": 235,
+        "height": 238
+      },
+      "width": 248,
+      "height": 248,
+      "alpha": true,
+      "format": "webp",
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "id": "interface-branch",
+      "file": "interface-branch.webp",
+      "version": 1,
+      "source": "interface",
+      "usage": "shared",
+      "bytes": 17072,
+      "sha256": "6f635ac0ad74fe5b898d5077addc48a432c58b63f926d90ffc4e1584ca098485",
+      "description": "interface branch",
+      "review": "draft",
+      "rights": "pending",
+      "academic": "unreviewed",
+      "crop": {
+        "left": 337,
+        "top": 969,
+        "width": 256,
+        "height": 234
+      },
+      "width": 266,
+      "height": 266,
+      "alpha": true,
+      "format": "webp",
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "id": "interface-path",
+      "file": "interface-path.webp",
+      "version": 1,
+      "source": "interface",
+      "usage": "shared",
+      "bytes": 23276,
+      "sha256": "0a5b23080c6f4d78ba6da90b11aae840e4f96b37f15832f38d244401f789186b",
+      "description": "interface path",
+      "review": "draft",
+      "rights": "pending",
+      "academic": "unreviewed",
+      "crop": {
+        "left": 650,
+        "top": 962,
+        "width": 254,
+        "height": 240
+      },
+      "width": 264,
+      "height": 264,
+      "alpha": true,
+      "format": "webp",
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "id": "interface-cloud",
+      "file": "interface-cloud.webp",
+      "version": 1,
+      "source": "interface",
+      "usage": "shared",
+      "bytes": 17162,
+      "sha256": "c7bf91a1105617d5b6f211832d6c22da223c66884e3fd572f705dc5f31784207",
+      "description": "interface cloud",
+      "review": "draft",
+      "rights": "pending",
+      "academic": "unreviewed",
+      "crop": {
+        "left": 973,
+        "top": 1004,
+        "width": 259,
+        "height": 154
+      },
+      "width": 266,
+      "height": 266,
+      "alpha": true,
+      "format": "webp",
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "id": "regions-forest-small",
+      "file": "regions-forest-small.webp",
+      "version": 1,
+      "source": "regions-forest",
+      "usage": "map/story",
+      "bytes": 43292,
+      "sha256": "40821d08d6bbecbfaf18ea5b2ff5fed3770ea13c11a7064f9e957c6eba72581a",
+      "description": "regions forest",
+      "review": "draft",
+      "rights": "pending",
+      "academic": "unreviewed",
+      "crop": {
+        "left": 3,
+        "top": 3,
+        "width": 830,
+        "height": 465
+      },
+      "width": 480,
+      "height": 269,
+      "alpha": false,
+      "format": "webp",
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "id": "regions-desert-small",
+      "file": "regions-desert-small.webp",
+      "version": 1,
+      "source": "regions-desert",
+      "usage": "map/story",
+      "bytes": 36700,
+      "sha256": "9d594baaabb16175ec9d5f500574e0d356d4649cb2adfcb61b27ccf11f60f107",
+      "description": "regions desert",
+      "review": "draft",
+      "rights": "pending",
+      "academic": "unreviewed",
+      "crop": {
+        "left": 839,
+        "top": 3,
+        "width": 830,
+        "height": 465
+      },
+      "width": 480,
+      "height": 269,
+      "alpha": false,
+      "format": "webp",
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "id": "regions-harbor-small",
+      "file": "regions-harbor-small.webp",
+      "version": 1,
+      "source": "regions-harbor",
+      "usage": "map/story",
+      "bytes": 30058,
+      "sha256": "202fc3fac07b3c9afcff70a3fe01339b62facef1bf75e5633ea35a0ae24f9ee0",
+      "description": "regions harbor",
+      "review": "draft",
+      "rights": "pending",
+      "academic": "unreviewed",
+      "crop": {
+        "left": 3,
+        "top": 474,
+        "width": 830,
+        "height": 464
+      },
+      "width": 480,
+      "height": 268,
+      "alpha": false,
+      "format": "webp",
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "id": "regions-mountain-small",
+      "file": "regions-mountain-small.webp",
+      "version": 1,
+      "source": "regions-mountain",
+      "usage": "map/story",
+      "bytes": 35910,
+      "sha256": "9d0e5b6eccf09fb4320ef654675ab2de4e3c5ee3d7ce39f3467c68f75dd3f6ac",
+      "description": "regions mountain",
+      "review": "draft",
+      "rights": "pending",
+      "academic": "unreviewed",
+      "crop": {
+        "left": 839,
+        "top": 474,
+        "width": 830,
+        "height": 464
+      },
+      "width": 480,
+      "height": 268,
+      "alpha": false,
+      "format": "webp",
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "id": "places-court-small",
+      "file": "places-court-small.webp",
+      "version": 1,
+      "source": "places-court",
+      "usage": "story/hunt/race",
+      "bytes": 42104,
+      "sha256": "a3d038c235d4c7ffb30db26053a11e09ca80417d0d89250d950de583488a1904",
+      "description": "places court",
+      "review": "draft",
+      "rights": "pending",
+      "academic": "unreviewed",
+      "crop": {
+        "left": 3,
+        "top": 3,
+        "width": 762,
+        "height": 506
+      },
+      "width": 480,
+      "height": 319,
+      "alpha": false,
+      "format": "webp",
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "id": "places-library-small",
+      "file": "places-library-small.webp",
+      "version": 1,
+      "source": "places-library",
+      "usage": "story/hunt/race",
+      "bytes": 41010,
+      "sha256": "2c424e219e39edd78b0387823c086000feb498ee99fe3a3086f07a0c0689796f",
+      "description": "places library",
+      "review": "draft",
+      "rights": "pending",
+      "academic": "unreviewed",
+      "crop": {
+        "left": 771,
+        "top": 3,
+        "width": 762,
+        "height": 506
+      },
+      "width": 480,
+      "height": 319,
+      "alpha": false,
+      "format": "webp",
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "id": "places-garden-small",
+      "file": "places-garden-small.webp",
+      "version": 1,
+      "source": "places-garden",
+      "usage": "story/hunt/race",
+      "bytes": 45024,
+      "sha256": "f3491647d7ccfa93bf4d3a297660c178403d152b336a1a6476a6481528f1aa3e",
+      "description": "places garden",
+      "review": "draft",
+      "rights": "pending",
+      "academic": "unreviewed",
+      "crop": {
+        "left": 3,
+        "top": 515,
+        "width": 762,
+        "height": 506
+      },
+      "width": 480,
+      "height": 319,
+      "alpha": false,
+      "format": "webp",
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "id": "places-arena-small",
+      "file": "places-arena-small.webp",
+      "version": 1,
+      "source": "places-arena",
+      "usage": "story/hunt/race",
+      "bytes": 41836,
+      "sha256": "987b054f7b81ff18eba0e5c4a8e6c82c21683218358d302f30b955d6babd1a14",
+      "description": "places arena",
+      "review": "draft",
+      "rights": "pending",
+      "academic": "unreviewed",
+      "crop": {
+        "left": 771,
+        "top": 515,
+        "width": 762,
+        "height": 506
+      },
+      "width": 480,
+      "height": 319,
+      "alpha": false,
+      "format": "webp",
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "id": "end-finish-small",
+      "file": "end-finish-small.webp",
+      "version": 1,
+      "source": "end-finish",
+      "usage": "completion",
+      "bytes": 30576,
+      "sha256": "fa43a92918d8427bfb06bde15afc811044e550ebd568324d8a745c9c567162de",
+      "description": "end finish",
+      "review": "draft",
+      "rights": "pending",
+      "academic": "unreviewed",
+      "crop": {
+        "left": 0,
+        "top": 0,
+        "width": 1448,
+        "height": 1086
+      },
+      "width": 480,
+      "height": 360,
+      "alpha": false,
+      "format": "webp",
+      "anchor": [
+        0.5,
+        0.5
       ]
     }
   ]

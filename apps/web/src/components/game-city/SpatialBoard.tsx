@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { Actor, art, useSettings } from './AdventureArt';
+import { Actor, art } from './AdventureArt';
 import Image from 'next/image';
 import { useGameAudio } from './useGameAudio';
 import type { Page } from './ScenePlay';
@@ -32,6 +32,9 @@ export type Command =
 export type Turn = { scene?: Page; state: Position; score: number; correct?: boolean };
 const arrows = { up: '↑', left: '←', down: '↓', right: '→' };
 const directions = Object.keys(arrows) as Direction[];
+function position(at: number, width: number) {
+  return 'translate(' + (at % width) * 100 + '%,' + Math.floor(at / width) * 100 + '%)';
+}
 function terrain(rows: string[], i: number) {
   const w = rows[0].length,
     x = i % w,
@@ -69,7 +72,18 @@ export default function SpatialBoard({
   const t = (ar: string, english: string) => (en ? english : ar);
   const n = (v: number) => v.toLocaleString(en ? 'en' : 'ar');
   const [order, arrange] = useState<string[]>([]);
-  const artHero = art(useSettings().hero + '-back');
+
+  const rider = useRef<HTMLDivElement>(null);
+  const motion = useRef<Animation | null>(null);
+  useEffect(() => {
+    const preference = matchMedia('(prefers-reduced-motion: reduce)');
+    const cancel = () => motion.current?.cancel();
+    preference.addEventListener('change', cancel);
+    return () => {
+      preference.removeEventListener('change', cancel);
+      cancel();
+    };
+  }, []);
   const [direction, face] = useState<Direction>();
   useEffect(() => {
     if (!direction) return;
@@ -118,7 +132,23 @@ export default function SpatialBoard({
     setSending(true);
     try {
       const result = await act(cmd);
-      if (cmd.kind === 'move') face(cmd.steps.at(-1));
+      if (cmd.kind === 'move') {
+        face(cmd.steps.at(-1));
+        // Animate only an acknowledged route. The rider's resting position always comes from state.
+        motion.current?.cancel();
+        const route = [s.at];
+        for (const step of cmd.steps) route.push(target(route[route.length - 1], step));
+        if (
+          route.at(-1) === result.state.at &&
+          rider.current?.animate &&
+          !matchMedia('(prefers-reduced-motion: reduce)').matches
+        ) {
+          motion.current = rider.current.animate(
+            route.map((at) => ({ transform: position(at, w) })),
+            { duration: Math.min(650, cmd.steps.length * 210), easing: 'linear' }
+          );
+        }
+      }
       arrange([]);
       say(
         result.correct === false
@@ -193,9 +223,19 @@ export default function SpatialBoard({
       dir={en ? 'ltr' : 'rtl'}
     >
       <div className="journey-sky">
-        {b.background && (
-          <Image src={b.background} alt="" fill unoptimized className="object-cover" />
-        )}
+        <Image
+          src={
+            b.background ||
+            art(
+              (race ? 'places-arena' : b.theme === 'sand' ? 'regions-desert' : 'places-garden') +
+                '-small'
+            )
+          }
+          alt=""
+          fill
+          unoptimized
+          className="object-cover"
+        />
         <div className="journey-title">
           <strong>
             {race ? t('سباق الكلمات', 'Word Racing') : t('متاهة اللغة', 'Language Maze')}
@@ -249,6 +289,7 @@ export default function SpatialBoard({
                 type="button"
                 key={i}
                 data-cell={i}
+                data-gate={gate ? (locked(i) ? 'locked' : 'open') : undefined}
                 style={{
                   backgroundImage:
                     'url(' +
@@ -280,12 +321,16 @@ export default function SpatialBoard({
               >
                 {gate && locked(i) ? (
                   <span className="gate">
-                    <span className="material-symbols-outlined">lock</span>
+                    <Image alt="" unoptimized width={22} height={22} src={art('interface-lock')} />
                     {n(1 + b.checks.findIndex((c) => c.id === gate.id))}
                   </span>
                 ) : checkpoint ? (
                   <span className={'beacon ' + (isSolved ? 'done' : '')}>
-                    {isSolved ? '✓' : n(1 + b.checks.indexOf(checkpoint))}
+                    {isSolved ? (
+                      <Image unoptimized alt="" width={26} height={26} src={art('objects-key')} />
+                    ) : (
+                      n(1 + b.checks.indexOf(checkpoint))
+                    )}
                   </span>
                 ) : obj ? (
                   <b className="gem" lang="ar">
@@ -298,11 +343,12 @@ export default function SpatialBoard({
             );
           })}
           <div
+            ref={rider}
             className="rider"
             style={{
               width: 100 / w + '%',
               height: 100 / b.rows.length + '%',
-              transform: 'translate(' + (s.at % w) * 100 + '%,' + Math.floor(s.at / w) * 100 + '%)',
+              transform: position(s.at, w),
             }}
           >
             {b.player ? (
@@ -315,12 +361,16 @@ export default function SpatialBoard({
                 width={86}
                 height={86}
               />
-            ) : direction === 'up' ? (
-              <Image unoptimized src={artHero} alt="" width={86} height={86} />
             ) : (
               <Actor
                 key={s.revision}
-                action={direction ? 'walk' : 'idle'}
+                action={
+                  direction === 'up' || direction === 'down'
+                    ? direction
+                    : direction
+                      ? 'walk'
+                      : 'idle'
+                }
                 reverse={direction === 'left'}
               />
             )}

@@ -14,7 +14,14 @@ const actions = process.argv.includes('--actions');
 const sequence =
   'idle blink breathe hello run1 run2 run3 run4 reach1 reach2 reach3 reach4 read1 read2 read3 read4';
 const sheets = actions
-  ? { 'boy-actions': sequence, 'girl-actions': sequence }
+  ? {
+      'boy-actions': sequence,
+      'girl-actions': sequence,
+      steps:
+        'boy-down1 boy-down2 boy-down3 boy-down4 boy-up1 boy-up2 boy-up3 boy-up4 girl-down1 girl-down2 girl-down3 girl-down4 girl-up1 girl-up2 girl-up3 girl-up4',
+      interface:
+        'pin lock done flag listen playing replay mute front back tile arch star branch path cloud',
+    }
   : {
       fixture: 'sun',
       girl: kids,
@@ -81,7 +88,8 @@ for (let [src, list] of Object.entries(sheets)) {
     cols = items.length === 1 ? 1 : items.length === 4 ? 2 : [6, 9].includes(items.length) ? 3 : 4,
     rows = items.length / cols;
   const photo = ['fixture', 'regions', 'places', 'end', 'coast'].includes(src),
-    actor = actions || ['girl', 'boy', 'guide', 'turn'].includes(src);
+    actor =
+      src === 'steps' || src.endsWith('-actions') || ['girl', 'boy', 'guide', 'turn'].includes(src);
   const cuts = (size, count, axis) =>
     Array.from({ length: count + 1 }, (_, i) => {
       let mid = Math.round((size * i) / count);
@@ -177,6 +185,7 @@ for (let [src, list] of Object.entries(sheets)) {
       id,
       src,
       {
+        steps: 'Vertical movement',
         girl: 'adventurer',
         boy: 'adventurer',
         guide: 'guide only',

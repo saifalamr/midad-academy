@@ -1,5 +1,6 @@
 'use client';
 import { useState, useEffect } from 'react';
+import { art } from './AdventureArt';
 import Image from 'next/image';
 import { gameFetch } from './data';
 export type Meta = {
@@ -113,15 +114,46 @@ export default function AdventureMap({ id, en }: { id: string; en: boolean }) {
       </summary>
       {data && (
         <div>
-          {data.regions.map((r) => (
-            <button
-              className="path-jump"
-              key={r.key}
-              onClick={() => document.getElementById('region-' + id + '-' + r.key)?.focus()}
+          {open && data.regions.length > 0 && (
+            <div
+              className="region-trail"
+              dir="ltr"
+              role="group"
+              aria-label={t('المناطق', 'Regions')}
             >
-              {title(r)}
-            </button>
-          ))}
+              <Image
+                unoptimized
+                src={data.world.image || art('coast-mobile')}
+                width={740}
+                height={420}
+                alt=""
+                className="region-landscape"
+              />
+              {data.regions.map((r, i) => (
+                <button
+                  className="path-jump"
+                  style={{ gridColumn: i % 2 ? 2 : 1, gridRow: i + 1 }}
+                  key={r.key}
+                  onClick={() => document.getElementById('region-' + id + '-' + r.key)?.focus()}
+                >
+                  <Image
+                    alt=""
+                    unoptimized
+                    width={26}
+                    height={26}
+                    src={art(
+                      data.progress.some((p) => p.scope === 'region:' + r.key && p.earned)
+                        ? 'interface-done'
+                        : data.stages.some((s) => s.region === r.key && !s.reason)
+                          ? 'interface-pin'
+                          : 'interface-lock'
+                    )}
+                  />
+                  <bdi>{title(r)}</bdi>
+                </button>
+              ))}
+            </div>
+          )}
           {data.stages.map((s, i) => (
             <button
               key={s.key}
@@ -138,15 +170,22 @@ export default function AdventureMap({ id, en }: { id: string; en: boolean }) {
               }
               onClick={() => document.getElementById('stage-' + id + '-' + s.key)?.focus()}
             >
-              <span className="material-symbols-outlined" aria-hidden>
-                {s.completed
-                  ? 'check_circle'
-                  : s.reason
-                    ? 'lock'
-                    : data.continuation === s.key
-                      ? 'location_on'
-                      : 'flag'}
-              </span>{' '}
+              <Image
+                unoptimized
+                alt=""
+                className="inline"
+                width={24}
+                height={24}
+                src={art(
+                  s.completed
+                    ? 'interface-done'
+                    : s.reason
+                      ? 'interface-lock'
+                      : data.continuation === s.key
+                        ? 'interface-pin'
+                        : 'interface-flag'
+                )}
+              />{' '}
               {n(i + 1)}
             </button>
           ))}

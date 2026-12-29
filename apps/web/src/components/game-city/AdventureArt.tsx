@@ -1,33 +1,21 @@
 'use client';
 import type { Catalog } from './data';
 import { API_URL } from '@/lib/config';
+import type { CSSProperties } from 'react';
 import Image from 'next/image';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useAuth } from '../AuthProvider';
 import './adventure-art.css';
 export const art = (id: string) => '/game-art/v1/' + id + '.webp';
-const clips = {
-  idle: 'actions-idle actions-breathe actions-idle actions-blink actions-idle',
-  hello: 'front angle wave front',
-  walk: 'stride1 stride2 stride3 stride4',
-  run: 'actions-run1 actions-run2 actions-run3 actions-run4',
-  turn: 'front angle right back',
-  read: 'actions-read1 actions-read2 actions-read3 actions-read4',
-  find: 'actions-reach1 actions-reach2 actions-reach3 actions-reach4',
-  think: 'front angle think',
-  rest: 'front sit',
-  correct: 'front wave @correct',
-  retry: 'angle think @retry',
-  win: 'front wave jump win',
-  fly: 'guide-up guide-glide guide-down guide-glide guide-land guide-idle',
-  look: 'guide-left guide-front guide-right guide-front guide-blink guide-front',
-  point: 'guide-idle guide-angle guide-point',
-  cheer: 'guide-up guide-glide guide-cheer',
-  hint: 'guide-angle guide-think guide-point',
-  sleep: 'guide-idle guide-blink guide-rest',
-  hop: 'guide-step guide-walk guide-step guide-idle',
-};
+import clips from './motion.json';
 type Action = keyof typeof clips;
+function soundAllowed() {
+  try {
+    return localStorage.getItem('midad-game-audio-enabled') !== 'false';
+  } catch {
+    return false;
+  }
+}
 const subscribe = (cb: () => void) => {
   window.addEventListener('midad-settings', cb);
   window.addEventListener('storage', cb);
@@ -97,6 +85,17 @@ function useBrooch() {
   }, [id]);
   return !!id && owner === id;
 }
+// Percentages on the 280px canvas. Omit profile/back frames that occlude the pin.
+const badges: Record<string, [number, number]> = {
+  front: [58, 43],
+  'actions-idle': [57, 43],
+  'actions-blink': [57, 43],
+  'actions-breathe': [57, 43],
+  wave: [56, 43],
+  win: [56, 44],
+  angle: [56, 43],
+  think: [55, 43],
+};
 export function Actor({
   action,
   reverse = false,
@@ -124,7 +123,7 @@ export function Actor({
             ? [2200, 700, 1100, 140, 400][i]
             : action === 'look'
               ? [900, 900, 800, 1400, 150, 400][i]
-              : action === 'run' || action === 'walk'
+              : ['run', 'walk', 'up', 'down'].includes(action)
                 ? 145
                 : 320;
         i = (i + 1) % count;
@@ -141,11 +140,14 @@ export function Actor({
     };
   }, [count, action]);
   const pose = frames[index] || frames[0];
-  const id = pose.startsWith('guide-')
-    ? pose
-    : pose.startsWith('@')
-      ? 'turn-' + hero + '-' + pose.slice(1)
-      : hero + '-' + pose;
+  const id =
+    action === 'up' || action === 'down'
+      ? 'steps-' + hero + '-' + pose
+      : pose.startsWith('guide-')
+        ? pose
+        : pose.startsWith('@')
+          ? 'turn-' + hero + '-' + pose.slice(1)
+          : hero + '-' + pose;
   const sprite = (
     <Image
       className="adventure-actor"
@@ -163,11 +165,8 @@ export function Actor({
       }}
     />
   );
-  if (
-    !brooch ||
-    !(pose === 'front' || ['actions-idle', 'actions-blink', 'actions-breathe'].includes(pose))
-  )
-    return sprite;
+  const anchor = brooch ? badges[pose] : undefined;
+  if (!anchor) return sprite;
   return (
     <span style={{ position: 'relative', height: '100%', aspectRatio: 1 }}>
       {sprite}
@@ -177,7 +176,13 @@ export function Actor({
         src={art('travel-badge')}
         width={32}
         height={32}
-        style={{ position: 'absolute', width: '12%', height: 'auto', left: '52%', top: '37%' }}
+        style={{
+          position: 'absolute',
+          width: '12%',
+          height: 'auto',
+          left: anchor[0] - 6 + '%',
+          top: anchor[1] - 6 + '%',
+        }}
       />
     </span>
   );
@@ -220,6 +225,12 @@ export function Vista({
 }) {
   const { hero, level, save } = useSettings();
   const brooch = useBrooch();
+  const [turning, turn] = useState(false);
+  useEffect(() => {
+    if (!turning) return;
+    const timer = setTimeout(() => turn(false), 1300);
+    return () => clearTimeout(timer);
+  }, [turning, hero]);
   const audio = useRef<HTMLAudioElement | null>(null);
   const last = useRef('');
   useEffect(() => {
@@ -228,6 +239,7 @@ export function Vista({
     const cue = cues[action];
     if (
       last.current !== token &&
+      soundAllowed() &&
       level &&
       cue !== undefined &&
       (!narration || narration.paused || narration.ended)
@@ -251,7 +263,7 @@ export function Vista({
         ? 'cheer'
         : action === 'retry' || action === 'think'
           ? 'hint'
-          : action === 'hello'
+          : action === 'hello' || action === 'turn'
             ? 'fly'
             : action === 'walk'
               ? 'hop'
@@ -261,22 +273,49 @@ export function Vista({
   const bg = action === 'win' ? 'end-finish' : scenery(engine);
   return (
     <div className="adventure-vista" data-testid="vista">
-      <div className="adventure-view" dir="ltr" style={{ backgroundImage: 'url(' + art(bg) + ')' }}>
-        <Actor brooch={brooch} key={action + eventId} action={action} />
+      <div
+        className="adventure-view"
+        dir="ltr"
+        style={
+          {
+            '--scene': 'url(' + art(bg) + ')',
+            '--compact': 'url(' + art(bg + '-small') + ')',
+          } as CSSProperties
+        }
+      >
+        <Actor
+          brooch={brooch}
+          key={action + eventId + turning}
+          action={turning ? 'turn' : action}
+        />
         <Actor key={bird + eventId} action={bird} />
       </div>
       <details>
         <summary>{en ? 'Explorer & effects' : 'المغامر والمؤثرات'}</summary>
         <label>
           {en ? 'Explorer' : 'المغامر'}{' '}
-          <select value={hero} onChange={(e) => save(e.target.value, level)}>
+          <select
+            value={hero}
+            onChange={(e) => {
+              save(e.target.value, level);
+              turn(true);
+            }}
+          >
             <option value="boy">{en ? 'Boy' : 'ولد'}</option>
             <option value="girl">{en ? 'Girl' : 'بنت'}</option>
           </select>
         </label>
         <label>
+          <Image
+            alt=""
+            unoptimized
+            width={28}
+            height={28}
+            src={art(level ? 'interface-playing' : 'interface-mute')}
+          />
           {en ? 'Effects' : 'المؤثرات'}{' '}
           <input
+            aria-label={en ? 'Effect volume' : 'مستوى المؤثرات'}
             type="range"
             min="0"
             max="100"
@@ -301,57 +340,77 @@ export function Atlas({ worlds, en }: { worlds: Catalog['worlds']; en: boolean }
     [90, 44],
   ];
   const [page, set] = useState(0);
-  const viewport = useRef<HTMLElement>(null);
+  const [zoom, scale] = useState(false);
+  const viewport = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = viewport.current;
     if (el) el.scrollLeft = (el.scrollWidth - el.clientWidth) / 2;
-  }, []);
+  }, [zoom]);
 
   return (
-    <section ref={viewport} dir="ltr" aria-label={en ? 'Explore' : 'استكشف'} className="city-atlas">
-      <div dir="ltr" style={{ position: 'relative' }}>
-        <picture>
-          <source media="(max-width: 680px)" srcSet={art('coast-mobile')} />
-          <Image
-            alt=""
-            priority
-            unoptimized
-            width={1500}
-            height={844}
-            style={{ width: '100%', height: 'auto' }}
-            src={art('coast-world')}
-          />
-        </picture>
-        <div className="map-guide">
-          <Actor action="look" />
+    <section className="atlas-frame">
+      <div ref={viewport} dir="ltr" aria-label={en ? 'Explore' : 'استكشف'} className="city-atlas">
+        <div
+          dir="ltr"
+          style={{
+            position: 'relative',
+            width: zoom ? '145%' : '100%',
+            minWidth: zoom ? 900 : 610,
+          }}
+        >
+          <picture>
+            <source media="(max-width: 680px)" srcSet={art('coast-mobile')} />
+            <Image
+              alt=""
+              loading="eager"
+              unoptimized
+              width={1500}
+              height={844}
+              style={{ width: '100%', height: 'auto' }}
+              src={art('coast-world')}
+            />
+          </picture>
+          <div className="map-guide">
+            <Actor action="look" />
+          </div>
+          {worlds.slice(page * 8, page * 8 + 8).map((w, i) => {
+            const label = (en && w.path?.titleEn) || w.path?.title || w.title;
+            return (
+              <a
+                key={w.id}
+                href={
+                  '/student/games/worlds?' +
+                  (w.unlocked ? 'path' : 'world') +
+                  '=' +
+                  encodeURIComponent(w.id) +
+                  '#world-' +
+                  encodeURIComponent(w.id)
+                }
+                style={{ left: slots[i][0] + '%', top: slots[i][1] + '%' }}
+                aria-label={(w.unlocked ? '' : en ? 'Locked ' : 'مقفل ') + label}
+                title={label}
+              >
+                <Image
+                  unoptimized
+                  width={34}
+                  height={34}
+                  alt=""
+                  src={art(w.unlocked ? 'interface-pin' : 'interface-lock')}
+                />
+                <bdi>{label}</bdi>
+              </a>
+            );
+          })}
         </div>
-        {worlds.slice(page * 8, page * 8 + 8).map((w, i) => {
-          const label = (en && w.path?.titleEn) || w.path?.title || w.title;
-          return (
-            <a
-              key={w.id}
-              href={
-                '/student/games/worlds?' +
-                (w.unlocked ? 'path' : 'world') +
-                '=' +
-                encodeURIComponent(w.id) +
-                '#world-' +
-                encodeURIComponent(w.id)
-              }
-              style={{ left: slots[i][0] + '%', top: slots[i][1] + '%' }}
-              aria-label={(w.unlocked ? '' : en ? 'Locked ' : 'مقفل ') + label}
-              title={label}
-            >
-              <span className="material-symbols-outlined" aria-hidden>
-                {w.unlocked ? 'location_on' : 'lock'}
-              </span>
-              <bdi>{label}</bdi>
-            </a>
-          );
-        })}
       </div>
+      <button className="path-jump" aria-pressed={zoom} onClick={() => scale(!zoom)}>
+        {zoom ? (en ? 'Zoom out' : 'تصغير') : en ? 'Zoom in' : 'تكبير'}
+      </button>
       {worlds.length > 8 && (
-        <button onClick={() => set((page + 1) % Math.ceil(worlds.length / 8))}>
+        <button
+          className="path-jump"
+          onClick={() => set((page + 1) % Math.ceil(worlds.length / 8))}
+        >
           {en ? 'More worlds' : 'عوالم أخرى'}
         </button>
       )}

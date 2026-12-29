@@ -8,7 +8,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { formatNumber } from '../shared/locale';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { studentText, studentError, useStudentLanguage } from '../student-stitch/localization';
+import { studentError, useStudentLanguage } from '../student-stitch/localization';
 import { gameFetch, type GameAttempt, type PresentedItem } from './data';
 import '../student-stitch/student-stitch.css';
 import './game-city.css';
@@ -572,7 +572,9 @@ export default function GamePlayStitch({ gameId }: { gameId: string }) {
                   : gameType === 'SENTENCE_BUILDING'
                     ? 'read'
                     : gameType === 'LISTENING_SOUND'
-                      ? 'think'
+                      ? sound.playing
+                        ? 'read'
+                        : 'think'
                       : 'idle'
             }
           />
@@ -770,6 +772,7 @@ export default function GamePlayStitch({ gameId }: { gameId: string }) {
                     key={item.id}
                     item={item}
                     heard={sound.heard}
+                    playing={sound.playing}
                     listening={gameType === 'LISTENING_SOUND'}
                     english={english}
                     selected={selected}
@@ -864,12 +867,17 @@ export default function GamePlayStitch({ gameId }: { gameId: string }) {
                     <div className="flex items-center gap-gutter-md">
                       {gameType !== 'WORD_MATCHING' && (
                         <Image
-                          width={1024}
-                          height={1024}
-                          sizes="48px"
-                          loading="eager"
-                          src="/stitch/pet_fox_companion.png"
-                          alt={studentText('نور', english)}
+                          width={64}
+                          height={64}
+                          unoptimized
+                          src={art(
+                            feedback
+                              ? feedback.correct
+                                ? 'interface-done'
+                                : 'interface-replay'
+                              : 'guide-point'
+                          )}
+                          alt=""
                           className="w-12 h-12 rounded-full object-cover shrink-0"
                         />
                       )}
@@ -974,6 +982,7 @@ function itemDone(item: PresentedItem, answers: GameAttempt['answers']) {
 function ChoiceBoard({
   item,
   heard,
+  playing,
   listening,
   english,
   selected,
@@ -984,6 +993,7 @@ function ChoiceBoard({
 }: {
   item: PresentedItem;
   heard: boolean;
+  playing: boolean;
   listening: boolean;
   english: boolean;
   selected: string;
@@ -1014,12 +1024,13 @@ function ChoiceBoard({
               disabled={!item.promptAudioUrl}
               className="inline-flex items-center justify-center gap-gutter-sm min-h-[64px] px-gutter-xl rounded-full bg-primary-navy text-light-on-primary font-title text-title-md shadow-sm disabled:opacity-50"
             >
-              <span
-                className="material-symbols-outlined text-[30px] text-bright-gold"
-                aria-hidden="true"
-              >
-                volume_up
-              </span>
+              <Image
+                alt=""
+                unoptimized
+                width={32}
+                height={32}
+                src={art(playing ? 'interface-playing' : 'interface-listen')}
+              />
               <span>{english ? 'Play sound' : 'تشغيل الصوت'}</span>
             </button>
             <button
@@ -1095,6 +1106,7 @@ function ChoiceBoard({
               onClick={() => onSelect(option.token)}
               disabled={disabled || (listening && !heard)}
               aria-pressed={chosen}
+              data-choice=""
               className={`p-gutter-md rounded-2xl flex flex-col items-center gap-gutter-sm transition-[transform,border-color] duration-150 active:scale-[0.98] ${isCorrect ? 'bg-light-success-container/40 border-4 border-light-success' : isWrong ? 'bg-light-error-container/40 border-2 border-light-error' : chosen ? 'bg-pastel-butter border-4 border-primary-gold' : 'bg-light-surface-container-low border-2 border-light-outline-variant/50 hover:border-primary-gold'}`}
             >
               {option.imageUrl && (
@@ -1436,6 +1448,12 @@ function SentenceBoard({
               key={token.token}
               {...drag(token.token)}
               type="button"
+              style={{
+                backgroundImage: 'url(' + art('interface-tile') + ')',
+                backgroundSize: '108% 218%',
+                backgroundPosition: 'center',
+                color: '#093b54',
+              }}
               onClick={() => onAdd(token.token)}
               disabled={disabled}
               className="min-h-14 px-gutter-xl rounded-full bg-light-surface-container-low border-2 border-light-outline-variant text-primary-navy font-title text-title-lg hover:border-primary-gold transition-transform active:scale-[0.98]"
@@ -1507,6 +1525,7 @@ function VowelBoard({
               onClick={() => onSelect(option.token)}
               disabled={disabled}
               aria-pressed={chosen}
+              data-choice=""
               className={`min-h-32 rounded-2xl flex flex-col items-center justify-center gap-1 transition-[transform,border-color] active:scale-[0.98] ${correct ? 'bg-light-success-container/40 border-4 border-light-success' : wrong ? 'bg-light-error-container/40 border-2 border-light-error' : chosen ? 'bg-pastel-butter border-4 border-primary-gold' : 'bg-light-surface-container-low border-2 border-light-outline-variant/50 hover:border-primary-gold'}`}
             >
               <span
@@ -1615,7 +1634,7 @@ function MemoryBoard({
                     ))}
                 </>
               ) : (
-                <Image unoptimized alt="" width={82} height={82} src={art('travel-badge')} />
+                <Image unoptimized alt="" width={108} height={108} src={art('interface-back')} />
               )}
             </button>
           );

@@ -64,7 +64,7 @@ export function useGameAudio(itemId: string | undefined, english: boolean) {
     play,
     stop,
     heard: !!itemId && heard === itemId,
-    label: labels[state],
+    playing:state==='playing',label: labels[state],
     volume,
     change: (value: number) => {
       setVolume(value);

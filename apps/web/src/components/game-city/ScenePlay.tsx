@@ -138,9 +138,9 @@ export default function ScenePlay({
             {o.art ? (
               <Image unoptimized fill alt="" src={o.art} />
             ) : done(o) ? (
-              '✓'
+              <Image unoptimized fill alt="" src={art('interface-done')} />
             ) : locked(o) ? (
-              '◇'
+              <Image unoptimized fill alt="" src={art('interface-lock')} />
             ) : hunt ? (
               <Image unoptimized fill alt="" src={art('travel-lens')} />
             ) : (
@@ -241,12 +241,25 @@ export default function ScenePlay({
                   void send({ kind: 'explore', mode: 'travel', target: r.to, revision: s.revision })
                 }
               >
-                {!p.open ? t('مغلق · ', 'Locked · ') : '✦ '}
+                <Image
+                  alt=""
+                  width={30}
+                  height={30}
+                  className="inline-block"
+                  unoptimized
+                  src={art(
+                    !p.open ? 'interface-lock' : hunt ? 'interface-flag' : 'interface-branch'
+                  )}
+                />
+                {!p.open ? t('مغلق · ', 'Locked · ') : ' '}
                 {title(r)} {!hunt && r.chapter && <> · {en ? r.chapterEn : r.chapter}</>}
               </button>
             ))}
           </nav>
         </>
+      )}
+      {hunt && p.ending && !p.open && (
+        <Image alt="" unoptimized width={78} height={78} src={art('travel-chest')} />
       )}
       {p.open && p.ending && (
         <div className="ending">
@@ -284,6 +297,14 @@ export default function ScenePlay({
       {p.history.map((h) => (
         <details key={h.id}>
           <summary>
+            <Image
+              unoptimized
+              width={38}
+              height={38}
+              className="inline"
+              alt=""
+              src={art('objects-book')}
+            />
             {t('اقرأ مجددًا', 'Read again')} · {title(h)}
           </summary>
           <p dir="auto">{h.passage}</p>

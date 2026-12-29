@@ -1,0 +1,23 @@
+{
+  "idle": "actions-idle actions-breathe actions-idle actions-blink actions-idle",
+  "hello": "front angle wave front",
+  "up": "up1 up2 up3 up4",
+  "down": "down1 down2 down3 down4",
+  "walk": "stride1 stride2 stride3 stride4",
+  "run": "actions-run1 actions-run2 actions-run3 actions-run4",
+  "turn": "front angle right back",
+  "read": "actions-read1 actions-read2 actions-read3 actions-read4",
+  "find": "actions-reach1 actions-reach2 actions-reach3 actions-reach4",
+  "think": "front angle think",
+  "rest": "front sit",
+  "correct": "front wave @correct",
+  "retry": "angle think @retry",
+  "win": "front wave jump win",
+  "fly": "guide-up guide-glide guide-down guide-glide guide-land guide-idle",
+  "look": "guide-left guide-front guide-right guide-front guide-blink guide-front",
+  "point": "guide-idle guide-angle guide-point",
+  "cheer": "guide-up guide-glide guide-cheer",
+  "hint": "guide-angle guide-think guide-point",
+  "sleep": "guide-idle guide-blink guide-rest",
+  "hop": "guide-step guide-walk guide-step guide-idle"
+}
