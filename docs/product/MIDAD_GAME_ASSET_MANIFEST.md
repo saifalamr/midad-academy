@@ -1,0 +1,69 @@
+# Game City production manifest • E7.4.2 planning only
+
+## Reuse audit
+
+The repository contains 32 PNGs in `apps/web/public/stitch`. These are candidates for reuse in existing placements. Their presence alone confers no new derivative or redistribution rights. Check the source agreement before extending use. The older rendered figures have opaque surrounds and need art-direction review before use alongside 2D illustrations.
+
+| Base names (brace groups list alternatives) | Pixels | Existing use or candidate |
+|---|---|---|
+| midad-logo, hero_mascot_art | 1049×667, 951×694 | Transparent identity assets. Preserve logo geometry. Confirm mascot use |
+| world_{challenge_arena,listening_island,reading_castle,word_forest,writing_academy}, journey_island_letters, pet_habitat_garden | 1376×768 | Panorama and map cards. Check cropping before reuse |
+| game_world_{letters,pet,stories}, celebration_mascot | 1200×896 | Cover panels and completion |
+| avatar_{knight,lion,parrot,robot,scientist}_3d, student_avatar_zaid, teacher_{omar,sara}_avatar | 1024² | Existing identity tiles. Keep staff and student portraits in their current roles |
+| pet_{bird,dragon,falcon,rabbit}_3d, pet_fox_companion, badge_trophy_gold | 1024² | Existing companions, badge and rewards |
+| game_{camel,cat}_3d, lesson_sun_3d, placement_{apple,book} | 1024² | Potential word-picture cards after academic review |
+
+Retain the geometric player, vehicle and environment fallbacks for development checks. No bundled production pronunciation or narration library was established from public files. Inspect registered recordings and private assets with an authorized reviewer before commissioning audio. Hosted counts, rights and availability remain unknown.
+
+## Production briefs
+
+Each row identifies a reusable master family. Append the approved content ID, variant, pose and revision for each commissioned file. One reviewed object can serve matching, memory, story and hunt. Commission only uncovered uses. P0 supports the proposed first slice, P1 improves consistency, P2 is optional. No row establishes a final world or stage count.
+
+All rows require creator, source, original or licensed classification, evidence of educational use, adaptation and distribution scope, intended use and review decision. Retain signed voice releases for recordings. Reject fixtures and unresolved rights. Every visual needs art-direction, contrast, small-screen, keyboard and RTL review. Additional reviews below use A for academic, C for cultural, V for voice and S for spatial alignment. The owner approves style before variants. Dimensions are master pixels. + means transparent background, – means opaque. States are separate stills unless marked as motion.
+
+### Shared
+
+| ID / category | Destination and purpose | Size / aspect / alpha | Variants and states | Alternative | Priority / checks |
+|---|---|---|---|---|---|
+| MAP / panorama | City orientation | 2560×1440 16:9 – | Approved landscape, static | journey island | P1 CS |
+| REG / region | Landmark and paths | 2000×1200 5:3 – | Per region, static | world panoramas for noninteractive covers | P1 CS |
+| PIN / navigation | Stage and path legibility | 256² 1:1 + | Available, locked, current, completed, optional | Existing UI glyphs | P1 S |
+| COVER / panel | Introduction and stage summary | 1200×900 4:3 – | One crop per approved environment, static | game_world set | P1 C |
+| GUIDE / figure | Introductions and hints | 1024×1280 4:5 + | Neutral, pointing, encouraging, idle blink | hero mascot if cleared | P2 C |
+| OBJ / vocabulary | Picture answer, memory face, checkpoint or clue | 1024² 1:1 + | One clear referent per approved meaning, static | Existing word pictures | P0 AC |
+| HELP / feedback | Hint, retry, correct | 256² 1:1 + | Static symbols and optional fade | Existing feedback UI | P1 A |
+| END / celebration | Completion panel | 1200×900 4:3 – | Still with optional separate sparkles | celebration mascot | P2 C |
+| FX / sparkle | All completions | 256² 1:1 + | Short burst and still | CSS highlight | P2 S |
+
+### Engine-specific
+
+| ID / category | Destination and purpose | Size / aspect / alpha | Variants and states | Alternative | Priority / checks |
+|---|---|---|---|---|---|
+| GLYPH / tile | Letters and Madd reading surface | 512² 1:1 + | Rest, focus, selected | Live text and CSS preferred | P2 A |
+| SOUND / icon | Listening replay | 256² 1:1 + | Ready, playing, unavailable | Current audio controls | P2 A |
+| PAIR / card back | Memory and matching | 512² 1:1 – | Uniform back, turn, matched | Existing card UI and OBJ faces | P1 S |
+| SLOT / strip | Sentence insertion | 512×128 4:1 + | Empty, target, placed | Existing CSS positions | P2 A |
+| TILE / terrain | Maze movement | 512² 1:1 – | Ground, edge, wall, corner, intersection, static | Grid renderer | P1 S |
+| GATE / obstacle | Maze lock and exit | 512² 1:1 + | Closed, opening, open, exit | PIN and current gate | P1 S |
+| MOVE / sprite | Maze player | 512² 1:1 + | Four directions, idle and step | Geometric player | P1 CS |
+| ROAD / track | Racing distance | 2000×1200 5:3 – | Start, section, finish, static | Track renderer | P1 S |
+| RIDE / vehicle | Racing player | 512² 1:1 + | Idle, moving, stopped | Geometric vehicle | P1 CS |
+| STOP / marker | Racing checkpoint | 512² 1:1 + | Obstacle, waiting, cleared | GATE or PIN | P1 S |
+| SCENE / illustration | Stories and hunts | 2000×1200 5:3 – | Per unique location, static, object-free interaction zones | REG if coordinates align | P0 ACS |
+| FACE / portrait | Story dialogue | 1024² 1:1 + | Listening, speaking, happy, thoughtful | Approved GUIDE crops | P0 AC |
+| FIND / clue | Hunt and interactive story objects | 512² 1:1 + | Hidden context, revealed, collected | OBJ with UI overlay | P0 AS |
+| GOAL / destination | Hunt conclusion | 1024² 1:1 + | Sealed and revealed educational objective | END panel | P1 ACS |
+
+### Audio
+
+Audio has no image aspect, alpha or animation. Use separate mono PCM16 WAV takes, 24 or 48 kHz, under 5 MiB each. Maintain transcript, locale, speaker, recording date, consent and usage links. Reuse a take only when the reading and context agree.
+
+| ID / category | Destination | Variants and fallback | Priority / checks |
+|---|---|---|---|
+| VO-L / pronunciation | Letters, listening, Madd | Per approved phonetic context. Review existing takes first | P0 AV |
+| VO-W / prompt | Vocabulary and checkpoint listening | Per approved word or phrase. Reuse VO-L only for identical prompts | P0 AV |
+| VO-S / narration | Sentences, dialogue and passages | Per speaker and scene. Keep readable passage available | P1 ACV |
+| VO-H / clue | Hunt and maze | Per clue. Prefer equivalent approved text where permitted | P1 AV |
+| SFX / decoration | Optional movement and feedback | One quiet cue each for turn, unlock, discovery. Silence is acceptable | P2 C |
+
+See [art specifications](MIDAD_GAME_ART_BIBLE.md) for anchors, naming, output budgets and motion. Confirm rendering slots with engineering before ordering variants. The manifest includes future art needs beyond the currently bindable fields.
