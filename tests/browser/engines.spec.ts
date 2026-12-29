@@ -324,10 +324,16 @@ test('E7.3.2 author previews and saves both spatial drafts without student progr
       await expect(editor.getByTestId('spatial')).toBeVisible();
       await editor.locator('[data-cell="1"]').click();
       await expect(editor.getByTestId('checkpoint')).toBeVisible();
-      if (process.env.MIDAD_REVIEW_DIR)
+      if (process.env.MIDAD_REVIEW_DIR) {
+        // The editor scrolls inside a 90vh dialog. Fit its contents in the review capture.
+        const viewport = page.viewportSize()!;
+        await page.setViewportSize({ width: 1440, height: 2800 });
+        await editor.scrollIntoViewIfNeeded();
         await editor.screenshot({
           path: process.env.MIDAD_REVIEW_DIR + '/' + type + '-editor.png',
         });
+        await page.setViewportSize(viewport);
+      }
       const draft = page.waitForResponse(
         (r) => r.url().endsWith(game.id + '/versions') && r.request().method() === 'POST'
       );
@@ -342,7 +348,11 @@ test('E7.3.2 author previews and saves both spatial drafts without student progr
       expect(
         (updated.versions[0].content as ReturnType<typeof spatialFixture>).board.rows[2][0]
       ).toBe('#');
-      expect(await db.educationalGameAttempt.count({ where: { versionId:{in:updated.versions.map(v=>v.id)} } })).toBe(0);
+      expect(
+        await db.educationalGameAttempt.count({
+          where: { versionId: { in: updated.versions.map((v) => v.id) } },
+        })
+      ).toBe(0);
     }
   } finally {
     await db.$disconnect();
