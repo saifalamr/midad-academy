@@ -1,3 +1,4 @@
+import {page,cleared} from '../lib/scenes'
 import {initial,action,ready} from '../lib/spatial'
 import {readState,transition} from '../lib/spatial-transition'
 import {allowedStage,lockWorld,recordProgress} from '../lib/adventure';
@@ -29,7 +30,7 @@ async function lockParticipation(tx:Prisma.TransactionClient,attempt:{id:string;
 }
 const startBody = z.object({recover:z.boolean().optional(),restartId:z.string().cuid().optional(),stageKey:z.string().min(1).max(80).optional(),attemptNo:z.number().int().positive().optional(), courseId: z.string().cuid().optional(), assignmentId: z.string().cuid().optional() }).strict();
 const answerBody = z.object({ itemId: z.string().min(1).max(80), response: z.unknown() }).strict();
-const playableTypes = new Set(['LETTER_RECOGNITION', 'LISTENING_SOUND', 'WORD_MATCHING', 'SENTENCE_BUILDING', 'VOWEL_MADD', 'MEMORY_MATCHING','LANGUAGE_MAZE','WORD_RACING']);
+const playableTypes = new Set(['LETTER_RECOGNITION', 'LISTENING_SOUND', 'WORD_MATCHING', 'SENTENCE_BUILDING', 'VOWEL_MADD', 'MEMORY_MATCHING','LANGUAGE_MAZE','WORD_RACING','INTERACTIVE_STORY','TREASURE_HUNT']);
 
 export async function gamePlayRoutes(app: FastifyInstance) {
   await gameHomeworkRoutes(app);
@@ -150,7 +151,7 @@ export async function gamePlayRoutes(app: FastifyInstance) {
   function attemptView(attempt: NonNullable<Awaited<ReturnType<typeof loadAttempt>>>) {
     const content = parseGameContent(attempt.version.content, attempt.version.game.type);
     const matched = new Set(attempt.answers.filter((answer) => answer.correct).flatMap((answer) => { const response = answer.response as { wordToken?: string; imageToken?: string }; return [response.wordToken, response.imageToken].filter((token): token is string => Boolean(token)); }));
-    return { data: { attemptId: attempt.id,...('board' in content?{board:content.board,state:readState(attempt.presentation)}:{}),stageKey:attempt.stage?.key, assignmentId: attempt.classroomAssignmentId, status: attempt.status, pausedAt: attempt.pausedAt, gameId: attempt.version.gameId, gameTitle: attempt.version.game.title, gameType: attempt.version.game.type, score: attempt.score, maxScore: attempt.maxScore, content: presentGame(content, parsePresentation(attempt.presentation), matched), answers: attempt.answers.map((answer) => ({ itemId: answer.itemId, response: answer.response, correct: answer.correct, points: answer.points })) } };
+    return { data: { attemptId: attempt.id,...('board' in content?{...('scenes' in content.board?{scene:page(content.board,readState(attempt.presentation))}:{board:content.board}),state:readState(attempt.presentation)}:{}),stageKey:attempt.stage?.key, assignmentId: attempt.classroomAssignmentId, status: attempt.status, pausedAt: attempt.pausedAt, gameId: attempt.version.gameId, gameTitle: attempt.version.game.title, gameType: attempt.version.game.type, score: attempt.score, maxScore: attempt.maxScore, content: presentGame(content, parsePresentation(attempt.presentation), matched), answers: attempt.answers.map((answer) => ({ itemId: answer.itemId, response: answer.response, correct: answer.correct, points: answer.points })) } };
   }
   app.get<{ Params: { id: string } }>('/attempts/:id/result', { preHandler: [app.authenticate] }, async (request, reply) => {
     if (request.user.role !== 'STUDENT') return reply.code(403).send({ error: 'Student access required' });
@@ -221,11 +222,11 @@ export async function gamePlayRoutes(app: FastifyInstance) {
   // Admin simulation never touches a real attempt, grade, activity interval or reward.
   app.post('/spatial/preview',{preHandler:[app.authenticate]},async request=>{
     if(request.user.role!=='ADMIN')throw httpError(403,'Administrator required')
-    const body=z.object({type:z.enum(['LANGUAGE_MAZE','WORD_RACING']),content:z.unknown(),presentation:z.unknown().optional(),action:action.optional()}).strict().parse(request.body)
+    const body=z.object({type:z.enum(['LANGUAGE_MAZE','WORD_RACING','INTERACTIVE_STORY','TREASURE_HUNT']),content:z.unknown(),presentation:z.unknown().optional(),action:action.optional()}).strict().parse(request.body)
     const config=parseGameContent(body.content,body.type)
     if(!('board' in config))throw httpError(400,'Invalid board')
     const simulation=body.action?transition(config,body.presentation,body.action):{presentation:{...createPresentation(config),spatial:initial(config.board)},answer:undefined}
-    return {data:{board:config.board,content:presentGame(config,simulation.presentation),presentation:simulation.presentation,state:simulation.presentation.spatial,correct:simulation.answer?.correct}}
+    return {data:{...('scenes' in config.board?{scene:page(config.board,simulation.presentation.spatial)}:{board:config.board}),content:presentGame(config,simulation.presentation),presentation:simulation.presentation,state:simulation.presentation.spatial,correct:simulation.answer?.correct}}
   })
   app.post<{Params:{id:string}}>('/attempts/:id/spatial',{preHandler:[app.authenticate]},async request=>{
     if(request.user.role!=='STUDENT')throw httpError(403,'Student required')
@@ -248,7 +249,7 @@ export async function gamePlayRoutes(app: FastifyInstance) {
       if(answer?.correct)await tx.educationalGameAnswer.create({data:{attemptId:id,itemId:answer.answerKey,correct:true,response:answer.response,points:answer.points}})
       const score=current.score+(answer?.points??0)
       await tx.educationalGameAttempt.update({where:{id},data:{score,presentation:presentation as unknown as Prisma.InputJsonValue}})
-      return {data:{state:presentation.spatial,correct:answer?.correct,score}}
+      return {data:{...('scenes' in config.board?{scene:page(config.board,presentation.spatial)}:{}),state:presentation.spatial,correct:answer?.correct,score}}
     })
   })
   app.post<{ Params: { id: string } }>('/attempts/:id/answers', { preHandler: [app.authenticate] }, async (request, reply) => {
@@ -300,7 +301,9 @@ export async function gamePlayRoutes(app: FastifyInstance) {
       if(locked.pausedAt)throw httpError(409,'Resume first')
       if('board' in content){
         const state=readState(locked.presentation)
-        if(content.board.rows.join('')[state.at]!=='E'||!ready(content.board,state))throw httpError(409,'Finish the course first')
+        if('scenes' in content.board){
+ if(!content.board.scenes[state.at].ending||!cleared(content.board,state)||answered!==content.items.length)throw httpError(409,'Complete the scene first')
+ }else if(content.board.rows.join('')[state.at]!=='E'||!ready(content.board,state))throw httpError(409,'Finish the course first')
       }
       const finished=await completeGameAttempt(tx,id);
       if(attempt.stageId&&finished.newlyCompleted){

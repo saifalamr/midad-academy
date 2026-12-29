@@ -1,3 +1,4 @@
+import { sceneAction, type book } from './scenes';
 import { z } from 'zod';
 import { httpError } from './access';
 
@@ -46,10 +47,13 @@ export const spatialState = z.object({
   revision: z.number().int().nonnegative(),
   solved: z.array(ref).max(40),
   collected: z.array(cell).max(80),
+  found: z.array(ref).max(384).optional(),
+  trail: z.array(cell).max(32).optional(),
   misses: z.number().int().nonnegative(),
 });
 type State = z.infer<typeof spatialState>;
 export const action = z.discriminatedUnion('kind', [
+  sceneAction,
   z
     .object({
       kind: z.literal('move'),
@@ -69,9 +73,12 @@ export const action = z.discriminatedUnion('kind', [
     })
     .strict(),
 ]);
-export function initial(board: Board): State {
+export function initial(board: Board | z.infer<typeof book>): State {
   return {
-    at: board.rows.join('').indexOf('S'),
+    at:
+      'scenes' in board
+        ? board.scenes.findIndex((n) => n.id === board.entry)
+        : board.rows.join('').indexOf('S'),
     revision: 0,
     solved: [],
     collected: [],

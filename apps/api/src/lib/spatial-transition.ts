@@ -1,3 +1,4 @@
+import { explore } from './scenes';
 import { z } from 'zod';
 import { httpError } from './access';
 import type { EducationalGameContent } from './educational-games';
@@ -15,10 +16,19 @@ export function transition(
   if (body.revision !== state.revision) throw httpError(409, 'Restore progress / استعد التقدم');
   const { board } = content;
   let answer: ReturnType<typeof validatePresentedAnswer> | undefined;
-  if (body.kind === 'move') move(board, state, body.steps, content.type === 'WORD_RACING');
-  else {
+  if (body.kind === 'explore') {
+    if (!('scenes' in board)) throw httpError(409, 'Invalid scene');
+    explore(board, state, body);
+  } else if (body.kind === 'move') {
+    if (!('rows' in board)) throw httpError(409, 'Invalid move');
+    move(board, state, body.steps, content.type === 'WORD_RACING');
+  } else {
     if (
-      !board.checks.some((c) => c.at === state.at && c.id === body.itemId) ||
+      !('scenes' in board
+        ? board.scenes[state.at].objects.some(
+            (o) => o.item === body.itemId && state.found?.includes(o.id)
+          )
+        : board.checks.some((c) => c.at === state.at && c.id === body.itemId)) ||
       state.solved.includes(body.itemId)
     )
       throw httpError(409, 'Unavailable checkpoint / محطة غير متاحة');
@@ -29,7 +39,7 @@ export function transition(
     }
     if (answer.correct) {
       state.solved.push(body.itemId);
-      if (content.type === 'WORD_RACING') coast(board, state);
+      if ('rows' in board && content.type === 'WORD_RACING') coast(board, state);
     } else state.misses++;
   }
   state.revision++;

@@ -1,3 +1,4 @@
+import {book,validateBook} from './scenes'
 import { boardSchema,validateBoard } from './spatial';
 import { z } from 'zod';
 
@@ -20,6 +21,7 @@ const memoryItem = z.object({ ...common, pairs: z.array(z.object({ id, front: pr
 const checkpointChoice=z.object({...choiceItem.innerType().shape,activity:z.enum(['LISTENING_SOUND','VOWEL_MADD']).optional()}).strict().refine(i=>!i.activity||!!i.promptAudioUrl,'Audio required').refine(({activity:_activity,...value})=>choiceItem.safeParse(value).success,'Invalid option')
 const activities=z.array(z.union([checkpointChoice,sentenceItem])).min(1).max(40)
 const content = z.discriminatedUnion('type', [
+  z.object({type:z.literal('INTERACTIVE_STORY'),items:activities,board:book}).strict(),z.object({type:z.literal('TREASURE_HUNT'),items:activities,board:book}).strict(),
   z.object({type:z.literal('LANGUAGE_MAZE'),items:activities,board:boardSchema}).strict(),
   z.object({type:z.literal('WORD_RACING'),items:activities,board:boardSchema}).strict(),
   z.object({ type: z.literal('LETTER_RECOGNITION'), items: z.array(choiceItem).min(1).max(100) }).strict(),
@@ -34,7 +36,8 @@ export function parseGameContent(value: unknown, expectedType: EducationalGameCo
   const parsed = content.parse(value);
   if (parsed.type !== expectedType) throw new Error('Game type does not match its content');
   if (new Set(parsed.items.map((item) => item.id)).size !== parsed.items.length) throw new Error('Game item IDs must be unique');
-  if ('board' in parsed) validateBoard(parsed.board,parsed.items.map(item=>item.id),parsed.type==='WORD_RACING')
+  if ('board' in parsed&&'scenes' in parsed.board) validateBook(parsed.board,parsed.items.map(i=>i.id),parsed.type==='TREASURE_HUNT')
+  else if ('board' in parsed&&'rows' in parsed.board) validateBoard(parsed.board,parsed.items.map(item=>item.id),parsed.type==='WORD_RACING')
   return parsed;
 }
 // Answer validation stays on the server; clients never submit scores or correct answers.
