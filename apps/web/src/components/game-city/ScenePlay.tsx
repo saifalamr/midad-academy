@@ -1,5 +1,6 @@
 'use client';
 import { useState, useRef } from 'react';
+import { art } from './AdventureArt';
 import Image from 'next/image';
 import type { PresentedItem } from './data';
 import type { Position, Turn, Command } from './SpatialBoard';
@@ -115,80 +116,15 @@ export default function ScenePlay({
         <h2>{title(p)}</h2>
       </header>
       <div className="illustration" dir="ltr" key={p.id}>
-        <svg viewBox="0 0 400 240" preserveAspectRatio="none" aria-hidden="true">
-          {hunt ? (
-            <g>
-              <rect width="400" height="240" fill="#228fa2" />
-              {[20, 70, 120, 170, 220].map((y) => (
-                <path
-                  key={y}
-                  d={
-                    'M0 ' + y + ' q20 -9 40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0'
-                  }
-                  fill="none"
-                  stroke="#74d5d8"
-                  strokeWidth="3"
-                />
-              ))}
-              <path
-                d="M35 126Q55 48 148 65T288 54Q346 25 371 108T321 206Q263 222 212 181T92 207Q20 208 35 126"
-                fill="#ffdc90"
-                stroke="#b5ebdc"
-                strokeWidth="7"
-              />
-              <path
-                d="M90 163Q73 97 168 128T277 125T313 148"
-                stroke="#ac5837"
-                strokeDasharray="6 7"
-                strokeWidth="4"
-                fill="none"
-              />
-              <path d="M193 106L177 60 210 40 241 68 221 106Z" fill="#22846e" />
-              <path d="M206 54L213 109" stroke="#885639" strokeWidth="11" />
-              <circle cx="57" cy="41" r="28" fill="#fff5d1" stroke="#b76925" strokeWidth="4" />
-              <path d="M45 56L51 32 70 23 63 48Z" fill="#173e60" />
-              <path d="M45 56L51 32 63 48Z" fill="#f57039" />
-              {p.ending && p.open && (
-                <g>
-                  <rect
-                    x="152"
-                    y="108"
-                    width="96"
-                    height="68"
-                    rx="14"
-                    fill="#bd5c21"
-                    stroke="#ffba25"
-                    strokeWidth="7"
-                  />
-                  <path d="M152 138H248 M200 122V152" stroke="#ffe483" strokeWidth="12" />
-                  <path
-                    d="M200 55L207 74 226 80 207 86 200 104 193 86 174 80 193 74Z"
-                    fill="#fff5af"
-                  />
-                </g>
-              )}
-            </g>
-          ) : (
-            <g>
-              <circle cx="310" cy="50" r="30" fill="#ffdf85" />
-              <path d="M0 150L98 49 228 171 318 95 400 162V240H0Z" fill="#559aa2" />
-              <path d="M0 144Q90 99 210 157T400 145V240H0Z" fill="#28ab90" />
-              <path d="M0 195Q82 144 198 191T400 170V240H0Z" fill={hunt ? '#edbf7a' : '#bde08e'} />
-              <path
-                d="M183 240Q315 195 199 166T195 139"
-                stroke="#fff4c4"
-                strokeWidth="12"
-                strokeDasharray={hunt ? '10 6' : 'none'}
-                fill="none"
-              />
-              <path d="M118 145V98H166V145Z" fill="#fff3d8" />
-              <path d="M107 100L142 72 177 100Z" fill="#ec7756" />
-              <path d="M134 145V121Q142 109 150 121V145" fill="#275372" />
-              {p.ending && <path d="M0 184 Q72 157 180 189 T400 191V240H0Z" fill="#4ebbd2" />}
-            </g>
-          )}
-        </svg>
-        {p.background && <Image unoptimized fill alt="" src={p.background} />}
+        <Image
+          unoptimized
+          fill
+          alt=""
+          style={{ objectFit: 'cover' }}
+          src={
+            p.background || art(p.ending ? 'end-finish' : hunt ? 'places-library' : 'places-court')
+          }
+        />
         {p.objects.map((o, i) => (
           <button
             key={o.id}
@@ -206,7 +142,7 @@ export default function ScenePlay({
             ) : locked(o) ? (
               '◇'
             ) : hunt ? (
-              '✧'
+              <Image unoptimized fill alt="" src={art('travel-lens')} />
             ) : (
               (i + 1).toLocaleString(en ? 'en' : 'ar')
             )}
@@ -314,6 +250,7 @@ export default function ScenePlay({
       )}
       {p.open && p.ending && (
         <div className="ending">
+          {hunt && <Image alt="" unoptimized width={96} height={96} src={art('travel-opened')} />}
           <strong>
             ✦ {hunt ? t('وجدت الكنز!', 'Treasure found!') : t('نهاية القصة', 'Story ending')} ✦
           </strong>
@@ -326,7 +263,17 @@ export default function ScenePlay({
       )}
       {p.journal.length > 0 && (
         <details>
-          <summary>{t('سجل الاكتشافات', 'Discovery journal')}</summary>
+          <summary>
+            <Image
+              unoptimized
+              width={44}
+              height={44}
+              className="inline-block"
+              alt=""
+              src={art('travel-journal')}
+            />
+            {t('سجل الاكتشافات', 'Discovery journal')}
+          </summary>
           {p.journal.map((o) => (
             <p key={o.id}>
               {title(o)} · <bdi>{o.clue}</bdi>

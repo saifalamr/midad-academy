@@ -68,3 +68,23 @@ export async function measureArt(page: Page, engine: string, world: string, game
     await cdp.detach();
   };
 }
+export async function captureJourney(page: Page, engine: string) {
+  const root = process.env.MIDAD_FRAMES;
+  if (!root) return;
+  const session = await page.context().newCDPSession(page);
+  const { mkdirSync, writeFileSync } = await import('node:fs');
+  const dir = root + '/' + engine;
+  mkdirSync(dir, { recursive: true });
+  let i = 0;
+  session.on('Page.screencastFrame', ({ sessionId, data, metadata }) => {
+    void session.send('Page.screencastFrameAck', { sessionId }).catch(() => {});
+    const file = String(i++).padStart(5, '0') + '.jpg';
+    writeFileSync(dir + '/' + file, Buffer.from(data, 'base64'));
+    appendFileSync(dir + '/times', file + ' ' + metadata.timestamp + '\n');
+  });
+  await session.send('Page.startScreencast', { format: 'jpeg', quality: 89, maxHeight: 980 });
+  return async () => {
+    await session.send('Page.stopScreencast');
+    await session.detach();
+  };
+}

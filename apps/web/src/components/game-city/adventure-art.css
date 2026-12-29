@@ -1,0 +1,135 @@
+.adventure-vista {
+  width: 100%;
+  min-width: 0;
+}
+.adventure-view {
+  background: #e7f1f5 center 58% / cover;
+  border-radius: 22px;
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  height: clamp(86px, 12vw, 158px);
+  padding: 0 6%;
+  box-shadow: inset 0 -22px 30px #06293b50;
+}
+.adventure-view img {
+  height: 100%;
+  width: auto;
+  filter: drop-shadow(0 4px 3px #06293b77);
+}
+.adventure-view > img:last-child {
+  height: 65%;
+}
+.adventure-vista summary {
+  cursor: pointer;
+  font-size: 0.88rem;
+  padding: 0.55rem;
+  width: fit-content;
+}
+.adventure-vista label {
+  display: inline-flex;
+  gap: 0.6rem;
+  align-items: center;
+  padding: 0.5rem;
+  flex-wrap: wrap;
+}
+.adventure-vista select {
+  background: #fdf5e6;
+  color: #093b54;
+  padding: 0.5rem;
+  border-radius: 12px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .memory-grid [data-revealed='true'] {
+    animation: reveal-card 0.25s ease-out;
+  }
+  @keyframes reveal-card {
+    from {
+      transform: perspective(450px) rotateY(65deg);
+    }
+  }
+}
+.city-atlas {
+  border-radius: 22px;
+  overflow: auto;
+  max-width: 100%;
+  width: 100%;
+  background: #e7f1f5;
+  color: #093b54;
+}
+.city-atlas > div {
+  min-width: 610px;
+}
+.city-atlas a {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 46px;
+  min-height: 46px;
+  background: #06293be8;
+  color: #fff;
+  border: 2px solid #f3ab3c;
+  border-radius: 18px;
+  padding: 4px 8px;
+}
+.city-atlas bdi {
+  font-weight: bold;
+  font-size: 14px;
+  max-width: 95px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.city-atlas a:is(:hover, :focus-visible) {
+  background: #093b54;
+  outline: 4px solid white;
+  z-index: 2;
+}
+.city-atlas button,
+.path-jump {
+  padding: 10px;
+  min-height: 44px;
+  border-radius: 14px;
+  background: #093b54;
+  color: white;
+  margin: 3px;
+  display: inline-block;
+}
+.map-guide {
+  position: absolute;
+  bottom: 2%;
+  left: 3%;
+  width: 12%;
+  pointer-events: none;
+}
+.path-jump[aria-current='step'] {
+  outline: 3px solid #e29526;
+}
+[id^='region-'],
+[id^='stage-'],
+[id^='world-'] {
+  scroll-margin-block: 6rem;
+}
+.engine-play main button[aria-pressed],
+.engine-play main button[draggable='true'] {
+  box-shadow: 0 4px 0 #093b5438;
+}
+.engine-play main button[aria-pressed='true'] {
+  outline: 3px solid #e29526;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [id^='region-']:focus,
+  [id^='stage-']:focus,
+  .engine-play main button[aria-pressed='true'] {
+    animation: arrive 0.32s ease-out;
+  }
+  @keyframes arrive {
+    from {
+      opacity: 0.65;
+      transform: translateY(5px);
+    }
+  }
+}

@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import { Actor, art, useSettings } from './AdventureArt';
 import Image from 'next/image';
 import { useGameAudio } from './useGameAudio';
 import type { Page } from './ScenePlay';
@@ -31,35 +32,19 @@ export type Command =
 export type Turn = { scene?: Page; state: Position; score: number; correct?: boolean };
 const arrows = { up: '↑', left: '←', down: '↓', right: '→' };
 const directions = Object.keys(arrows) as Direction[];
-function Marker({ race }: { race: boolean }) {
-  return race ? (
-    <svg viewBox="0 0 64 56" aria-hidden="true">
-      <path fill="#123553" d="M7 10h15v36H7zm34 0h13v36H41z" />
-      <path fill="#ff9441" stroke="#883b38" strokeWidth="2" d="M5 15h29l22 5q10 8 0 16l-22 5H5z" />
-      <path fill="#fdedb1" d="M6 24h50v8H6z" />
-      <path fill="#166282" stroke="white" strokeWidth="2" d="M24 19q21 0 17 12-1 7-17 6-8-9 0-18" />
-      <rect x="2" y="11" width="8" height="34" rx="3" fill="#eb5154" />
-    </svg>
-  ) : (
-    <svg viewBox="0 0 60 64" aria-hidden="true">
-      <ellipse cx="30" cy="56" rx="19" ry="5" fill="#0b485d44" />
-      <path d="M16 55V36h28v19l-14-5z" fill="#144772" />
-      <path
-        d="M9 9l13 6a28 28 0 0 1 16 0l13-6-2 24q-18 25-38 0z"
-        fill="#ff963f"
-        stroke="#843b2c"
-        strokeWidth="2"
-      />
-      <path d="M11 29q10-7 19 7 9-14 19-7-5 15-19 16T11 29" fill="#fff6cb" />
-      <path d="M13 44q17 9 34 0" stroke="#eb5554" strokeWidth="6" fill="none" />
-      {[20, 40].map((cx) => (
-        <circle key={cx} cx={cx} cy="27" r="3" fill="#182939" />
-      ))}
-      <path d="M26 35h8l-4 4z" fill="#182939" />
-    </svg>
+function terrain(rows: string[], i: number) {
+  const w = rows[0].length,
+    x = i % w,
+    y = Math.floor(i / w);
+  const sides = [rows[y - 1]?.[x], rows[y][x + 1], rows[y + 1]?.[x], rows[y][x - 1]].map(
+    (c) => c === '#'
   );
+  const count = sides.filter(Boolean).length;
+  if (count === 4) return 'cross';
+  if (count === 3) return 'tee';
+  if (count === 2 && sides[0] !== sides[2]) return 'corner';
+  return count ? 'wall' : 'block';
 }
-
 export default function SpatialBoard({
   board: b,
   state: s,
@@ -84,6 +69,13 @@ export default function SpatialBoard({
   const t = (ar: string, english: string) => (en ? english : ar);
   const n = (v: number) => v.toLocaleString(en ? 'en' : 'ar');
   const [order, arrange] = useState<string[]>([]);
+  const artHero = art(useSettings().hero + '-back');
+  const [direction, face] = useState<Direction>();
+  useEffect(() => {
+    if (!direction) return;
+    const timer = setTimeout(() => face(undefined), 560);
+    return () => clearTimeout(timer);
+  }, [direction, s.revision]);
   const [notice, say] = useState('');
   const [sending, setSending] = useState(false);
   const sendingRef = useRef(false);
@@ -126,6 +118,7 @@ export default function SpatialBoard({
     setSending(true);
     try {
       const result = await act(cmd);
+      if (cmd.kind === 'move') face(cmd.steps.at(-1));
       arrange([]);
       say(
         result.correct === false
@@ -242,12 +235,44 @@ export default function SpatialBoard({
             const checkpoint = b.checks.find((c) => c.at === i);
             const isSolved = checkpoint && s.solved.includes(checkpoint.id);
             return tile === '#' ? (
-              <span key={i} className="rock" aria-hidden="true" />
+              <span
+                key={i}
+                className="rock"
+                style={{
+                  backgroundImage:
+                    'url(' + art(race ? 'travel-barrier' : 'garden-' + terrain(b.rows, i)) + ')',
+                }}
+                aria-hidden="true"
+              />
             ) : (
               <button
                 type="button"
                 key={i}
                 data-cell={i}
+                style={{
+                  backgroundImage:
+                    'url(' +
+                    art(
+                      gate
+                        ? locked(i)
+                          ? 'garden-closed'
+                          : 'garden-open'
+                        : race
+                          ? tile === 'E'
+                            ? 'travel-finish'
+                            : tile === 'S'
+                              ? 'travel-start'
+                              : 'travel-road'
+                          : tile === 'E'
+                            ? 'garden-exit'
+                            : tile === 'S'
+                              ? 'garden-entry'
+                              : checkpoint
+                                ? 'garden-pad'
+                                : 'garden-floor'
+                    ) +
+                    ')',
+                }}
                 disabled={disabled}
                 className={'trail ' + (tile === 'E' ? 'end' : '')}
                 aria-label={cellName(i)}
@@ -282,8 +307,22 @@ export default function SpatialBoard({
           >
             {b.player ? (
               <Image src={b.player} alt="" unoptimized width={86} height={86} />
+            ) : race ? (
+              <Image
+                unoptimized
+                src={art(direction ? 'travel-breeze' : 'travel-cart')}
+                alt=""
+                width={86}
+                height={86}
+              />
+            ) : direction === 'up' ? (
+              <Image unoptimized src={artHero} alt="" width={86} height={86} />
             ) : (
-              <Marker race={race} />
+              <Actor
+                key={s.revision}
+                action={direction ? 'walk' : 'idle'}
+                reverse={direction === 'left'}
+              />
             )}
           </div>
         </div>

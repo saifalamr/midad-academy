@@ -1,4 +1,4 @@
-import { measureArt } from './fixtures/art-metrics';
+import { captureJourney, measureArt } from './fixtures/art-metrics';
 import { expect, test } from '@playwright/test';
 import { PrismaClient, EducationalGameType } from '@prisma/client';
 import { previewLogin } from './fixtures/preview-auth';
@@ -139,6 +139,23 @@ for (const type of Object.values(EducationalGameType)) {
         const play = page.locator('.engine-play');
         await play.waitFor();
         await metrics?.();
+        const vista = page.getByTestId('vista');
+        await expect(vista).toBeVisible();
+        await expect
+          .poll(() =>
+            vista
+              .locator('img')
+              .evaluateAll(
+                (els) => els.filter((el) => (el as HTMLImageElement).naturalWidth === 280).length
+              )
+          )
+          .toBe(2);
+        if (type === 'LANGUAGE_MAZE') {
+          await vista.locator('summary').click();
+          await vista.locator('select').selectOption('girl');
+          await vista.locator('summary').click();
+          await expect(vista.locator('img').first()).toHaveAttribute('src', /girl-/);
+        }
         await expect(play).toBeVisible();
         await page.reload();
         await expect(play).toBeVisible();
@@ -156,7 +173,7 @@ for (const type of Object.values(EducationalGameType)) {
         for (const lang of ['ar', 'en']) {
           if (lang === 'en') await btn('Switch to English').first().click();
           await expect(play).toHaveAttribute('dir', lang === 'en' ? 'ltr' : 'rtl');
-          for (const width of [320, 390, 768, 1440]) {
+          for (const width of [320, 390, 430, 768, 1024, 1440]) {
             await page.setViewportSize({ width, height: 900 });
             await expect(play).toBeVisible();
             expect(
@@ -168,6 +185,13 @@ for (const type of Object.values(EducationalGameType)) {
         }
         await page.setViewportSize({ width: 390, height: 900 });
         await expect(page).toHaveURL(new RegExp(attemptId));
+        const stop = await captureJourney(page, type);
+        if (stop || spatial) await page.emulateMedia({ reducedMotion: 'no-preference' });
+        if (spatial) {
+          await expect(vista.locator('img').last()).toHaveAttribute('src', /guide-right/, {
+            timeout: 6500,
+          });
+        }
         if (type === 'LETTER_RECOGNITION') {
           // Simulate the server committing an answer before the response is lost.
           await page.route(
@@ -311,6 +335,10 @@ for (const type of Object.values(EducationalGameType)) {
         await expect(page).toHaveURL(new RegExp(attemptId + '/result$'));
         await expect(page.getByText('Accuracy', { exact: true })).toBeVisible();
         await shot('result');
+        if (stop) {
+          await page.waitForTimeout(1300);
+          await stop();
+        }
         const result = await saved();
         expect(result.status).toBe('COMPLETE');
         expect(result.score).toBe(result.maxScore);

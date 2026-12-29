@@ -112,7 +112,46 @@ export default function AdventureMap({ id, en }: { id: string; en: boolean }) {
         {progress('world')}
       </summary>
       {data && (
-        <small>{[data.world.objective, data.world.difficulty].filter(Boolean).join(' · ')}</small>
+        <div>
+          {data.regions.map((r) => (
+            <button
+              className="path-jump"
+              key={r.key}
+              onClick={() => document.getElementById('region-' + id + '-' + r.key)?.focus()}
+            >
+              {title(r)}
+            </button>
+          ))}
+          {data.stages.map((s, i) => (
+            <button
+              key={s.key}
+              className="path-jump"
+              aria-current={data.continuation === s.key ? 'step' : undefined}
+              aria-label={
+                title(s) +
+                ' · ' +
+                (s.completed
+                  ? t('مكتملة', 'Completed')
+                  : s.reason
+                    ? t('مقفلة', 'Locked')
+                    : t('متاحة', 'Available'))
+              }
+              onClick={() => document.getElementById('stage-' + id + '-' + s.key)?.focus()}
+            >
+              <span className="material-symbols-outlined" aria-hidden>
+                {s.completed
+                  ? 'check_circle'
+                  : s.reason
+                    ? 'lock'
+                    : data.continuation === s.key
+                      ? 'location_on'
+                      : 'flag'}
+              </span>{' '}
+              {n(i + 1)}
+            </button>
+          ))}
+          <small>{[data.world.objective, data.world.difficulty].filter(Boolean).join(' · ')}</small>
+        </div>
       )}
       {!data ? (
         <p role="status">
@@ -120,7 +159,7 @@ export default function AdventureMap({ id, en }: { id: string; en: boolean }) {
         </p>
       ) : (
         [null, ...data.regions].map((r) => (
-          <section key={r?.key ?? ''}>
+          <section tabIndex={-1} id={'region-' + id + '-' + r?.key} key={r?.key ?? ''}>
             {r && (
               <>
                 <h3 className="font-bold">{title(r)}</h3>
@@ -131,7 +170,12 @@ export default function AdventureMap({ id, en }: { id: string; en: boolean }) {
             {data.stages
               .filter((s) => s.region === (r?.key ?? null))
               .map((s) => (
-                <div key={s.key} className="my-3 border-s-4 ps-3">
+                <div
+                  tabIndex={-1}
+                  id={'stage-' + id + '-' + s.key}
+                  key={s.key}
+                  className="my-3 border-s-4 ps-3"
+                >
                   <h4 className="font-bold">
                     {s.completed ? '✓ ' : ''}
                     {title(s)}

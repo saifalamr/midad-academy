@@ -26,6 +26,7 @@ const nextConfig = {
   },
   async headers() {
     return [
+      { source: '/game-art/v1/:path*', headers: [{ key: 'Cache-Control', value: 'public, max-age=86400' }] },
       {
         source: '/:path*',
         headers: [

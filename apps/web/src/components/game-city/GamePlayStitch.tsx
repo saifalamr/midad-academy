@@ -1,4 +1,5 @@
 'use client';
+import { Vista, art } from './AdventureArt';
 import ScenePlay from './ScenePlay';
 import SpatialBoard, { type Turn, type Command } from './SpatialBoard';
 import { useGameAudio } from './useGameAudio';
@@ -39,6 +40,9 @@ export default function GamePlayStitch({ gameId }: { gameId: string }) {
   const [sentenceOrder, setSentenceOrder] = useState<string[]>([]);
   const [showHint, setShowHint] = useState(false);
   const [memoryFlipped, setMemoryFlipped] = useState<string[]>([]);
+  const [motion, reactToTurn] = useState<'find' | 'correct' | 'retry' | 'walk' | 'run' | 'idle'>(
+    'idle'
+  );
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [completion, setCompletion] = useState<Completion | null>(null);
   const pending = useRef<number | undefined>(undefined);
@@ -450,6 +454,17 @@ export default function GamePlayStitch({ gameId }: { gameId: string }) {
         method: 'POST',
         body: JSON.stringify(command),
       });
+      reactToTurn(
+        turn.correct === false
+          ? 'retry'
+          : turn.correct
+            ? 'correct'
+            : command.kind === 'explore' && command.mode === 'discover'
+              ? 'find'
+              : turn.state.collected.length > (attempt.state?.collected.length ?? 0)
+                ? 'run'
+                : 'walk'
+      );
       setAttempt({ ...attempt, scene: turn.scene, state: turn.state, score: turn.score });
       return turn;
     } catch (error) {
@@ -543,6 +558,24 @@ export default function GamePlayStitch({ gameId }: { gameId: string }) {
         <main
           className={`flex-1 ${gameType === 'MEMORY_MATCHING' ? 'max-w-[960px] justify-center' : 'max-w-[1040px] justify-between'} w-full mx-auto px-page-margin lg:px-gutter-xl py-gutter-lg flex flex-col gap-gutter-lg`}
         >
+          <Vista
+            en={english}
+            engine={gameType}
+            eventId={attempt.state?.revision}
+            action={
+              feedback
+                ? feedback.correct
+                  ? 'correct'
+                  : 'retry'
+                : attempt.state
+                  ? motion
+                  : gameType === 'SENTENCE_BUILDING'
+                    ? 'read'
+                    : gameType === 'LISTENING_SOUND'
+                      ? 'think'
+                      : 'idle'
+            }
+          />
           {attempt.scene && attempt.state ? (
             <ScenePlay
               key={attempt.scene.id}
@@ -1582,12 +1615,7 @@ function MemoryBoard({
                     ))}
                 </>
               ) : (
-                <span
-                  className="material-symbols-outlined text-[40px] text-bright-gold"
-                  aria-hidden="true"
-                >
-                  star
-                </span>
+                <Image unoptimized alt="" width={82} height={82} src={art('travel-badge')} />
               )}
             </button>
           );

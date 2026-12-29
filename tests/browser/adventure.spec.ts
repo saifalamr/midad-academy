@@ -84,6 +84,11 @@ test('admin publishes a stage and student continues across languages and widths'
     await expect(editor).toContainText('تم حفظ الإصدار');
     const student = await as('student');
     const urlPath = '/student/games/worlds?path=' + world.id;
+    await student.goto('/student/games');
+    const marker = student.locator('.city-atlas a[href*="' + world.id + '"]');
+    await expect(marker).toBeVisible();
+    await marker.press('Enter');
+    await expect(student).toHaveURL(new RegExp('worlds[?]path=' + world.id));
     await student.goto(urlPath);
     const map = student.getByTestId('map-' + world.id);
     for (const en of [false, true]) {
@@ -96,6 +101,8 @@ test('admin publishes a stage and student continues across languages and widths'
       }
     }
     await student.getByRole('button', { name: 'Switch to Arabic' }).first().click();
+    await map.locator('.path-jump').last().press('Enter');
+    await expect(map.locator('[id^=stage-]').last()).toBeFocused();
     await map.getByRole('link', { name: 'متابعة' }).click();
     await student.getByRole('button', { name: 'ب', exact: true }).click();
     await student.getByRole('button', { name: 'إنهاء اللعبة' }).click();

@@ -1,3 +1,4 @@
+import {instructional} from './AdventureArt';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 export function useGameAudio(itemId: string | undefined, english: boolean) {
@@ -38,6 +39,7 @@ export function useGameAudio(itemId: string | undefined, english: boolean) {
       setState('ended');
       setHeard(itemId ?? '');
     };
+    instructional(clip)
     clip.src = url;
     void clip.play().catch(failed);
   };

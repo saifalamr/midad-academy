@@ -321,3 +321,17 @@
     transition: none;
   }
 }
+.spatial .land.land :is(.rock, .trail) {
+  background-position: center;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+}
+.spatial .land.land .rock:before,
+.spatial .land.land .trail:empty:before {
+  display: none;
+}
+.spatial .land .trail .gate {
+  background: #06293bcc;
+  color: #fff;
+  border-radius: 12px;
+}
