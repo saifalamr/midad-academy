@@ -86,3 +86,13 @@ The lead explorer retains the high curl puff, teal ribbon, saffron neck scarf, i
 The guiding bird has three prominent saffron crest tips, a curving dark bill, ivory chest and paired cream wing stripes. Center flight frames on the canvas, then proof body alignment at each wing extreme. Avoid making the guide a pet entitlement or implying reward eligibility. Show a single gentle response and let motion settle. Provide a static endpoint under reduced motion. Short optional effects must remain separate from speech, with silence by default.
 
 Compare the new map with 01-world, characters with 02-adventurer and 03-companion and environments with 04–07 in the approved package. Keep the original 08 object silhouettes and 09 encouragement gesture. Proof the mobile rendering before commissioning full-size masters. Do not substitute interpolated enlargements for layered source artwork.
+
+## E7.4.2C • student presentation
+
+The owner authorized the B direction for repository integration and local testing. Retain the A and B references above. The new vertical walks and activity sheets still need motion review. No commercial clearance, curriculum sign-off or deployment follows from visual approval.
+
+* Keep the map, roads, walls, labels and pins on separate layers. LTR physical coordinates stay fixed when labels change language. Position markers using the catalogue order unless an explicit cartographic binding is established. An illustration never grants entry.
+* Use the 280 square working canvas with the ground at y 267. Anchor the base figure to the floor and the flight clip to its center. Keep a clear border around alpha. Register a wearable only for poses with reviewed anchors and an explicit ownership mapping. Keep the guide separate from owned animals.
+* Prefer the small scenery derivative below 681 CSS pixels. Preserve authored image and recording references. Show object labels, spoken content, prices, results and diacritics in the application layer.
+* Idle and looking loops allow long rests. Movement and response clips end. Show static poses under reduced motion. Do not flash, cover a task or use a reaction to imply an academic grade. Allow the learner to mute decorative sound independently.
+* Before broader release, review alternating feet in vertical cycles, hand continuity in reading and reaching, scale between standing and seated poses, side-specific accessories, and tile joins. The three new source sheets are raster studies with extracted frames, without editable costume layers.

@@ -90,3 +90,19 @@ Package IDs are local to the art pack, version 1. The authoritative detailed lis
 The guide, cosmetic layers and markers do not create any inventory records. Preserve the existing FRAME, TITLE, AVATAR, BACKGROUND and NAME_EFFECT distinctions. No wearable IDs, prices or grants were added. Preview accessory attachment is limited to a front brooch. The wardrobe studies still require fit masks and per-view anchors.
 
 Production review should prioritize walk-cycle cleanup, left/right continuity, image margins, precise alignments at tile seams, narration review, additional audio variety, region art at final authoring dimensions and asset accessibility labels. Keep originals separate from runtime bytes. Never ingest review screenshots or a flattened grid as a functional board.
+
+## E7.4.2C • built-in application set
+
+The earlier 159-file figure describes the external B pack. The student build uses a selection plus derivatives. The public set in `apps/web/public/game-art/v1/` is inventoried in `scripts/game-art/runtime.json`. The app imports only the clip table in `apps/web/src/components/game-city/motion.json`. Run `node scripts/game-art/runtime.mjs` at the repository root to check the committed set without external inputs.
+
+| Family | Files | Bytes | Use |
+| --- | ---: | ---: | --- |
+| Children, guide, turns and steps | 104 | 2206102 | Poses, cycles and reactions |
+| Map, places, regions and ending | 20 | 2205702 | Scenery including responsive sizes |
+| Interface | 16 | 316934 | Markers, cards, tiles and sound controls |
+| Garden | 11 | 249338 | Grid and gates |
+| Travel | 11 | 317088 | Racing, exploration and badge |
+| Objects | 2 | 45126 | Decorative cues only |
+| PCM effects | 6 | 140904 | Optional event sounds |
+
+The inventory includes alternate poses and some unused variations. File presence does not mean equipment eligibility. All curriculum references require a separate human decision. Keep Studio media, private assets, originals, and test recordings outside the public manifest. Version the directory before replacing cached files. No hosted storage changes were made.
