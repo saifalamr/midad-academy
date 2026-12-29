@@ -4175,6 +4175,9 @@ test('Phase 5 Batch A gates worlds, versions, assignments and leaderboard consen
   assert.equal((await call('GET', `/api/game-city/games/${gameId}`, 'outsider')).json().data.unlocked, false);
   assert.equal((await call('GET', `/api/game-city/games/${gameId}`, 'student')).body.includes('answerId'), false);
   assert.deepEqual((await call('GET', `/api/game-city/games/${gameId}`, 'student')).json().data.configuredReward, { xp: 12, coins: 3, coursePoints: 2 });
+  for (const url of ['https://127.0.0.1/test.mp3','https://foo.local/test.mp3','https://user@example.com/test.mp3']) {
+    assert.equal((await call('POST','/api/game-city/audio','admin',{label:'Invalid',url})).statusCode,400);
+  }
   const audio = await call('POST', '/api/game-city/audio', 'admin', { label: 'Verified pronunciation', url: 'https://example.com/phase5-pronunciation.mp3' });
   assert.equal(audio.statusCode, 201, audio.body);
   const listening = await call('POST', '/api/game-city/games', 'admin', { worldId, type: 'LISTENING_SOUND', title: 'استماع', description: 'اختر الصوت', instructions: 'استمع ثم اختر' });

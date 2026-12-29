@@ -3,7 +3,7 @@ import { EducationalGameType, type Prisma, type GameStudioRevision } from '@pris
 import { z } from 'zod';
 import { parseGameContent } from './educational-games';
 import { definition, validatePath } from './adventure';
-import { assetPrefix, bundled, mediaRefs } from './studio-media';
+import { assetPrefix, audioLink, bundled, mediaRefs } from './studio-media';
 import { httpError } from './access';
 
 type Tx = Prisma.TransactionClient;
@@ -118,7 +118,7 @@ export async function mediaCheck(tx: Tx, payload: unknown, ready: boolean) {
     if (ref.startsWith(assetPrefix))
       ids.push(z.string().uuid().parse(ref.slice(assetPrefix.length)));
     else if (!audio && bundled.has(ref)) continue;
-    else if (audio && /^https:\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)+\//i.test(ref) && !ref.includes('\\'))
+    else if (audio && audioLink(ref))
       legacy.push(ref);
     else invalid('Use an existing library reference / اختر ملفاً من المكتبة');
   }

@@ -1,7 +1,7 @@
 import {studioRoutes} from './game-studio'
 import {decision,mediaCheck,binding,invalid,validateGame} from '../lib/studio'
 import {isDeepStrictEqual} from 'node:util'
-import { assetPrefix } from '../lib/studio-media'
+import { audioLink, recordingHeader } from '../lib/studio-media'
 import {adventureRoutes} from './adventure';
 import {latest,lockWorld,validatePath} from '../lib/adventure';
 import {independentGameUsage} from '../lib/parent-game-time';
@@ -197,7 +197,7 @@ export async function gameCityRoutes(app: FastifyInstance) {
   app.post('/audio', { preHandler: [app.authenticate] }, async (request, reply) => {
     if (!admin(request.user.role)) return reply.code(403).send({ error: 'Administrator access required' });
     const body = z.object({ label: z.string().trim().min(1).max(160), url: mediaUrl }).strict().parse(request.body);
-    if(body.url.startsWith(assetPrefix)||!/^https:\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)+\//i.test(body.url)||body.url.includes('\\'))invalid('Use a verified HTTPS audio reference')
+    if (!audioLink(body.url)) invalid('Use a verified HTTPS audio reference')
     return reply.code(201).send({ data: await prisma.educationalGameAudioAsset.create({ data: { ...body, uploadedById: request.user.id } }) });
   });
   app.post('/audio/upload', { preHandler: [app.authenticate] }, async (request, reply) => {
@@ -206,9 +206,11 @@ export async function gameCityRoutes(app: FastifyInstance) {
     const file = await request.file();
     if (!file || !['audio/mpeg', 'audio/wav', 'audio/x-wav', 'audio/ogg', 'audio/webm', 'audio/mp4'].includes(file.mimetype)) return reply.code(400).send({ error: 'Upload a supported pronunciation audio file' });
     let result;
-    try { result = await uploadToCloudinary(await file.toBuffer(), 'arabic-platform/game-pronunciation'); }
+    const bytes = await file.toBuffer();
+    if (file.file.truncated || !recordingHeader(bytes, file.mimetype)) return reply.code(400).send({ error: 'Invalid recording' });
+    try { result = await uploadToCloudinary(bytes, 'arabic-platform/game-pronunciation'); }
     catch (error) { request.log.error({ err: error }, 'Game audio upload failed'); return reply.code(502).send({ error: 'Audio upload failed' }); }
-    if (result.resource_type !== 'video' || !result.secure_url) return reply.code(502).send({ error: 'Storage did not accept an audio file' });
+    if (result.resource_type !== 'video' || result.video || !result.audio || !(result.duration > 0) || !result.secure_url) return reply.code(502).send({ error: 'Storage did not accept an audio file' });
     return reply.code(201).send({ data: await prisma.educationalGameAudioAsset.create({ data: { label: file.filename.slice(0, 160), url: result.secure_url, uploadedById: request.user.id } }) });
   });
   app.post<{ Params: { id: string } }>('/audio/:id/verify', { preHandler: [app.authenticate] }, async (request, reply) => {

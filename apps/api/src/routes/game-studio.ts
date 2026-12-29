@@ -36,6 +36,7 @@ export async function studioRoutes(app: FastifyInstance) {
         category: z.string().optional(),
         status: z.string().optional(),
         kind: z.string().optional(),
+        engine: z.string().optional(),
         level: z.string().optional(),
         courseId: z.string().optional(),
         offset: z.coerce.number().int().min(0).default(0),
@@ -53,10 +54,25 @@ export async function studioRoutes(app: FastifyInstance) {
             ],
           }
         : {}),
-      AND: ['level', 'courseId'].flatMap((k) => {
-        const v = k === 'level' ? q.level : q.courseId;
-        return v ? [{ metadata: { path: [k], equals: v } }] : [];
-      }),
+      AND: [
+        ...(q.engine
+          ? [{ OR: [{ category: q.engine }, { payload: { path: ['type'], equals: q.engine } }] }]
+          : []),
+        ...(q.courseId
+          ? [
+              {
+                OR: [
+                  { metadata: { path: ['courseId'], equals: q.courseId } },
+                  { version: { game: { world: { courses: { some: { courseId: q.courseId } } } } } },
+                ],
+              },
+            ]
+          : []),
+        ...['level'].flatMap((k) => {
+          const v = k === 'level' ? q.level : q.courseId;
+          return v ? [{ metadata: { path: [k], equals: v } }] : [];
+        }),
+      ],
     };
     const [rows, count, courses, worlds, versions, legacy] = await Promise.all([
       prisma.gameStudioRevision.findMany({

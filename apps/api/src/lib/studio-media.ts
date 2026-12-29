@@ -192,3 +192,44 @@ export async function resolveMedia(value: unknown, admin = false) {
     )
   ) as unknown;
 }
+
+// Legacy playback links are browser-only. Never proxy or follow redirects here.
+export function audioLink(value: string) {
+  if (!/^https:\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)+\//i.test(value) || value.includes('\\'))
+    return false;
+  try {
+    const { hostname } = new URL(value);
+    return (
+      /\.[a-z]{2,}$/i.test(hostname) &&
+      !/\.(localhost|local|internal|lan|home|onion)$/i.test(hostname)
+    );
+  } catch {
+    return false;
+  }
+}
+
+export function recordingHeader(bytes: Buffer, mime: string) {
+  if (bytes.length < 16 || bytes.length > 5 * 1024 * 1024) return false;
+  const tag = bytes.toString('latin1', 0, 4);
+  switch (mime) {
+    case 'audio/ogg':
+      return tag === 'OggS' && bytes[4] === 0;
+    case 'audio/webm':
+      return bytes.readUInt32BE() === 0x1a45dfa3 && bytes.subarray(0, 80).includes('webm');
+    case 'audio/mp4':
+      return bytes.toString('latin1', 4, 8) === 'ftyp';
+    case 'audio/mpeg':
+      return tag.startsWith('ID3') || (bytes[0] === 255 && (bytes[1] & 224) === 224);
+    case 'audio/wav':
+    case 'audio/x-wav':
+      return (
+        tag === 'RIFF' &&
+        bytes.readUInt32LE(4) === bytes.length - 8 &&
+        bytes.toString('latin1', 8, 12) === 'WAVE' &&
+        bytes.includes('fmt ') &&
+        bytes.includes('data')
+      );
+    default:
+      return false;
+  }
+}
