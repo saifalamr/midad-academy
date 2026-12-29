@@ -10,28 +10,34 @@ const assets = [],
   names = new Set();
 const kids =
   'front back right angle stride1 stride2 stride3 stride4 run jump wave think find read win sit';
-const sheets = {
-  fixture: 'sun',
-  girl: kids,
-  boy: kids,
-  guide: 'front left right angle idle blink step walk up glide down land point think cheer rest',
-  turn: 'girl-left girl-angle girl-correct girl-retry boy-left boy-angle boy-correct boy-retry',
-  wardrobe:
-    'puff curls sunhat tie shirt vest jacket tunic green blue boots shoes gold teal bag compass',
-  interface:
-    'pin locked done flag speaker playing replay mute face back tile portrait spark fork rope cloud',
-  garden:
-    'floor block wall corner tee cross closed open pad exit entry flowers palm bridge tree rocks',
-  travel:
-    'road lane start finish cart breeze barrier pots chest opened journal lens cap badge scarf pack',
-  objects: 'apple book key jug boat shell',
-  more: 'orange carrot rabbit sparrow pencil leaf boot arch lamp',
-  landmarks: 'forest city oasis mountain harbor house',
-  regions: 'forest desert harbor mountain',
-  places: 'court library garden arena',
-  coast: 'world',
-  end: 'finish',
-};
+const actions = process.argv.includes('--actions');
+const sequence =
+  'idle blink breathe hello run1 run2 run3 run4 reach1 reach2 reach3 reach4 read1 read2 read3 read4';
+const sheets = actions
+  ? { 'boy-actions': sequence, 'girl-actions': sequence }
+  : {
+      fixture: 'sun',
+      girl: kids,
+      boy: kids,
+      guide:
+        'front left right angle idle blink step walk up glide down land point think cheer rest',
+      turn: 'girl-left girl-angle girl-correct girl-retry boy-left boy-angle boy-correct boy-retry',
+      wardrobe:
+        'puff curls sunhat tie shirt vest jacket tunic green blue boots shoes gold teal bag compass',
+      interface:
+        'pin locked done flag speaker playing replay mute face back tile portrait spark fork rope cloud',
+      garden:
+        'floor block wall corner tee cross closed open pad exit entry flowers palm bridge tree rocks',
+      travel:
+        'road lane start finish cart breeze barrier pots chest opened journal lens cap badge scarf pack',
+      objects: 'apple book key jug boat shell',
+      more: 'orange carrot rabbit sparrow pencil leaf boot arch lamp',
+      landmarks: 'forest city oasis mountain harbor house',
+      regions: 'forest desert harbor mountain',
+      places: 'court library garden arena',
+      coast: 'world',
+      end: 'finish',
+    };
 const clips = {
   walk: [120, 'stride1 stride2 stride3 stride4'],
   turn: [240, 'front angle right back'],
@@ -75,7 +81,7 @@ for (let [src, list] of Object.entries(sheets)) {
     cols = items.length === 1 ? 1 : items.length === 4 ? 2 : [6, 9].includes(items.length) ? 3 : 4,
     rows = items.length / cols;
   const photo = ['fixture', 'regions', 'places', 'end', 'coast'].includes(src),
-    actor = ['girl', 'boy', 'guide', 'turn'].includes(src);
+    actor = actions || ['girl', 'boy', 'guide', 'turn'].includes(src);
   const cuts = (size, count, axis) =>
     Array.from({ length: count + 1 }, (_, i) => {
       let mid = Math.round((size * i) / count);
@@ -198,6 +204,10 @@ for (let [src, list] of Object.entries(sheets)) {
       }
     );
   }
+}
+if (actions) {
+  fs.writeFileSync('assets.json', JSON.stringify(assets));
+  process.exit(0);
 }
 for (let i = 0; i < 6; i++)
   record('cue' + i, 'effects', 'optional UI', { format: 'PCM16', rate: 24000 });

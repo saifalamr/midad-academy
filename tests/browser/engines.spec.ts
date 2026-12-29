@@ -1,3 +1,4 @@
+import { measureArt } from './fixtures/art-metrics';
 import { expect, test } from '@playwright/test';
 import { PrismaClient, EducationalGameType } from '@prisma/client';
 import { previewLogin } from './fixtures/preview-auth';
@@ -115,6 +116,7 @@ for (const type of Object.values(EducationalGameType)) {
         const btn = (name: string | RegExp) =>
           page.getByRole('button', { name, exact: typeof name === 'string' });
         const intro = '/student/games/' + game.id;
+        const metrics = await measureArt(page, type, world.id, intro);
         await page.goto(intro);
         await expect(page.getByRole('link', { name: /Start playing|ابدأ اللعب/ })).toBeVisible();
         if (await btn('Switch to Arabic').isVisible()) await btn('Switch to Arabic').click();
@@ -135,6 +137,8 @@ for (const type of Object.values(EducationalGameType)) {
             include: { answers: true },
           });
         const play = page.locator('.engine-play');
+        await play.waitFor();
+        await metrics?.();
         await expect(play).toBeVisible();
         await page.reload();
         await expect(play).toBeVisible();

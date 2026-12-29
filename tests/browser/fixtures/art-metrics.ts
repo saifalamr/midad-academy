@@ -1,0 +1,70 @@
+import type { Page } from '@playwright/test';
+import { appendFileSync } from 'node:fs';
+export async function measureArt(page: Page, engine: string, world: string, game: string) {
+  const dir = process.env.MIDAD_ART_METRICS;
+  if (!dir) return;
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Performance.enable');
+  await cdp.send('Network.enable');
+  const mobile = engine === 'LANGUAGE_MAZE';
+  await page.setViewportSize({ width: mobile ? 390 : 1440, height: 900 });
+  if (mobile) {
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 3 });
+    await cdp.send('Network.emulateNetworkConditions', {
+      offline: false,
+      latency: 70,
+      downloadThroughput: 625000,
+      uploadThroughput: 250000,
+    });
+  }
+  const measure = async (label: string) => {
+    const stats = await page.evaluate(async () => {
+      await Promise.all(
+        [...document.images]
+          .filter((i) => i.loading !== 'lazy' || i.getBoundingClientRect().top < innerHeight)
+          .map((i) => i.decode().catch(() => {}))
+      );
+      const ready = performance.now(),
+        frames: number[] = [];
+      let prev = ready;
+      while (performance.now() - ready < 500) {
+        await new Promise(requestAnimationFrame);
+        frames.push(performance.now() - prev);
+        prev = performance.now();
+      }
+      const resources = performance.getEntriesByType('resource') as PerformanceResourceTiming[];
+      return {
+        ready,
+        bytes: resources.reduce((n, r) => n + r.transferSize, 0),
+        art: resources
+          .filter((r) => r.name.includes('/game-art/'))
+          .reduce((n, r) => n + r.transferSize, 0),
+        frames: frames.length,
+        p95: frames.sort((a, b) => a - b)[Math.floor(frames.length * 0.95)],
+      };
+    });
+    const metrics = (await cdp.send('Performance.getMetrics')).metrics.filter((x) =>
+      ['TaskDuration', 'JSHeapUsedSize'].includes(x.name)
+    );
+    appendFileSync(
+      dir + '/run.jsonl',
+      JSON.stringify({ engine, label, mobile, ...stats, metrics }) + '\n'
+    );
+    await page.screenshot({ path: dir + '/' + engine + '-' + label + '.png', fullPage: true });
+  };
+  if (mobile || engine === 'LETTER_RECOGNITION') {
+    await page.goto('/student/games');
+    await page.locator('main h1').first().waitFor();
+    await measure('entrance');
+    await page.goto('/student/games/worlds?path=' + world);
+    await page.getByTestId('map-' + world).waitFor();
+    await measure('world');
+  }
+  await page.goto(game);
+  await page.locator('a[href*="/play"]').first().waitFor();
+  await measure('intro-load');
+  return async () => {
+    await measure('game');
+    await cdp.detach();
+  };
+}
