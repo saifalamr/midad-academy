@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /><meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; img-src 'self' file:; media-src 'self' file:; script-src 'unsafe-inline'; style-src 'unsafe-inline'"
+  /><title>MIDAD • Game City | مدينة الألعاب</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: auto;
+      background: #fdf5e6;
+      color: #093b54;
+      font: 16px/1.55 system-ui;
+      max-width: 1160px;
+      padding: 12px;
+    }
+    header,
+    footer,
+    nav,
+    .line {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    header {
+      justify-content: space-between;
+      border-bottom: 1px solid #093b5430;
+      padding-bottom: 12px;
+    }
+    strong {
+      letter-spacing: 0.08em;
+    }
+    button,
+    select {
+      min-height: 44px;
+      min-width: 44px;
+      max-width: 100%;
+      background: #fffefa;
+      border: 1px solid #98b3b7;
+      border-radius: 16px;
+      color: inherit;
+      padding: 8px 14px;
+      font: 600 15px/1.5 system-ui;
+      cursor: pointer;
+    }
+    button:hover,
+    button[aria-pressed='true'] {
+      background: #f3ab3c;
+      color: #06293b;
+    }
+    button:focus-visible,
+    select:focus-visible {
+      outline: 3px solid #058883;
+      outline-offset: 2px;
+    }
+    h1 {
+      font:
+        700 clamp(24px, 4vw, 38px)/1.4 Georgia,
+        serif;
+      margin: 16px 0;
+    }
+    main {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 258px;
+      gap: 18px;
+    }
+    .stage,
+    .panel {
+      background: #fffefa;
+      border-radius: 22px;
+      overflow: hidden;
+      box-shadow: 0 6px 24px #093b5410;
+    }
+    .panel {
+      padding: 14px;
+    }
+    .scene,
+    .board,
+    .person {
+      position: relative;
+      direction: ltr;
+    }
+    .scene > img:first-child {
+      width: 100%;
+      display: block;
+    }
+    .pin,
+    .hot {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      border: 0;
+      background: transparent;
+      padding: 0;
+      display: grid;
+      place-items: center;
+    }
+    .pin img {
+      width: clamp(28px, 5vw, 54px);
+      filter: drop-shadow(0 2px 2px #06293b77);
+    }
+    .hot img {
+      width: clamp(38px, 8vw, 80px);
+    }
+    .panel button img,
+    nav img {
+      width: 27px;
+      height: 25px;
+      vertical-align: middle;
+    }
+    .panel .line {
+      margin-bottom: 12px;
+    }
+    .panel .line button {
+      flex: 1;
+    }
+    .panel h2 {
+      font-size: 16px;
+      margin: 4px 0 10px;
+    }
+    nav,
+    footer {
+      padding: 12px 8px;
+    }
+    .stage nav {
+      justify-content: center;
+    }
+    .person {
+      width: 62%;
+      max-width: 290px;
+    }
+    .person > img:first-child {
+      width: 100%;
+      display: block;
+    }
+    .person .badge {
+      position: absolute;
+      left: 53%;
+      top: 38%;
+      width: 10%;
+    }
+    .actors {
+      position: absolute;
+      bottom: 4%;
+      left: 10%;
+      width: 75%;
+      display: flex;
+      align-items: end;
+      pointer-events: none;
+    }
+    .bird {
+      width: 33%;
+      max-width: 142px;
+    }
+    .board {
+      display: grid;
+      background: #1a645c;
+      padding: 5px;
+      gap: 2px;
+    }
+    .cell {
+      display: grid;
+      aspect-ratio: 1;
+      place-items: center;
+      background: #fdf5e6;
+      border-radius: 5px;
+    }
+    .cell img {
+      width: 100%;
+      grid-area: 1/1;
+    }
+    .cell img + img {
+      width: 88%;
+    }
+    .cell img + img + img {
+      width: 100%;
+    }
+    .panel button {
+      padding: 7px;
+    }
+    .tiles {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      padding: 10px;
+    }
+    .tiles button {
+      padding: 6px;
+    }
+    .tiles img {
+      width: 100%;
+      max-width: 120px;
+    }
+    output {
+      display: block;
+      padding: 8px;
+      font-weight: bold;
+    }
+    input {
+      max-width: 115px;
+      vertical-align: middle;
+    }
+    .banner {
+      width: 100%;
+      height: 100px;
+      object-fit: cover;
+      display: block;
+    }
+    .pulse {
+      animation: pop 0.32s ease-out;
+    }
+    @keyframes pop {
+      from {
+        opacity: 0.6;
+        transform: translateY(4px);
+      }
+    }
+    footer {
+      justify-content: space-between;
+      font-size: 14px;
+    }
+    label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    small {
+      font-weight: 500;
+    }
+    #art {
+      min-width: 0;
+    }
+    .panel {
+      align-self: start;
+    }
+    @media (max-width: 800px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+      .panel .line button {
+        flex: auto;
+      }
+      .pin {
+        padding: 0;
+      }
+      .stage {
+        align-self: start;
+      }
+      body {
+        padding: 9px;
+      }
+      nav {
+        gap: 5px;
+      }
+      button {
+        padding: 7px 10px;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * {
+        animation: none !important;
+      }
+    }
+    @media (prefers-color-scheme: dark) {
+      body {
+        background: #0b131b;
+        color: #fdf5e6;
+      }
+      .panel,
+      .stage,
+      button,
+      select {
+        background: #14212e;
+      }
+    }
+    .tiles button[lang='ar'] {
+      display: grid;
+      place-items: center;
+      font-size: clamp(20px, 4vw, 32px);
+      line-height: 2.1;
+    }
+    .tiles button[lang='ar'] img {
+      display: block;
+      width: 90%;
+      margin: auto;
+    }
+    .tiles button[lang='ar'] img[src*='tile'] {
+      grid-area: 1/1;
+      width: 100%;
+      max-width: 180px;
+    }
+    .tiles button[lang='ar']:has(img[src*='tile']) {
+      position: relative;
+    }
+    .tiles button[lang='ar']:has(img[src*='tile']) img {
+      position: absolute;
+      z-index: -1;
+    }
+    .tiles button[lang='ar']:has(img[src*='tile']) {
+      isolation: isolate;
+      color: #093b54;
+      min-height: 95px;
+    }
+  </style>
+  <header>
+    <strong>MIDAD　/　<span id="title"></span></strong>
+    <div class="line">
+      <select id="menu"></select
+      ><button id="lang"></button>
+    </div>
+  </header>
+  <h1 id="heading"></h1>
+  <main>
+    <div class="stage">
+      <div id="art"></div>
+      <nav id="actions"></nav>
+      <output id="status" aria-live="polite"></output>
+    </div>
+    <section class="panel" id="side"></section>
+  </main>
+  <footer>
+    <small id="note"></small
+    ><label
+      ><button id="mute"></button><input type="range" id="volume" min="0" max="100" value="30"
+    /></label>
+  </footer>
+  <script>
+    /*DATA*/
+  </script>
+</html>
