@@ -67,3 +67,26 @@ Audio has no image aspect, alpha or animation. Use separate mono PCM16 WAV takes
 | SFX / decoration | Optional movement and feedback | One quiet cue each for turn, unlock, discovery. Silence is acceptable | P2 C |
 
 See [art specifications](MIDAD_GAME_ART_BIBLE.md) for anchors, naming, output budgets and motion. Confirm rendering slots with engineering before ordering variants. The manifest includes future art needs beyond the currently bindable fields.
+
+## E7.4.2B • delivered preview inventory
+
+Package IDs are local to the art pack, version 1. The authoritative detailed list is runtime/manifest.json in the external package. Inspect original names, crop rectangles, dimensions, hashes, display anchors, intended usage and review state before attaching any derivative to Studio. All entries remain draft. Rights clearance, pronunciation and instructional approval are independent.
+
+| Family | Runtime count | Delivered scope |
+|---|---:|---|
+| coast | 2 | Desktop and phone overview. Same geography, independent preview pins |
+| places, regions | 8 | Court, library, garden, arena, forest, desert, harbor, mountain |
+| landmarks | 6 | Pavilion, library, wind towers, observatory, harbor, house |
+| girl, boy, turn | 40 | 16 body frames each plus four left and feedback studies per child |
+| guide | 16 | Views, idle, blink, steps, flight, landing, point, thought, cheer, rest |
+| wardrobe | 16 | Hair, hats, neckwear, tops, trousers, shoes, bag and compass studies |
+| garden | 16 | Floor, hedge segments, gates, checkpoint, arches, plants, bridge and rocks |
+| travel | 16 | Road, cart states, obstacles, hunt objects, four accessory layers |
+| interface | 16 | Navigation, progress, audio, cards, frame, tile, accent and cloud |
+| objects, more | 15 | Six approved concept referents and nine new illustration studies |
+| fixture, end | 2 | Existing sun test illustration and approved completion image |
+| cue0–cue5 | 6 | Short Sound effects reused across event intents |
+
+The guide, cosmetic layers and markers do not create any inventory records. Preserve the existing FRAME, TITLE, AVATAR, BACKGROUND and NAME_EFFECT distinctions. No wearable IDs, prices or grants were added. Preview accessory attachment is limited to a front brooch. The wardrobe studies still require fit masks and per-view anchors.
+
+Production review should prioritize walk-cycle cleanup, left/right continuity, image margins, precise alignments at tile seams, narration review, additional audio variety, region art at final authoring dimensions and asset accessibility labels. Keep originals separate from runtime bytes. Never ingest review screenshots or a flattened grid as a functional board.

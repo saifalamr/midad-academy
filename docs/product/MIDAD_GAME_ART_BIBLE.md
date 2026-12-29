@@ -74,3 +74,15 @@ Record educational audio as a separate dry voice stem with human-reviewed transc
 ## Owner review gates
 
 Review a day and night palette sheet, map and region crop, representative portrait turnaround, reading and diacritic stress frame, one maze tile junction, one racing stop, a branching scene and a hidden-object overlay. Compare phone and desktop size, high zoom, reduced motion and both directions. Obtain art, cultural, rights, accessibility and academic sign-off separately before commissioning production variants.
+
+## E7.4.2B • owner-approved direction and production review
+
+The owner approved the E7.4.2A illustrated direction and concepts. This supersedes the initial pending direction gate above. The new E7.4.2B masters, artwork integration, rights and academic review remain separate gates.
+
+Keep the book-roof library at the heart of the town, observatory northwest, forest to the west, garden southwest, harbor southeast and palm oasis northeast. The new map tests a track east of town. Retain open space for later exploration without assigning curriculum, ownership or access. Orient art independently from UI language. The arch, sail and book silhouette can recur at different scales. Group foliage and distant rock shapes, with left-side warm sunlight, cream walking planes and cool shaded edges. Keep type, interaction regions and progress states out of scenery.
+
+The lead explorer retains the high curl puff, teal ribbon, saffron neck scarf, ink vest, pale shirt, teal trousers, leather boots and cross-body satchel. The boy option uses a shorter curl silhouette and identical travel kit. Match the original compact proportions and shared posture. Anchor walking feet at (0.5, 267/280) on a 280-square frame. Keep the high puff inside the silhouette margin. Use separate left views instead of reversing directional props. Compare hands, hair mass, eye spacing, near leg and strap side between frames before rigging. The straps and leg phases still require cleanup. The reference sheet is raster art. Only isolated components can be moved independently.
+
+The guiding bird has three prominent saffron crest tips, a curving dark bill, ivory chest and paired cream wing stripes. Center flight frames on the canvas, then proof body alignment at each wing extreme. Avoid making the guide a pet entitlement or implying reward eligibility. Show a single gentle response and let motion settle. Provide a static endpoint under reduced motion. Short optional effects must remain separate from speech, with silence by default.
+
+Compare the new map with 01-world, characters with 02-adventurer and 03-companion and environments with 04–07 in the approved package. Keep the original 08 object silhouettes and 09 encouragement gesture. Proof the mobile rendering before commissioning full-size masters. Do not substitute interpolated enlargements for layered source artwork.
