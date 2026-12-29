@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import { useGameAudio } from './useGameAudio';
+import type { Page } from './ScenePlay';
 import type { PresentedItem } from './data';
 import './spatial.css';
 
@@ -15,6 +16,7 @@ export type Board = {
   background?: string;
 };
 export type Position = {
+  found?: string[];
   at: number;
   revision: number;
   solved: string[];
@@ -23,9 +25,10 @@ export type Position = {
 };
 type Direction = 'up' | 'left' | 'down' | 'right';
 export type Command =
+  | { kind: 'explore'; mode: 'travel' | 'discover'; target: string; revision: number }
   | { kind: 'move'; steps: Direction[]; revision: number }
   | { kind: 'solve'; itemId: string; response: string | string[]; revision: number };
-export type Turn = { state: Position; score: number; correct?: boolean };
+export type Turn = { scene?: Page; state: Position; score: number; correct?: boolean };
 const arrows = { up: '↑', left: '←', down: '↓', right: '→' };
 const directions = Object.keys(arrows) as Direction[];
 function Marker({ race }: { race: boolean }) {

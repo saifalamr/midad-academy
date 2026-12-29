@@ -1,5 +1,6 @@
 'use client';
-import SpatialBoard, { type Turn } from './SpatialBoard';
+import ScenePlay from './ScenePlay';
+import SpatialBoard, { type Turn, type Command } from './SpatialBoard';
 import { useGameAudio } from './useGameAudio';
 import LanguageSwitcher from '@/components/shared/LanguageSwitcher';
 import Image from 'next/image';
@@ -330,7 +331,7 @@ export default function GamePlayStitch({ gameId }: { gameId: string }) {
     setShowHint(false);
     setMemoryFlipped([]);
     const nextIndex = attempt.content.items.findIndex((entry) => !itemDone(entry, attempt.answers));
-    if (!attempt.board && nextIndex >= 0) {
+    if (!attempt.scene && !attempt.board && nextIndex >= 0) {
       setActiveIndex(nextIndex);
       return;
     }
@@ -442,6 +443,22 @@ export default function GamePlayStitch({ gameId }: { gameId: string }) {
       </main>
     );
   if (!attempt) return null;
+  const playTurn = async (command: Command) => {
+    setBusy(true);
+    try {
+      const turn: Turn = await request('/attempts/' + attempt.attemptId + '/spatial', {
+        method: 'POST',
+        body: JSON.stringify(command),
+      });
+      setAttempt({ ...attempt, scene: turn.scene, state: turn.state, score: turn.score });
+      return turn;
+    } catch (error) {
+      setError(english ? 'Restore the latest saved position.' : 'استعد آخر موقع محفوظ.');
+      throw error;
+    } finally {
+      setBusy(false);
+    }
+  };
   return (
     <div
       className={`student-stitch game-city engine-play ${background} dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased`}
@@ -526,7 +543,19 @@ export default function GamePlayStitch({ gameId }: { gameId: string }) {
         <main
           className={`flex-1 ${gameType === 'MEMORY_MATCHING' ? 'max-w-[960px] justify-center' : 'max-w-[1040px] justify-between'} w-full mx-auto px-page-margin lg:px-gutter-xl py-gutter-lg flex flex-col gap-gutter-lg`}
         >
-          {attempt.board && attempt.state ? (
+          {attempt.scene && attempt.state ? (
+            <ScenePlay
+              key={attempt.scene.id}
+              scene={attempt.scene}
+              state={attempt.state}
+              hunt={gameType === 'TREASURE_HUNT'}
+              items={attempt.content.items}
+              en={english}
+              busy={busy}
+              finish={() => void next()}
+              act={playTurn}
+            />
+          ) : attempt.board && attempt.state ? (
             <SpatialBoard
               board={attempt.board}
               state={attempt.state}
@@ -535,24 +564,7 @@ export default function GamePlayStitch({ gameId }: { gameId: string }) {
               en={english}
               busy={busy}
               finish={() => void next()}
-              act={async (command) => {
-                setBusy(true);
-                try {
-                  const turn: Turn = await request('/attempts/' + attempt.attemptId + '/spatial', {
-                    method: 'POST',
-                    body: JSON.stringify(command),
-                  });
-                  setAttempt({ ...attempt, state: turn.state, score: turn.score });
-                  return turn;
-                } catch (error) {
-                  setError(
-                    english ? 'Restore the latest saved position.' : 'استعد آخر موقع محفوظ.'
-                  );
-                  throw error;
-                } finally {
-                  setBusy(false);
-                }
-              }}
+              act={playTurn}
             />
           ) : (
             <>

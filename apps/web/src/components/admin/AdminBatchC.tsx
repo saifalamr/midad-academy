@@ -1,4 +1,5 @@
 'use client';
+import SceneEditor,{emptyBook} from '../game-city/SceneEditor'
 import SpatialEditor,{blankBoard} from '../game-city/SpatialEditor'
 import type {Board} from '../game-city/SpatialBoard'
 import PathEditor from '../game-city/PathEditor';
@@ -49,7 +50,7 @@ const types = [
   'WORD_MATCHING',
   'SENTENCE_BUILDING',
   'VOWEL_MADD',
-  'MEMORY_MATCHING','LANGUAGE_MAZE','WORD_RACING',
+  'MEMORY_MATCHING','LANGUAGE_MAZE','WORD_RACING','INTERACTIVE_STORY','TREASURE_HUNT',
 ];
 const kinds = [
   'AVATAR',
@@ -274,6 +275,8 @@ export function AdminBatchC() {
     SENTENCE_BUILDING: ui('ترتيب الجمل'),
     VOWEL_MADD: ui('الحركات والمدود'),
     LANGUAGE_MAZE:dir==='ltr'?'Language Maze':'متاهة اللغة',
+    INTERACTIVE_STORY:dir==='ltr'?'Interactive Stories':'قصص تفاعلية',
+    TREASURE_HUNT:dir==='ltr'?'Treasure Hunt':'البحث عن الكنز',
     WORD_RACING:dir==='ltr'?'Word Racing':'سباق الكلمات',
     MEMORY_MATCHING: ui('ألعاب الذاكرة'),
   };
@@ -307,10 +310,13 @@ export function AdminBatchC() {
   }, [refresh]);
   const [layout,setLayout]=useState<Board>(()=>blankBoard(false))
   const [activity,chooseActivity]=useState('LETTER_RECOGNITION')
-  const spatial=gameType==='WORD_RACING'||gameType==='LANGUAGE_MAZE'
+  const [book,setBook]=useState(emptyBook)
+  const scenes=['INTERACTIVE_STORY','TREASURE_HUNT'].includes(gameType)
+  const spatial=scenes||gameType==='WORD_RACING'||gameType==='LANGUAGE_MAZE'
   const open = (name: string, id = '') => {
     if(name==='version'){
       const target=data?.games.find(g=>g.id===id)
+      setBook(target?.versions[0]?.content?.board??emptyBook())
       setLayout(target?.versions[0]?.content?.board??blankBoard(target?.type==='WORD_RACING'))
       chooseActivity('LETTER_RECOGNITION')
     }
@@ -507,7 +513,7 @@ export function AdminBatchC() {
     }
     void run(async () => {
       await api('/api/game-city', `/games/${editing}/versions`, 'POST', {
-        content: { type: gameType, items: questions,...(spatial?{board:layout}:{}) },
+        content: { type: gameType, items: questions,...(spatial?{board:scenes?book:layout}:{}) },
         stageOnly:(document.getElementById('stageOnly') as HTMLInputElement)?.checked??false,
         reward: {
           xp: Number((document.getElementById('xp') as HTMLInputElement)?.value || 0),
@@ -1200,7 +1206,7 @@ export function AdminBatchC() {
                   {ui("نوع القالب:")} {templates[gameType]}{ui(". أضف سؤالًا ببيانات القالب المعتمد؛ يتحقق الخادم من الإجابات والتسجيلات قبل النشر.")}
                 </p>
                 {spatial&&<>
-                  <SpatialEditor key={questions.length} type={gameType} board={layout} onChange={setLayout} en={dir==='ltr'} items={questions} remove={index=>setQuestions(q=>q.filter((_,i)=>i!==index))}/>
+                  {scenes?<SceneEditor key={questions.length} type={gameType} book={book} onChange={setBook} en={dir==='ltr'} items={questions} remove={index=>setQuestions(q=>q.filter((_,i)=>i!==index))}/>:<SpatialEditor key={questions.length} type={gameType} board={layout} onChange={setLayout} en={dir==='ltr'} items={questions} remove={index=>setQuestions(q=>q.filter((_,i)=>i!==index))}/>}
                   <label>{dir==='ltr'?'Checkpoint activity':'نشاط المحطة'}
                     <select className={field} value={activity} onChange={e=>chooseActivity(e.target.value)}>
                     {['LETTER_RECOGNITION','LISTENING_SOUND','SENTENCE_BUILDING','VOWEL_MADD'].map(t=><option key={t} value={t}>{templates[t]}</option>)}

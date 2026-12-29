@@ -1,0 +1,149 @@
+.scene-play,
+.scene-edit {
+  display: grid;
+  gap: 0.75rem;
+  width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.85;
+}
+.scene-play {
+  max-width: 740px;
+  margin: auto;
+  padding: clamp(8px, 2vw, 22px);
+  border-radius: 26px;
+  background: #fffaf0;
+  color: #123553;
+  text-align: center;
+  box-shadow: 0 8px 25px #18374e15;
+}
+.scene-play h2,
+.scene-play strong {
+  font-weight: 800;
+  font-size: 1.15rem;
+}
+.scene-play nav,
+.scene-edit fieldset {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+  min-width: 0;
+}
+.scene-play button,
+.scene-edit button,
+.scene-edit :is(input, textarea, select) {
+  border: 1px solid #7296a8;
+  border-radius: 15px;
+  padding: 6px 12px;
+  min-height: 44px;
+  max-width: 100%;
+  font-weight: 700;
+  cursor: pointer;
+}
+.scene-edit label {
+  min-width: 0;
+  display: grid;
+  flex: 1 1 145px;
+}
+.scene-edit fieldset {
+  border: 1px solid #7296a8;
+  border-radius: 18px;
+  padding: 12px;
+}
+.scene-edit :is(input, textarea, select) {
+  width: 100%;
+  min-width: 0;
+  background: inherit;
+  color: inherit;
+  cursor: auto;
+}
+.scene-edit input[type='checkbox'] {
+  width: 24px;
+}
+.scene-play button {
+  background: #fff;
+  color: #124662;
+}
+.scene-play button:disabled {
+  background: #dbe4ea;
+  color: #455868;
+  cursor: default;
+}
+.scene-play .path:enabled,
+.scene-play .ending {
+  background: #ffdc83;
+  color: #123553;
+  padding: 10px;
+  border-radius: 18px;
+}
+.scene-play button:focus-visible,
+.scene-edit :focus-visible {
+  outline: 3px solid #ec7c21;
+  outline-offset: 2px;
+}
+.scene-play .illustration {
+  position: relative;
+  aspect-ratio: 5/3;
+  background: linear-gradient(#8ddce9, #fff8cd);
+  border-radius: 20px;
+  overflow: hidden;
+  isolation: isolate;
+}
+.scene-play svg {
+  width: 100%;
+  height: 100%;
+}
+.scene-play .spot {
+  position: absolute;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: 50%;
+  background: #fff1bf;
+  box-shadow: 0 4px #935322;
+  font-size: clamp(14px, 3vw, 24px);
+}
+.scene-play .spot img {
+  object-fit: contain;
+}
+.scene-play :is(aside, .dialogue) {
+  background: #e1f5f0;
+  color: #153554;
+  border-radius: 16px;
+  padding: 0.55rem;
+  font-size: 1.12rem;
+}
+.scene-play img {
+  margin: auto;
+}
+.scene-play summary {
+  cursor: pointer;
+}
+.scene-play .ending {
+  display: grid;
+  gap: 8px;
+}
+.dark .scene-play {
+  background: #14344a;
+  color: #fff;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .scene-play .illustration,
+  .scene-play .ending {
+    animation: scene-in 0.3s ease-out;
+  }
+  .scene-play button:enabled:hover {
+    transform: translateY(-2px);
+  }
+}
+@keyframes scene-in {
+  from {
+    opacity: 0.4;
+    transform: translateY(8px);
+  }
+}
+.scene-play .spot.concealed:not(:focus-visible) {
+  opacity: 0;
+}

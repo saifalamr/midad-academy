@@ -7146,13 +7146,13 @@ test('E7.3.1 only explicitly authored sentence orders qualify', async () => {
   assert.throws(() => parse([['a', 'a']]));
   assert.throws(() => parse([['a', 'unknown']]));
 });
-for (const group of ['classic', 'spatial','scenes'])
+for (const group of ['classic', 'spatial', 'scenes'])
   test(
     'E7.3 ' +
       group +
       ' staged templates reject forged input, retain incorrect answers and protect history',
     async () => {
-      const { content, spatialFixture,sceneFixture } = await import('./engine-content');
+      const { content, spatialFixture, sceneFixture } = await import('./engine-content');
       const { EducationalGameType } = await import('@prisma/client');
       const { parsePresentation } = await import('../apps/api/src/lib/game-play');
       await freshStudentExperienceActors();
@@ -7189,14 +7189,18 @@ for (const group of ['classic', 'spatial','scenes'])
         published: true,
       };
       let revision = 0;
-      const batches = { classic: [], spatial: [],scenes:[] } as Record<
+      const batches = { classic: [], spatial: [], scenes: [] } as Record<
         string,
         Array<import('@prisma/client').EducationalGameType>
       >;
       for (const engine of Object.values(EducationalGameType))
-        batches[['INTERACTIVE_STORY','TREASURE_HUNT'].includes(engine)?'scenes':['LANGUAGE_MAZE', 'WORD_RACING'].includes(engine) ? 'spatial' : 'classic'].push(
-          engine
-        );
+        batches[
+          ['INTERACTIVE_STORY', 'TREASURE_HUNT'].includes(engine)
+            ? 'scenes'
+            : ['LANGUAGE_MAZE', 'WORD_RACING'].includes(engine)
+              ? 'spatial'
+              : 'classic'
+        ].push(engine);
       for (const type of batches[group]) {
         const spatial = type === 'LANGUAGE_MAZE' || type === 'WORD_RACING';
         const game = await prisma.educationalGame.create({
@@ -7213,7 +7217,12 @@ for (const group of ['classic', 'spatial','scenes'])
                 version: 1,
                 publishedAt: new Date(),
                 stageOnly: true,
-                content:type==='INTERACTIVE_STORY'||type==='TREASURE_HUNT'?sceneFixture(type):spatial ? spatialFixture(type) : { type, items: [content(type)] },
+                content:
+                  type === 'INTERACTIVE_STORY' || type === 'TREASURE_HUNT'
+                    ? sceneFixture(type)
+                    : spatial
+                      ? spatialFixture(type)
+                      : { type, items: [content(type)] },
                 rewardXp: 5,
                 rewardCoins: 2,
                 rewardCoursePoints: 1,
@@ -7267,22 +7276,49 @@ for (const group of ['classic', 'spatial','scenes'])
         const answer = (response: unknown) => post('answers', { itemId: 'first', response });
         assert.equal((await answer(randomUUID())).statusCode, 400);
         let score = 0;
-        if(type==='INTERACTIVE_STORY'||type==='TREASURE_HUNT'){
- assert.ok(view.kind==='choice')
- const action=(revision:number,target:string,mode='discover')=>post('spatial',{revision,kind:'explore',target,mode})
- const answerScene=(revision:number,id:string)=>post('spatial',{revision,kind:'solve',itemId:'first',response:view.options.find(o=>o.optionId===id)!.token})
- assert.equal((await action(0,'shell')).statusCode,409)
- assert.equal((await action(0,'garden','travel')).statusCode,409)
- assert.equal((await answerScene(0,'a')).statusCode,409)
- const race=await Promise.all([action(0,'note'),action(0,'note')])
- assert.deepEqual(race.map(r=>r.statusCode).sort(),[200,409])
- assert.equal((await action(1,'note')).statusCode,409)
- assert.equal((await answerScene(1,'b')).json().data.correct,false)
- assert.equal((await answerScene(2,'a')).json().data.correct,true)
- assert.equal((await action(3,'sea','travel')).statusCode,409)
- assert.equal((await action(3,type==='TREASURE_HUNT'?'shell':'garden',type==='TREASURE_HUNT'?'discover':'travel')).statusCode,200)
- score=3
- }else if (spatial) {
+        if (type === 'INTERACTIVE_STORY' || type === 'TREASURE_HUNT') {
+          assert.ok(view.kind === 'choice');
+          const action = (revision: number, target: string, mode = 'discover') =>
+            post('spatial', { revision, kind: 'explore', target, mode });
+          const answerScene = (revision: number, id: string) =>
+            post('spatial', {
+              revision,
+              kind: 'solve',
+              itemId: 'first',
+              response: view.options.find((o) => o.optionId === id)!.token,
+            });
+          const initialScene = one.json().data.scene;
+          assert.equal(initialScene.objects[0].clue, '');
+          assert.equal(initialScene.objects[0].item, undefined);
+          assert.equal(initialScene.journal.length, 0);
+          assert.equal((await action(0, 'shell')).statusCode, 409);
+          assert.equal((await action(0, 'garden', 'travel')).statusCode, 409);
+          assert.equal((await answerScene(0, 'a')).statusCode, 409);
+          const race = await Promise.all([action(0, 'note'), action(0, 'note')]);
+          assert.deepEqual(race.map((r) => r.statusCode).sort(), [200, 409]);
+          assert.equal((await action(1, 'note')).statusCode, 409);
+          assert.equal((await answerScene(1, 'b')).json().data.correct, false);
+          assert.equal((await answerScene(2, 'a')).json().data.correct, true);
+          assert.equal((await action(3, 'sea', 'travel')).statusCode, 409);
+          assert.equal(
+            (
+              await action(
+                3,
+                type === 'TREASURE_HUNT' ? 'shell' : 'garden',
+                type === 'TREASURE_HUNT' ? 'discover' : 'travel'
+              )
+            ).statusCode,
+            200
+          );
+          const restored = (await call('GET', url, 'student')).json().data.scene;
+          assert.equal(restored.open, true);
+          if (type === 'INTERACTIVE_STORY')
+            assert.deepEqual(
+              restored.journal.map((o: { id: string }) => o.id),
+              ['note']
+            );
+          score = 3;
+        } else if (spatial) {
           assert.ok(view.kind === 'choice');
           const move = (revision: number, steps: string[]) =>
             post('spatial', { kind: 'move', revision, steps });
@@ -7365,11 +7401,14 @@ for (const group of ['classic', 'spatial','scenes'])
     }
   );
 
-for (const type of ['LANGUAGE_MAZE', 'WORD_RACING','INTERACTIVE_STORY','TREASURE_HUNT'] as const)
+for (const type of ['LANGUAGE_MAZE', 'WORD_RACING', 'INTERACTIVE_STORY', 'TREASURE_HUNT'] as const)
   test(
-    (['INTERACTIVE_STORY','TREASURE_HUNT'].includes(type)?'E7.3.3 ':'E7.3.2 ') + type + ' authoring, three layouts, recovery, time and assessed retakes',
+    (['INTERACTIVE_STORY', 'TREASURE_HUNT'].includes(type) ? 'E7.3.3 ' : 'E7.3.2 ') +
+      type +
+      ' authoring, three layouts, recovery, time and assessed retakes',
     async () => {
-      const scene=type==='INTERACTIVE_STORY'||type==='TREASURE_HUNT';const { sceneFixture,spatialFixture } = await import('./engine-content');
+      const scene = type === 'INTERACTIVE_STORY' || type === 'TREASURE_HUNT';
+      const { sceneFixture, spatialFixture } = await import('./engine-content');
       await freshStudentExperienceActors();
       const student = await prisma.studentProfile.findUniqueOrThrow({
         where: { userId: actors.student.id },
@@ -7400,15 +7439,24 @@ for (const type of ['LANGUAGE_MAZE', 'WORD_RACING','INTERACTIVE_STORY','TREASURE
       const gameId = create.json().data.id,
         path = base + '/games/' + gameId;
       const start = (body: unknown) => call('POST', path + '/attempts', 'student', body);
-      const first = scene?sceneFixture(type):spatialFixture(type);
- if(scene){
- const sample=sceneFixture(type,1)
- const [home,end]=sample.board.scenes
- for(const scenes of [[{...home,routes:[{...home.routes[0],to:'home'}]},end],[{...home,objects:home.objects.map(o=>({...o,x:99}))},end],[home],[{...home,objects:[home.objects[0],home.objects[0]]},end],[{...home,objects:[]},end],[{...home,objects:home.objects.map(o=>({...o,after:'shell'}))},end]]){
- const bad=await call('POST',path+'/versions','admin',{content:{...sample,board:{...sample.board,scenes}}})
- assert.equal(bad.statusCode,400,bad.body)
- }
- }
+      const first = scene ? sceneFixture(type) : spatialFixture(type);
+      if (scene) {
+        const sample = sceneFixture(type, 1);
+        const [home, end] = sample.board.scenes;
+        for (const scenes of [
+          [{ ...home, routes: [{ ...home.routes[0], to: 'home' }] }, end],
+          [{ ...home, objects: home.objects.map((o) => ({ ...o, x: 99 })) }, end],
+          [home],
+          [{ ...home, objects: [home.objects[0], home.objects[0]] }, end],
+          [{ ...home, objects: [] }, end],
+          [{ ...home, objects: home.objects.map((o) => ({ ...o, after: 'shell' })) }, end],
+        ]) {
+          const bad = await call('POST', path + '/versions', 'admin', {
+            content: { ...sample, board: { ...sample.board, scenes } },
+          });
+          assert.equal(bad.statusCode, 400, bad.body);
+        }
+      }
       const preview = base + '/spatial/preview';
       assert.equal(
         (await call('POST', preview, 'student', { type, content: first })).statusCode,
@@ -7454,28 +7502,46 @@ for (const type of ['LANGUAGE_MAZE', 'WORD_RACING','INTERACTIVE_STORY','TREASURE
         const act = (payload: unknown) => call('POST', url + '/spatial', 'student', payload);
         const right = { kind: 'move', revision: 0, steps: ['right'] };
         assert.equal((await call('POST', url + '/spatial', 'outsider', right)).statusCode, 404);
-        if(scene){
- let revision=0
- async function go(target:string,mode='discover'){
- const result=await act({kind:'explore',mode,target,revision:revision++})
- assert.equal(result.statusCode,200,result.body)
- }
- await go('note')
- const correct=data.content.items[0].options!.find(o=>o.label==='بَ')!
- assert.equal((await act({kind:'solve',itemId:'first',revision:revision++,response:correct.token})).json().data.correct,true)
- await go('shell')
- if(type==='INTERACTIVE_STORY'||variant)await go(variant===1&&type==='INTERACTIVE_STORY'?'sea':'garden','travel')
- if(variant===2){
- await go('sun')
- const response=['هَذِهِ','شَمْسٌ'].map(text=>data.content.items[1].tokens!.find(t=>t.text===text)!.token)
- assert.equal((await act({kind:'solve',itemId:'second',revision:revision++,response})).json().data.correct,true)
- await go('sea','travel')
- }
- const result=await call('POST',url+'/complete','student',{})
- assert.equal(result.statusCode,200,result.body)
- assert.equal(result.json().data.score,variant===2?6:3)
- return
- }
+        if (scene) {
+          let revision = 0;
+          async function go(target: string, mode = 'discover') {
+            const result = await act({ kind: 'explore', mode, target, revision: revision++ });
+            assert.equal(result.statusCode, 200, result.body);
+          }
+          await go('note');
+          const correct = data.content.items[0].options!.find((o) => o.label === 'بَ')!;
+          assert.equal(
+            (
+              await act({
+                kind: 'solve',
+                itemId: 'first',
+                revision: revision++,
+                response: correct.token,
+              })
+            ).json().data.correct,
+            true
+          );
+          await go('shell');
+          if (type === 'INTERACTIVE_STORY' || variant)
+            await go(variant === 1 && type === 'INTERACTIVE_STORY' ? 'sea' : 'garden', 'travel');
+          if (variant === 2) {
+            await go('sun');
+            const response = ['هَذِهِ', 'شَمْسٌ'].map(
+              (text) => data.content.items[1].tokens!.find((t) => t.text === text)!.token
+            );
+            assert.equal(
+              (
+                await act({ kind: 'solve', itemId: 'second', revision: revision++, response })
+              ).json().data.correct,
+              true
+            );
+            await go('sea', 'travel');
+          }
+          const result = await call('POST', url + '/complete', 'student', {});
+          assert.equal(result.statusCode, 200, result.body);
+          assert.equal(result.json().data.score, variant === 2 ? 6 : 3);
+          return;
+        }
         assert.equal((await act(right)).statusCode, 200);
         const item = data.content.items[0];
         const response = item.tokens
@@ -7502,8 +7568,8 @@ for (const type of ['LANGUAGE_MAZE', 'WORD_RACING','INTERACTIVE_STORY','TREASURE
       let assignmentId = '',
         pinned = '';
       for (const variant of [0, 1, 2]) {
-        const config=scene?sceneFixture(type,variant):spatialFixture(type, variant);
-        if (!scene&&variant === 2)
+        const config = scene ? sceneFixture(type, variant) : spatialFixture(type, variant);
+        if (!scene && variant === 2)
           config.items = [{ ...first.items[0], imageUrl: '/stitch/lesson_sun_3d.png' }];
         const draft = await call('POST', path + '/versions', 'admin', {
           content: config,

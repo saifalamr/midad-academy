@@ -104,6 +104,7 @@ export function sceneFixture(type: 'INTERACTIVE_STORY' | 'TREASURE_HUNT', varian
       y: number;
       size: number;
       required: boolean;
+      hidden?: boolean;
       item?: string;
       after?: string;
     }[],
@@ -131,6 +132,7 @@ export function sceneFixture(type: 'INTERACTIVE_STORY' | 'TREASURE_HUNT', varian
     y: 51,
     size: 16,
     required: hunt,
+    hidden: hunt,
     after: 'note',
   });
   const scenes = [entry],

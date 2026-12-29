@@ -15,6 +15,9 @@ export function transition(
   const view = parsePresentation(raw);
   if (body.revision !== state.revision) throw httpError(409, 'Restore progress / استعد التقدم');
   const { board } = content;
+  if ('scenes' in board && (!board.scenes[state.at] || state.trail?.some((i) => !board.scenes[i])))
+    throw httpError(409, 'Restart the preview / أعد تشغيل المعاينة');
+
   let answer: ReturnType<typeof validatePresentedAnswer> | undefined;
   if (body.kind === 'explore') {
     if (!('scenes' in board)) throw httpError(409, 'Invalid scene');

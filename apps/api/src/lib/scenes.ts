@@ -24,6 +24,7 @@ const object = z
     y: z.number().int().min(0).max(100),
     size: z.number().int().min(8).max(30),
     art: media,
+    hidden: z.boolean().optional(),
     clue: z.string().trim().min(1).max(600),
     required: z.boolean(),
     after: id.optional(),
@@ -145,6 +146,15 @@ export function page(b: Book, s: State) {
     ...here,
     objects: here.objects.map((o) =>
       s.found?.includes(o.id) ? o : { ...o, clue: '', item: undefined }
+    ),
+    routes: here.routes.map((r) => {
+      const dest = b.scenes.find((v) => v.id === r.to)!;
+      return { ...r, chapter: dest.chapter, chapterEn: dest.chapterEn };
+    }),
+    journal: (s.trail ?? []).flatMap((i) =>
+      b.scenes[i].objects
+        .filter((o) => s.found?.includes(o.id))
+        .map(({ id, label, en, clue }) => ({ id, label, en, clue }))
     ),
     open: cleared(b, s),
     history: (s.trail ?? [])
