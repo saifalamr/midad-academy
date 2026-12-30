@@ -1,0 +1,28 @@
+{
+  "baseline": "5082f75d865b2bac7a5a100c5493db97e5a31735",
+  "scope": "Tracked educational content, excluding private records and external stores",
+  "hostedCounts": null,
+  "testDatabaseExport": null,
+  "approvedObjectiveIds": null,
+  "approvedPublished": null,
+  "approvedUnpublished": null,
+  "pendingReview": null,
+  "draftRecords": null,
+  "correctionQueue": null,
+  "sources": [
+    {"source":"scripts/seed-preview.ts","classification":"DEMO","course":"preview-arabic","name":"Arabic Foundations · أساسيات العربية","level":"beginner","age":"8–10","content":"preview-exercise","objective":"Recognize a greeting and write a word","quiz":"First words","mcq":1,"written":1,"unit":null,"lesson":null},
+    {"source":"apps/web/src/app/lesson-sample/page.tsx","classification":"DEMO","words":["مرحباً","شكراً"],"overlap":"Same preview-exercise, greeting repeats in quiz"},
+    {"source":"packages/database/prisma/seed.ts","classification":"REWARD_SEED","instructionalContent":false},
+    {"source":"apps/api/src/routes/admin-batch-b.ts","classification":"DATA_DRIVEN","models":["CurriculumProgram","CurriculumNode","EducationalAsset"],"requires":"Staff program tree and course association. Native and non-native alignment must be confirmed separately."},
+    {"source":"apps/api/src/routes/placement.ts","classification":"DATA_DRIVEN","requires":"PlacementQuestion bank and rubric from authorized staff, no attempts"},
+    {"source":"tests/engine-content.ts","classification":"FIXTURES","engines":["LETTER_RECOGNITION","LISTENING_SOUND","WORD_MATCHING","SENTENCE_BUILDING","VOWEL_MADD","MEMORY_MATCHING","LANGUAGE_MAZE","WORD_RACING","INTERACTIVE_STORY","TREASURE_HUNT"],"overlap":"Shared choice stems and pictures. Three variants each for boards and scenes. Test-only audio."},
+    {"source":"tests/browser/engines.spec.ts","classification":"FIXTURES","overlap":"Independent and assigned journeys reuse fixtures. No additional official games."},
+    {"source":"tests/api.test.ts","classification":"FIXTURES","overlap":"Synthetic courses, worlds, assignments, retakes, media and decisions"},
+    {"source":"apps/api/src/routes/game-studio.ts","classification":"DATA_DRIVEN","requires":"Authorized CONFIG and ACTIVITY exports, revision decisions, asset permissions"},
+    {"source":"apps/api/src/lib/adventure.ts","classification":"DATA_DRIVEN","requires":"Authorized world IDs, published paths and stage versions before mapping"},
+    {"source":"scripts/game-art/runtime.json","classification":"PRESENTATION","webp":164,"wavEffects":6,"pronunciationFound":0,"narrationFound":0},
+    {"source":"apps/web/public/stitch","classification":"PRESENTATION","requires":"Confirm educational meaning and rights for each selected illustration"},
+    {"source":"docs/product/PHASE_E7_4_2_CONTENT_PRODUCTION_PLAN.md","classification":"PROPOSAL","requires":"Arabic-language review and approval"},
+    {"source":"design/stitch/SCREEN_MAP.md","classification":"DESIGN","instructionalContent":false}
+  ]
+}
