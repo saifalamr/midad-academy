@@ -556,7 +556,7 @@ export default function GamePlayStitch({ gameId }: { gameId: string }) {
           </div>
         </header>
         <main
-          className={`flex-1 ${gameType === 'MEMORY_MATCHING' ? 'max-w-[960px] justify-center' : 'max-w-[1040px] justify-between'} w-full mx-auto px-page-margin lg:px-gutter-xl py-gutter-lg flex flex-col gap-gutter-lg`}
+          className={`flex-1 ${gameType === 'MEMORY_MATCHING' ? 'max-w-[960px]' : 'max-w-[1040px]'} w-full mx-auto px-page-margin lg:px-gutter-xl py-gutter-lg flex flex-col gap-gutter-lg`}
         >
           <Vista
             en={english}

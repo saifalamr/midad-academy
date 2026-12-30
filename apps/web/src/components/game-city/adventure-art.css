@@ -151,7 +151,7 @@
   inset: 0;
   z-index: -1;
   border-radius: inherit;
-  background: center/cover url('/game-art/v1/interface-front.webp');
+  background: center/165% auto url('/game-art/v1/interface-front.webp');
   opacity: 0.2;
   pointer-events: none;
 }
@@ -210,5 +210,27 @@
 @media (prefers-reduced-motion: no-preference) {
   .adventure-actor[data-action='win'] {
     animation: arrive 0.34s;
+  }
+}
+.engine-play main:has(> .adventure-vista) {
+  justify-content: flex-start;
+  gap: clamp(12px, 2vh, 24px);
+}
+.adventure-view:has([data-action='win'])::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 44%;
+  top: 14%;
+  width: 12%;
+  height: 46%;
+  background: center/contain no-repeat url('/game-art/v1/interface-star.webp');
+  pointer-events: none;
+}
+.adventure-view {
+  position: relative;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .adventure-view:has([data-action='win'])::before {
+    animation: arrive 0.55s ease-out;
   }
 }

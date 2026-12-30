@@ -122,7 +122,8 @@ export default function ScenePlay({
           alt=""
           style={{ objectFit: 'cover' }}
           src={
-            p.background || art(p.ending ? 'end-finish' : hunt ? 'places-library' : 'places-court')
+            p.background ||
+            art(p.ending ? 'regions-harbor' : hunt ? 'places-library' : 'places-court')
           }
         />
         {p.objects.map((o, i) => (
@@ -251,7 +252,7 @@ export default function ScenePlay({
                     !p.open ? 'interface-lock' : hunt ? 'interface-flag' : 'interface-branch'
                   )}
                 />
-                {!p.open ? t('مغلق · ', 'Locked · ') : ' '}
+                {!p.open ? t('مغلق · ', 'Locked · ') : '✦ '}
                 {title(r)} {!hunt && r.chapter && <> · {en ? r.chapterEn : r.chapter}</>}
               </button>
             ))}

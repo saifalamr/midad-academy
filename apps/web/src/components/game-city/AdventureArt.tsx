@@ -270,7 +270,7 @@ export function Vista({
               : action === 'idle'
                 ? 'look'
                 : 'point';
-  const bg = action === 'win' ? 'end-finish' : scenery(engine);
+  const bg = action === 'win' ? 'places-garden' : scenery(engine);
   return (
     <div className="adventure-vista" data-testid="vista">
       <div

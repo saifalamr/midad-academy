@@ -18,11 +18,27 @@ export async function measureArt(page: Page, engine: string, world: string, game
     });
   }
   const measure = async (label: string) => {
+    console.log('Readiness sample', engine, label);
     const stats = await page.evaluate(async () => {
+      const visible = [...document.images].filter(
+        (i) =>
+          !i.closest('details:not([open])') &&
+          (i.loading !== 'lazy' ||
+            (i.checkVisibility() && i.getBoundingClientRect().top < innerHeight))
+      );
       await Promise.all(
-        [...document.images]
-          .filter((i) => i.loading !== 'lazy' || i.getBoundingClientRect().top < innerHeight)
-          .map((i) => i.decode().catch(() => {}))
+        visible.map((i) =>
+          Promise.race([
+            i.decode().catch(() => {}),
+            new Promise<void>((_, reject) =>
+              setTimeout(
+                () =>
+                  reject(new Error('Visible image decode deadline: ' + new URL(i.src).pathname)),
+                8000
+              )
+            ),
+          ])
+        )
       );
       const ready = performance.now(),
         frames: number[] = [];
@@ -60,8 +76,9 @@ export async function measureArt(page: Page, engine: string, world: string, game
     await page.getByTestId('map-' + world).waitFor();
     await measure('world');
   }
+  console.log('Measure introduction', engine);
   await page.goto(game);
-  await page.locator('a[href*="/play"]').first().waitFor();
+  await page.locator('a[href*="/play"]').first().waitFor({ timeout: 15000 });
   await measure('intro-load');
   return async () => {
     await measure('game');
