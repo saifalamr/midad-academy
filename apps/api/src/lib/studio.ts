@@ -18,6 +18,8 @@ const meta = z
       .optional(),
     courseId: label.optional(),
     lessonId: label.optional(),
+    curriculumNodeId: label.optional(),
+    rightsEvidence: note.optional(),
     level: label.optional(),
     objective: note.optional(),
     skill: label.optional(),
@@ -89,6 +91,14 @@ export async function inspect(tx: Tx, input: z.infer<typeof manifest>) {
     (!m.courseId || !(await tx.lesson.count({ where: { id: m.lessonId, courseId: m.courseId } })))
   )
     invalid('Check course and lesson / راجع الدرس والمقرر');
+  if (
+    m.curriculumNodeId &&
+    (!m.courseId ||
+      !(await tx.curriculumNode.count({
+        where: { id: m.curriculumNodeId, program: { courses: { some: { id: m.courseId } } } },
+      })))
+  )
+    invalid('Curriculum node does not belong to course / تحقق من ارتباط المنهج بالمقرر');
   switch (kind) {
     case 'TEXT':
       return z
@@ -151,6 +161,22 @@ export async function mediaCheck(tx: Tx, payload: unknown, ready: boolean) {
 }
 export async function check(tx: Tx, row: GameStudioRevision) {
   if ((row.metadata as { fixture?: boolean }).fixture) invalid('Fixture only / للاختبار فقط');
+  if (row.family.startsWith('exchange:e743-')) {
+    const document = manifest.parse({
+      schema: 1,
+      kind: row.kind,
+      title: row.title,
+      category: row.category,
+      metadata: row.metadata,
+      payload: row.payload,
+    });
+    const m = document.metadata;
+    if (!m.courseId || !m.level || !m.curriculumNodeId || !m.objective || !m.rightsEvidence)
+      invalid(
+        'Record course, level, curriculum node, objective and rights evidence / أضف المقرر والمستوى وعقدة المنهج والهدف ودليل الحقوق'
+      );
+    await inspect(tx, document);
+  }
   if (row.kind === 'ASSET') {
     const m = assetInput.shape.metadata.parse(row.metadata);
     if (
@@ -211,6 +237,8 @@ export async function revision(
   const old = previous
     ? await tx.gameStudioRevision.findUniqueOrThrow({ where: { id: previous } })
     : null;
+  if (old?.family.startsWith('exchange:') && old.family !== 'exchange:' + importKey)
+    invalid('Keep the original import key / احتفظ بمعرف الاستيراد');
   if (old && old.kind !== data.kind) invalid('Revision type mismatch');
   return tx.gameStudioRevision.create({
     data: {
