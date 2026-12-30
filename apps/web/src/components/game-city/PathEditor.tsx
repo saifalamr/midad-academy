@@ -28,7 +28,15 @@ function named(order: number): Region {
     published: false,
   };
 }
-export default function PathEditor({ id, en, imported }: { id: string; en: boolean; imported?:Plan }) {
+export default function PathEditor({
+  id,
+  en,
+  imported,
+}: {
+  id: string;
+  en: boolean;
+  imported?: Plan;
+}) {
   const [data, set] = useState<Catalog>();
   const [busy, wait] = useState(false);
   const [message, notify] = useState('');
@@ -48,7 +56,7 @@ export default function PathEditor({ id, en, imported }: { id: string; en: boole
         notify(body.error || t('تعذر الحفظ', 'Unable to save'));
         return;
       }
-      if (!action) set(imported?{...body.data,path:imported}:body.data);
+      if (!action) set(imported ? { ...body.data, path: imported } : body.data);
       else if (data) {
         set({ ...data, path: body.data });
         notify(
@@ -149,6 +157,27 @@ export default function PathEditor({ id, en, imported }: { id: string; en: boole
               <legend>
                 {t('منطقة', 'Region')} {r.title}
               </legend>
+              <label>
+                {t(
+                  'موضع الخريطة من اليسار، خانتان في كل صف (اختياري)',
+                  'Map slot from left, two per row (optional)'
+                )}
+                <input
+                  type="number"
+                  min={1}
+                  max={100}
+                  value={r.mapSlot ?? ''}
+                  onChange={(e) =>
+                    edit({
+                      regions: d.regions.map((x) =>
+                        x === r
+                          ? { ...x, mapSlot: e.target.value ? Number(e.target.value) : undefined }
+                          : x
+                      ),
+                    })
+                  }
+                />
+              </label>
               {fields(r, (v) =>
                 edit({ regions: d.regions.map((x) => (x === r ? { ...x, ...v } : x)) })
               )}

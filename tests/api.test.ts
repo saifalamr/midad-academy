@@ -7857,6 +7857,12 @@ test('E7.4.1 library snapshots, import validation, review and protected asset de
       400
     );
     assert.equal((await exchange({ save: false, document })).statusCode, 200);
+    const keyed={...document,title:'Import probe',metadata:{importKey:'review-probe'}};
+    assert.equal((await exchange({save:false,document:keyed})).json().existing,undefined);
+    const imported=(await exchange({save:true,document:keyed})).json().data;
+    assert.equal(imported.status,'DRAFT');
+    assert.equal((await exchange({save:true,document:keyed})).json().data.id,imported.id);
+    assert.equal((await exchange({save:false,document:{...keyed,title:'Changed'}})).statusCode,409);
     const original = (await exchange({ save: true, document })).json().data;
     assert.equal(original.status, 'DRAFT');
     assert.equal((await review(original.id, 'PUBLISHED')).statusCode, 409);

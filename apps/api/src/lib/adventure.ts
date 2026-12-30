@@ -25,6 +25,7 @@ const meta = z
   })
   .strict();
 const named = meta.extend({ key, title: text.min(1) });
+const regionDef = named.extend({ mapSlot: z.number().int().min(1).max(100).optional() });
 const stage = named.extend({
   versionId: z.string().cuid(),
   region: key.nullable(),
@@ -38,7 +39,7 @@ export const definition = z
   .object({
     revision: z.number().int().nonnegative(),
     world: meta,
-    regions: z.array(named),
+    regions: z.array(regionDef),
     stages: z.array(stage),
   })
   .strict();
@@ -69,6 +70,8 @@ export function visible(s: Stage, d: Definition) {
 }
 export function validateGraph(d: Definition) {
   const stages = new Map(d.stages.map((s) => [s.key, s]));
+  const slots = d.regions.flatMap((r) => (r.mapSlot ? [r.mapSlot] : []));
+  if (new Set(slots).size !== slots.length) fail('Duplicate map position / موضع مكرر على الخريطة');
   const regions = new Set(d.regions.map((r) => r.key));
   if (stages.size !== d.stages.length || regions.size !== d.regions.length)
     fail('Duplicate key / معرّف مكرر');
@@ -109,7 +112,7 @@ export async function latest(tx: Tx, worldId: string) {
   });
   if (!row) return definition.parse(empty);
   return definition.parse({
-    ...z.object({ world: meta, regions: z.array(named) }).parse(row.metadata),
+    ...z.object({ world: meta, regions: z.array(regionDef) }).parse(row.metadata),
     revision: row.revision,
     stages: row.stages.map((s) => s.settings),
   });

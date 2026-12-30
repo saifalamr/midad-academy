@@ -14,7 +14,16 @@ export type Meta = {
   order: number;
   published: boolean;
 };
-export type Region = Meta & { key: string };
+export type Region = Meta & { key: string; mapSlot?: number };
+function positions(regions: Region[]) {
+  const taken = new Set(regions.map((r) => r.mapSlot));
+  let next = 1;
+  return regions.map((r) => {
+    while (taken.has(next)) next++;
+    const slot = (r.mapSlot ?? next++) - 1;
+    return { r, column: (slot % 2) + 1, row: Math.floor(slot / 2) + 1 };
+  });
+}
 export type Stage = Region & {
   region: string | null;
   versionId: string;
@@ -129,10 +138,19 @@ export default function AdventureMap({ id, en }: { id: string; en: boolean }) {
                 alt=""
                 className="region-landscape"
               />
-              {data.regions.map((r, i) => (
+              {positions(data.regions).map(({ r, column, row }) => (
                 <button
                   className="path-jump"
-                  style={{ gridColumn: i % 2 ? 2 : 1, gridRow: i + 1 }}
+                  style={{
+                    gridColumn: data.regions.some((x) => x.mapSlot)
+                      ? column
+                      : data.regions.indexOf(r) % 2
+                        ? 2
+                        : 1,
+                    gridRow: data.regions.some((x) => x.mapSlot)
+                      ? row
+                      : data.regions.indexOf(r) + 1,
+                  }}
                   key={r.key}
                   onClick={() => document.getElementById('region-' + id + '-' + r.key)?.focus()}
                 >

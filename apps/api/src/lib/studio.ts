@@ -12,6 +12,10 @@ const label = z.string().trim().min(1).max(200),
 const meta = z
   .object({
     tags: note.optional(),
+    importKey: z
+      .string()
+      .regex(/^[a-z0-9][a-z0-9-]{2,79}$/)
+      .optional(),
     courseId: label.optional(),
     lessonId: label.optional(),
     level: label.optional(),
@@ -118,8 +122,7 @@ export async function mediaCheck(tx: Tx, payload: unknown, ready: boolean) {
     if (ref.startsWith(assetPrefix))
       ids.push(z.string().uuid().parse(ref.slice(assetPrefix.length)));
     else if (!audio && bundled.has(ref)) continue;
-    else if (audio && audioLink(ref))
-      legacy.push(ref);
+    else if (audio && audioLink(ref)) legacy.push(ref);
     else invalid('Use an existing library reference / اختر ملفاً من المكتبة');
   }
   if (ids.length) {
@@ -200,10 +203,11 @@ export async function revision(
     payload: Prisma.InputJsonValue;
     id?: string;
     previous?: string;
+    importKey?: string;
   },
   refs: string[]
 ) {
-  const { previous, ...data } = body;
+  const { previous, importKey, ...data } = body;
   const old = previous
     ? await tx.gameStudioRevision.findUniqueOrThrow({ where: { id: previous } })
     : null;
@@ -212,7 +216,7 @@ export async function revision(
     data: {
       ...data,
       authorId: actor,
-      family: old?.family ?? randomUUID(),
+      family: old?.family ?? (importKey ? 'exchange:' + importKey : randomUUID()),
       revision: (old?.revision ?? 0) + 1,
       sources: { create: refs.map((sourceId) => ({ sourceId })) },
     },

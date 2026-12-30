@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma';
@@ -51,6 +52,7 @@ export async function studioRoutes(app: FastifyInstance) {
             OR: [
               { title: { contains: q.q, mode: 'insensitive' as const } },
               { metadata: { path: ['tags'], string_contains: q.q } },
+              { metadata: { path: ['objective'], string_contains: q.q } },
             ],
           }
         : {}),
@@ -187,6 +189,27 @@ export async function studioRoutes(app: FastifyInstance) {
       .parse(r.body);
     const payload = await inspect(prisma, document);
     const refs = await mediaCheck(prisma, payload, false);
+    const importKey = document.metadata.importKey;
+    if (importKey) {
+      const family = 'exchange:' + importKey;
+      const current = await prisma.gameStudioRevision.findFirst({
+        where: { family },
+        orderBy: { revision: 'desc' },
+      });
+      if (previous && current?.id !== previous)
+        throw httpError(409, 'Check source revision / راجع النسخة الأصلية');
+      if (current && !previous) {
+        if (
+          current.kind !== document.kind ||
+          current.title !== document.title ||
+          current.category !== document.category ||
+          !isDeepStrictEqual(current.payload, payload) ||
+          !isDeepStrictEqual(current.metadata, document.metadata)
+        )
+          throw httpError(409, 'Import conflict / تعارض مع نسخة موجودة');
+        return { data: save ? current : { ...document, payload }, existing: true };
+      }
+    }
     if (!save) return { data: { ...document, payload } };
     return {
       data: await revision(
@@ -194,6 +217,7 @@ export async function studioRoutes(app: FastifyInstance) {
         r.user.id,
         {
           previous,
+          importKey,
           kind: document.kind,
           title: document.title,
           category: document.category,

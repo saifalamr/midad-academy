@@ -517,7 +517,7 @@ export default function ContentStudio({
                       onClick={() =>
                         void run(async () =>
                           preview(
-                            await studio('exchange', { document: JSON.parse(draft), save: false })
+                            await studio('exchange', { document: JSON.parse(draft), previous, save: false })
                           )
                         )
                       }
