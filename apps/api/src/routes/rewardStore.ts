@@ -1,3 +1,4 @@
+import { ornaments } from './petAppearance';
 import type { FastifyInstance } from 'fastify';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
@@ -6,7 +7,7 @@ import { prisma } from '../lib/prisma';
 const id = z.string().cuid();
 const purchaseIdSchema = z.string().uuid();
 const kind = z.enum(['AVATAR', 'FRAME', 'TITLE', 'BACKGROUND', 'NAME_EFFECT', 'CELEBRATION', 'PET', 'PET_ACCESSORY', 'CARD']);
-const mediaUrl = z.string().max(2048).refine((url) => url.startsWith('https://') || url.startsWith('/stitch/'));
+const mediaUrl = z.string().max(2048).refine((url) => url.startsWith('https://') || url.startsWith('/stitch/') || ornaments.includes(url));
 const itemInput = z.object({ kind, name: z.string().trim().min(1).max(120), description: z.string().trim().min(1).max(1500), imageUrl: mediaUrl.nullable().optional(), priceCoins: z.number().int().positive().max(1_000_000).nullable(), published: z.boolean(), cosmeticItemId: id.nullable().optional(), allowedLevels: z.array(z.string().trim().min(1).max(80)).max(30).default([]) }).strict();
 const purchaseInput = z.object({ itemId: id, idempotencyKey: z.string().uuid() }).strict();
 class StoreError extends Error { constructor(public status: number, message: string) { super(message); } }

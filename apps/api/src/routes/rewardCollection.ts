@@ -1,9 +1,10 @@
+import { appearance,earnedArt,cub,adult } from './petAppearance';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma';
 
 const id = z.string().cuid();
-const media = z.string().max(2048).refine((value) => value.startsWith('https://') || value.startsWith('/stitch/'));
+const media = z.string().max(2048).refine((value) => value.startsWith('https://') || value.startsWith('/stitch/') || value===cub || value===adult);
 const requirement = { minimumXp: z.number().int().positive().max(100_000_000).nullable().optional(), minimumLessons: z.number().int().positive().max(100_000).nullable().optional(), minimumGames: z.number().int().positive().max(100_000).nullable().optional(), requiredBadgeIds: z.array(id).max(50).default([]) };
 const stageInput = z.object({ title: z.string().trim().min(1).max(100), description: z.string().trim().min(1).max(1000), imageUrl: media, ...requirement, rewardCoins: z.number().int().nonnegative().max(1_000_000).default(0), rewardCosmeticItemId: id.nullable().optional(), published: z.boolean() }).strict().refine((value) => value.minimumXp != null || value.minimumLessons != null || value.minimumGames != null || value.requiredBadgeIds.length > 0, 'Evolution needs a configured educational requirement');
 const cardInput = z.object({ name: z.string().trim().min(1).max(100), category: z.string().trim().min(1).max(80), rarity: z.string().trim().min(1).max(80), description: z.string().trim().min(1).max(1500), imageUrl: media, audioUrl: media.nullable().optional(), audioVerified: z.boolean().default(false), ...requirement, published: z.boolean(), storeItemId: id.nullable().optional() }).strict();
@@ -37,10 +38,10 @@ export async function rewardCollectionRoutes(app: FastifyInstance) {
   }
   app.get('/pets/evolution', { preHandler: [app.authenticate] }, async (request, reply) => {
     const studentId = await studentFor(request, reply); if (!studentId) return;
-    const pet = await prisma.studentPet.findFirst({ where: { studentId, selected: true, revokedAt: null }, include: { definition: { include: { stages: { where: { published: true }, orderBy: { stage: 'asc' } } } } } });
+    const pet = await prisma.studentPet.findFirst({ where: { studentId, selected: true, revokedAt: null }, include: { ...earnedArt,definition: { include: { stages: { where: { published: true }, orderBy: { stage: 'asc' } } } } } });
     if (!pet) return reply.code(404).send({ error: 'Selected pet required' });
     const snapshot = await progress(prisma, studentId);
-    return { data: { pet: { id: pet.id, name: pet.name, stage: pet.stage, imageUrl: pet.definition.imageUrl }, stages: pet.definition.stages.map((stage) => ({ ...stage, ...evaluate(stage, snapshot), completed: pet.stage >= stage.stage })), progress: snapshot } };
+    return { data: { pet: { id: pet.id, name: pet.name, stage: pet.stage, imageUrl:pet.definition.imageUrl,currentImageUrl:appearance(pet) }, stages: pet.definition.stages.map((stage) => ({ ...stage, ...evaluate(stage, snapshot), completed: pet.stage >= stage.stage })), progress: snapshot } };
   });
   app.post<{ Params: { petId: string } }>('/pets/:petId/evolve', { preHandler: [app.authenticate] }, async (request, reply) => {
     const studentId = await studentFor(request, reply); if (!studentId) return;

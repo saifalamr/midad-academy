@@ -1064,7 +1064,7 @@ test('parent application checkout records payment once and confirms only after S
   const parent = await prisma.parentProfile.findUniqueOrThrow({ where: { userId: actors.parent.id } });
   const teacher = await prisma.teacherProfile.findUniqueOrThrow({ where: { userId: actors.teacher.id } });
   const child = await prisma.user.create({ data: { name: 'Phase 3 child', email: `phase3-${randomUUID()}@midad.test`, role: 'STUDENT', passwordHash: 'not-a-login-hash', studentProfile: { create: { age: 8, parentId: parent.id } } }, include: { studentProfile: true } });
-  const course = await prisma.course.create({ data: { title: 'Phase 3 paid course', description: 'Checkout verification', teacherId: teacher.id, level: 'beginner', ageGroup: '8–10', price: 19, maxStudents: 1, month: new Date().toISOString().slice(0,7), onlinePaymentEnabled: true } });
+  const course = await prisma.course.create({ data: { title: 'Phase 3 paid course', description: 'Checkout verification', teacherId: teacher.id, level: 'beginner', ageGroup: '8–10', price: 19, maxStudents: 1, month: new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Istanbul', year: 'numeric', month: '2-digit' }).format(new Date()), onlinePaymentEnabled: true } });
   const application = await prisma.courseApplication.create({ data: { parentId: parent.id, studentId: child.studentProfile.id, courseId: course.id, status: 'PAYMENT_READY', quotedAmount: 19, currency: 'USD' } });
   await assert.rejects(startPaidCheckout(course, child.studentProfile.id, actors.otherParent.id, actors.otherParent.email, async () => { throw Error('Provider should not be called'); }, application.id), (e: any) => e.statusCode === 409);
   let requested: any;
@@ -3512,7 +3512,7 @@ async function operationsFixture(capacity = 1, price = 0) {
     if (role === 'TEACHER' || role === 'ADMIN') { const { encryptSecret, newSecret } = await import('../apps/api/src/lib/staff-mfa'); await prisma.staffMfa.create({ data: { userId: user.id, encryptedSecret: encryptSecret(newSecret()), enabledAt: new Date() } }); }
     actors[key] = { id: user.id, email: user.email, token: app.jwt.sign({ id: user.id, email: user.email, role, version: 0, ...(['TEACHER', 'ADMIN'].includes(role) ? { mfa: true } : {}) }) };
   }
-  const course = await prisma.course.create({ data: { title: `دورة العمليات ${suffix}`, description: 'دورة لاختبار رحلة الأسرة كاملة', teacherId: users.teacher.teacherProfile.id, ageGroup: '8–10', level: 'beginner', price, maxStudents: capacity, month: new Date().toISOString().slice(0,7), timeZone: 'Europe/Istanbul' } });
+  const course = await prisma.course.create({ data: { title: `دورة العمليات ${suffix}`, description: 'دورة لاختبار رحلة الأسرة كاملة', teacherId: users.teacher.teacherProfile.id, ageGroup: '8–10', level: 'beginner', price, maxStudents: capacity, month: new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Istanbul', year: 'numeric', month: '2-digit' }).format(new Date()), timeZone: 'Europe/Istanbul' } });
   const childRes = await call('POST', '/api/academy/children', keys.parent, { name: 'طفل العمليات', age: 9 });
   assert.equal(childRes.statusCode, 201, childRes.body);
   return { keys, users, course, childId: childRes.json().data.id };
@@ -7982,4 +7982,181 @@ test('adventurer initialization, equipment ownership, slot serialization and rem
  await prisma.studentCosmeticOwnership.delete({where:{studentId_itemId:{studentId,itemId:items[0].id}}});
  assert.equal((await call('GET',url,'student')).json().data.items.some((item:{equipped:boolean})=>item.equipped),false);
  assert.equal((await patch({action:'reset'})).json().data.hero,'boy');
+});
+test('Pet layers require a live owned pet and a compatible owned product; evolution and revocation preserve history', async () => {
+  await freshStudentExperienceActors();
+  const student = await prisma.studentProfile.findUniqueOrThrow({
+    where: { userId: actors.student.id },
+  });
+  const studentId = student.id;
+  const definition = await prisma.petDefinition.create({
+    data: {
+      name: 'Local fox',
+      description: 'fixture',
+      published: true,
+      imageUrl: '/game-art/pets/fox-0.webp',
+    },
+  });
+  const definitionId = definition.id;
+  const grant = { studentId, definitionId };
+  assert.equal((await call('POST', '/api/pets/admin/grants', 'student', grant)).statusCode, 403);
+  const petId = (await call('POST', '/api/pets/admin/grants', 'admin', grant)).json().data.id;
+  const select = () => call('POST', '/api/pets/select', 'student', { definitionId });
+  assert.equal((await select()).statusCode, 200);
+  const items = await Promise.all(
+    ['wardrobe-teal', 'travel-badge', 'interface-star'].map((name) =>
+      prisma.rewardStoreItem.create({
+        data: {
+          kind: 'PET_ACCESSORY',
+          name,
+          description: 'local',
+          imageUrl: '/game-art/v1/' + name + '.webp',
+        },
+      })
+    )
+  );
+  const url = '/api/pets/' + petId + '/accessory';
+  const equip = (itemId: string | null) => call('PATCH', url, 'student', { itemId });
+  const read = async () => (await call('GET', '/api/pets/companion', 'student')).json().data;
+  assert.equal((await equip(items[0].id)).statusCode, 403);
+  await prisma.studentStoreOwnership.createMany({
+    data: items.map((i) => ({ studentId, itemId: i.id })),
+  });
+  assert.equal((await call('PATCH', url, 'outsider', { itemId: items[0].id })).statusCode, 403);
+  assert.equal((await call('GET', '/api/pets/companion', 'parent')).statusCode, 403);
+  assert.equal((await equip(items[2].id)).statusCode, 403);
+  const both = await Promise.all(items.slice(0, 2).map((i) => equip(i.id)));
+  assert.deepEqual(
+    both.map((r) => r.statusCode),
+    [200, 200]
+  );
+  assert.equal(
+    await prisma.studentStoreSelection.count({ where: { studentId, kind: 'PET_ACCESSORY' } }),
+    1
+  );
+  await equip(null);
+  assert.equal((await read()).accessory, null);
+  await equip(items[0].id);
+  await prisma.petEvolutionStage.create({
+    data: {
+      definitionId,
+      stage: 2,
+      title: 'Growth',
+      description: 'local',
+      minimumXp: 1,
+      published: true,
+      imageUrl: '/game-art/pets/fox-5.webp',
+    },
+  });
+  await prisma.studentProfile.update({ where: { id: studentId }, data: { totalPoints: 1 } });
+  const grow = () =>
+    call('POST', '/api/reward-collection/pets/' + petId + '/evolve', 'student', { targetStage: 2 });
+  await Promise.all([grow(), grow()]);
+  assert.equal((await read()).imageUrl, '/game-art/pets/fox-5.webp');
+  assert.equal((await read()).accessory, null);
+  assert.equal((await equip(items[0].id)).statusCode, 403);
+  await equip(items[1].id);
+  assert.equal((await read()).accessory, items[1].imageUrl);
+  await prisma.studentStoreOwnership.delete({
+    where: { studentId_itemId: { studentId, itemId: items[1].id } },
+  });
+  assert.equal((await read()).accessory, null);
+  await prisma.studentPet.update({
+    where: { id: petId },
+    data: { selected: false, revokedAt: new Date() },
+  });
+  assert.equal(await read(), null);
+  assert.equal((await select()).statusCode, 403);
+  await call('POST', '/api/pets/admin/grants', 'admin', grant);
+  await select();
+  await grow();
+  assert.equal((await read()).imageUrl, '/game-art/pets/fox-5.webp');
+  assert.equal(await prisma.studentPetEvolution.count({ where: { petId } }), 1);
+});
+test('Local pet repurchase retains earned stage and refund serializes against accessory selection', async () => {
+  await freshStudentExperienceActors();
+  const { id: studentId } = await prisma.studentProfile.update({
+    where: { userId: actors.student.id },
+    data: { totalPoints: 2 },
+  });
+  await prisma.studentRewardEvent.create({
+    data: { studentId, sourceKey: randomUUID(), event: 'test_approved_activity', coins: 60 },
+  });
+  const product = await prisma.rewardStoreItem.create({
+    data: {
+      kind: 'PET',
+      name: 'Local pet',
+      description: 'fixture',
+      published: true,
+      priceCoins: 10,
+    },
+  });
+  const layer = await prisma.rewardStoreItem.create({
+    data: {
+      kind: 'PET_ACCESSORY',
+      name: 'Local badge',
+      description: 'fixture',
+      published: true,
+      priceCoins: 3,
+      imageUrl: '/game-art/v1/travel-badge.webp',
+    },
+  });
+  const { id: definitionId } = await prisma.petDefinition.create({
+    data: {
+      name: 'Local fox',
+      description: 'fixture',
+      imageUrl: '/game-art/pets/fox-0.webp',
+      published: true,
+      storeItemId: product.id,
+      stages: {
+        create: {
+          stage: 2,
+          minimumXp: 1,
+          title: 'Local',
+          description: 'fixture',
+          imageUrl: '/game-art/pets/fox-5.webp',
+          published: true,
+          rewardCoins: 2,
+        },
+      },
+    },
+  });
+  const buy = async (itemId: string) => {
+    const res = await call('POST', '/api/reward-store/purchases', 'student', {
+      itemId,
+      idempotencyKey: randomUUID(),
+    });
+    assert.equal(res.statusCode, 201, res.body);
+    return res.json().data.id;
+  };
+  const refund = (id: string) =>
+    call('POST', '/api/reward-store/admin/purchases/' + id + '/refund', 'admin');
+  const select = () => call('POST', '/api/pets/select', 'student', { definitionId });
+  const purchase = await buy(product.id);
+  const pin = await buy(layer.id);
+  const petId = (await select()).json().data.id;
+  const grow = () =>
+    call('POST', '/api/reward-collection/pets/' + petId + '/evolve', 'student', { targetStage: 2 });
+  const event = (await grow()).json().data;
+  assert.equal(event.toStage, 2);
+  const [returned, equipped] = await Promise.all([
+    refund(pin),
+    call('PATCH', '/api/pets/' + petId + '/accessory', 'student', { itemId: layer.id }),
+  ]);
+  assert.equal(returned.statusCode, 200);
+  assert.ok([200, 403].includes(equipped.statusCode));
+  assert.equal((await call('GET', '/api/pets/companion', 'student')).json().data.accessory, null);
+  assert.equal((await refund(purchase)).statusCode, 200);
+  assert.equal((await select()).statusCode, 403);
+  await buy(product.id);
+  const restored = (await select()).json().data;
+  assert.equal(restored.id, petId);
+  assert.equal(restored.stage, 2);
+  assert.equal((await grow()).json().data.id, event.id);
+  assert.equal(
+    await prisma.studentRewardEvent.count({
+      where: { sourceKey: 'pet_evolution:' + petId + ':2' },
+    }),
+    1
+  );
 });

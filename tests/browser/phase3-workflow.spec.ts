@@ -42,7 +42,7 @@ test('placement ownership, teacher review, booking, and verified bank enrollment
   const booking = await request.post(`${base}/placement/slots/${slot.id}/book`, { headers: parent, data: { studentId: child.id, attemptId: attempt.id } });
   expect(booking.ok()).toBeTruthy();
   expect((await request.post(`${base}/placement/slots/${slot.id}/book`, { headers: parent, data: { studentId: child.id } })).status()).toBe(409);
-  const courseResponse = await request.post(`${base}/admin/courses`, { headers: admin, data: { title: `دورة المرحلة الثالثة ${Date.now()}`, description: 'دورة تجريبية للتحقق من حالات التسجيل', teacherId: teacherProfile.id, ageGroup: '8–10', month: new Date().toISOString().slice(0,7), timeZone: 'Europe/Istanbul', price: 20, maxStudents: 2, format: 'GROUP', bankTransferEnabled: true, bankTransferInstructions: 'تعليمات اختبار محلي' } });
+  const courseResponse = await request.post(`${base}/admin/courses`, { headers: admin, data: { title: `دورة المرحلة الثالثة ${Date.now()}`, description: 'دورة تجريبية للتحقق من حالات التسجيل', teacherId: teacherProfile.id, ageGroup: '8–10', month: new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Istanbul', year: 'numeric', month: '2-digit' }).format(new Date()), timeZone: 'Europe/Istanbul', price: 20, maxStudents: 2, format: 'GROUP', bankTransferEnabled: true, bankTransferInstructions: 'تعليمات اختبار محلي' } });
   expect(courseResponse.status()).toBe(201);
   const course = (await courseResponse.json()).data;
   const applicationResponse = await request.post(`${base}/academy/applications`, { headers: parent, data: { studentId: child.id, courseId: course.id } });

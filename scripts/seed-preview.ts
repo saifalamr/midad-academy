@@ -41,7 +41,7 @@ async function main() {
       id: 'preview-arabic',
       teacherId: teacher.id,
       title: 'Arabic Foundations · أساسيات العربية',
-      month: new Date().toISOString().slice(0, 7),
+      month: new Intl.DateTimeFormat('sv-SE', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit' }).format(new Date()),
       timeZone: 'Africa/Cairo',
       description: 'Practice Arabic letters, words and simple sentences with your teacher.',
       level: 'beginner',

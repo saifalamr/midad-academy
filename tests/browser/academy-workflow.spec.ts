@@ -81,7 +81,7 @@ test('family chooses a course before login, adds a child and requests in one for
       description: 'دورة شهرية لتجربة رحلة التسجيل الجديدة',
       teacherId: teacher.id,
       ageGroup: '8–10',
-      month: new Date().toISOString().slice(0, 7),
+      month: new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Istanbul', year: 'numeric', month: '2-digit' }).format(new Date()),
       timeZone: 'Europe/Istanbul',
       price: 25,
       maxStudents: 2,

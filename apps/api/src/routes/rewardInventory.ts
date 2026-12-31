@@ -1,3 +1,4 @@
+import {appearance,earnedArt,fits} from "./petAppearance";
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma';
@@ -34,7 +35,7 @@ export async function rewardInventoryRoutes(app: FastifyInstance) {
     const [cosmetics, selections, pets, cards, store, badges, storeSelections] = await Promise.all([
       prisma.studentCosmeticOwnership.findMany({ where: { studentId, item: { approved: true } }, include: { item: true } }),
       prisma.studentCosmeticSelection.findMany({ where: { studentId }, select: { kind: true, itemId: true } }),
-      prisma.studentPet.findMany({ where: { studentId, revokedAt: null }, include: { definition: true } }),
+      prisma.studentPet.findMany({ where: { studentId, revokedAt: null }, include: { definition: true,...earnedArt } }),
       prisma.studentCollectibleCard.findMany({ where: { studentId, revokedAt: null }, include: { card: true } }),
       prisma.studentStoreOwnership.findMany({ where: { studentId }, include: { item: true } }),
       prisma.achievement.findMany({ where: { studentId }, include: { badge: true } }),
@@ -42,12 +43,13 @@ export async function rewardInventoryRoutes(app: FastifyInstance) {
     ]);
     const selected = new Map(selections.map((row) => [row.kind, row.itemId]));
     const linkedCosmetics = new Set(cosmetics.map((row) => row.itemId));
+    const activePet=pets.find(p=>p.selected);
     const selectedStoreItems = new Set(storeSelections.map((row) => row.itemId));
     const items = [
       ...cosmetics.map((row) => ({ id: row.itemId, kind: row.item.kind, name: row.item.name, imageUrl: row.item.imageUrl, ownedAt: row.grantedAt, selected: selected.get(row.item.kind) === row.itemId, detailUrl: '/student/profile/customize', selectionId: row.itemId })),
-      ...pets.map((row) => ({ id: row.id, kind: 'PET', name: row.name, imageUrl: row.definition.imageUrl, ownedAt: row.acquiredAt, selected: row.selected, detailUrl: '/student/pets/current', selectionId: row.definitionId })),
+      ...pets.map((row) => ({ id: row.id, kind: 'PET', name: row.name, imageUrl: appearance(row), ownedAt: row.acquiredAt, selected: row.selected, detailUrl: '/student/pets/current', selectionId: row.definitionId })),
       ...cards.map((row) => ({ id: row.cardId, kind: 'CARD', name: row.card.name, imageUrl: row.card.imageUrl, ownedAt: row.acquiredAt, selected: false, detailUrl: `/student/cards/${row.cardId}`, selectionId: null })),
-      ...store.filter((row) => !row.item.cosmeticItemId || !linkedCosmetics.has(row.item.cosmeticItemId)).filter((row) => !['PET', 'CARD'].includes(row.item.kind) || !row.item.kind || !(row.item.kind === 'PET' ? pets.some((pet) => pet.definition.storeItemId === row.itemId) : cards.some((card) => card.card.storeItemId === row.itemId))).map((row) => ({ id: row.itemId, kind: row.item.kind, name: row.item.name, imageUrl: row.item.imageUrl, ownedAt: row.acquiredAt, selected: selectedStoreItems.has(row.itemId), detailUrl: `/student/store/${row.itemId}`, selectionId: row.item.kind === 'CELEBRATION' ? row.itemId : null })),
+      ...store.filter((row) => !row.item.cosmeticItemId || !linkedCosmetics.has(row.item.cosmeticItemId)).filter((row) => !['PET', 'CARD'].includes(row.item.kind) || !row.item.kind || !(row.item.kind === 'PET' ? pets.some((pet) => pet.definition.storeItemId === row.itemId) : cards.some((card) => card.card.storeItemId === row.itemId))).map((row) => ({ id: row.itemId, kind: row.item.kind, name: row.item.name, imageUrl: row.item.imageUrl, ownedAt: row.acquiredAt, selected: selectedStoreItems.has(row.itemId) && (row.item.kind!=='PET_ACCESSORY'||!!activePet&&fits(appearance(activePet),row.item.imageUrl)), detailUrl: row.item.kind==="PET_ACCESSORY"?"/student/pets/current":`/student/store/${row.itemId}`, selectionId: row.item.kind === 'CELEBRATION' ? row.itemId : null })),
       ...badges.map((row) => ({ id: row.badgeId, kind: 'BADGE', name: row.badge.name, imageUrl: row.badge.iconUrl, ownedAt: row.earnedAt, selected: false, detailUrl: '/student/achievements', selectionId: null })),
     ].sort((a, b) => b.ownedAt.getTime() - a.ownedAt.getTime());
     return { data: { count: items.length, items } };
