@@ -100,3 +100,7 @@ The owner authorized the B direction for repository integration and local testin
 ### E7.5.2 • Explorer attachments
 
 Keep the approved base portraits and profile identities independent. In the square adventurer sprite use torso-relative percentage anchors from AdventureArt.tsx. Apply the scarf before the pin, mirror anchors with lateral movement only, hide the clasp from behind and mask the scarf tails on back views. A compass is a small clasp here, never a currency or award. Check seated and book poses against hands before approving further variants. Existing garments and hair are painted into these sprites. A standalone clothing study cannot be treated as an articulated replacement. Require matched occlusion masks and front, side and back fits before offering more categories. Commercial clearance remains a separate review.
+
+### E7.5.3 • Collectible companion study
+
+The hoopoe remains the instructional guide. Place an owned companion on a separate line outside the interactive scene and keep its orientation independent of text direction. The optional seated fox study uses cream and cinnamon fur, with a teal forehead star on the grown design. Both sets share a square 240 px canvas, paws at y=230, and a finite gesture followed by stillness. Prefer a still image when motion is reduced. Require owner approval, source review and commercial rights review before using the study in a published definition.

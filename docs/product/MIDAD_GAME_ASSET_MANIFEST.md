@@ -110,3 +110,7 @@ The inventory includes alternate poses and some unused variations. File presence
 ### E7.5.2 • Wardrobe bindings
 
 Three E7.4.2B WebP derivatives (wardrobe-teal, wardrobe-gold and wardrobe-compass) join the existing travel-badge. See scripts/game-art/runtime.json for per-file provenance and digests. The runtime now contains 173 files, 5,563,892 bytes including sound. No new sound, storefront listing or purchase entitlement. The other 13 wardrobe studies remain outside the runtime. Inspect the vest source in particular before reuse, as its derivative shows multiple pieces. No rights clearance is implied.
+
+### E7.5.3 • Draft fox frames
+
+The prior 173 files remain in v1. Ten additional 240×240 transparent WebPs in game-art/pets total 181448 bytes. See scripts/game-art/pets.json for individual hashes, prompts, reference hashes, approval status and outstanding variations. Do not register a pet or item merely because its illustration ships with the web build. The six original Stitch companion and garden PNGs remain unchanged.
