@@ -57,26 +57,27 @@
   },
   "clips": {
     "idle": "actions-idle actions-breathe actions-idle actions-blink actions-idle",
-    "hello": "front angle wave front",
+    "hello": "front angle actions-hello wave actions-hello angle front",
     "up": "up1 up2 up3 up4",
     "down": "down1 down2 down3 down4",
     "walk": "stride1 stride2 stride3 stride4",
     "run": "actions-run1 actions-run2 actions-run3 actions-run4",
-    "turn": "front angle right back",
-    "read": "actions-read1 actions-read2 actions-read3 actions-read4",
-    "find": "actions-reach1 actions-reach2 actions-reach3 actions-reach4",
-    "think": "front angle think",
-    "rest": "front sit",
+    "turn": "front angle right back right angle front",
+    "read": "actions-read1 actions-read2 actions-read3 actions-read4 actions-read3 actions-read2",
+    "find": "actions-reach1 actions-reach2 actions-reach3 actions-reach4 actions-reach3 actions-reach2 actions-reach1",
+    "think": "front angle think think angle",
+    "rest": "front angle sit sit",
     "correct": "front wave @correct",
     "retry": "angle think @retry",
-    "win": "front wave jump win",
+    "win": "front actions-hello wave jump win win",
     "fly": "guide-up guide-glide guide-down guide-glide guide-land guide-idle",
     "look": "guide-left guide-front guide-right guide-front guide-blink guide-front",
-    "point": "guide-idle guide-angle guide-point",
+    "point": "guide-idle guide-angle guide-point guide-angle guide-point",
     "cheer": "guide-up guide-glide guide-cheer",
-    "hint": "guide-angle guide-think guide-point",
+    "hint": "guide-angle guide-think guide-blink guide-think guide-point",
     "sleep": "guide-idle guide-blink guide-rest",
-    "hop": "guide-step guide-walk guide-step guide-idle"
+    "hop": "guide-step guide-walk guide-step guide-idle",
+    "observe": "guide-angle guide-think guide-blink guide-think guide-angle"
   },
   "masters": {
     "steps": "a4573fcbd51b755ca8bf337fde4d1eab66ef6985981b6ebb625288a912cc1213",
@@ -4559,6 +4560,87 @@
       "width": 480,
       "height": 360,
       "alpha": false,
+      "format": "webp",
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "id": "wardrobe-gold",
+      "file": "wardrobe-gold.webp",
+      "version": 1,
+      "source": "wardrobe",
+      "usage": "attachment",
+      "bytes": 28668,
+      "sha256": "15e9cb9ff02c5c366926d8cc8a83b3ed50b7e39904403b3af7709efe3fb68b57",
+      "description": "wardrobe gold",
+      "review": "draft",
+      "rights": "pending",
+      "academic": "unreviewed",
+      "crop": {
+        "left": 35,
+        "top": 965,
+        "width": 244,
+        "height": 273
+      },
+      "width": 266,
+      "height": 266,
+      "alpha": true,
+      "format": "webp",
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "id": "wardrobe-teal",
+      "file": "wardrobe-teal.webp",
+      "version": 1,
+      "source": "wardrobe",
+      "usage": "attachment",
+      "bytes": 27964,
+      "sha256": "365ff5300ce3ee2ef013cd968a0e005eaae1c35debb05e2eae5faeda19773441",
+      "description": "wardrobe teal",
+      "review": "draft",
+      "rights": "pending",
+      "academic": "unreviewed",
+      "crop": {
+        "left": 350,
+        "top": 967,
+        "width": 236,
+        "height": 265
+      },
+      "width": 266,
+      "height": 266,
+      "alpha": true,
+      "format": "webp",
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "id": "wardrobe-compass",
+      "file": "wardrobe-compass.webp",
+      "version": 1,
+      "source": "wardrobe",
+      "usage": "attachment",
+      "bytes": 26066,
+      "sha256": "5211153e57656a6c2a3318fe2d9e707448beba6ab7c6f82d547f7f5362617ecb",
+      "description": "wardrobe compass",
+      "review": "draft",
+      "rights": "pending",
+      "academic": "unreviewed",
+      "crop": {
+        "left": 1000,
+        "top": 964,
+        "width": 190,
+        "height": 260
+      },
+      "width": 266,
+      "height": 266,
+      "alpha": true,
       "format": "webp",
       "anchor": [
         0.5,

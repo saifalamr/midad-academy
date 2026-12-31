@@ -1,4 +1,5 @@
 'use client';
+import {ExplorerAssets} from './ExplorerAssets'
 import AdminMobileNav from './AdminMobileNav';
 import ContentStudio,{type Source} from './ContentStudio'
 import StudioPreview,{studio} from './StudioPreview'
@@ -1022,6 +1023,7 @@ export function AdminBatchC() {
               </>
             ) : screen === 'store' ? (
               <>
+                <ExplorerAssets en={en} api={api} refresh={async()=>setRefresh(n=>n+1)}/>
                 <section className={`${panel} overflow-x-auto`}>
                   <table className="w-full text-start">
                     <thead className="bg-soft-canvas border-b border-light-outline-variant/40">

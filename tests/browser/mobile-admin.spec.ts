@@ -40,4 +40,13 @@ test('admin dashboard mobile navigation opens Game City and Studio', async ({ pa
     await page.screenshot({ path: process.env.MIDAD_CAPTURE + '/studio.png' });
   await page.goBack();
   await expect(page).toHaveURL(/screen=game-city/);
+
+  await page.getByRole('button', { name: 'Switch to English' }).first().click();
+  await page.getByRole('button', { name: 'More', exact: true }).click();
+  await expect(dialog.getByRole('link', { name: /Game City/ })).toHaveAttribute(
+    'aria-current',
+    'page'
+  );
+  if (process.env.MIDAD_CAPTURE)
+    await page.screenshot({ path: process.env.MIDAD_CAPTURE + '/menu-en.png' });
 });

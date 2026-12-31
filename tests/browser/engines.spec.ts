@@ -49,6 +49,20 @@ for (const assigned of [false, true])
               },
             });
           }
+          if ((spatial || scene) && !assigned) {
+            const profile = await db.studentProfile.findUniqueOrThrow({
+              where: { userId: learner.id },
+            });
+            await db.studentCosmeticItem.create({
+              data: {
+                kind: 'AVATAR',
+                approved: true,
+                name: 'Owned scarf',
+                imageUrl: '/game-art/v1/wardrobe-teal.webp',
+                ownerships: { create: { studentId: profile.id, adventureSlot: 'scarf' } },
+              },
+            });
+          }
           const user = await previewLogin(request, email);
           await context.addInitScript((token) => localStorage.setItem('token', token), user.token);
           const page = await context.newPage();
@@ -219,6 +233,11 @@ for (const assigned of [false, true])
             await expect(vista.locator('img').first()).toHaveAttribute('src', /boy-front.webp/);
 
           await expect(vista).toBeVisible();
+          if ((spatial || scene) && !assigned)
+            await expect(vista.locator('[data-slot=scarf]')).toHaveAttribute(
+              'src',
+              /wardrobe-teal.webp/
+            );
           await expect
             .poll(() =>
               vista

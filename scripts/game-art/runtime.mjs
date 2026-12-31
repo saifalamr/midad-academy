@@ -13,7 +13,7 @@ if (base && extra) {
   const previous = read(base + '/runtime/manifest.json');
   const assets = [
     ...previous.assets.filter((a) =>
-      /^(boy|girl|turn|guide|cue|coast|places|regions|end|garden-(closed|open|floor|exit|entry|wall|cross|corner|tee|block|pad)|travel-(barrier|road|start|finish|cart|breeze|chest|opened|journal|lens|badge)|objects-(key|book))/.test(
+      /^(wardrobe-(teal|gold|compass)$|boy|girl|turn|guide|cue|coast|places|regions|end|garden-(closed|open|floor|exit|entry|wall|cross|corner|tee|block|pad)|travel-(barrier|road|start|finish|cart|breeze|chest|opened|journal|lens|badge)|objects-(key|book))/.test(
         a.id
       )
     ),

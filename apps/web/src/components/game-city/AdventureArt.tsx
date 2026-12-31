@@ -1,6 +1,7 @@
 'use client';
 import type { Catalog } from './data';
-import { API_URL } from '@/lib/config';
+import { useAppearance } from './useAppearance';
+import Link from 'next/link';
 import type { CSSProperties } from 'react';
 import Image from 'next/image';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
@@ -38,9 +39,10 @@ export function useSettings() {
     },
     () => ''
   );
-  const hero = value.startsWith('girl:') ? 'girl' : 'boy';
+  const { hero, sync, busy, error } = useAppearance();
   const level = Math.max(0, Math.min(100, Number(value.split(':')[1]) || 0));
   function save(name: string, n: number) {
+    if (name !== hero) void sync({ action: 'choose', hero: name === 'girl' ? 'girl' : 'boy' });
     try {
       if (key) localStorage.setItem(key, name + ':' + n);
       window.dispatchEvent(new Event('midad-settings'));
@@ -48,64 +50,39 @@ export function useSettings() {
       /* private storage unavailable */
     }
   }
-  return { hero, level, save };
+  return { hero, level, save, busy, error };
 }
-// A skin is opt-in by exact public art reference and server-selected ownership.
-// Front-facing brooches only. No implicit mapping from display names or pet IDs.
-type Equipped = { selected: boolean; kind: string; imageUrl: string | null };
-function useBrooch() {
-  const { user } = useAuth();
-  const id = user?.role === 'STUDENT' ? user.id : null;
-  const [owner, setOwner] = useState<string>();
-  useEffect(() => {
-    if (!id) return;
-    const controller = new AbortController();
-    async function check() {
-      const token = localStorage.getItem('token') ?? sessionStorage.getItem('token');
-      const response = await fetch(API_URL + '/api/reward-inventory/inventory', {
-        credentials: 'include',
-        cache: 'no-store',
-        signal: controller.signal,
-        headers: token && token !== 'cookie' ? { Authorization: 'Bearer ' + token } : {},
-      });
-      if (!response.ok) return;
-      const { data } = await response.json();
-      if (!controller.signal.aborted)
-        setOwner(
-          data.items.some(
-            (item: Equipped) =>
-              item.selected && item.kind === 'AVATAR' && item.imageUrl === art('travel-badge')
-          )
-            ? (id ?? undefined)
-            : undefined
-        );
-    }
-    void check().catch(() => {});
-    return () => controller.abort();
-  }, [id]);
-  return !!id && owner === id;
-}
-// Percentages on the 280px canvas. Omit profile/back frames that occlude the pin.
-const badges: Record<string, [number, number]> = {
-  front: [58, 43],
-  'actions-idle': [57, 43],
-  'actions-blink': [57, 43],
-  'actions-breathe': [57, 43],
-  wave: [56, 43],
-  win: [56, 44],
-  angle: [56, 43],
-  think: [55, 43],
+// Coordinates are percentages of the unmirrored, square sprite. Neck and clasp
+// move with the torso. A rear-facing pin is occluded by the character.
+const necks: Record<string, [number, number]> = {
+  front: [50, 36],
+  angle: [53, 36],
+  right: [55, 36],
+  back: [50, 36],
+  wave: [49, 38],
+  win: [49, 40],
+  jump: [52, 34],
+  sit: [53, 50],
+  think: [53, 35],
+  stride1: [57, 33],
+  stride2: [54, 33],
+  stride3: [56, 33],
+  stride4: [55, 34],
+  'actions-run1': [59, 32],
+  'actions-run2': [59, 36],
+  'actions-run3': [56, 32],
+  'actions-run4': [59, 34],
+  'actions-read1': [50, 35],
+  'actions-read2': [50, 35],
+  'actions-read3': [50, 35],
+  'actions-read4': [50, 35],
+  'actions-reach1': [56, 36],
+  'actions-reach2': [58, 38],
+  'actions-reach3': [56, 37],
+  'actions-reach4': [55, 36],
 };
-export function Actor({
-  action,
-  reverse = false,
-  brooch = false,
-}: {
-  action: Action;
-  reverse?: boolean;
-  brooch?: boolean;
-}) {
-  const { hero } = useSettings();
+export function Actor({ action, reverse = false }: { action: Action; reverse?: boolean }) {
+  const { hero, items } = useAppearance();
   const [index, set] = useState(0);
   const frames = clips[action].split(' ');
   const count = frames.length;
@@ -165,25 +142,54 @@ export function Actor({
       }}
     />
   );
-  const anchor = brooch ? badges[pose] : undefined;
-  if (!anchor) return sprite;
+  if (id.startsWith('guide-')) return sprite;
+  const rear = action === 'up' || pose === 'back';
+  const side = action === 'walk' || action === 'run' || pose === 'right';
+  const layers = items
+    .filter((i) => i.equipped && (!rear || i.slot !== 'pin'))
+    .sort((a, b) => b.slot.localeCompare(a.slot));
+  const alternate = pose === 'up3' || pose === 'down3';
+  if (!layers.length && !alternate) return sprite;
+  const [x, y] = necks[pose] ?? [50, 36];
   return (
-    <span style={{ position: 'relative', height: '100%', aspectRatio: 1 }}>
-      {sprite}
-      <Image
-        alt=""
-        unoptimized
-        src={art('travel-badge')}
-        width={32}
-        height={32}
-        style={{
-          position: 'absolute',
-          width: '12%',
-          height: 'auto',
-          left: anchor[0] - 6 + '%',
-          top: anchor[1] - 6 + '%',
-        }}
-      />
+    <span className="explorer-stack" data-pose={pose}>
+      {alternate ? (
+        <>
+          <span style={{ clipPath: 'inset(0 0 30% 0)' }}>{sprite}</span>
+          <span style={{ clipPath: 'inset(69% 0 0)', transform: 'scaleX(-1)' }}>{sprite}</span>
+        </>
+      ) : (
+        sprite
+      )}
+      {layers.map((layer) => {
+        const scarf = layer.slot === 'scarf';
+        const w = scarf ? (side ? 17 : 23) : 10;
+        const cx = x + (scarf ? 0 : side ? 4 : 6);
+        return (
+          <Image
+            key={layer.id}
+            data-slot={layer.slot}
+            alt=""
+            unoptimized
+            src={layer.imageUrl}
+            width={48}
+            height={48}
+            style={{
+              position: 'absolute',
+              width: w + '%',
+              height: 'auto',
+              left: (reverse ? 100 - cx : cx) - w / 2 + '%',
+              top: y + (scarf ? -2 : 5) + '%',
+              filter: 'none',
+              transform: reverse ? 'scaleX(-1)' : undefined,
+              clipPath: scarf && rear ? 'inset(0 0 58% 0 round 30%)' : undefined,
+            }}
+            onError={(e) => {
+              e.currentTarget.hidden = true;
+            }}
+          />
+        );
+      })}
     </span>
   );
 }
@@ -223,8 +229,7 @@ export function Vista({
   engine?: string;
   eventId?: number;
 }) {
-  const { hero, level, save } = useSettings();
-  const brooch = useBrooch();
+  const { hero, level, save, busy, error } = useSettings();
   const [turning, turn] = useState(false);
   useEffect(() => {
     if (!turning) return;
@@ -257,19 +262,21 @@ export function Vista({
     };
   }, [level, action, eventId]);
   const bird: Action =
-    action === 'rest'
-      ? 'sleep'
-      : action === 'win' || action === 'correct'
-        ? 'cheer'
-        : action === 'retry' || action === 'think'
-          ? 'hint'
-          : action === 'hello' || action === 'turn'
-            ? 'fly'
-            : action === 'walk'
-              ? 'hop'
-              : action === 'idle'
-                ? 'look'
-                : 'point';
+    action === 'read'
+      ? 'observe'
+      : action === 'rest'
+        ? 'sleep'
+        : action === 'win' || action === 'correct'
+          ? 'cheer'
+          : action === 'retry' || action === 'think'
+            ? 'hint'
+            : action === 'hello' || action === 'turn'
+              ? 'fly'
+              : action === 'walk'
+                ? 'hop'
+                : action === 'idle'
+                  ? 'look'
+                  : 'point';
   const bg = action === 'win' ? 'places-garden' : scenery(engine);
   return (
     <div className="adventure-vista" data-testid="vista">
@@ -283,11 +290,7 @@ export function Vista({
           } as CSSProperties
         }
       >
-        <Actor
-          brooch={brooch}
-          key={action + eventId + turning}
-          action={turning ? 'turn' : action}
-        />
+        <Actor key={action + eventId + turning} action={turning ? 'turn' : action} />
         <Actor key={bird + eventId} action={bird} />
       </div>
       <details>
@@ -295,6 +298,7 @@ export function Vista({
         <label>
           {en ? 'Explorer' : 'المغامر'}{' '}
           <select
+            disabled={busy}
             value={hero}
             onChange={(e) => {
               save(e.target.value, level);
@@ -324,6 +328,10 @@ export function Vista({
           />
           {level ? new Intl.NumberFormat(en ? 'en' : 'ar').format(level) : en ? 'Off' : 'متوقفة'}
         </label>
+        <Link href="/student/avatar" className="inline-block p-3 underline">
+          {en ? 'Wardrobe' : 'خزانة المغامر'}
+        </Link>
+        {error && <span role="alert">{en ? 'Appearance unavailable' : 'تعذّر تحميل المظهر'}</span>}
       </details>
     </div>
   );
@@ -371,6 +379,7 @@ export function Atlas({ worlds, en }: { worlds: Catalog['worlds']; en: boolean }
             />
           </picture>
           <div className="map-guide">
+            <Actor action="idle" />
             <Actor action="look" />
           </div>
           {worlds.slice(page * 8, page * 8 + 8).map((w, i) => {
