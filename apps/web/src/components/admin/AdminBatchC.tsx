@@ -1,4 +1,5 @@
 'use client';
+import AdminMobileNav from './AdminMobileNav';
 import ContentStudio,{type Source} from './ContentStudio'
 import StudioPreview,{studio} from './StudioPreview'
 import SceneEditor,{emptyBook} from '../game-city/SceneEditor'
@@ -1124,27 +1125,7 @@ export function AdminBatchC() {
             )}
           </main>
         </div>
-        <nav
-          className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-light-surface dark:bg-dark-surface border-t border-light-outline-variant/40 px-gutter-sm h-20 grid grid-cols-5 items-center"
-          aria-label={ui("تنقل الجوال للإدارة")}
-        >
-          {[
-            ['dashboard', ui('الرئيسية'), '/admin'],
-            ['group', ui('الحسابات'), '/admin?screen=students'],
-            ['school', ui('التعليم'), '/admin?screen=curricula'],
-            ['payments', ui('المالية'), '/admin?screen=finance'],
-            ['tune', ui('المزيد'), url('game-city')],
-          ].map(([i, label, href]) => (
-            <Link
-              href={href}
-              key={label}
-              className="flex flex-col items-center justify-center gap-1 min-h-12 text-primary-navy"
-            >
-              {icon(i)}
-              <span className="font-label text-label-sm">{label}</span>
-            </Link>
-          ))}
-        </nav>
+        <AdminMobileNav />
       </div>
       {modal && (
         <div

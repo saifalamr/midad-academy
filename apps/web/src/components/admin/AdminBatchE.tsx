@@ -1,4 +1,5 @@
 'use client';
+import AdminMobileNav from './AdminMobileNav';
 import AccountMenu from '@/components/shared/AccountMenu';
 import LanguageSwitcher from '@/components/shared/LanguageSwitcher';
 import { useAdminLabels } from '@/components/admin/admin-labels';
@@ -751,27 +752,7 @@ export function AdminBatchE() {
           )}
         </main>
       </div>
-      <nav
-        className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-light-surface dark:bg-dark-surface border-t border-light-outline-variant/40 px-gutter-sm h-20 grid grid-cols-5 items-center"
-        aria-label={ui("تنقل الجوال للإدارة")}
-      >
-        {[
-          ['overview', ui('الرئيسية'), 'dashboard'],
-          ['users', ui('الحسابات'), 'group'],
-          ['courses', ui('التعليم'), 'school'],
-          ['finance', ui('المالية'), 'payments'],
-          ['communication', ui('المزيد'), 'tune'],
-        ].map(([p, t, i]) => (
-          <Link
-            key={p}
-            href={url(p)}
-            className={`flex flex-col items-center justify-center gap-1 min-h-12 ${p === 'communication' ? 'text-primary-navy' : 'text-light-on-surface-variant'}`}
-          >
-            {icon(i)}
-            <span className="font-label text-label-sm">{t}</span>
-          </Link>
-        ))}
-      </nav>
+      <AdminMobileNav />
     </div>
   );
 }

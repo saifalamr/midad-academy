@@ -1,4 +1,5 @@
 'use client';
+import AdminMobileNav from './AdminMobileNav';
 import { useFeedback } from '../FeedbackProvider';
 import { describeDevice } from '../shared/describeDevice';
 import AccountMenu from '@/components/shared/AccountMenu';
@@ -1074,42 +1075,7 @@ export function AdminBatchA() {
           )}
         </main>
       </div>
-      <nav
-        className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-light-surface dark:bg-dark-surface border-t border-light-outline-variant/40 px-gutter-sm h-20 grid grid-cols-5 items-center"
-        aria-label={ui("تنقل الجوال للإدارة")}
-      >
-        {[
-          { icon: 'dashboard', label: ui('الرئيسية'), href: '/admin' },
-          { icon: 'group', label: ui('الحسابات'), href: '/admin?screen=people' },
-          { icon: 'school', label: ui('التعليم'), href: '/admin?screen=curricula' },
-          { icon: 'payments', label: ui('المالية'), href: '/admin?screen=finance' },
-          { icon: 'tune', label: ui('المزيد'), href: '/admin?screen=security' },
-        ].map((n) => (
-          <Link
-            key={n.label}
-            href={n.href}
-            aria-current={
-              (screen === 'dashboard' && n.href === '/admin') ||
-              ([
-                'people',
-                'students',
-                'parents',
-                'teachers',
-                'student-profile',
-                'teacher-assignment',
-              ].includes(screen) &&
-                n.href.includes('people')) ||
-              (screen === 'security' && n.href.includes('security'))
-                ? 'page'
-                : undefined
-            }
-            className={`flex flex-col items-center justify-center gap-1 min-h-12 ${(screen === 'dashboard' && n.href === '/admin') || (['people', 'students', 'parents', 'teachers', 'student-profile', 'teacher-assignment'].includes(screen) && n.href.includes('people')) || (screen === 'security' && n.href.includes('security')) ? 'text-primary-navy' : 'text-light-on-surface-variant'}`}
-          >
-            {icon(n.icon, 22)}
-            <span className="font-label text-label-sm">{n.label}</span>
-          </Link>
-        ))}
-      </nav>
+      <AdminMobileNav />
       {familyLinkOpen && detail && <Dialog title={ui("ارتباط الطالب بولي الأمر")} onClose={() => setFamilyLinkOpen(false)}>
         {error && <p role="alert" className="text-red-700">{errorText(error)}</p>}
         <form className="flex flex-col gap-gutter-md" onSubmit={async event => {

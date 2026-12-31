@@ -1,4 +1,5 @@
 'use client';
+import AdminMobileNav from './AdminMobileNav';
 import { RefundActions } from './RefundActions';
 import AccountMenu from '@/components/shared/AccountMenu';
 import LanguageSwitcher from '@/components/shared/LanguageSwitcher';
@@ -187,6 +188,6 @@ export function AdminBatchD() {
 <button className="rounded-full bg-primary-gold px-4 py-2">{t('حفظ خصم الإخوة','Save sibling discount')}</button></form>
 <details className={cls+' p-gutter-md'}><summary>{t('سجل الخصومات','Discount history')}</summary>
 {data.history?.map((h,i)=><p className="break-words" key={i}>{date(h.createdAt)} · {data.coupons.find(c=>c.id===h.targetId)?.code??t('الإخوة','Siblings')} · {({COUPON_RESERVED:t('حجز','Reserved'),COUPON_RELEASED:t('تحرير','Released'),COUPON_CONFIRMED:t('تأكيد','Confirmed'),COUPON_UPDATED:t('تعديل','Edited'),COUPON_CREATED:t('إنشاء','Created'),SIBLING_UPDATED:t('تعديل','Edited')} as Record<string,string>)[h.action]} · {h.actorId}</p>)}</details></>}
-    </main></div><nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-light-surface dark:bg-dark-surface border-t border-light-outline-variant/40 px-gutter-sm h-20 grid grid-cols-5 items-center" aria-label={ui("تنقل الجوال للإدارة")}>{[['overview',ui('الرئيسية'),'dashboard'],['users',ui('الحسابات'),'group'],['courses',ui('التعليم'),'school'],['finance',ui('المالية'),'payments'],['settings',ui('المزيد'),'tune']].map(([p,t,i])=><Link key={p} href={link(p)} className={`flex flex-col items-center justify-center gap-1 min-h-12 ${p==='finance'?'text-primary-navy':'text-light-on-surface-variant'}`}>{icon(i)}<span className="font-label text-label-sm">{t}</span></Link>)}</nav>
+    </main></div><AdminMobileNav />
   </div>;
 }
