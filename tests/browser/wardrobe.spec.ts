@@ -6,8 +6,6 @@ test('wardrobe persists across devices and renders only owned layers', async ({
   browser,
   request,
 }) => {
-  const type = 'wardrobe',
-    assigned = false;
   test.setTimeout(120000);
   expect(new URL(process.env.DATABASE_URL!).host).toBe('127.0.0.1:5433');
   const db = new PrismaClient();
@@ -15,8 +13,7 @@ test('wardrobe persists across devices and renders only owned layers', async ({
   try {
     // Each engine has a separate learner and independent activity history.
     const courseId = 'preview-arabic';
-    const tag = (assigned ? 'assigned-' : '') + type.toLowerCase();
-    const email = tag + '@preview.midad.test';
+    const email = 'wardrobe@preview.midad.test';
     const { passwordHash } = await db.user.findUniqueOrThrow({
       where: { email: 'student@preview.midad.test' },
       select: { passwordHash: true },
@@ -49,6 +46,26 @@ test('wardrobe persists across devices and renders only owned layers', async ({
     await page.goto('/student/avatar');
     const region = page.getByRole('region', { name: /خزانة المغامر|Explorer wardrobe/ });
     const button = (name: RegExp) => region.getByRole('button', { name });
+    await expect(button(/^(ولد|Boy)$/)).toBeEnabled();
+    await expect(region.locator('img[data-action=idle]')).toHaveAttribute('src', /boy-/);
+    if (process.env.MIDAD_CAPTURE) {
+      await region
+        .locator('img[data-action=idle]')
+        .evaluate((el) => (el as HTMLImageElement).decode());
+      console.log(
+        'Wardrobe baseline',
+        await page.evaluate(() => ({
+          ready: performance.now(),
+          transfer: (
+            performance.getEntriesByType('resource') as PerformanceResourceTiming[]
+          ).reduce((n, r) => n + r.transferSize, 0),
+          art: (performance.getEntriesByType('resource') as PerformanceResourceTiming[])
+            .filter((r) => r.name.includes('/game-art/'))
+            .reduce((n, r) => n + r.transferSize, 0),
+        }))
+      );
+      await page.screenshot({ path: process.env.MIDAD_CAPTURE + '/boy.png' });
+    }
     await button(/^(بنت|Girl)$/).tap();
     await expect(button(/^(بنت|Girl)$/)).toHaveAttribute('aria-pressed', 'true');
     await expect(button(/gold/)).toHaveCount(0);
@@ -83,6 +100,7 @@ test('wardrobe persists across devices and renders only owned layers', async ({
         'true'
       );
       await expect(device.locator('[data-slot]')).toHaveCount(2);
+      if (capture) await device.screenshot({ path: capture + '/reduced.png' });
       await device.goto('/student/games');
       await expect(device.locator('[data-slot=pin]').first()).toBeVisible();
     } finally {
@@ -90,6 +108,23 @@ test('wardrobe persists across devices and renders only owned layers', async ({
     }
     await button(/teal/).click();
     await expect(region.locator('[data-slot=scarf]')).toHaveCount(0);
+    await button(/^(ولد|Boy)$/).tap();
+    await expect(button(/^(ولد|Boy)$/)).toHaveAttribute('aria-pressed', 'true');
+    await expect(region.locator('[data-slot=pin]')).toBeVisible();
+    if (capture) await page.screenshot({ path: capture + '/pin-only.png' });
+    const finish = await captureJourney(page, 'boy');
+    await button(/teal/).tap();
+    await expect(region.locator('[data-slot=scarf]')).toBeVisible();
+    for (const pose of ['down', 'up', 'run', 'walk', 'find']) {
+      await region.getByRole('combobox').first().selectOption(pose);
+      const actor = region.locator('[data-action="' + pose + '"]');
+      await expect(actor).toBeVisible();
+      await expect(actor).toHaveAttribute('src', /boy-/);
+      if (finish) await page.waitForTimeout(1250);
+    }
+    await finish?.();
+    await button(/Restore default appearance|استعادة المظهر الأساسي/).tap();
+    await expect(region.locator('[data-slot]')).toHaveCount(0);
   } finally {
     await context.close();
     await db.$disconnect();

@@ -106,3 +106,7 @@ The earlier 159-file figure describes the external B pack. The student build use
 | PCM effects | 6 | 140904 | Optional event sounds |
 
 The inventory includes alternate poses and some unused variations. File presence does not mean equipment eligibility. All curriculum references require a separate human decision. Keep Studio media, private assets, originals, and test recordings outside the public manifest. Version the directory before replacing cached files. No hosted storage changes were made.
+
+### E7.5.2 • Wardrobe bindings
+
+Three E7.4.2B WebP derivatives (wardrobe-teal, wardrobe-gold and wardrobe-compass) join the existing travel-badge. See scripts/game-art/runtime.json for per-file provenance and digests. The runtime now contains 173 files, 5,563,892 bytes including sound. No new sound, storefront listing or purchase entitlement. The other 13 wardrobe studies remain outside the runtime. Inspect the vest source in particular before reuse, as its derivative shows multiple pieces. No rights clearance is implied.
