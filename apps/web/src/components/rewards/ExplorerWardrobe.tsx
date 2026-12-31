@@ -25,7 +25,7 @@ export function ExplorerWardrobe({ en }: { en: boolean }) {
           dir="ltr"
           style={{ backgroundImage: 'url(' + art('places-court-small') + ')' }}
         >
-          <Actor key={hero + pose} action={pose} />
+          <Actor key={hero} action={pose} />
         </div>
         <div className="flex flex-wrap gap-2 mt-3">
           {(['boy', 'girl'] as const).map((name) => (

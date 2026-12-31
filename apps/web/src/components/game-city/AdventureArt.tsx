@@ -84,6 +84,7 @@ const necks: Record<string, [number, number]> = {
 export function Actor({ action, reverse = false }: { action: Action; reverse?: boolean }) {
   const { hero, items } = useAppearance();
   const [index, set] = useState(0);
+  const [ready, loaded] = useState(false);
   const frames = clips[action].split(' ');
   const count = frames.length;
   useEffect(() => {
@@ -128,6 +129,7 @@ export function Actor({ action, reverse = false }: { action: Action; reverse?: b
   const sprite = (
     <Image
       className="adventure-actor"
+      onLoad={() => loaded(true)}
       data-action={action}
       style={{ transform: reverse ? 'scaleX(-1)' : undefined }}
       alt=""
@@ -149,17 +151,20 @@ export function Actor({ action, reverse = false }: { action: Action; reverse?: b
     .filter((i) => i.equipped && (!rear || i.slot !== 'pin'))
     .sort((a, b) => b.slot.localeCompare(a.slot));
   const alternate = pose === 'up3' || pose === 'down3';
-  if (!layers.length && !alternate) return sprite;
+  if (!layers.length && action !== 'up' && action !== 'down') return sprite;
   const [x, y] = necks[pose] ?? [50, 36];
   return (
     <span className="explorer-stack" data-pose={pose}>
-      {alternate ? (
-        <>
-          <span style={{ clipPath: 'inset(0 0 30% 0)' }}>{sprite}</span>
-          <span style={{ clipPath: 'inset(69% 0 0)', transform: 'scaleX(-1)' }}>{sprite}</span>
-        </>
-      ) : (
-        sprite
+      <span style={{ clipPath: alternate ? 'inset(0 0 30% 0)' : undefined }}>{sprite}</span>
+      {alternate && (
+        <span
+          aria-hidden="true"
+          style={{
+            clipPath: 'inset(69% 0 0)',
+            transform: 'scaleX(-1)',
+            background: 'center/contain no-repeat url(' + art(id) + ')',
+          }}
+        />
       )}
       {layers.map((layer) => {
         const scarf = layer.slot === 'scarf';
@@ -176,6 +181,7 @@ export function Actor({ action, reverse = false }: { action: Action; reverse?: b
             height={48}
             style={{
               position: 'absolute',
+              visibility: ready ? 'visible' : 'hidden',
               width: w + '%',
               height: 'auto',
               left: (reverse ? 100 - cx : cx) - w / 2 + '%',

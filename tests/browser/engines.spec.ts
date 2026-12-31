@@ -416,10 +416,13 @@ for (const assigned of [false, true])
               const pad = page.getByRole('group', { name: /Use arrow/ });
               for (const dir of ['Down', 'Up']) {
                 await pad.press('Arrow' + dir);
-                await expect(page.locator('.rider img')).toHaveAttribute(
+                await expect(page.locator('.rider img.adventure-actor')).toHaveAttribute(
                   'data-action',
                   dir.toLowerCase()
                 );
+                const scarf = page.locator('.rider img[data-slot="scarf"]');
+                await expect(scarf).toHaveCount(assigned ? 0 : 1);
+                if (!assigned) await expect(scarf).toBeVisible();
                 await shot(dir);
               }
             }
