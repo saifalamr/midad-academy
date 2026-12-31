@@ -130,14 +130,18 @@ export async function studentExperienceRoutes(app: FastifyInstance) {
     const { itemId } = z.object({ itemId: z.string().cuid().nullable() }).strict().parse(request.body);
     const student = await studentFor(request.user.id);
     if (!student) return reply.code(404).send({ error: 'Student profile not found' });
+    const changed=await prisma.$transaction(async tx=>{
+      await tx.$queryRaw`SELECT id FROM "StudentProfile" WHERE id = ${student.id} FOR UPDATE`;
     if (!itemId) {
-      await prisma.studentCosmeticSelection.deleteMany({ where: { studentId: student.id, kind } });
+      await tx.studentCosmeticSelection.deleteMany({ where: { studentId: student.id, kind } });
       return { data: { kind, itemId: null } };
     }
-    const owned = await prisma.studentCosmeticOwnership.findUnique({ where: { studentId_itemId: { studentId: student.id, itemId } }, select: { item: { select: { kind: true, approved: true } } } });
-    if (!owned?.item.approved || owned.item.kind !== kind) return reply.code(403).send({ error: 'Approved owned cosmetic required' });
-    await prisma.studentCosmeticSelection.upsert({ where: { studentId_kind: { studentId: student.id, kind } }, create: { studentId: student.id, kind, itemId }, update: { itemId, selectedAt: new Date() } });
+    const owned = await tx.studentCosmeticOwnership.findUnique({ where: { studentId_itemId: { studentId: student.id, itemId } }, select: { item: { select: { kind: true, approved: true } } } });
+    if (!owned?.item.approved || owned.item.kind !== kind) return null;
+    await tx.studentCosmeticSelection.upsert({ where: { studentId_kind: { studentId: student.id, kind } }, create: { studentId: student.id, kind, itemId }, update: { itemId, selectedAt: new Date() } });
     return { data: { kind, itemId } };
+    });
+    return changed??reply.code(403).send({error:'Approved owned cosmetic required'});
   });
 
   app.patch('/profile/cosmetics', { preHandler: [app.authenticate] }, async (request, reply) => {
@@ -299,14 +303,18 @@ export async function studentExperienceRoutes(app: FastifyInstance) {
   });
   app.post<{ Params: { id: string } }>('/cosmetics/:id/grants', { preHandler: [app.authenticate] }, async (request, reply) => {
     if (request.user.role !== 'ADMIN') return reply.code(403).send({ error: 'Administrator access required' });
-    const { studentId } = z.object({ studentId: z.string().cuid() }).strict().parse(request.body);
+    const { studentId,reason } = z.object({ studentId: z.string().cuid(),reason:z.string().trim().min(1).max(500) }).strict().parse(request.body);
     const [item, student] = await Promise.all([
       prisma.studentCosmeticItem.findUnique({ where: { id: request.params.id }, select: { approved: true } }),
       prisma.studentProfile.findUnique({ where: { id: studentId }, select: { id: true } }),
     ]);
     if (!item?.approved) return reply.code(403).send({ error: 'Approved cosmetic required' });
     if (!student) return reply.code(404).send({ error: 'Student not found' });
-    await prisma.studentCosmeticOwnership.createMany({ data: [{ studentId, itemId: request.params.id }], skipDuplicates: true });
+    await prisma.$transaction(async tx=>{
+      await tx.$queryRaw`SELECT id FROM "StudentProfile" WHERE id=${studentId} FOR UPDATE`;
+      const grant=await tx.studentCosmeticOwnership.createMany({data:[{studentId,itemId:request.params.id}],skipDuplicates:true});
+      if(grant.count)await tx.auditEvent.create({data:{actorId:request.user.id,action:'COSMETIC_GRANTED',targetId:request.params.id,details:{studentId,reason}}});
+    });
     return { data: { studentId, itemId: request.params.id } };
   });
 

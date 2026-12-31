@@ -81,22 +81,20 @@ export async function rewardCollectionRoutes(app: FastifyInstance) {
   });
   app.get('/cards', { preHandler: [app.authenticate] }, async (request, reply) => {
     const studentId = await studentFor(request, reply); if (!studentId) return;
-    const [cards, owned, storeOwned] = await Promise.all([
+    const [cards, owned] = await Promise.all([
       prisma.collectibleCard.findMany({ where: { OR: [{ published: true }, { ownerships: { some: { studentId, revokedAt: null } } }] }, include: { storeItem: { select: { published: true, priceCoins: true } } }, orderBy: { createdAt: 'asc' } }),
       prisma.studentCollectibleCard.findMany({ where: { studentId, revokedAt: null }, select: { cardId: true } }),
-      prisma.studentStoreOwnership.findMany({ where: { studentId }, select: { itemId: true } }),
     ]);
-    const ownedIds = new Set(owned.map((x) => x.cardId)); const boughtIds = new Set(storeOwned.map((x) => x.itemId));
-    return { data: { ownedCount: cards.filter((card) => ownedIds.has(card.id) || card.storeItemId && boughtIds.has(card.storeItemId)).length, totalCount: cards.length, categories: [...new Set(cards.map((card) => card.category))], cards: cards.map((card) => { const isOwned = ownedIds.has(card.id) || Boolean(card.storeItemId && boughtIds.has(card.storeItemId)); return { id: card.id, name: isOwned ? card.name : null, category: card.category, rarity: isOwned ? card.rarity : null, description: isOwned ? card.description : null, imageUrl: isOwned ? card.imageUrl : null, owned: isOwned, claimable: configured(card), storeItemId: card.storeItem?.published ? card.storeItemId : null, priceCoins: card.storeItem?.published ? card.storeItem.priceCoins : null }; }) } };
+    const ownedIds = new Set(owned.map((x) => x.cardId));
+    return { data: { ownedCount: cards.filter((card) => ownedIds.has(card.id)).length, totalCount: cards.length, categories: [...new Set(cards.map((card) => card.category))], cards: cards.map((card) => { const isOwned = ownedIds.has(card.id); return { id: card.id, name: isOwned ? card.name : null, category: card.category, rarity: isOwned ? card.rarity : null, description: isOwned ? card.description : null, imageUrl: isOwned ? card.imageUrl : null, owned: isOwned, claimable: configured(card), storeItemId: card.storeItem?.published ? card.storeItemId : null, priceCoins: card.storeItem?.published ? card.storeItem.priceCoins : null }; }) } };
   });
   app.get<{ Params: { cardId: string } }>('/cards/:cardId', { preHandler: [app.authenticate] }, async (request, reply) => {
     const studentId = await studentFor(request, reply); if (!studentId) return;
     const card = await prisma.collectibleCard.findFirst({ where: { id: id.parse(request.params.cardId), OR: [{ published: true }, { ownerships: { some: { studentId, revokedAt: null } } }] }, include: { storeItem: { select: { published: true, priceCoins: true } } } });
     if (!card) return reply.code(404).send({ error: 'Card not found' });
     const ownership = await prisma.studentCollectibleCard.findUnique({ where: { studentId_cardId: { studentId, cardId: card.id } } });
-    const storeOwnership = card.storeItemId ? await prisma.studentStoreOwnership.findUnique({ where: { studentId_itemId: { studentId, itemId: card.storeItemId } } }) : null;
     const snapshot = await progress(prisma, studentId);
-    const owned = Boolean(ownership && !ownership.revokedAt || storeOwnership);
+    const owned = Boolean(ownership && !ownership.revokedAt);
     return { data: { id: card.id, name: card.name, category: card.category, rarity: card.rarity, description: card.description, imageUrl: owned ? card.imageUrl : null, audioUrl: owned && card.audioVerified ? card.audioUrl : null, owned, acquisition: evaluate(card, snapshot), claimable: configured(card), storeItemId: card.storeItem?.published ? card.storeItemId : null, priceCoins: card.storeItem?.published ? card.storeItem.priceCoins : null } };
   });
   app.post<{ Params: { cardId: string } }>('/cards/:cardId/claim', { preHandler: [app.authenticate] }, async (request, reply) => {
@@ -108,8 +106,6 @@ export async function rewardCollectionRoutes(app: FastifyInstance) {
         if (!card) throw new CollectionError(404, 'Card not published');
         const existing = await tx.studentCollectibleCard.findUnique({ where: { studentId_cardId: { studentId, cardId: card.id } } });
         if (existing && !existing.revokedAt) return existing;
-        const storeOwnership = card.storeItemId ? await tx.studentStoreOwnership.findUnique({ where: { studentId_itemId: { studentId, itemId: card.storeItemId } } }) : null;
-        if (storeOwnership) return tx.studentCollectibleCard.upsert({ where: { studentId_cardId: { studentId, cardId: card.id } }, create: { studentId, cardId: card.id, source: 'PURCHASE', purchaseId: storeOwnership.purchaseId }, update: { source: 'PURCHASE', purchaseId: storeOwnership.purchaseId, revokedAt: null } });
         if (!configured(card)) throw new CollectionError(403, 'Achievement acquisition not configured');
         const snapshot = await progress(tx, studentId);
         if (!evaluate(card, snapshot).eligible) throw new CollectionError(403, 'Educational requirements not met');
@@ -147,17 +143,20 @@ export async function rewardCollectionRoutes(app: FastifyInstance) {
     if (body.audioVerified && (!body.audioUrl || !await prisma.educationalGameAudioAsset.findFirst({ where: { url: body.audioUrl, verifiedAt: { not: null } }, select: { id: true } }))) return reply.code(400).send({ error: 'Admin-verified audio asset required' });
     if (body.storeItemId && !await prisma.rewardStoreItem.findFirst({ where: { id: body.storeItemId, kind: 'CARD' } })) return reply.code(400).send({ error: 'CARD store item required' });
     if (body.requiredBadgeIds.length !== await prisma.badge.count({ where: { id: { in: body.requiredBadgeIds } } })) return reply.code(400).send({ error: 'Unknown achievement badge' });
-    const current = await prisma.collectibleCard.findUnique({ where: { id: cardId }, select: { storeItemId: true } });
+    return prisma.$transaction(async tx=>{
+      await tx.$queryRaw`SELECT id FROM "CollectibleCard" WHERE id=${cardId} FOR UPDATE`;
+      const current = await tx.collectibleCard.findUnique({ where: { id: cardId }, select: { storeItemId: true } });
     if (!current) return reply.code(404).send({ error: 'Card not found' });
     if (current.storeItemId !== (body.storeItemId ?? null)) {
-      const purchases = current.storeItemId ? await prisma.studentStorePurchase.count({ where: { itemId: current.storeItemId, refundedAt: null } }) : 0;
-      if (purchases || await prisma.studentCollectibleCard.count({ where: { cardId, revokedAt: null } })) return reply.code(409).send({ error: 'Owned card store link cannot change' });
+      const purchases = current.storeItemId ? await tx.studentStorePurchase.count({ where: { itemId: current.storeItemId } }) : 0;
+      if (purchases || await tx.studentCollectibleCard.count({ where: { cardId, revokedAt: null } })) return reply.code(409).send({ error: 'Owned card store link cannot change' });
     }
-    return { data: await prisma.collectibleCard.update({ where: { id: cardId }, data: { ...body, audioUrl: body.audioUrl ?? null, storeItemId: body.storeItemId ?? null, minimumXp: body.minimumXp ?? null, minimumLessons: body.minimumLessons ?? null, minimumGames: body.minimumGames ?? null } }) };
+    return { data: await tx.collectibleCard.update({ where: { id: cardId }, data: { ...body, audioUrl: body.audioUrl ?? null, storeItemId: body.storeItemId ?? null, minimumXp: body.minimumXp ?? null, minimumLessons: body.minimumLessons ?? null, minimumGames: body.minimumGames ?? null } }) };
+      });
   });
   app.post('/admin/cards/grants', { preHandler: [app.authenticate] }, async (request, reply) => {
     if (request.user.role !== 'ADMIN') return reply.code(403).send({ error: 'Administrator access required' });
-    const { studentId, cardId } = z.object({ studentId: id, cardId: id }).strict().parse(request.body);
+    const { studentId, cardId, reason } = z.object({ studentId: id, cardId: id,reason:z.string().trim().min(1).max(500) }).strict().parse(request.body);
     try {
       const result = await prisma.$transaction(async (tx) => {
         await tx.$queryRaw`SELECT id FROM "StudentProfile" WHERE id = ${studentId} FOR UPDATE`;
@@ -166,6 +165,7 @@ export async function rewardCollectionRoutes(app: FastifyInstance) {
         const existing = await tx.studentCollectibleCard.findUnique({ where: { studentId_cardId: { studentId, cardId } } });
         if (existing && !existing.revokedAt) throw new CollectionError(409, 'Card already owned');
         if (card.storeItemId && await tx.studentStoreOwnership.findUnique({ where: { studentId_itemId: { studentId, itemId: card.storeItemId } } })) throw new CollectionError(409, 'Card already owned');
+        await tx.auditEvent.create({data:{actorId:request.user.id,action:'CARD_GRANTED',targetId:cardId,details:{studentId,reason}}});
         return tx.studentCollectibleCard.upsert({ where: { studentId_cardId: { studentId, cardId } }, create: { studentId, cardId, source: 'GRANT', grantedById: request.user.id }, update: { source: 'GRANT', grantedById: request.user.id, purchaseId: null, revokedAt: null } });
       });
       return reply.code(201).send({ data: result });

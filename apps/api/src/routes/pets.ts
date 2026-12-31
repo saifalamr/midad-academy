@@ -364,20 +364,22 @@ export async function petRoutes(app: FastifyInstance) {
       const body = petInput.parse(request.body);
       if (!(await checkedStoreItem(body.storeItemId)))
         return reply.code(400).send({ error: 'PET store item required' });
-      const current = await prisma.petDefinition.findUnique({
+      return prisma.$transaction(async tx=>{
+      await tx.$queryRaw`SELECT id FROM "PetDefinition" WHERE id=${id.parse(request.params.definitionId)} FOR UPDATE`;
+      const current = await tx.petDefinition.findUnique({
         where: { id: id.parse(request.params.definitionId) },
         select: { storeItemId: true, _count: { select: { studentPets: true } } },
       });
       if (current && current.storeItemId !== (body.storeItemId ?? null)) {
         const purchases = current.storeItemId
-          ? await prisma.studentStorePurchase.count({
-              where: { itemId: current.storeItemId, refundedAt: null },
+          ? await tx.studentStorePurchase.count({
+              where: { itemId: current.storeItemId },
             })
           : 0;
         if (current._count.studentPets || purchases)
           return reply.code(409).send({ error: 'Owned pet store link cannot change' });
       }
-      const changed = await prisma.petDefinition.updateMany({
+      const changed = await tx.petDefinition.updateMany({
         where: { id: id.parse(request.params.definitionId) },
         data: {
           ...body,
@@ -387,10 +389,11 @@ export async function petRoutes(app: FastifyInstance) {
       });
       if (!changed.count) return reply.code(404).send({ error: 'Pet definition not found' });
       return {
-        data: await prisma.petDefinition.findUniqueOrThrow({
+        data: await tx.petDefinition.findUniqueOrThrow({
           where: { id: request.params.definitionId },
         }),
       };
+      });
     }
   );
   app.post('/admin/grants', { preHandler: [app.authenticate] }, async (request, reply) => {

@@ -4105,10 +4105,10 @@ test('Batch D scopes profile, cosmetics, notifications, and verified celebration
   assert.equal(itemResponse.statusCode, 201, itemResponse.body);
   const itemId = itemResponse.json().data.id;
   assert.equal((await call('PATCH', '/api/student-experience/profile/cosmetics/FRAME', 'student', { itemId })).statusCode, 403);
-  assert.equal((await call('POST', `/api/student-experience/cosmetics/${itemId}/grants`, 'admin', { studentId: student.id })).statusCode, 403);
+  assert.equal((await call('POST', `/api/student-experience/cosmetics/${itemId}/grants`, 'admin', { reason:'Local verification', studentId: student.id })).statusCode, 403);
   assert.equal((await call('PATCH', `/api/student-experience/cosmetics/${itemId}/approval`, 'admin', { approved: true })).statusCode, 200);
-  assert.equal((await call('POST', `/api/student-experience/cosmetics/${itemId}/grants`, 'admin', { studentId: student.id })).statusCode, 200);
-  assert.equal((await call('POST', `/api/student-experience/cosmetics/${itemId}/grants`, 'admin', { studentId: student.id })).statusCode, 200);
+  assert.equal((await call('POST', `/api/student-experience/cosmetics/${itemId}/grants`, 'admin', { reason:'Local verification', studentId: student.id })).statusCode, 200);
+  assert.equal((await call('POST', `/api/student-experience/cosmetics/${itemId}/grants`, 'admin', { reason:'Local verification', studentId: student.id })).statusCode, 200);
   assert.equal(await prisma.studentCosmeticOwnership.count({ where: { studentId: student.id, itemId } }), 1);
   assert.equal((await call('PATCH', '/api/student-experience/profile/cosmetics/FRAME', 'outsider', { itemId })).statusCode, 403);
   assert.equal((await call('PATCH', '/api/student-experience/profile/cosmetics/TITLE', 'student', { itemId })).statusCode, 403);
@@ -4471,8 +4471,10 @@ test('Phase 6 Batch A serializes coin purchases, protects ownership, and audits 
   await prisma.studentRewardEvent.create({ data: { studentId: student.id, event: 'test_approved_activity', sourceKey: `test_coins:${randomUUID()}`, coins: 100 } });
   const itemIds: string[] = [];
   for (const name of ['Test pet A', 'Test pet B']) {
-    const created = await call('POST', '/api/reward-store/admin/items', 'admin', { kind: 'PET', name, description: 'Educational companion', imageUrl: '/stitch/pet_dragon_3d.png', priceCoins: 80, published: true });
+    const created = await call('POST', '/api/reward-store/admin/items', 'admin', { kind: 'PET', name, description: 'Educational companion', imageUrl: '/stitch/pet_dragon_3d.png', priceCoins: 80, published: false });
     assert.equal(created.statusCode, 201, created.body);
+  await prisma.petDefinition.create({data:{name:"Linked pet",description:"fixture",imageUrl:"/stitch/pet_dragon_3d.png",published:true,starterEligible:false,storeItemId:created.json().data.id}});
+  await publishLinked(created.json().data);
     itemIds.push(created.json().data.id);
   }
   assert.equal((await call('GET', '/api/reward-store/items', 'parent')).statusCode, 403);
@@ -4492,8 +4494,8 @@ test('Phase 6 Batch A serializes coin purchases, protects ownership, and audits 
   assert.equal(balance._sum.coins, (starting._sum.coins ?? 0) + 20);
   assert.equal(await prisma.studentStoreOwnership.count({ where: { studentId: student.id } }), 1);
   assert.equal((await call('POST', `/api/reward-store/admin/purchases/${purchase.id}/refund`, 'outsider')).statusCode, 403);
-  assert.equal((await call('POST', `/api/reward-store/admin/purchases/${purchase.id}/refund`, 'admin')).statusCode, 200);
-  assert.equal((await call('POST', `/api/reward-store/admin/purchases/${purchase.id}/refund`, 'admin')).statusCode, 409);
+  assert.equal((await call('POST', `/api/reward-store/admin/purchases/${purchase.id}/refund`, 'admin',{reason:'Local verification'})).statusCode, 200);
+  assert.equal((await call('POST', `/api/reward-store/admin/purchases/${purchase.id}/refund`, 'admin',{reason:'Local verification'})).statusCode, 409);
   assert.equal(await prisma.studentStoreOwnership.count({ where: { studentId: student.id } }), 0);
   const restored = await prisma.studentRewardEvent.aggregate({ where: { studentId: student.id }, _sum: { coins: true } });
   assert.equal(restored._sum.coins, (starting._sum.coins ?? 0) + 100);
@@ -4505,8 +4507,10 @@ test('Phase 6 Batch A serializes coin purchases, protects ownership, and audits 
 
 test('Phase 6 Batch A enforces configured levels and revokes refunded cosmetics', async () => {
   const student = await prisma.studentProfile.findUniqueOrThrow({ where: { userId: actors.student.id } });
-  const locked = await call('POST', '/api/reward-store/admin/items', 'admin', { kind: 'PET', name: 'Advanced pet', description: 'Configured level', imageUrl: '/stitch/pet_dragon_3d.png', priceCoins: 1, published: true, allowedLevels: ['advanced'] });
+  const locked = await call('POST', '/api/reward-store/admin/items', 'admin', { kind: 'PET', name: 'Advanced pet', description: 'Configured level', imageUrl: '/stitch/pet_dragon_3d.png', priceCoins: 1, published: false, allowedLevels: ['advanced'] });
   assert.equal(locked.statusCode, 201);
+  await prisma.petDefinition.create({data:{name:"Linked pet",description:"fixture",imageUrl:"/stitch/pet_dragon_3d.png",published:true,starterEligible:false,storeItemId:locked.json().data.id}});
+  await publishLinked(locked.json().data);
   assert.equal((await call('POST', '/api/reward-store/purchases', 'student', { itemId: locked.json().data.id, idempotencyKey: randomUUID() })).statusCode, 403);
   const cosmetic = await call('POST', '/api/student-experience/cosmetics', 'admin', { kind: 'AVATAR', name: 'Test scientist', imageUrl: '/stitch/avatar_scientist_3d.png' });
   assert.equal(cosmetic.statusCode, 201, cosmetic.body);
@@ -4518,10 +4522,10 @@ test('Phase 6 Batch A enforces configured levels and revokes refunded cosmetics'
   const purchase = await call('POST', '/api/reward-store/purchases', 'student', { itemId: item.json().data.id, idempotencyKey: randomUUID() });
   assert.equal(purchase.statusCode, 201, purchase.body);
   assert.equal((await call('PATCH', '/api/student-experience/profile/cosmetics/AVATAR', 'student', { itemId: cosmeticId })).statusCode, 200);
-  assert.equal((await call('POST', `/api/reward-store/admin/purchases/${purchase.json().data.id}/refund`, 'admin')).statusCode, 200);
+  assert.equal((await call('POST', `/api/reward-store/admin/purchases/${purchase.json().data.id}/refund`, 'admin',{reason:'Local verification'})).statusCode, 200);
   assert.equal(await prisma.studentCosmeticOwnership.count({ where: { studentId: student.id, itemId: cosmeticId } }), 0);
   assert.equal(await prisma.studentCosmeticSelection.count({ where: { studentId: student.id, itemId: cosmeticId } }), 0);
-  assert.equal((await call('POST', `/api/student-experience/cosmetics/${cosmeticId}/grants`, 'admin', { studentId: student.id })).statusCode, 200);
+  assert.equal((await call('POST', `/api/student-experience/cosmetics/${cosmeticId}/grants`, 'admin', { reason:'Local verification', studentId: student.id })).statusCode, 200);
   const listed = await call('GET', '/api/reward-store/items', 'student');
   assert.equal(listed.statusCode, 200);
   assert.equal(listed.json().data.items.find((entry: any) => entry.id === item.json().data.id)?.owned, true);
@@ -4536,7 +4540,7 @@ test('Phase 6 Batch B protects customization, starter claims, owned pets, and in
   const cosmeticId = cosmetic.json().data.id;
   assert.equal((await call('PATCH', '/api/student-experience/profile/cosmetics', 'student', { selections: { BACKGROUND: cosmeticId } })).statusCode, 403);
   assert.equal((await call('PATCH', `/api/student-experience/cosmetics/${cosmeticId}/approval`, 'admin', { approved: true })).statusCode, 200);
-  assert.equal((await call('POST', `/api/student-experience/cosmetics/${cosmeticId}/grants`, 'admin', { studentId: student.id })).statusCode, 200);
+  assert.equal((await call('POST', `/api/student-experience/cosmetics/${cosmeticId}/grants`, 'admin', { reason:'Local verification', studentId: student.id })).statusCode, 200);
   assert.equal((await call('PATCH', '/api/student-experience/profile/cosmetics', 'student', { selections: { BACKGROUND: cosmeticId } })).statusCode, 200);
   assert.equal((await call('PATCH', '/api/student-experience/profile/cosmetics', 'outsider', { selections: { BACKGROUND: cosmeticId } })).statusCode, 403);
   const def = (name: string, starterEligible: boolean, storeItemId?: string) => ({ name, description: 'Learning companion', imageUrl: '/stitch/pet_rabbit_3d.png', habitatUrl: '/stitch/pet_habitat_garden.png', starterEligible, published: true, ...(storeItemId ? { storeItemId } : {}) });
@@ -4563,10 +4567,11 @@ test('Phase 6 Batch B protects customization, starter claims, owned pets, and in
 test('Phase 6 Batch B purchases and refunds linked pets atomically', async () => {
   const student = await prisma.studentProfile.findUniqueOrThrow({ where: { userId: actors.outsider.id } });
   await prisma.studentRewardEvent.create({ data: { studentId: student.id, event: 'test_approved_activity', sourceKey: `test_pet_coins:${randomUUID()}`, coins: 60 } });
-  const item = await call('POST', '/api/reward-store/admin/items', 'admin', { kind: 'PET', name: 'Pet bird', description: 'Approved bird', imageUrl: '/stitch/pet_bird_3d.png', priceCoins: 20, published: true });
+  const item = await call('POST', '/api/reward-store/admin/items', 'admin', { kind: 'PET', name: 'Pet bird', description: 'Approved bird', imageUrl: '/stitch/pet_bird_3d.png', priceCoins: 20, published: false });
   assert.equal(item.statusCode, 201, item.body);
   const definition = await call('POST', '/api/pets/admin/definitions', 'admin', { name: 'Bird', description: 'Learning bird', imageUrl: '/stitch/pet_bird_3d.png', starterEligible: false, published: true, storeItemId: item.json().data.id });
   assert.equal(definition.statusCode, 201, definition.body);
+  await publishLinked(item.json().data);
   const key = randomUUID();
   const first = await call('POST', '/api/reward-store/purchases', 'outsider', { itemId: item.json().data.id, idempotencyKey: key });
   assert.equal(first.statusCode, 201, first.body);
@@ -4575,7 +4580,7 @@ test('Phase 6 Batch B purchases and refunds linked pets atomically', async () =>
   assert.equal((await call('POST', '/api/pets/select', 'outsider', { definitionId: definition.json().data.id })).statusCode, 200);
   const pet = await prisma.studentPet.findFirstOrThrow({ where: { studentId: student.id, definitionId: definition.json().data.id } });
   assert.equal(pet.selected, true);
-  assert.equal((await call('POST', `/api/reward-store/admin/purchases/${first.json().data.id}/refund`, 'admin')).statusCode, 200);
+  assert.equal((await call('POST', `/api/reward-store/admin/purchases/${first.json().data.id}/refund`, 'admin',{reason:'Local verification'})).statusCode, 200);
   assert.equal((await call('GET', '/api/pets/current', 'outsider')).json().data, null);
   assert.equal((await call('POST', '/api/pets/select', 'outsider', { definitionId: definition.json().data.id })).statusCode, 403);
   assert.equal((await prisma.studentPet.findUniqueOrThrow({ where: { id: pet.id } })).revokedAt !== null, true);
@@ -4624,19 +4629,20 @@ test('Phase 6 Batch C scopes cards, claims achievements, and revokes refunded pu
   assert.equal(await prisma.studentCollectibleCard.count({ where: { studentId: student.id, cardId, revokedAt: null } }), 1);
   assert.equal((await call('GET', `/api/reward-collection/cards/${cardId}`, 'outsider')).json().data.imageUrl, base.imageUrl);
   assert.equal((await call('GET', `/api/reward-collection/cards/${cardId}`, 'student')).json().data.imageUrl, null);
-  const item = await call('POST', '/api/reward-store/admin/items', 'admin', { kind: 'CARD', name: 'Sun', description: 'Sun card', imageUrl: '/stitch/lesson_sun_3d.png', priceCoins: 10, published: true });
+  const item = await call('POST', '/api/reward-store/admin/items', 'admin', { kind: 'CARD', name: 'Sun', description: 'Sun card', imageUrl: '/stitch/lesson_sun_3d.png', priceCoins: 10, published: false });
   assert.equal(item.statusCode, 201, item.body);
   const buyCard = await call('POST', '/api/reward-collection/admin/cards', 'admin', { ...base, name: 'Sun', imageUrl: '/stitch/lesson_sun_3d.png', storeItemId: item.json().data.id });
   assert.equal(buyCard.statusCode, 201, buyCard.body);
+  await publishLinked(item.json().data);
   await prisma.studentRewardEvent.create({ data: { studentId: student.id, event: 'test_approved_activity', sourceKey: `test_card_coins:${randomUUID()}`, coins: 20 } });
   const purchase = await call('POST', '/api/reward-store/purchases', 'outsider', { itemId: item.json().data.id, idempotencyKey: randomUUID() });
   assert.equal(purchase.statusCode, 201, purchase.body);
   assert.equal((await call('POST', '/api/reward-store/purchases', 'outsider', { itemId: item.json().data.id, idempotencyKey: randomUUID() })).statusCode, 409);
   assert.equal((await call('POST', `/api/reward-collection/cards/${buyCard.json().data.id}/claim`, 'outsider')).statusCode, 201);
-  assert.equal((await call('POST', `/api/reward-store/admin/purchases/${purchase.json().data.id}/refund`, 'admin')).statusCode, 200);
+  assert.equal((await call('POST', `/api/reward-store/admin/purchases/${purchase.json().data.id}/refund`, 'admin',{reason:'Local verification'})).statusCode, 200);
   assert.equal((await call('GET', `/api/reward-collection/cards/${buyCard.json().data.id}`, 'outsider')).json().data.owned, false);
-  assert.equal((await call('POST', '/api/reward-collection/admin/cards/grants', 'admin', { studentId: student.id, cardId: buyCard.json().data.id })).statusCode, 201);
-  assert.equal((await call('POST', '/api/reward-collection/admin/cards/grants', 'admin', { studentId: student.id, cardId: buyCard.json().data.id })).statusCode, 409);
+  assert.equal((await call('POST', '/api/reward-collection/admin/cards/grants', 'admin', { reason:'Local verification', studentId: student.id, cardId: buyCard.json().data.id })).statusCode, 201);
+  assert.equal((await call('POST', '/api/reward-collection/admin/cards/grants', 'admin', { reason:'Local verification', studentId: student.id, cardId: buyCard.json().data.id })).statusCode, 409);
 });
 
 test('Phase 6 Batch C counts distinct completed games, lessons, and earned badges', async () => {
@@ -4674,7 +4680,7 @@ test('Phase 6 Batch D scopes unified inventory and calculates configured ranks',
   assert.equal((await call('POST', '/api/pets/admin/grants', 'admin', { studentId: student.id, definitionId: petDefinition.json().data.id })).statusCode, 201);
   const cardDefinition = await call('POST', '/api/reward-collection/admin/cards', 'admin', { name: 'Inventory card', category: 'Letters', rarity: 'Common', description: 'Owned card', imageUrl: '/stitch/lesson_sun_3d.png', audioUrl: null, audioVerified: false, minimumXp: null, minimumLessons: null, minimumGames: null, requiredBadgeIds: [], published: true });
   assert.equal(cardDefinition.statusCode, 201, cardDefinition.body);
-  assert.equal((await call('POST', '/api/reward-collection/admin/cards/grants', 'admin', { studentId: student.id, cardId: cardDefinition.json().data.id })).statusCode, 201);
+  assert.equal((await call('POST', '/api/reward-collection/admin/cards/grants', 'admin', { reason:'Local verification', studentId: student.id, cardId: cardDefinition.json().data.id })).statusCode, 201);
   const before = await call('GET', '/api/reward-inventory/inventory', 'student');
   assert.equal(before.statusCode, 200, before.body);
   assert.equal((await call('GET', '/api/reward-inventory/inventory', 'parent')).statusCode, 403);
@@ -4690,7 +4696,7 @@ test('Phase 6 Batch D scopes unified inventory and calculates configured ranks',
   assert.equal((await call('PATCH', '/api/reward-inventory/inventory/celebration', 'outsider', { itemId: celebration.json().data.id })).statusCode, 403);
   assert.equal((await call('PATCH', '/api/reward-inventory/inventory/celebration', 'student', { itemId: celebration.json().data.id })).statusCode, 200);
   assert.equal((await call('GET', '/api/reward-inventory/inventory', 'student')).json().data.items.find((item: { id: string }) => item.id === celebration.json().data.id).selected, true);
-  assert.equal((await call('POST', `/api/reward-store/admin/purchases/${purchase.json().data.id}/refund`, 'admin')).statusCode, 200);
+  assert.equal((await call('POST', `/api/reward-store/admin/purchases/${purchase.json().data.id}/refund`, 'admin',{reason:'Local verification'})).statusCode, 200);
   assert.equal((await call('GET', '/api/reward-inventory/inventory', 'student')).json().data.items.some((item: { id: string }) => item.id === celebration.json().data.id), false);
   const base = await call('POST', '/api/reward-inventory/admin/ranks', 'admin', { name: 'Learner', description: 'Configured start', minimumXp: 0, published: true });
   assert.equal(base.statusCode, 201, base.body);
@@ -8130,7 +8136,7 @@ test('Local pet repurchase retains earned stage and refund serializes against ac
     return res.json().data.id;
   };
   const refund = (id: string) =>
-    call('POST', '/api/reward-store/admin/purchases/' + id + '/refund', 'admin');
+    call('POST', '/api/reward-store/admin/purchases/' + id + '/refund', 'admin',{reason:'Local verification'});
   const select = () => call('POST', '/api/pets/select', 'student', { definitionId });
   const purchase = await buy(product.id);
   const pin = await buy(layer.id);
@@ -8159,4 +8165,37 @@ test('Local pet repurchase retains earned stage and refund serializes against ac
     }),
     1
   );
+});
+async function publishLinked(item:{id:string,kind:string,name:string,description:string,imageUrl:string,priceCoins:number,allowedLevels:string[]}){
+ const {id,kind,name,description,imageUrl,priceCoins,allowedLevels}=item;
+ const published=await call('PATCH','/api/reward-store/admin/items/'+id,'admin',{kind,name,description,imageUrl,priceCoins,allowedLevels,published:true});
+ assert.equal(published.statusCode,200,published.body);
+}
+test('E754 orphan deliveries and invalid cosmetics leave no receipts or debits',async()=>{
+ await freshStudentExperienceActors();
+ const {id:studentId}=await prisma.studentProfile.findUniqueOrThrow({where:{userId:actors.student.id}});
+ await prisma.studentRewardEvent.create({data:{studentId,sourceKey:randomUUID(),event:'test_approved_activity',coins:10}});
+ for(const kind of ['PET','CARD','AVATAR','PET_ACCESSORY'] as const){
+  const data={kind,name:kind,description:'Local orphan',published:true,priceCoins:5};
+  assert.equal((await call('POST','/api/reward-store/admin/items','admin',data)).statusCode,400);
+  const {id:itemId}=await prisma.rewardStoreItem.create({data});
+  const res=await call('POST','/api/reward-store/purchases','student',{itemId,idempotencyKey:randomUUID()});
+  assert.equal(res.statusCode,409,res.body);
+  assert.equal(await prisma.studentStorePurchase.count({where:{studentId,itemId}}),0);
+  assert.equal(await prisma.studentStoreOwnership.count({where:{studentId,itemId}}),0);
+ }
+ assert.equal(await prisma.studentRewardEvent.count({where:{studentId,event:'store_purchase'}}),0);
+ const {id:itemId}=await prisma.rewardStoreItem.create({data:{kind:'CELEBRATION',name:'Fixture',description:'Local',published:true,priceCoins:5}});
+ const buy=()=>call('POST','/api/reward-store/purchases','student',{itemId,idempotencyKey:key});
+ const key=randomUUID();
+ const results=await Promise.all([buy(),buy()]);
+ assert.deepEqual(results.map(x=>x.statusCode),[201,201]);
+ const purchase=results[0].json().data;
+ assert.equal(results[1].json().data.id,purchase.id);
+ await prisma.rewardStoreItem.update({where:{id:itemId},data:{priceCoins:7}});
+ const refund=()=>call('POST','/api/reward-store/admin/purchases/'+purchase.id+'/refund','admin',{reason:'Original paid value'});
+ const refunds=await Promise.all([refund(),refund()]);
+ assert.deepEqual(refunds.map(x=>x.statusCode).sort(),[200,409]);
+ assert.equal((await prisma.studentRewardEvent.findUniqueOrThrow({where:{id:refunds.find(x=>x.statusCode===200)!.json().data.refundEventId}})).coins,5);
+ assert.equal(await prisma.auditEvent.count({where:{action:'VIRTUAL_REFUND',targetId:purchase.id,actorId:actors.admin.id}}),1);
 });

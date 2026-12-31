@@ -13,6 +13,27 @@ const purchaseInput = z.object({ itemId: id, idempotencyKey: z.string().uuid() }
 class StoreError extends Error { constructor(public status: number, message: string) { super(message); } }
 const isCosmetic = (value: string) => ['AVATAR', 'FRAME', 'TITLE', 'BACKGROUND', 'NAME_EFFECT'].includes(value);
 
+const delivery = {
+ cosmeticItem:true,petDefinition:true,collectibleCard:true
+} as const;
+type Product = import('@prisma/client').Prisma.RewardStoreItemGetPayload<{include:typeof delivery}>;
+function deliverable(item:Product) {
+ if(!item.priceCoins || item.priceCoins<1) return false;
+ if(isCosmetic(item.kind)) return item.cosmeticItem?.approved && item.cosmeticItem.kind===item.kind && (item.kind!=='AVATAR'||!!item.cosmeticItem.imageUrl);
+ if(item.cosmeticItemId) return false;
+ switch(item.kind){
+ case 'PET':return item.petDefinition?.published && !!item.petDefinition.imageUrl;
+ case 'CARD':return item.collectibleCard?.published && !!item.collectibleCard.imageUrl;
+ case 'PET_ACCESSORY':return !!item.imageUrl && ornaments.includes(item.imageUrl);
+ case 'CELEBRATION':return true;
+ default:return false;
+ }
+}
+async function lockDelivery(tx:import('@prisma/client').Prisma.TransactionClient,id:string){
+ await tx.$queryRaw`SELECT id FROM "PetDefinition" WHERE "storeItemId"=${id} FOR SHARE`;
+ await tx.$queryRaw`SELECT id FROM "CollectibleCard" WHERE "storeItemId"=${id} FOR SHARE`;
+ await tx.$queryRaw`SELECT id FROM "StudentCosmeticItem" WHERE id=(SELECT "cosmeticItemId" FROM "RewardStoreItem" WHERE id=${id}) FOR SHARE`;
+}
 export async function rewardStoreRoutes(app: FastifyInstance) {
   async function studentId(userId: string) { return (await prisma.studentProfile.findUnique({ where: { userId }, select: { id: true } }))?.id; }
   async function studentAccess(request: { user: { id: string; role: string } }, reply: { code: (status: number) => { send: (value: object) => unknown } }) {
@@ -38,7 +59,7 @@ export async function rewardStoreRoutes(app: FastifyInstance) {
   app.get('/items', { preHandler: [app.authenticate] }, async (request, reply) => {
     const student = await studentAccess(request, reply); if (!student) return;
     const [items, owned, cosmeticOwned, totals] = await Promise.all([
-      prisma.rewardStoreItem.findMany({ where: { published: true, priceCoins: { not: null } }, orderBy: { createdAt: 'asc' } }),
+      prisma.rewardStoreItem.findMany({ include:delivery, where: { published: true, priceCoins: { not: null } }, orderBy: { createdAt: 'asc' } }),
       prisma.studentStoreOwnership.findMany({ where: { studentId: student }, select: { itemId: true } }),
       prisma.studentCosmeticOwnership.findMany({ where: { studentId: student, item: { approved: true } }, select: { itemId: true } }),
       prisma.studentRewardEvent.aggregate({ where: { studentId: student }, _sum: { coins: true } }),
@@ -46,20 +67,20 @@ export async function rewardStoreRoutes(app: FastifyInstance) {
     const level = (await prisma.studentProfile.findUniqueOrThrow({ where: { id: student }, select: { level: true } })).level;
     const ownedIds = new Set(owned.map((entry) => entry.itemId));
     const cosmeticIds = new Set(cosmeticOwned.map((entry) => entry.itemId));
-    return { data: { balance: totals._sum.coins ?? 0, items: items.map((item) => ({ ...item, owned: ownedIds.has(item.id) || Boolean(item.cosmeticItemId && cosmeticIds.has(item.cosmeticItemId)), locked: item.allowedLevels.length > 0 && !item.allowedLevels.includes(level) })), ownedCount: owned.length + cosmeticOwned.filter((entry) => !items.some((item) => ownedIds.has(item.id) && item.cosmeticItemId === entry.itemId)).length } };
+    return { data: { balance: totals._sum.coins ?? 0, items: items.filter(deliverable).map(({petDefinition: _pet, collectibleCard: _card, cosmeticItem: _cosmetic, ...item}) => ({ ...item, owned: ownedIds.has(item.id) || Boolean(item.cosmeticItemId && cosmeticIds.has(item.cosmeticItemId)), locked: item.allowedLevels.length > 0 && !item.allowedLevels.includes(level) })), ownedCount: owned.length + cosmeticOwned.filter((entry) => !items.some((item) => ownedIds.has(item.id) && item.cosmeticItemId === entry.itemId)).length } };
   });
   app.get<{ Params: { itemId: string } }>('/items/:itemId', { preHandler: [app.authenticate] }, async (request, reply) => {
     const student = await studentAccess(request, reply); if (!student) return;
     const itemId = id.parse(request.params.itemId);
     const [item, owned, totals] = await Promise.all([
-      prisma.rewardStoreItem.findFirst({ where: { id: itemId, published: true, priceCoins: { not: null } } }),
+      prisma.rewardStoreItem.findFirst({ include:delivery, where: { id: itemId, published: true, priceCoins: { not: null } } }),
       prisma.studentStoreOwnership.findUnique({ where: { studentId_itemId: { studentId: student, itemId } } }),
       prisma.studentRewardEvent.aggregate({ where: { studentId: student }, _sum: { coins: true } }),
     ]);
-    if (!item) return reply.code(404).send({ error: 'Store item not found' });
+    if (!item || !deliverable(item)) return reply.code(404).send({ error: 'Store item not found' });
     const level = (await prisma.studentProfile.findUniqueOrThrow({ where: { id: student }, select: { level: true } })).level;
     const cosmeticOwned = item.cosmeticItemId ? await prisma.studentCosmeticOwnership.findUnique({ where: { studentId_itemId: { studentId: student, itemId: item.cosmeticItemId } } }) : null;
-    return { data: { item: { ...item, owned: Boolean(owned || cosmeticOwned), locked: item.allowedLevels.length > 0 && !item.allowedLevels.includes(level) }, balance: totals._sum.coins ?? 0 } };
+    return { data: { item: { ...item, petDefinition:undefined,collectibleCard:undefined,cosmeticItem:undefined, owned: Boolean(owned || cosmeticOwned), locked: item.allowedLevels.length > 0 && !item.allowedLevels.includes(level) }, balance: totals._sum.coins ?? 0 } };
   });
   app.get<{ Params: { purchaseId: string } }>('/purchases/:purchaseId', { preHandler: [app.authenticate] }, async (request, reply) => {
     const student = await studentAccess(request, reply); if (!student) return;
@@ -87,13 +108,15 @@ export async function rewardStoreRoutes(app: FastifyInstance) {
         const previous = await tx.studentStorePurchase.findUnique({ where: { studentId_idempotencyKey: { studentId: student, idempotencyKey: body.idempotencyKey } }, include: { item: true } });
         if (previous) { if (previous.itemId !== body.itemId) throw new StoreError(409, 'Idempotency key belongs to another item'); return previous; }
         await tx.$queryRaw`SELECT id FROM "RewardStoreItem" WHERE id = ${body.itemId} FOR SHARE`;
-        const item = await tx.rewardStoreItem.findFirst({ where: { id: body.itemId, published: true, priceCoins: { gt: 0 } }, include: { cosmeticItem: true } });
+        await lockDelivery(tx,body.itemId);
+        const item = await tx.rewardStoreItem.findFirst({ where: { id: body.itemId, published: true, priceCoins: { gt: 0 } }, include: delivery });
         if (!item || !item.priceCoins) throw new StoreError(404, 'Store item not available');
         const level = (await tx.studentProfile.findUniqueOrThrow({ where: { id: student }, select: { level: true } })).level;
         if (item.allowedLevels.length && !item.allowedLevels.includes(level)) throw new StoreError(403, 'Approved level required');
         if (await tx.studentStoreOwnership.findUnique({ where: { studentId_itemId: { studentId: student, itemId: item.id } } })) throw new StoreError(409, 'Item already owned');
         if (item.cosmeticItemId && await tx.studentCosmeticOwnership.findUnique({ where: { studentId_itemId: { studentId: student, itemId: item.cosmeticItemId } } })) throw new StoreError(409, 'Cosmetic already owned');
         if (isCosmetic(item.kind) && (!item.cosmeticItem?.approved || item.cosmeticItem.kind !== item.kind)) throw new StoreError(409, 'Approved cosmetic required');
+        if(!deliverable(item)) throw new StoreError(409,'No compatible published delivery');
         const totals = await tx.studentRewardEvent.aggregate({ where: { studentId: student }, _sum: { coins: true } });
         if ((totals._sum.coins ?? 0) < item.priceCoins) throw new StoreError(409, 'Insufficient coins');
         const purchaseId = randomUUID();
@@ -102,18 +125,18 @@ export async function rewardStoreRoutes(app: FastifyInstance) {
         await tx.studentStoreOwnership.create({ data: { studentId: student, itemId: item.id, purchaseId } });
         if (item.cosmeticItemId) await tx.studentCosmeticOwnership.create({ data: { studentId: student, itemId: item.cosmeticItemId } });
         if (item.kind === 'PET') {
-          const definition = await tx.petDefinition.findUnique({ where: { storeItemId: item.id } });
-          if (definition) {
-            if (!definition.published) throw new StoreError(409, 'Published pet definition required');
+          const definition = item.petDefinition;
+          {
+            if (!definition?.published) throw new StoreError(409, 'Published pet definition required');
             const existingPet = await tx.studentPet.findUnique({ where: { studentId_definitionId: { studentId: student, definitionId: definition.id } } });
             if (existingPet && !existingPet.revokedAt) throw new StoreError(409, 'Pet already owned');
             await tx.studentPet.upsert({ where: { studentId_definitionId: { studentId: student, definitionId: definition.id } }, create: { studentId: student, definitionId: definition.id, source: 'PURCHASE', purchaseId, name: definition.name }, update: { source: 'PURCHASE', purchaseId, revokedAt: null } });
           }
         }
         if (item.kind === 'CARD') {
-          const card = await tx.collectibleCard.findUnique({ where: { storeItemId: item.id } });
-          if (card) {
-            if (!card.published) throw new StoreError(409, 'Published card definition required');
+          const card = item.collectibleCard;
+          {
+            if (!card?.published) throw new StoreError(409, 'Published card definition required');
             const existingCard = await tx.studentCollectibleCard.findUnique({ where: { studentId_cardId: { studentId: student, cardId: card.id } } });
             if (existingCard && !existingCard.revokedAt) throw new StoreError(409, 'Card already owned');
             await tx.studentCollectibleCard.upsert({ where: { studentId_cardId: { studentId: student, cardId: card.id } }, create: { studentId: student, cardId: card.id, source: 'PURCHASE', purchaseId }, update: { source: 'PURCHASE', purchaseId, grantedById: null, revokedAt: null } });
@@ -138,8 +161,9 @@ export async function rewardStoreRoutes(app: FastifyInstance) {
     if (body.published && !body.priceCoins) return reply.code(400).send({ error: 'Published item needs an approved price' });
     if (isCosmetic(body.kind)) {
       const cosmetic = body.cosmeticItemId ? await prisma.studentCosmeticItem.findUnique({ where: { id: body.cosmeticItemId } }) : null;
-      if (!cosmetic?.approved || cosmetic.kind !== body.kind) return reply.code(400).send({ error: 'Matching approved cosmetic required' });
+      if (!cosmetic?.approved || cosmetic.kind !== body.kind || body.kind==="AVATAR"&&!cosmetic.imageUrl) return reply.code(400).send({ error: 'Matching approved cosmetic required' });
     } else if (body.cosmeticItemId) return reply.code(400).send({ error: 'Only cosmetic items may link cosmetics' });
+    if(body.published && (['PET','CARD'].includes(body.kind)||body.kind==='PET_ACCESSORY'&&!ornaments.includes(body.imageUrl??''))) return reply.code(400).send({error:'Save draft and link compatible artwork or definition first'});
     return reply.code(201).send({ data: await prisma.rewardStoreItem.create({ data: { ...body, imageUrl: body.imageUrl ?? null, cosmeticItemId: body.cosmeticItemId ?? null } }) });
   });
   app.patch<{ Params: { itemId: string } }>('/admin/items/:itemId', { preHandler: [app.authenticate] }, async (request, reply) => {
@@ -148,17 +172,31 @@ export async function rewardStoreRoutes(app: FastifyInstance) {
     if (body.published && !body.priceCoins) return reply.code(400).send({ error: 'Published item needs an approved price' });
     if (isCosmetic(body.kind)) {
       const cosmetic = body.cosmeticItemId ? await prisma.studentCosmeticItem.findUnique({ where: { id: body.cosmeticItemId } }) : null;
-      if (!cosmetic?.approved || cosmetic.kind !== body.kind) return reply.code(400).send({ error: 'Matching approved cosmetic required' });
+      if (!cosmetic?.approved || cosmetic.kind !== body.kind || body.kind==="AVATAR"&&!cosmetic.imageUrl) return reply.code(400).send({ error: 'Matching approved cosmetic required' });
     } else if (body.cosmeticItemId) return reply.code(400).send({ error: 'Only cosmetic items may link cosmetics' });
-    const current = await prisma.rewardStoreItem.findUnique({ where: { id: itemId }, select: { kind: true, cosmeticItemId: true, _count: { select: { purchases: true } } } });
-    if (current?._count.purchases && (current.kind !== body.kind || current.cosmeticItemId !== (body.cosmeticItemId ?? null))) return reply.code(409).send({ error: 'Purchased item identity cannot change' });
-    const changed = await prisma.rewardStoreItem.updateMany({ where: { id: itemId }, data: { ...body, imageUrl: body.imageUrl ?? null, cosmeticItemId: body.cosmeticItemId ?? null } });
-    if (!changed.count) return reply.code(404).send({ error: 'Store item not found' });
-    return { data: await prisma.rewardStoreItem.findUniqueOrThrow({ where: { id: itemId } }) };
+    try {
+      const updated=await prisma.$transaction(async tx=>{
+        await tx.$queryRaw`SELECT id FROM "RewardStoreItem" WHERE id=${itemId} FOR UPDATE`;
+        await lockDelivery(tx,itemId);
+        const current=await tx.rewardStoreItem.findUnique({where:{id:itemId},include:{...delivery,_count:{select:{purchases:true}}}});
+        if(!current) throw new StoreError(404,'Store item not found');
+        if((current._count.purchases||current.petDefinition||current.collectibleCard)&&(current.kind!==body.kind||current.cosmeticItemId!==(body.cosmeticItemId??null)||current.kind==='PET_ACCESSORY'&&current.imageUrl!==(body.imageUrl??null))) throw new StoreError(409,'Linked item identity cannot change');
+        const saved=await tx.rewardStoreItem.update({where:{id:itemId},data:{...body,imageUrl:body.imageUrl??null,cosmeticItemId:body.cosmeticItemId??null},include:delivery});
+        if(saved.published&&!deliverable(saved)) throw new StoreError(409,'No compatible published delivery');
+        return saved;
+      });
+      return {data:updated};
+    } catch(error){if(error instanceof StoreError)return reply.code(error.status).send({error:error.message});throw error;}
+  });
+  app.get('/admin/purchases',{preHandler:[app.authenticate]},async(request,reply)=>{
+    if(request.user.role!=='ADMIN')return reply.code(403).send({error:'Administrator access required'});
+    const {studentId}=z.object({studentId:id}).parse(request.query);
+    return {data:await prisma.studentStorePurchase.findMany({where:{studentId},select:{id:true,priceCoins:true,refundedAt:true,item:{select:{name:true}}},orderBy:{createdAt:'desc'},take:100})};
   });
   app.post<{ Params: { purchaseId: string } }>('/admin/purchases/:purchaseId/refund', { preHandler: [app.authenticate] }, async (request, reply) => {
     if (request.user.role !== 'ADMIN') return reply.code(403).send({ error: 'Administrator access required' });
     const purchaseId = purchaseIdSchema.parse(request.params.purchaseId);
+    const {reason}=z.object({reason:z.string().trim().min(1).max(500)}).parse(request.body);
     try {
       const refunded = await prisma.$transaction(async (tx) => {
         const base = await tx.studentStorePurchase.findUnique({ where: { id: purchaseId } });
@@ -171,18 +209,24 @@ export async function rewardStoreRoutes(app: FastifyInstance) {
         const refund = await tx.studentRewardEvent.create({ data: { studentId: base.studentId, event: 'store_refund', sourceKey: `store_refund:${purchase.id}`, coins: purchase.priceCoins } });
         await tx.studentStoreOwnership.delete({ where: { studentId_itemId: { studentId: base.studentId, itemId: base.itemId } } });
         await tx.studentStoreSelection.deleteMany({ where: { studentId: base.studentId, itemId: base.itemId } });
-        if (purchase.item.kind === 'PET') {
-          const definition = await tx.petDefinition.findUnique({ where: { storeItemId: purchase.item.id } });
-          if (definition) await tx.studentPet.updateMany({ where: { studentId: base.studentId, definitionId: definition.id, source: 'PURCHASE', purchaseId: purchase.id, revokedAt: null }, data: { selected: false, revokedAt: new Date() } });
+        if(purchase.item.kind==='PET') await tx.studentPet.updateMany({where:{studentId:base.studentId,source:'PURCHASE',purchaseId,revokedAt:null},data:{selected:false,revokedAt:new Date()}});
+        if(purchase.item.kind==='CARD') await tx.studentCollectibleCard.updateMany({where:{studentId:base.studentId,source:'PURCHASE',purchaseId,revokedAt:null},data:{revokedAt:new Date()}});
+        const itemId=purchase.item.cosmeticItemId;
+        if(itemId){
+          const studentId=base.studentId;
+          const other=await tx.studentStoreOwnership.findFirst({where:{studentId,item:{cosmeticItemId:itemId}}});
+          if(!other){
+            if(purchase.item.kind==='AVATAR'){
+              const cosmetic=await tx.studentCosmeticItem.findUniqueOrThrow({where:{id:itemId}});
+              const profile=await tx.studentProfile.findUniqueOrThrow({where:{id:studentId}});
+              if(cosmetic.imageUrl&&!await tx.studentCosmeticOwnership.findFirst({where:{studentId,itemId:{not:itemId},item:{kind:'AVATAR',approved:true,imageUrl:cosmetic.imageUrl}}}))
+                await tx.user.updateMany({where:{id:profile.userId,avatarUrl:cosmetic.imageUrl},data:{avatarUrl:null}});
+            }
+            await tx.studentCosmeticSelection.deleteMany({where:{studentId,itemId}});
+            await tx.studentCosmeticOwnership.deleteMany({where:{studentId,itemId}});
+          }
         }
-        if (purchase.item.kind === 'CARD') {
-          const card = await tx.collectibleCard.findUnique({ where: { storeItemId: purchase.item.id } });
-          if (card) await tx.studentCollectibleCard.updateMany({ where: { studentId: base.studentId, cardId: card.id, source: 'PURCHASE', purchaseId: purchase.id, revokedAt: null }, data: { revokedAt: new Date() } });
-        }
-        if (purchase.item.cosmeticItemId) {
-          await tx.studentCosmeticSelection.deleteMany({ where: { studentId: base.studentId, itemId: purchase.item.cosmeticItemId } });
-          await tx.studentCosmeticOwnership.deleteMany({ where: { studentId: base.studentId, itemId: purchase.item.cosmeticItemId } });
-        }
+        await tx.auditEvent.create({data:{actorId:request.user.id,action:'VIRTUAL_REFUND',targetId:purchaseId,details:{studentId:base.studentId,reason,coins:purchase.priceCoins}}});
         return tx.studentStorePurchase.update({ where: { id: purchase.id }, data: { refundedAt: new Date(), refundedById: request.user.id, refundEventId: refund.id } });
       });
       return { data: refunded };
