@@ -1,0 +1,216 @@
+{
+  "status": "draft, owner and commercial review pending",
+  "generation": "OpenAI ImageGen, guided transparent PNG, sharp WebP quality 90",
+  "prompt": "OpenAI ImageGen, reference apps/web/public/game-art/v1/boy-front.webp. Draft only. No commercial clearance.\nCreate a transparent PNG game sprite atlas, landscape 3:2 exactly THREE equal columns by TWO equal rows. Six SEPARATE complete centered illustrations of a single original warm cinnamon desert fox cub, seated, friendly big upright ears, dark ear tips, expressive dark eyes, cream muzzle and chest, fluffy curled tail on viewer right, bare neck, no accessories. Reproduce the supplied MIDAD boy's warm detailed painterly 2D storybook style, lighting and brush contours ONLY, no human. All six foxes face front at identical size and alignment with padded edges. Top row: 1 seated open eyes; 2 same with both eyes closed blinking; 3 same looking right with curious tilted ears. Bottom row: 4 cheerful lifting one front paw; 5 both front paws raised playful happy face; 6 slightly more mature seated fox same pose as first with extra fluffy chest, longer ears and a single small teal star-shaped natural forehead marking as evolved form. No type, no labels, no dividers, no extra objects, no shadow, no background. Each fox must fit entirely inside its equal square cell.\n\nOpenAI ImageGen guided edit, reference fox-5.webp. Draft, review pending.\nUse this provided original MIDAD star fox as the exact model. Transparent square 2x2 animation sprite grid with four separate full body copies, equal square cells. Maintain precisely the supplied fox's warm illustrated style, star on forehead, extra fluffy mane, curled tail viewer right and upright ears. Each seated facing forward same size same anchor with generous padding. Top left blink eyes fully closed, top right eyes glancing to right ears tilted in curiosity, bottom left smiling mouth open lifting one forepaw in greeting, bottom right joyful both front paws raised. Keep each figure complete, no crop or touching, no accessories, no letters or outlines around cells, no background or shadows.\n",
+  "references": {
+    "boy": "e73df378ff646f85ea6b82708500cc6cb502557c10ff5c4c41c4bb425582df9b",
+    "fox": "cbe6b2de0ac811e697bf4471674c0b7f6c7bb4774a76e98ffcc9cbb8b5597492",
+    "grown": "de282e851d6103cd50b9a2c460555f68f0c95e62767fb61365cf1acaaa92fc9f"
+  },
+  "frames": [
+    {
+      "id": "fox-0",
+      "sha256": "9f642955d7d0b20276b23f8d106df0afbd51f25375c08d96b4aa6c1d1e247834",
+      "bytes": 17364,
+      "width": 240,
+      "height": 240,
+      "source": "fox.png",
+      "species": "fox candidate",
+      "stage": "cub",
+      "pose": "seated",
+      "direction": "front",
+      "anchor": [
+        120,
+        230
+      ],
+      "slots": [
+        "PET_ACCESSORY"
+      ],
+      "usage": "PetSprite"
+    },
+    {
+      "id": "fox-1",
+      "sha256": "845739bc10ef0bbef85056a5178a1aa77ebcc92c7d57b718f92d51a7120c5ccc",
+      "bytes": 17316,
+      "width": 240,
+      "height": 240,
+      "source": "fox.png",
+      "species": "fox candidate",
+      "stage": "cub",
+      "pose": "blink",
+      "direction": "front",
+      "anchor": [
+        120,
+        230
+      ],
+      "slots": [
+        "PET_ACCESSORY"
+      ],
+      "usage": "PetSprite"
+    },
+    {
+      "id": "fox-2",
+      "sha256": "13c0277ae4acf2b825a1ebeb640246b7dd3e80b6d917aaa6e10d3dfc093d1061",
+      "bytes": 16514,
+      "width": 240,
+      "height": 240,
+      "source": "fox.png",
+      "species": "fox candidate",
+      "stage": "cub",
+      "pose": "look",
+      "direction": "front",
+      "anchor": [
+        120,
+        230
+      ],
+      "slots": [
+        "PET_ACCESSORY"
+      ],
+      "usage": "PetSprite"
+    },
+    {
+      "id": "fox-3",
+      "sha256": "146931e77f537454162b5b5226be1c2bfa3d96d04d749b45a14be9258c10476b",
+      "bytes": 16918,
+      "width": 240,
+      "height": 240,
+      "source": "fox.png",
+      "species": "fox candidate",
+      "stage": "cub",
+      "pose": "greeting",
+      "direction": "front",
+      "anchor": [
+        120,
+        230
+      ],
+      "slots": [
+        "PET_ACCESSORY"
+      ],
+      "usage": "PetSprite"
+    },
+    {
+      "id": "fox-4",
+      "sha256": "d4ab5bc1cf05d14bc4e501b2b0cb663976f8c418ec87e103de8306e0b2115f03",
+      "bytes": 17236,
+      "width": 240,
+      "height": 240,
+      "source": "fox.png",
+      "species": "fox candidate",
+      "stage": "cub",
+      "pose": "play",
+      "direction": "front",
+      "anchor": [
+        120,
+        230
+      ],
+      "slots": [
+        "PET_ACCESSORY"
+      ],
+      "usage": "PetSprite"
+    },
+    {
+      "id": "fox-5",
+      "sha256": "0d78103658e56b8766264a497f419f6bebb1d46f59d28c493d3c9844a485d799",
+      "bytes": 19588,
+      "width": 240,
+      "height": 240,
+      "source": "fox.png",
+      "species": "fox candidate",
+      "stage": "grown",
+      "pose": "seated",
+      "direction": "front",
+      "anchor": [
+        120,
+        230
+      ],
+      "slots": [
+        "PET_ACCESSORY"
+      ],
+      "usage": "PetSprite"
+    },
+    {
+      "id": "fox-6",
+      "sha256": "2a56d7b0ccaf590ae5d7bcba336943aba718ca723c2982d6ecc78d38439c9f1b",
+      "bytes": 18562,
+      "width": 240,
+      "height": 240,
+      "source": "grown.png",
+      "species": "fox candidate",
+      "stage": "grown",
+      "pose": "blink",
+      "direction": "front",
+      "anchor": [
+        120,
+        230
+      ],
+      "slots": [
+        "PET_ACCESSORY"
+      ],
+      "usage": "PetSprite"
+    },
+    {
+      "id": "fox-7",
+      "sha256": "f2ea99dcb842716c15a52d70bebf549f3228dfd493fb38b730dba2333e7e89de",
+      "bytes": 18928,
+      "width": 240,
+      "height": 240,
+      "source": "grown.png",
+      "species": "fox candidate",
+      "stage": "grown",
+      "pose": "look",
+      "direction": "front",
+      "anchor": [
+        120,
+        230
+      ],
+      "slots": [
+        "PET_ACCESSORY"
+      ],
+      "usage": "PetSprite"
+    },
+    {
+      "id": "fox-8",
+      "sha256": "2bd41e89df733da680b21a42b02003790801ec48f29c939668e073a3b88ff763",
+      "bytes": 19434,
+      "width": 240,
+      "height": 240,
+      "source": "grown.png",
+      "species": "fox candidate",
+      "stage": "grown",
+      "pose": "greeting",
+      "direction": "front",
+      "anchor": [
+        120,
+        230
+      ],
+      "slots": [
+        "PET_ACCESSORY"
+      ],
+      "usage": "PetSprite"
+    },
+    {
+      "id": "fox-9",
+      "sha256": "5ac56e5c742d46d18bca759a3ee8539be9d105acf711ac2846b00a8808672a12",
+      "bytes": 19588,
+      "width": 240,
+      "height": 240,
+      "source": "grown.png",
+      "species": "fox candidate",
+      "stage": "grown",
+      "pose": "play",
+      "direction": "front",
+      "anchor": [
+        120,
+        230
+      ],
+      "slots": [
+        "PET_ACCESSORY"
+      ],
+      "usage": "PetSprite"
+    }
+  ],
+  "missing": [
+    "Legacy species have no aligned reaction sets. No species-specific new art authorized.",
+    "Fox side and rear motion, airborne and walking cycles, fur masks, headwear and collars not delivered."
+  ]
+}
