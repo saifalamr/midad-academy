@@ -1,4 +1,5 @@
 'use client';
+import { PetSupport, PetArtInput } from './PetSupport';
 import {ExplorerAssets} from './ExplorerAssets'
 import AdminMobileNav from './AdminMobileNav';
 import ContentStudio,{type Source} from './ContentStudio'
@@ -1117,7 +1118,7 @@ export function AdminBatchC() {
                         <button className={outline} onClick={() => open('stage', p.id)}>
                           {ui("مراحل النمو")}
                         </button>
-                      </div>
+                      </div><PetSupport api={api} en={en} id={p.id} src={p.imageUrl} published={p.published}/>
                     </div>
                   ))
                 ) : (
@@ -1455,6 +1456,9 @@ export function AdminBatchC() {
                       initial={item?.imageUrl}
                       required={false}
                     />
+                    <details><summary className="min-h-11">{en?'Pet accessory bindings':'رسومات زينة الرفيق'}</summary>
+                    <p>{en?'For PET_ACCESSORY only. Choose a layer for the fox. Teal fits only the cub.':'لفئة إكسسوارات المرافق فقط. اختر زينة للثعلب، والفيروزي للصغير فقط.'}</p>
+                    {['wardrobe-teal','wardrobe-gold','travel-badge','wardrobe-compass'].map(k=><button key={k} className="min-h-11 underline" type="button" onClick={e=>{const form=e.currentTarget.form;if(form?.kind.value==='PET_ACCESSORY')form.imageUrl.value='/game-art/v1/'+k+'.webp'}}>{k}</button>)}</details>
                     <Input
                       name="priceCoins"
                       label={ui("السعر بالعملات")}
@@ -1487,7 +1491,7 @@ export function AdminBatchC() {
                   <>
                     <Input name="name" label={ui("اسم المرافق")} initial={pet?.name} />
                     <Input name="description" label={ui("الوصف")} initial={pet?.description} />
-                    <Input name="imageUrl" label={ui("رابط الرسم")} initial={pet?.imageUrl} />
+                    <PetArtInput en={en} initial={pet?.imageUrl}/>
                     <Input
                       name="habitatUrl"
                       label={ui("رابط البيئة")}
@@ -1522,7 +1526,7 @@ export function AdminBatchC() {
                     />
                     <Input name="title" label={ui("عنوان المرحلة")} />
                     <Input name="description" label={ui("الوصف")} />
-                    <Input name="imageUrl" label={ui("رابط الرسم")} />
+                    <PetArtInput en={en}/>
                     <Input name="minimumXp" label={ui("حد XP الأدنى")} type="number" required={false} />
                     <Input
                       name="minimumLessons"

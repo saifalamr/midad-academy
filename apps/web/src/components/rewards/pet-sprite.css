@@ -1,0 +1,23 @@
+.pet-sprite {
+  position: relative;
+  display: inline-block;
+  aspect-ratio: 1;
+  max-width: 100%;
+  flex: none;
+  vertical-align: middle;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pet-sprite:is([data-reaction='win'], [data-reaction='PLAY'], [data-reaction='PET']) {
+    animation: petWelcome 0.64s ease-in-out;
+    transform-origin: bottom center;
+  }
+  @keyframes petWelcome {
+    35% {
+      transform: translateY(-6%) rotate(-4deg);
+    }
+    70% {
+      transform: rotate(3deg);
+    }
+  }
+}

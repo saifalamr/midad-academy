@@ -1,5 +1,6 @@
 'use client';
 import { levelLabel } from '../shared/locale';
+import {PetSprite,type Accessory} from '../rewards/PetSprite';
 import { useLanguage } from '../shared/LanguageProvider';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
@@ -31,7 +32,7 @@ export default function StudentProfileStitch({ security = false }: { security?: 
   const [showTitles, setShowTitles] = useState(false);
   const router = useRouter();
   const [showPassword, setShowPassword] = useState(security);
-  const [currentPet, setCurrentPet] = useState<{ name: string | null; definition: { name: string; imageUrl: string } } | null>(null);
+  const [currentPet, setCurrentPet] = useState<{ accessories?:Accessory[]; name: string | null; definition: { name: string; imageUrl: string } } | null>(null);
   const [parentDelegation, setParentDelegation] = useState(false);
   const { english, language, setLanguage } = useLanguage();
   const load = async () => {
@@ -83,7 +84,7 @@ export default function StudentProfileStitch({ security = false }: { security?: 
           <div className="flex flex-wrap items-center justify-center sm:justify-start gap-gutter-md pt-1 tabular-nums"><span className="font-label text-label-lg text-primary-navy dark:text-dark-on-surface">{profile.rewards.lifetimeXp.toLocaleString(english ? 'en' : 'ar')} XP</span><span className="font-label text-label-lg text-primary-navy dark:text-dark-on-surface">• {profile.achievementCount} {english ? 'badges' : 'وساماً'}</span><span className="font-label text-label-lg text-primary-navy dark:text-dark-on-surface">• {profile.rewards.coins} {english ? 'Midad coins' : 'عملة مداد'}</span></div>
         </div>
       </div>
-      <a href={currentPet ? "/student/pets/current" : "/student/pets"} className="lg:col-span-4 bg-light-surface-container-lowest dark:bg-dark-surface-container-high rounded-xl p-gutter-md border border-light-outline-variant/40 flex items-center gap-gutter-md"><Image width={80} height={80} unoptimized loading="eager" src={currentPet?.definition.imageUrl || "/stitch/pet_fox_companion.png"} alt="" className="w-20 h-20 rounded-xl object-cover shrink-0" /><div className="flex flex-col gap-1"><span className="font-label text-label-sm text-light-secondary">رفيقي الافتراضي</span><p className="font-title text-title-md text-primary-navy dark:text-dark-on-surface">{currentPet?.name || currentPet?.definition.name || "اختر رفيقك"}</p><p className="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">{currentPet ? "زيارة رفيقي" : "اختيار رفيق"}</p></div></a>
+      <a href={currentPet ? "/student/pets/current" : "/student/pets"} className="lg:col-span-4 bg-light-surface-container-lowest dark:bg-dark-surface-container-high rounded-xl p-gutter-md border border-light-outline-variant/40 flex items-center gap-gutter-md">{currentPet&&<PetSprite src={currentPet.definition.imageUrl} accessory={currentPet.accessories?.find(i=>i.equipped)?.imageUrl}/>}<div className="flex flex-col gap-1"><span className="font-label text-label-sm text-light-secondary">رفيقي الافتراضي</span><p className="font-title text-title-md text-primary-navy dark:text-dark-on-surface">{currentPet?.name || currentPet?.definition.name || "اختر رفيقك"}</p><p className="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">{currentPet ? "زيارة رفيقي" : "اختيار رفيق"}</p></div></a>
     </section>
     <section className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
       <div className="lg:col-span-6 bg-light-surface-container-lowest dark:bg-dark-surface-container rounded-2xl p-gutter-lg border border-light-outline-variant/50 flex flex-col gap-gutter-md"><div className="flex items-center justify-between gap-gutter-sm"><h2 className="font-title text-title-lg text-primary-navy dark:text-dark-on-surface">تخصيص الإطار واللقب</h2><div className="flex gap-gutter-xs"><Link prefetch={false} href="/student/avatar" className="font-label text-label-sm text-primary-navy">الشخصية</Link><Link prefetch={false} href="/student/profile/customize" className="font-label text-label-sm text-primary-navy">الملف</Link></div></div>

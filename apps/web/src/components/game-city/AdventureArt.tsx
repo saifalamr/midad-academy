@@ -1,4 +1,5 @@
 'use client';
+import {ActivePet} from '../rewards/PetSprite';
 import type { Catalog } from './data';
 import { useAppearance } from './useAppearance';
 import Link from 'next/link';
@@ -299,6 +300,7 @@ export function Vista({
         <Actor key={action + eventId + turning} action={turning ? 'turn' : action} />
         <Actor key={bird + eventId} action={bird} />
       </div>
+      <ActivePet reaction={action==='find'?'PLAY':action==='correct'||action==='win'?'win':''}/>
       <details>
         <summary>{en ? 'Explorer & effects' : 'المغامر والمؤثرات'}</summary>
         <label>
@@ -362,7 +364,7 @@ export function Atlas({ worlds, en }: { worlds: Catalog['worlds']; en: boolean }
   }, [zoom]);
 
   return (
-    <section className="atlas-frame">
+    <section className="atlas-frame"><ActivePet/>
       <div ref={viewport} dir="ltr" aria-label={en ? 'Explore' : 'استكشف'} className="city-atlas">
         <div
           dir="ltr"

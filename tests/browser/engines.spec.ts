@@ -63,6 +63,38 @@ for (const assigned of [false, true])
               },
             });
           }
+          if (type === 'LANGUAGE_MAZE' && !assigned) {
+            const { id: studentId } = await db.studentProfile.findUniqueOrThrow({
+              where: { userId: learner.id },
+            });
+            await db.studentPet.create({
+              data: {
+                student: { connect: { id: studentId } },
+                selected: true,
+                name: 'Local fox',
+                source: 'GRANT',
+                definition: {
+                  create: {
+                    name: 'Local fox',
+                    description: 'local fixture',
+                    imageUrl: '/game-art/pets/fox-0.webp',
+                  },
+                },
+              },
+            });
+            const layer = await db.rewardStoreItem.create({
+              data: {
+                kind: 'PET_ACCESSORY',
+                name: 'Clasp',
+                description: 'local fixture',
+                imageUrl: '/game-art/v1/wardrobe-compass.webp',
+                ownerships: { create: { studentId } },
+              },
+            });
+            await db.studentStoreSelection.create({
+              data: { studentId, kind: 'PET_ACCESSORY', itemId: layer.id },
+            });
+          }
           const user = await previewLogin(request, email);
           await context.addInitScript((token) => localStorage.setItem('token', token), user.token);
           const page = await context.newPage();
@@ -253,6 +285,8 @@ for (const assigned of [false, true])
             );
           }
           if (type === 'LANGUAGE_MAZE') {
+            await expect(vista.locator('[data-active-pet]')).toHaveCount(assigned ? 0 : 1);
+            if (!assigned) await expect(vista.locator('[data-pet-layer]')).toBeVisible();
             await vista.locator('summary').click();
             await vista.locator('select').selectOption('girl');
             await vista.locator('input').fill('30');
