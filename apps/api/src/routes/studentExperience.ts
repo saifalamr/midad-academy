@@ -1,3 +1,4 @@
+import { registerAdventurer } from './adventurer';
 import { entitled, accessState } from '../lib/entitlement';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
@@ -12,6 +13,7 @@ const cosmeticKind = z.enum(['FRAME', 'TITLE', 'AVATAR', 'BACKGROUND', 'NAME_EFF
 const cosmeticSchema = z.object({ kind: cosmeticKind, name: z.string().trim().min(1).max(80), imageUrl: z.string().regex(/^(https:\/\/|\/[^/])/).max(2048).nullable().optional(), colorHex: z.string().regex(/^#[0-9a-fA-F]{6}$/).nullable().optional() }).strict();
 
 export async function studentExperienceRoutes(app: FastifyInstance) {
+  registerAdventurer(app);
   async function studentFor(userId: string) {
     return prisma.studentProfile.findUnique({ where: { userId }, select: { id: true, level: true, totalPoints: true, uiLanguage: true, uiTheme: true, autoSpeak: true, user: { select: { name: true, avatarUrl: true } } } });
   }

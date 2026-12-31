@@ -218,6 +218,7 @@ export async function buildApp() {
         request.url.startsWith('/api/reward-collection/admin/') ||
         request.url.startsWith('/api/reward-inventory/admin/') ||
         request.url.startsWith('/api/pets/admin/') ||
+        request.url.startsWith('/api/student-experience/cosmetics') ||
         request.url.startsWith('/api/student-experience/reward-rules/')
       ) ||
       ['GET', 'HEAD', 'OPTIONS'].includes(request.method) ||

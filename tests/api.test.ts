@@ -7955,3 +7955,31 @@ test('E7.4.1 library snapshots, import validation, review and protected asset de
     cloud.utils.private_download_url = sign;
   }
 });
+
+test('adventurer initialization, equipment ownership, slot serialization and removal',async()=>{
+ await freshStudentExperienceActors();
+ const url='/api/student-experience/profile/adventurer';
+ const userId=actors.student.id;
+ const patch=(payload:object,account=userId)=>app.inject({url,method:'PATCH',remoteAddress,headers:{authorization:'Bearer '+actors.student.token,'x-appearance-account':account},payload});
+ assert.equal((await call('GET',url,'parent')).statusCode,403);
+ assert.equal((await patch({action:'choose',hero:'boy'},actors.outsider.id)).statusCode,409);
+ assert.equal((await patch({action:'initialize',hero:'girl'})).json().data.hero,'girl');
+ assert.equal((await patch({action:'initialize',hero:'boy'})).json().data.hero,'girl');
+ assert.equal((await call('GET',url,'outsider')).json().data.hero,null);
+ const {id:studentId}=await prisma.studentProfile.findUniqueOrThrow({where:{userId}});
+ const items=await Promise.all(['teal','gold'].map(color=>prisma.studentCosmeticItem.create({data:{kind:'AVATAR',name:color,approved:true,imageUrl:'/game-art/v1/wardrobe-'+color+'.webp'}})));
+ const equip=(itemId:string|null,slot='scarf')=>patch({action:'equip',slot,itemId});
+ assert.equal((await equip(items[0].id)).statusCode,403);
+ await prisma.studentCosmeticOwnership.createMany({data:items.map(item=>({studentId,itemId:item.id}))});
+ assert.equal((await equip(items[0].id,'pin')).statusCode,403);
+ const both=await Promise.all(items.map(item=>equip(item.id)));
+ assert.deepEqual(both.map(res=>res.statusCode),[200,200]);
+ const selected=()=>prisma.studentCosmeticOwnership.findMany({where:{studentId,adventureSlot:'scarf'}});
+ assert.equal((await selected()).length,1);
+ assert.equal((await equip(null)).statusCode,200);
+ assert.equal((await selected()).length,0);
+ await equip(items[0].id);
+ await prisma.studentCosmeticOwnership.delete({where:{studentId_itemId:{studentId,itemId:items[0].id}}});
+ assert.equal((await call('GET',url,'student')).json().data.items.some((item:{equipped:boolean})=>item.equipped),false);
+ assert.equal((await patch({action:'reset'})).json().data.hero,'boy');
+});

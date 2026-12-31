@@ -147,6 +147,7 @@ model TeacherProfile {
 }
 
 model StudentProfile {
+  adventurer String?
   milestones AdventureMilestone[]
   academicPermissions AcademicPermission[]
   id                  String    @id @default(cuid())
@@ -457,6 +458,8 @@ model StudentPetInteraction {
 }
 
 model StudentCosmeticOwnership {
+  adventureSlot String?
+  @@unique([studentId, adventureSlot])
   studentId String
   itemId String
   grantedAt DateTime @default(now())
