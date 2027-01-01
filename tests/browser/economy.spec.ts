@@ -13,7 +13,11 @@ test('E754 linked store, receipt, private inventory and mobile refund', async ({
   const snap = async (p: Page, label: string) => {
     if (!dir) return;
     await p.evaluate(() =>
-      Promise.all(Array.from(document.images).filter(i=>i.complete).map((i) => i.decode().catch(() => null)))
+      Promise.all(
+        Array.from(document.images)
+          .filter((i) => i.complete)
+          .map((i) => i.decode().catch(() => null))
+      )
     );
     await p.screenshot({ path: dir + '/' + label + '.png', fullPage: true });
   };
@@ -175,8 +179,10 @@ test('E754 linked store, receipt, private inventory and mobile refund', async ({
     await admin.addInitScript((t) => localStorage.setItem('token', t), staff.token);
     const panel = await admin.newPage();
     panel.setDefaultTimeout(12000);
-    panel.on('response',r=>{if(r.url().includes('/api/'))console.log('admin',new URL(r.url()).pathname,r.status())});
-    panel.on('pageerror',e=>console.log(e.message.slice(0,120)));
+    panel.on('response', (r) => {
+      if (r.url().includes('/api/')) console.log('admin', new URL(r.url()).pathname, r.status());
+    });
+    panel.on('pageerror', (e) => console.log(e.message.slice(0, 120)));
     panel.on('dialog', (dialog) => dialog.accept());
     await panel.goto('/admin');
     await panel.getByRole('button', { name: /^(المزيد|More)$/ }).tap();
@@ -188,20 +194,22 @@ test('E754 linked store, receipt, private inventory and mobile refund', async ({
     await expect(panel).toHaveURL(/screen=store/);
     const support = panel.getByTestId('economy-support');
     await expect(support).toBeVisible();
-    await snap(panel,'management');
+    await snap(panel, 'management');
     await support.locator(':scope > summary').tap();
-    await expect(support.getByTestId('recipient').locator('option[value="'+studentId+'"]')).toHaveCount(1);
+    await expect(
+      support.getByTestId('recipient').locator('option[value="' + studentId + '"]')
+    ).toHaveCount(1);
     await support.getByTestId('recipient').selectOption(studentId);
     await expect(support.getByTestId('reason')).toBeEnabled();
-    await snap(panel,'support');
+    await snap(panel, 'support');
     const action = async (label: string, action: RegExp) => {
       const btn = support
         .locator('fieldset > div')
-        .filter({hasText:label})
+        .filter({ hasText: label })
         .getByRole('button', { name: action });
       await expect(btn).toBeEnabled();
       await btn.tap();
-      console.log('Confirmed',label);
+      console.log('Confirmed', label);
     };
     for (const label of [extra.name, cosmetic.name]) {
       await support.getByTestId('reason').fill('Local grant');
@@ -225,6 +233,94 @@ test('E754 linked store, receipt, private inventory and mobile refund', async ({
       (await db.studentRewardEvent.aggregate({ where: { studentId }, _sum: { coins: true } }))._sum
         .coins
     ).toBe(30);
+    // Reuse the same authenticated student and admin sessions for the final
+    // cosmetic sale. No grant or ownership is inserted for the purchased item.
+    const imageUrl = '/stitch/avatar_scientist_3d.png';
+    const label = 'Explorer portrait';
+    const create = support.locator('form').filter({ has: panel.locator('select[name=kind]') });
+    await create.locator('input[name=name]').fill(label);
+    await create.locator('input[name=imageUrl]').fill(imageUrl);
+    await create.getByRole('button', { name: /إنشاء مظهر|Create cosmetic/ }).tap();
+    const row = support.locator('fieldset > div').filter({ hasText: label });
+    await row.getByRole('button', { name: /اعتماد|Approve/ }).tap();
+    await expect(row.getByRole('button', { name: /منح|Grant/ })).toBeVisible();
+    const avatar = await db.studentCosmeticItem.findFirstOrThrow({
+      where: { name: label, approved: true },
+    });
+    const productAvatar = await db.rewardStoreItem.create({
+      data: {
+        kind: 'AVATAR',
+        name: label,
+        description: 'Local preview',
+        priceCoins: 3,
+        imageUrl,
+        cosmeticItemId: avatar.id,
+        published: true,
+      },
+    });
+    await page.setViewportSize({ width: 390, height: 844 });
+    const portraitClip = await captureJourney(page, 'portrait');
+    await go('store/items/' + productAvatar.id, 'avatar');
+    await page.getByTestId('buy-item').tap();
+    await page.getByRole('button', { name: /تجهيز الآن|Equip now/ }).tap();
+    await expect(page.getByRole('button', { name: /تم التجهيز|Equipped/ })).toBeVisible();
+    await go('inventory', 'equipped');
+    await expect(page.getByRole('heading', { name: label })).toBeVisible();
+    await snap(page, 'avatar-equipped');
+    await portraitClip?.();
+    await panel.reload();
+    const clip = await captureJourney(panel, 'refund');
+    await support.locator(':scope > summary').tap();
+    await support.getByTestId('recipient').selectOption(studentId);
+    await support.getByTestId('reason').fill('Local reversal');
+    await action(label, /استرداد|Refund/);
+    await expect(support.getByTestId('reason')).toHaveValue('');
+    await expect(
+      support
+        .locator('fieldset > div')
+        .filter({ hasText: label })
+        .filter({ hasText: /مسترد|Refunded/ })
+    ).toHaveCount(1);
+    await support.getByText(/سجل الإجراءات الأخيرة|Recent actions/).tap();
+    await expect(support.getByText(/Local reversal/)).toBeVisible();
+    await snap(panel, 'refund-audit');
+    await clip?.();
+    await page.reload();
+    await expect(page.getByRole('heading', { name: card.name })).toBeVisible();
+    await expect(page.getByRole('heading', { name: label })).toHaveCount(0);
+    expect(
+      await db.studentCosmeticSelection.count({ where: { studentId, itemId: avatar.id } })
+    ).toBe(0);
+    expect(
+      await db.studentCosmeticOwnership.count({ where: { studentId, itemId: cosmetic.id } })
+    ).toBe(1);
+    await snap(page, 'avatar-refunded');
+    const editor = support.locator('form').filter({ has: panel.locator('[name="minimumGames"]') });
+    await editor.locator('[name=name]').fill('Local reward draft');
+    await editor.locator('[name=description]').fill('Local authoring check');
+    await editor.locator('[name=xp]').fill('1');
+    await editor.locator('[name=coins]').fill('0');
+    await editor.getByRole('button', { name: /حفظ المكافأة|Save reward/ }).tap();
+    const picker = support
+      .locator('select')
+      .filter({ has: panel.locator('option', { hasText: 'Local reward draft' }) });
+    await picker.selectOption({ label: 'Local reward draft' });
+    await editor.locator('[name=description]').fill('Edited draft');
+    await editor.getByRole('button', { name: /حفظ المكافأة|Save reward/ }).tap();
+    await expect
+      .poll(() =>
+        db.specialRewardDefinition.count({
+          where: { description: 'Edited draft', published: false },
+        })
+      )
+      .toBe(1);
+    await snap(panel, 'special-editor');
+    await panel
+      .getByRole('button', { name: /عنصر جديد|New item/ })
+      .first()
+      .tap();
+    await expect(panel.locator('[name=priceCoins]')).toBeVisible();
+    await snap(panel, 'product-editor');
   } finally {
     await student.close();
     await admin.close();
