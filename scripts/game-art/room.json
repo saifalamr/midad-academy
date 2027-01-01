@@ -1,0 +1,41 @@
+{
+  "id": "residence-v1",
+  "generator": "OpenAI ImageGen",
+  "prompt": "Use the supplied original MIDAD library artwork as close style and architectural reference. Generate a new landscape 3:2 hand painted 2D game background: private young explorer's cozy reading room in the same world, warm limestone, intricate teal and gold, warmly sunlit left, bright crisp painterly depth. Symmetrical elevation looking straight at back wall, full room floor visible across bottom 45%. Large teal double door arched wardrobe at left (x16%). Center tall beautiful arched open window looking onto fantasy city coast at x48%. Right side a medium dark wooden bookcase (x78%) in which top two broad shelves are conspicuously EMPTY, for adding prizes later, books lower shelf only. Wide empty ochre carpet with teal edges front center for placing a character later. Tiny round blue pet cushion on right at x75% y82% at floor level, empty. Clean uncluttered silhouettes and welcoming home details. No people, pets, letters, logos, badges, text, numbers or UI. No overlay, no frame.",
+  "reference": {
+    "name": "places-library-small.webp",
+    "width": 480,
+    "height": 319,
+    "format": "webp",
+    "bytes": 41010,
+    "sha256": "2c424e219e39edd78b0387823c086000feb498ee99fe3a3086f07a0c0689796f"
+  },
+  "master": {
+    "name": "residence.png",
+    "width": 1536,
+    "height": 1024,
+    "format": "png",
+    "bytes": 3018199,
+    "sha256": "343281e84172d03db6616b6a8ad4800a6218481bdd2a8f159e0f3371429d3486"
+  },
+  "runtime": [
+    {
+      "name": "residence-720.webp",
+      "width": 720,
+      "height": 480,
+      "format": "webp",
+      "bytes": 120430,
+      "sha256": "33dd4b3b41e9b94d54fb17a704f54924fc43ceb3941236e0d48887d7ddbcf722"
+    },
+    {
+      "name": "residence-1440.webp",
+      "width": 1440,
+      "height": 960,
+      "format": "webp",
+      "bytes": 369146,
+      "sha256": "066c05955e778f9240874ee95d36872409b7cff06e089c368d5e8db276a42c4b"
+    }
+  ],
+  "usage": "Authenticated private room scenery, no baked inventory",
+  "review": "Owner visual and commercial rights review pending"
+}

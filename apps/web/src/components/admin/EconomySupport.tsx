@@ -33,6 +33,7 @@ const cosmetics = '/api/student-experience',
 export function EconomySupport({ api, en, refresh, cards, badges }: Props) {
   const t = (ar: string, english: string) => (en ? english : ar);
   const [students, list] = useState<{ id: string; user: { name: string } }[]>([]);
+  const [decor, display] = useState<{ slot: string; url: string }[]>([]);
   const [assets, options] = useState<Cosmetic[]>([]);
   const [specials, rewards] = useState<Special[]>([]);
   const [editing, edit] = useState('');
@@ -56,12 +57,14 @@ export function EconomySupport({ api, en, refresh, cards, badges }: Props) {
   const matches = (x: { name: string; id?: string }) =>
     x.name.toLowerCase().includes(query.trim().toLowerCase());
   async function load(id: string) {
-    const [people, items, definitions, purchases] = await Promise.all([
+    const [people, items, definitions, purchases, pieces] = await Promise.all([
       api<{ students: typeof students }>('/api/admin', '/overview'),
       api<Cosmetic[]>(cosmetics, '/cosmetics'),
       api<Special[]>(inventory, '/admin/special'),
       id ? api<Receipt[]>(store, '/admin/purchases?studentId=' + encodeURIComponent(id)) : [],
+      api<typeof decor>('/api/student-experience', '/room/decorations'),
     ]);
+    display(pieces);
     list(people.students);
     options(items);
     rewards(definitions);
@@ -316,6 +319,32 @@ export function EconomySupport({ api, en, refresh, cards, badges }: Props) {
             {t('مسار الصورة', 'Artwork path')}
             <input name="imageUrl" dir="ltr" className={input} />
           </label>
+          <fieldset className="flex flex-wrap gap-2" data-testid="room-preview">
+            <legend>
+              {t('زينة الغرفة · خلفية متوافقة', 'Room decor · Compatible background')}
+            </legend>
+            {decor.map(({ slot, url }) => (
+              <button
+                key={url}
+                type="button"
+                onClick={(e) => {
+                  const form = e.currentTarget.form!;
+                  (form.elements.namedItem('kind') as HTMLSelectElement).value = 'BACKGROUND';
+                  (form.elements.namedItem('imageUrl') as HTMLInputElement).value = url;
+                }}
+              >
+                <Image
+                  unoptimized
+                  loading="lazy"
+                  src={url}
+                  alt={url.split('/').pop()!}
+                  width={64}
+                  height={64}
+                />
+                {slot === 'desk' ? t('المكتب', 'Desk') : t('الرف', 'Shelf')}
+              </button>
+            ))}
+          </fieldset>
           <button className={button}>{t('إنشاء مظهر', 'Create cosmetic')}</button>
         </form>
         <label>
