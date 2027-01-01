@@ -110,9 +110,15 @@ async function fixtureSession(courseId: string, title: string, durationMinutes =
 
 before(
   async () => {
-    local = await import('../scripts/dev-db.mjs');
+    if (process.env.MIDAD_LOCAL_PG_TEST==='socket-55476') {
+      assert.equal(process.env.DATABASE_URL,'postgresql://midad@localhost:55476/postgres?host=/tmp/e756pg/socket&connection_limit=12');
+    } else local = await import('../scripts/dev-db.mjs');
     prisma = (await import('../apps/api/src/lib/prisma')).prisma;
     app = await (await import('../apps/api/src/index')).buildApp();
+    if(process.env.MIDAD_LOCAL_PG_TEST){
+      const sessions=await Promise.all(Array.from({length:4},()=>prisma.$queryRawUnsafe('SELECT pg_backend_pid() as pid FROM pg_sleep(0.2)')));
+      assert.equal(new Set(sessions.map(x=>x[0].pid)).size,4);
+    }
     for (const [key, role] of [
       ['teacher', 'TEACHER'],
       ['otherTeacher', 'TEACHER'],
@@ -123,7 +129,7 @@ before(
       ['admin', 'ADMIN'],
       ['financeAdmin', 'ADMIN'],
     ] as const) {
-      const email = `${key}@midad.test`.toLowerCase();
+      const email = `${key}${process.env.MIDAD_LOCAL_PG_TEST?randomUUID():""}@midad.test`.toLowerCase();
       const passwordHash = await (await import('bcryptjs')).default.hash('TestingPassword2026!', 4);
       const user = await prisma.user.create({
         data: {
@@ -8038,6 +8044,10 @@ test('Pet layers require a live owned pet and a compatible owned product; evolut
   assert.equal((await call('GET', '/api/pets/companion', 'parent')).statusCode, 403);
   assert.equal((await equip(items[2].id)).statusCode, 403);
   const both = await Promise.all(items.slice(0, 2).map((i) => equip(i.id)));
+  assert.equal((await read()).layers.length,2);
+  assert.equal((await call("PATCH",url,"student",{itemId:items[0].id,slot:"badge"})).statusCode,403);
+  assert.equal((await call("PATCH",url,"student",{itemId:null,slot:"collar"})).statusCode,200);
+  assert.deepEqual((await read()).layers,[items[1].imageUrl]);
   assert.deepEqual(
     both.map((r) => r.statusCode),
     [200, 200]
@@ -8167,11 +8177,17 @@ test('Local pet repurchase retains earned stage and refund serializes against ac
   assert.equal(restored.id, petId);
   assert.equal(restored.stage, 2);
   assert.equal((await grow()).json().data.id, event.id);
-  const [replay,revoked]=await Promise.all([grow(),refund(secondPurchase)]);
+  await prisma.petEvolutionStage.create({data:{definitionId,stage:3,title:'Local race',description:'Local',minimumXp:1,published:true,imageUrl:'/game-art/pets/fox-5.webp',rewardCoins:1}});
+  const [replay,revoked,newStage]= await Promise.all([grow(),refund(secondPurchase),call('POST','/api/reward-collection/pets/'+petId+'/evolve','student',{targetStage:3})]);
+  assert.ok([200,201,404].includes(newStage.statusCode),newStage.body);
+  const advanced=Number(newStage.statusCode!==404);
+  assert.equal(await prisma.studentPetEvolution.count({where:{petId,toStage:3}}),advanced);
+  assert.equal(await prisma.studentRewardEvent.count({where:{sourceKey:'pet_evolution:'+petId+':3'}}),advanced);
   assert.ok([200,201,404].includes(replay.statusCode));
   assert.equal(revoked.statusCode,200);
   assert.equal((await select()).statusCode,403);
-  assert.equal(await prisma.studentPetEvolution.count({where:{petId}}),1);
+  assert.equal(await prisma.studentPetEvolution.count({where:{petId,toStage:2}}),1);
+  assert.equal(await prisma.studentPetEvolution.count({where:{petId}}),1+advanced);
   assert.equal(
     await prisma.studentRewardEvent.count({
       where: { sourceKey: 'pet_evolution:' + petId + ':2' },
@@ -8315,4 +8331,39 @@ test('E755 private display validates ownership, serializes edits and clears refu
  const final=await get();
  assert.equal(final.shelf,shelf);assert.equal(final.desk,null);
  assert.equal((await save({...final,desk})).statusCode,403);
+});
+
+test('E756 outfit replacement, simultaneous grants, equip vs refund and purchase retries',async()=>{
+ await freshStudentExperienceActors();
+ const userId=actors.student.id;
+ const {id:studentId}=await prisma.studentProfile.findUniqueOrThrow({where:{userId}});
+ const url='/api/student-experience/profile/adventurer';
+ const patch=(slot:string,itemId:string)=>app.inject({url,method:'PATCH',remoteAddress,headers:{authorization:'Bearer '+actors.student.token,'x-appearance-account':userId},payload:{action:'equip',slot,itemId}});
+ const cloth=async(name:string)=>prisma.studentCosmeticItem.create({data:{kind:'AVATAR',name,approved:true,imageUrl:'/game-art/v1/wardrobe-'+name+'.webp'}});
+ const shirt=await cloth('shirt'),outfit=await cloth('tunic');
+ const grant=()=>call('POST','/api/student-experience/cosmetics/'+shirt.id+'/grants','admin',{studentId,reason:'Local verification'});
+ const grants=await Promise.all([grant(),grant()]);
+ assert.ok(grants.every(g=>g.statusCode<500),grants[0].body);
+ assert.equal(await prisma.studentCosmeticOwnership.count({where:{studentId,itemId:shirt.id}}),1);
+ assert.equal((await patch('shirt',shirt.id)).statusCode,200);
+ assert.equal((await patch('shoes',shirt.id)).statusCode,403);
+ await prisma.studentRewardEvent.create({data:{studentId,sourceKey:randomUUID(),event:'test_approved_activity',coins:10}});
+ const {id:itemId}=await prisma.rewardStoreItem.create({data:{kind:'AVATAR',cosmeticItemId:outfit.id,name:'Tunic',description:'Local test',published:true,priceCoins:10}});
+ const idempotencyKey=randomUUID();
+ const buy=()=>call('POST','/api/reward-store/purchases','student',{itemId,idempotencyKey});
+ const [a,b]=await Promise.all([buy(),buy()]);
+ assert.equal(a.statusCode,201,a.body);assert.equal(b.statusCode,201,b.body);
+ const id=a.json().data.id;
+ assert.equal(b.json().data.id,id);
+ assert.equal(await prisma.studentStorePurchase.count({where:{studentId,itemId}}),1);
+ const wear=()=>patch('outfit',outfit.id);
+ assert.equal((await wear()).statusCode,200);
+ assert.equal(await prisma.studentCosmeticOwnership.count({where:{studentId,adventureSlot:'shirt'}}),0);
+ const refund=()=>call('POST','/api/reward-store/admin/purchases/'+id+'/refund','admin',{reason:'Local verification'});
+ const [r,e,again]=await Promise.all([refund(),wear(),buy()]);
+ assert.equal(r.statusCode,200,r.body);
+ assert.ok([200,403].includes(e.statusCode));assert.ok([201,409].includes(again.statusCode));
+ assert.equal(await prisma.studentCosmeticOwnership.count({where:{studentId,itemId:outfit.id}}),0);
+ assert.equal((await prisma.studentRewardEvent.aggregate({where:{studentId},_sum:{coins:true}}))._sum.coins,10);
+ assert.equal(await prisma.studentCosmeticOwnership.count({where:{studentId,itemId:shirt.id}}),1);
 });

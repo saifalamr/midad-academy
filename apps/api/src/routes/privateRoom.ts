@@ -144,9 +144,9 @@ export function registerPrivateRoom(app: FastifyInstance) {
               name: active.name,
               stage: active.stage,
               imageUrl: appearance(active),
-              accessory:
-                (await accessories(tx, studentId, appearance(active), true)).find((i) => i.equipped)
-                  ?.imageUrl ?? null,
+              layers: (await accessories(tx, studentId, appearance(active), true))
+                .filter((i) => i.equipped)
+                .map((i) => i.imageUrl),
             }
           : null;
         return {

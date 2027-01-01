@@ -4,6 +4,20 @@ import { prisma } from '../lib/prisma';
 
 // Only reviewed built-in references have frame bindings. Never infer a slot from a name.
 const bindings = new Map([
+  ['/game-art/v1/wardrobe-puff.webp', 'hair'],
+  ['/game-art/v1/wardrobe-curls.webp', 'hair'],
+  ['/game-art/v1/wardrobe-sunhat.webp', 'hat'],
+  ['/game-art/v1/wardrobe-shirt.webp', 'shirt'],
+  ['/game-art/v1/wardrobe-jacket.webp', 'jacket'],
+  ['/game-art/v1/wardrobe-vest.webp', 'jacket'],
+  ['/game-art/v1/wardrobe-tunic.webp', 'outfit'],
+  ['/game-art/v1/wardrobe-green.webp', 'trousers'],
+  ['/game-art/v1/wardrobe-blue.webp', 'trousers'],
+  ['/game-art/v1/wardrobe-boots.webp', 'shoes'],
+  ['/game-art/v1/wardrobe-shoes.webp', 'shoes'],
+  ['/game-art/v1/wardrobe-pack.webp', 'pack'],
+  ['/game-art/v1/wardrobe-bag.webp', 'accent'],
+
   ['/game-art/v1/travel-badge.webp', 'pin'],
   ['/game-art/v1/wardrobe-compass.webp', 'pin'],
   ['/game-art/v1/wardrobe-teal.webp', 'scarf'],
@@ -17,7 +31,19 @@ const change = z.discriminatedUnion('action', [
   z
     .object({
       action: z.literal('equip'),
-      slot: z.enum(['pin', 'scarf']),
+      slot: z.enum([
+        'pin',
+        'scarf',
+        'hair',
+        'hat',
+        'shirt',
+        'jacket',
+        'outfit',
+        'trousers',
+        'shoes',
+        'pack',
+        'accent',
+      ]),
       itemId: z.string().cuid().nullable(),
     })
     .strict(),
@@ -118,8 +144,17 @@ export function registerAdventurer(app: FastifyInstance) {
             adventurer = 'boy';
             await tx.studentProfile.update({ where: { id: studentId }, data: { adventurer } });
           }
+          const clear = !slot
+            ? undefined
+            : !id
+              ? [slot]
+              : slot === 'outfit'
+                ? [slot, 'shirt', 'jacket', 'trousers']
+                : ['shirt', 'jacket', 'trousers'].includes(slot)
+                  ? [slot, 'outfit']
+                  : [slot];
           await tx.studentCosmeticOwnership.updateMany({
-            where: { studentId, adventureSlot: slot ?? { not: null } },
+            where: { studentId, adventureSlot: clear ? { in: clear } : { not: null } },
             data: { adventureSlot: null },
           });
           if (id)
@@ -127,7 +162,8 @@ export function registerAdventurer(app: FastifyInstance) {
               where: { studentId_itemId: { studentId, itemId: id } },
               data: { adventureSlot: slot },
             });
-          for (const item of items) if (!slot || item.slot === slot) item.equipped = item.id === id;
+          for (const item of items)
+            if (!clear || clear.includes(item.slot)) item.equipped = item.id === id;
         }
         return { userId, hero: adventurer, items };
       });

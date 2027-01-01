@@ -1,4 +1,4 @@
-import { accessories, appearance, earnedArt, cub, adult } from './petAppearance';
+import { accessories, petSlot, appearance, earnedArt, cub, adult } from './petAppearance';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma';
@@ -127,6 +127,7 @@ export async function petRoutes(app: FastifyInstance) {
             stage: pet?.stage,
             archived: !definition.published,
             accessory: pet?.selected ? layers[0]?.imageUrl : null,
+            layers: pet?.selected ? layers.map((i) => i.imageUrl) : [],
             habitatUrl: definition.habitatUrl,
             starterEligible: definition.starterEligible,
             owned: Boolean(pet),
@@ -224,13 +225,15 @@ export async function petRoutes(app: FastifyInstance) {
     });
     if (!pet) return { data: null };
     const imageUrl = appearance(pet);
-    const layer = (await accessories(prisma, student.id, imageUrl, true)).find((i) => i.equipped);
+    const layers = await accessories(prisma, student.id, imageUrl, true);
+    const layer = layers.find((i) => i.equipped);
     return {
       data: {
         userId: request.user.id,
         name: pet.name,
         imageUrl,
         accessory: layer?.imageUrl ?? null,
+        layers: layers.filter((i) => i.equipped).map((i) => i.imageUrl),
       },
     };
   });
@@ -238,7 +241,10 @@ export async function petRoutes(app: FastifyInstance) {
     const student = await studentFor(request, reply);
     if (!student) return;
     const { petId } = z.object({ petId: id }).parse(request.params);
-    const { itemId } = z.object({ itemId: id.nullable() }).strict().parse(request.body);
+    const { itemId, slot } = z
+      .object({ itemId: id.nullable(), slot: z.enum(['collar', 'badge']).optional() })
+      .strict()
+      .parse(request.body);
     const studentId = student.id;
     const result = await prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM "StudentProfile" WHERE id = ${studentId} FOR UPDATE`;
@@ -249,15 +255,31 @@ export async function petRoutes(app: FastifyInstance) {
       if (!pet) return null;
       const url = appearance(pet);
       const kind = 'PET_ACCESSORY' as const;
-      if (itemId) {
-        if (!(await accessories(tx, studentId, url)).some((i) => i.id === itemId && i.compatible))
-          return null;
+      const list = await accessories(tx, studentId, url);
+      const target = list.find((i) => i.id === itemId && i.compatible);
+      if (itemId && (!target || (slot && target.slot !== slot))) return null;
+      const position = target?.slot ?? slot;
+      // On the first edit carry a pre-upgrade scarf over from the shared slot.
+      const previous = list.find((i) => i.selected && petSlot(i.imageUrl) === 'collar');
+      const collarId = position === 'badge' ? previous?.id : position === 'collar' ? itemId : null;
+      await tx.studentStoreOwnership.updateMany({
+        where: { studentId, petSlot: 'collar' },
+        data: { petSlot: null },
+      });
+      if (collarId)
+        await tx.studentStoreOwnership.update({
+          where: { studentId_itemId: { studentId, itemId: collarId } },
+          data: { petSlot: 'collar' },
+        });
+      const badgeId =
+        position === 'collar' ? list.find((i) => i.selected && i.slot === 'badge')?.id : itemId;
+      if (badgeId)
         await tx.studentStoreSelection.upsert({
           where: { studentId_kind: { studentId, kind } },
-          create: { studentId, kind, itemId },
-          update: { itemId, selectedAt: new Date() },
+          create: { studentId, kind, itemId: badgeId },
+          update: { itemId: badgeId, selectedAt: new Date() },
         });
-      } else await tx.studentStoreSelection.deleteMany({ where: { studentId, kind } });
+      else await tx.studentStoreSelection.deleteMany({ where: { studentId, kind } });
       return accessories(tx, studentId, url);
     });
     if (!result)
@@ -343,17 +365,15 @@ export async function petRoutes(app: FastifyInstance) {
     const body = petInput.parse(request.body);
     if (!(await checkedStoreItem(body.storeItemId)))
       return reply.code(400).send({ error: 'PET store item required' });
-    return reply
-      .code(201)
-      .send({
-        data: await prisma.petDefinition.create({
-          data: {
-            ...body,
-            storeItemId: body.storeItemId ?? null,
-            habitatUrl: body.habitatUrl ?? null,
-          },
-        }),
-      });
+    return reply.code(201).send({
+      data: await prisma.petDefinition.create({
+        data: {
+          ...body,
+          storeItemId: body.storeItemId ?? null,
+          habitatUrl: body.habitatUrl ?? null,
+        },
+      }),
+    });
   });
   app.patch<{ Params: { definitionId: string } }>(
     '/admin/definitions/:definitionId',
@@ -364,35 +384,35 @@ export async function petRoutes(app: FastifyInstance) {
       const body = petInput.parse(request.body);
       if (!(await checkedStoreItem(body.storeItemId)))
         return reply.code(400).send({ error: 'PET store item required' });
-      return prisma.$transaction(async tx=>{
-      await tx.$queryRaw`SELECT id FROM "PetDefinition" WHERE id=${id.parse(request.params.definitionId)} FOR UPDATE`;
-      const current = await tx.petDefinition.findUnique({
-        where: { id: id.parse(request.params.definitionId) },
-        select: { storeItemId: true, _count: { select: { studentPets: true } } },
-      });
-      if (current && current.storeItemId !== (body.storeItemId ?? null)) {
-        const purchases = current.storeItemId
-          ? await tx.studentStorePurchase.count({
-              where: { itemId: current.storeItemId },
-            })
-          : 0;
-        if (current._count.studentPets || purchases)
-          return reply.code(409).send({ error: 'Owned pet store link cannot change' });
-      }
-      const changed = await tx.petDefinition.updateMany({
-        where: { id: id.parse(request.params.definitionId) },
-        data: {
-          ...body,
-          storeItemId: body.storeItemId ?? null,
-          habitatUrl: body.habitatUrl ?? null,
-        },
-      });
-      if (!changed.count) return reply.code(404).send({ error: 'Pet definition not found' });
-      return {
-        data: await tx.petDefinition.findUniqueOrThrow({
-          where: { id: request.params.definitionId },
-        }),
-      };
+      return prisma.$transaction(async (tx) => {
+        await tx.$queryRaw`SELECT id FROM "PetDefinition" WHERE id=${id.parse(request.params.definitionId)} FOR UPDATE`;
+        const current = await tx.petDefinition.findUnique({
+          where: { id: id.parse(request.params.definitionId) },
+          select: { storeItemId: true, _count: { select: { studentPets: true } } },
+        });
+        if (current && current.storeItemId !== (body.storeItemId ?? null)) {
+          const purchases = current.storeItemId
+            ? await tx.studentStorePurchase.count({
+                where: { itemId: current.storeItemId },
+              })
+            : 0;
+          if (current._count.studentPets || purchases)
+            return reply.code(409).send({ error: 'Owned pet store link cannot change' });
+        }
+        const changed = await tx.petDefinition.updateMany({
+          where: { id: id.parse(request.params.definitionId) },
+          data: {
+            ...body,
+            storeItemId: body.storeItemId ?? null,
+            habitatUrl: body.habitatUrl ?? null,
+          },
+        });
+        if (!changed.count) return reply.code(404).send({ error: 'Pet definition not found' });
+        return {
+          data: await tx.petDefinition.findUniqueOrThrow({
+            where: { id: request.params.definitionId },
+          }),
+        };
       });
     }
   );
