@@ -42,14 +42,13 @@ export async function rewardInventoryRoutes(app: FastifyInstance) {
       prisma.studentStoreSelection.findMany({ where: { studentId }, select: { itemId: true } }),
     ]);
     const selected = new Map(selections.map((row) => [row.kind, row.itemId]));
-    const linkedCosmetics = new Set(cosmetics.map((row) => row.itemId));
     const activePet=pets.find(p=>p.selected);
     const selectedStoreItems = new Set(storeSelections.map((row) => row.itemId));
     const items = [
-      ...cosmetics.map((row) => ({ id: row.itemId, kind: row.item.kind, name: row.item.name, imageUrl: row.item.imageUrl, ownedAt: row.grantedAt, selected: selected.get(row.item.kind) === row.itemId, detailUrl: '/student/profile/customize', selectionId: row.itemId })),
-      ...pets.map((row) => ({ id: row.id, kind: 'PET', name: row.name, imageUrl: appearance(row), ownedAt: row.acquiredAt, selected: row.selected, detailUrl: '/student/pets/current', selectionId: row.definitionId })),
-      ...cards.map((row) => ({ id: row.cardId, kind: 'CARD', name: row.card.name, imageUrl: row.card.imageUrl, ownedAt: row.acquiredAt, selected: false, detailUrl: `/student/cards/${row.cardId}`, selectionId: null })),
-      ...store.filter((row) => !row.item.cosmeticItemId || !linkedCosmetics.has(row.item.cosmeticItemId)).filter((row) => !['PET', 'CARD'].includes(row.item.kind) || !row.item.kind || !(row.item.kind === 'PET' ? pets.some((pet) => pet.definition.storeItemId === row.itemId) : cards.some((card) => card.card.storeItemId === row.itemId))).map((row) => ({ id: row.itemId, kind: row.item.kind, name: row.item.name, imageUrl: row.item.imageUrl, ownedAt: row.acquiredAt, selected: selectedStoreItems.has(row.itemId) && (row.item.kind!=='PET_ACCESSORY'||!!activePet&&fits(appearance(activePet),row.item.imageUrl)), detailUrl: row.item.kind==="PET_ACCESSORY"?"/student/pets/current":`/student/store/${row.itemId}`, selectionId: row.item.kind === 'CELEBRATION' ? row.itemId : null })),
+      ...cosmetics.map((row) => ({ id: row.itemId, kind: row.item.kind, name: row.item.name, imageUrl: row.item.imageUrl, source:store.some(o=>o.item.cosmeticItemId===row.itemId)?"PURCHASE":"GRANT",ownedAt: row.grantedAt, selected: selected.get(row.item.kind) === row.itemId, detailUrl: '/student/profile/customize', selectionId: row.itemId })),
+      ...pets.map((row) => ({ id: row.id, kind: 'PET', name: row.name, imageUrl: appearance(row), source:row.source,ownedAt: row.acquiredAt, selected: row.selected, detailUrl: '/student/pets/current', selectionId: row.definitionId })),
+      ...cards.map((row) => ({ id: row.cardId, kind: 'CARD', name: row.card.name, imageUrl: row.card.imageUrl, source:row.source,ownedAt: row.acquiredAt, selected: false, detailUrl: `/student/cards/${row.cardId}`, selectionId: null })),
+      ...store.filter(row=>!row.item.cosmeticItemId&&!['PET','CARD'].includes(row.item.kind)).map((row) => ({ id: row.itemId, kind: row.item.kind, name: row.item.name, imageUrl: row.item.imageUrl, source:"PURCHASE",ownedAt: row.acquiredAt, selected: selectedStoreItems.has(row.itemId) && (row.item.kind!=='PET_ACCESSORY'||!!activePet&&fits(appearance(activePet),row.item.imageUrl)), detailUrl: row.item.kind==="PET_ACCESSORY"?"/student/pets/current":row.item.published?`/student/store/items/${row.itemId}`:"/student/rewards", selectionId: row.item.kind === 'CELEBRATION' ? row.itemId : null })),
       ...badges.map((row) => ({ id: row.badgeId, kind: 'BADGE', name: row.badge.name, imageUrl: row.badge.iconUrl, ownedAt: row.earnedAt, selected: false, detailUrl: '/student/achievements', selectionId: null })),
     ].sort((a, b) => b.ownedAt.getTime() - a.ownedAt.getTime());
     return { data: { count: items.length, items } };
@@ -167,7 +166,7 @@ export async function rewardInventoryRoutes(app: FastifyInstance) {
   });
   app.post('/admin/special/grants', { preHandler: [app.authenticate] }, async (request, reply) => {
     if (request.user.role !== 'ADMIN') return reply.code(403).send({ error: 'Administrator access required' });
-    const { studentId, definitionId } = z.object({ studentId: id, definitionId: id }).strict().parse(request.body);
+    const { studentId, definitionId,reason } = z.object({ studentId: id, definitionId: id,reason:z.string().trim().min(1).max(500) }).strict().parse(request.body);
     try {
       const grant = await prisma.$transaction(async (tx) => {
         await tx.$queryRaw`SELECT id FROM "StudentProfile" WHERE id = ${studentId} FOR UPDATE`;
@@ -176,7 +175,7 @@ export async function rewardInventoryRoutes(app: FastifyInstance) {
         const existing = await tx.studentSpecialReward.findUnique({ where: { studentId_definitionId: { studentId, definitionId } } });
         if (existing) return existing;
         const created = await tx.studentSpecialReward.create({ data: { studentId, definitionId, source: 'ADMIN', grantedById: request.user.id, name: definition.name, xp: definition.xp, coins: definition.coins } });
-        await audit(tx, request.user.id, 'ADMIN_SPECIAL_REWARD_GRANTED', created.id, { studentId, definitionId });
+        await audit(tx, request.user.id, 'ADMIN_SPECIAL_REWARD_GRANTED', created.id, { studentId, definitionId,reason });
         return created;
       });
       return reply.code(201).send({ data: grant });

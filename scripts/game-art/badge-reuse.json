@@ -1,0 +1,80 @@
+[
+  {
+    "id": "first-lesson",
+    "source": "/badges/first-lesson.svg",
+    "destination": "/game-art/v1/objects-book.webp",
+    "format": "WebP",
+    "dimensions": [
+      266,
+      266
+    ],
+    "bytes": 25682,
+    "sha256": "504d969fa49c3a518742bdebbce7d22e08c589dec760e524161d3fdb8cf9252b",
+    "provenance": "Existing MIDAD Game City v1 art. Badge mapping and commercial rights pending review."
+  },
+  {
+    "id": "week-streak",
+    "source": "/badges/week-streak.svg",
+    "destination": "/game-art/v1/interface-flag.webp",
+    "format": "WebP",
+    "dimensions": [
+      266,
+      266
+    ],
+    "bytes": 19688,
+    "sha256": "34b05a6e81128c139b03424ec382ca370c46994613659ba928b1514056691da9",
+    "provenance": "Existing MIDAD Game City v1 art. Badge mapping and commercial rights pending review."
+  },
+  {
+    "id": "month-streak",
+    "source": "/badges/month-streak.svg",
+    "destination": "/game-art/v1/travel-badge.webp",
+    "format": "WebP",
+    "dimensions": [
+      250,
+      250
+    ],
+    "bytes": 27152,
+    "sha256": "842f6a9d0a6faa7e09ebb9b6c9578bf6e2cb6b4b665aa64491869f24e5d1c939",
+    "provenance": "Existing MIDAD Game City v1 art. Badge mapping and commercial rights pending review."
+  },
+  {
+    "id": "star",
+    "source": "/badges/star.svg",
+    "destination": "/game-art/v1/interface-star.webp",
+    "format": "WebP",
+    "dimensions": [
+      248,
+      248
+    ],
+    "bytes": 15092,
+    "sha256": "fa1cfce54069115b92d4e128fbb42101f14d7dcedddcbf6a2f67bca66d377f56",
+    "provenance": "Existing MIDAD Game City v1 art. Badge mapping and commercial rights pending review."
+  },
+  {
+    "id": "alphabet",
+    "source": "/badges/alphabet.svg",
+    "destination": "/game-art/v1/travel-journal.webp",
+    "format": "WebP",
+    "dimensions": [
+      266,
+      266
+    ],
+    "bytes": 28822,
+    "sha256": "e39f7ec7dd7419074e41589226f8d70c0731cc9a5caa3c291e715ddcd9445e09",
+    "provenance": "Existing MIDAD Game City v1 art. Badge mapping and commercial rights pending review."
+  },
+  {
+    "id": "helpful",
+    "source": "/badges/helpful.svg",
+    "destination": "/game-art/v1/wardrobe-compass.webp",
+    "format": "WebP",
+    "dimensions": [
+      266,
+      266
+    ],
+    "bytes": 26066,
+    "sha256": "5211153e57656a6c2a3318fe2d9e707448beba6ab7c6f82d547f7f5362617ecb",
+    "provenance": "Existing MIDAD Game City v1 art. Badge mapping and commercial rights pending review."
+  }
+]

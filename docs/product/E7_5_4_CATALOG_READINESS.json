@@ -1,0 +1,23 @@
+{
+  "scope": "Repository configuration only. No hosted inspection, publication or price recommendation.",
+  "source": "RewardStoreItem, StudentCosmeticItem, PetDefinition, CollectibleCard, petAppearance.ts",
+  "requirements": [
+    "Use an explicitly authorized positive integer price in MIDAD Coins before publication.",
+    "Check publication, allowedLevels against StudentProfile.level, live association, existing ownership and current coin ledger at purchase.",
+    "Obtain visual, commercial rights and any educational approval independently. Check deployed asset reachability and mobile preview.",
+    "Unresolved historical receipts require review and must not imply delivery."
+  ],
+  "catalog": [
+    {"type":"AVATAR","requires":"Approved matching AVATAR and image","usage":"/student/profile/customize","compatibility":"Base profile image, or recognized explorer binding for wardrobe","readiness":"Requires approved art and linked product"},
+    {"type":"FRAME","requires":"Approved FRAME","usage":"/student/profile/customize","compatibility":"Profile frame, check visual in preview","readiness":"Configuration dependent"},
+    {"type":"TITLE","requires":"Approved TITLE and authored name","usage":"/student/profile/customize","compatibility":"Profile title","readiness":"Configuration dependent"},
+    {"type":"BACKGROUND","requires":"Approved BACKGROUND","usage":"/student/profile/customize","compatibility":"Profile background, verify art or color","readiness":"Configuration dependent"},
+    {"type":"NAME_EFFECT","requires":"Approved NAME_EFFECT","usage":"/student/profile/customize","compatibility":"Profile name effect, verify display","readiness":"Configuration dependent"},
+    {"type":"CELEBRATION","requires":"Store definition","usage":"/student/inventory","compatibility":"Existing single selection, no new animation implied","readiness":"Verify selected celebration in intended scene before advertising"},
+    {"type":"PET","requires":"Published PetDefinition with image and matching unique storeItemId","usage":"/student/pets","compatibility":"No live ownership of definition, preserve existing evolution","readiness":"Draft product then link definition then publish after review"},
+    {"type":"PET_ACCESSORY","requires":"Recognized ornament path","usage":"/student/pets/current","compatibility":"Owned compatible species and earned stage image, single slot","readiness":"Check pose alignment and rights before activation"},
+    {"type":"CARD","requires":"Published CollectibleCard with artwork and matching unique storeItemId","usage":"/student/cards","compatibility":"No live ownership of same card, optional audio verified separately","readiness":"Draft product then link definition then publish after review"}
+  ],
+  "notSeparateProducts": ["Adventurer base selection", "Unsupported outfit layers", "Ranks", "Badges", "Special reward definitions"],
+  "approval": "No catalog entry, educational item, granting policy or monetary value approved by this file."
+}

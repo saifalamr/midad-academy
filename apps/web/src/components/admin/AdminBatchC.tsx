@@ -18,6 +18,8 @@ import { useSearchParams } from 'next/navigation';
 import { API_URL } from '@/lib/config';
 import './admin-stitch.css';
 
+import {challengeInstant,challengeWall} from './challengeTime';
+import { EconomySupport } from './EconomySupport';
 type Row = Record<string, any>;
 type Overview = {
   worlds: Row[];
@@ -412,8 +414,8 @@ export function AdminBatchC() {
             target: n(f, 'target'),
             rewardRuleEvent: value(f, 'rewardRuleEvent') || null,
             worldId: value(f, 'worldId') || null,
-            activeFrom: new Date(value(f, 'activeFrom')).toISOString(),
-            activeUntil: new Date(value(f, 'activeUntil')).toISOString(),
+            activeFrom: challengeInstant(value(f,'activeFrom'),data?.settings?.timeZone,challenge?.activeFrom),
+            activeUntil: challengeInstant(value(f,'activeUntil'),data?.settings?.timeZone,challenge?.activeUntil),
           }
         );
       if (modal === 'timezone')
@@ -532,14 +534,12 @@ export function AdminBatchC() {
       return;
     }
     void run(async () => {
+      const amounts=['xp','coins','points'].map(id=>(document.getElementById(id) as HTMLInputElement).value);
+      if(amounts.some(Boolean)&&!amounts.every(Boolean))throw Error(en?'Enter all three amounts or leave all blank':'أكمل القيم الثلاث أو اتركها فارغة');
       await api('/api/game-city', `/games/${editing}/versions`, 'POST', {
         content: config,sources,
         stageOnly:(document.getElementById('stageOnly') as HTMLInputElement)?.checked??false,
-        reward: {
-          xp: Number((document.getElementById('xp') as HTMLInputElement)?.value || 0),
-          coins: Number((document.getElementById('coins') as HTMLInputElement)?.value || 0),
-          coursePoints: Number((document.getElementById('points') as HTMLInputElement)?.value || 0),
-        },
+        reward:amounts.every(Boolean)?{xp:Number(amounts[0]),coins:Number(amounts[1]),coursePoints:Number(amounts[2])}:undefined,
       });
       setQuestions([]);
     });
@@ -1024,6 +1024,7 @@ export function AdminBatchC() {
               </>
             ) : screen === 'store' ? (
               <>
+                <EconomySupport en={en} api={api} cards={data.cards} badges={data.badges} refresh={reload}/>
                 <ExplorerAssets en={en} api={api} refresh={async()=>setRefresh(n=>n+1)}/>
                 <section className={`${panel} overflow-x-auto`}>
                   <table className="w-full text-start">
@@ -1263,18 +1264,18 @@ export function AdminBatchC() {
                   </button>
                 </details>
                 <label><input type="checkbox" id="stageOnly" defaultChecked={spatial&&Boolean(game?.versions[0]?.stageOnly)} /> {dir==='ltr'?'Stage content only (exclude from free play and assignments)':'محتوى المرحلة فقط (لا يظهر في اللعب المستقل أو التكليفات)'}</label>
-                <span>{number(questions.length)} {ui("سؤال في الإصدار الحالي")}</span>
+                <p>{en?"All blank uses the configured rule. Zero explicitly awards none.":"اترك القيم الثلاث فارغة لتطبيق القاعدة. الصفر يعني عدم منح المكافأة."}</p><span>{number(questions.length)} {ui("سؤال في الإصدار الحالي")}</span>
                 <label>
                   XP
-                  <input id="xp" type="number" min="0" defaultValue="0" className={field} />
+                  <input id="xp" type="number" min="0" placeholder={en?"Default":"القاعدة"} className={field} />
                 </label>
                 <label>
                   {ui("العملات")}
-                  <input id="coins" type="number" min="0" defaultValue="0" className={field} />
+                  <input id="coins" type="number" min="0" placeholder={en?"Default":"القاعدة"} className={field} />
                 </label>
                 <label>
                   {ui("نقاط الدورة")}
-                  <input id="points" type="number" min="0" defaultValue="0" className={field} />
+                  <input id="points" type="number" min="0" placeholder={en?"Default":"القاعدة"} className={field} />
                 </label>
                 <button className={gold} data-testid="save-version" onClick={publishVersion} disabled={busy}>
                   {ui("حفظ إصدار اللعبة")}
@@ -1352,6 +1353,7 @@ export function AdminBatchC() {
                 )}
                 {modal === 'challenge' && (
                   <>
+                    <p>{en?"Academy time":"توقيت الأكاديمية"} · {data?.settings?.timeZone||'—'}</p>
                     <Input name="title" label={ui("اسم التحدي")} initial={challenge?.title} />
                     <Input name="description" label={ui("الوصف")} initial={challenge?.description} />
                     <Select name="cadence" label={ui("التكرار")} initial={challenge?.cadence}>
@@ -1396,13 +1398,13 @@ export function AdminBatchC() {
                       name="activeFrom"
                       label={ui("البداية")}
                       type="datetime-local"
-                      initial={challenge?.activeFrom?.slice(0, 16)}
+                      initial={challengeWall(challenge?.activeFrom,data?.settings?.timeZone)}
                     />
                     <Input
                       name="activeUntil"
                       label={ui("النهاية")}
                       type="datetime-local"
-                      initial={challenge?.activeUntil?.slice(0, 16)}
+                      initial={challengeWall(challenge?.activeUntil,data?.settings?.timeZone)}
                     />
                   </>
                 )}
@@ -1443,6 +1445,7 @@ export function AdminBatchC() {
                 )}
                 {modal === 'store' && (
                   <>
+                    <p>{en?'For pets and cards, save a draft first. Link a published definition from Pets or Cards, then publish this product.':'للحيوانات والبطاقات احفظ مسودة أولاً، ثم اربط بها تعريفاً منشوراً من قسم الحيوانات أو البطاقات، ثم انشر المنتج.'}</p>
                     <Select name="kind" label={ui("الفئة")} initial={item?.kind}>
                       {kinds.map((k) => (
                         <option key={k} value={k}>{ui(kindLabels[k] || k)}</option>

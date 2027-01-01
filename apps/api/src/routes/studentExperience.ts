@@ -289,10 +289,14 @@ export async function studentExperienceRoutes(app: FastifyInstance) {
     return { data: { updated: result.count } };
   });
 
+  app.get('/cosmetics',{preHandler:[app.authenticate]},async(request,reply)=>{
+    if(request.user.role!=='ADMIN') return reply.code(403).send({error:'Administrator access required'});
+    return {data:await prisma.studentCosmeticItem.findMany({orderBy:{createdAt:'desc'}})};
+  });
   app.post('/cosmetics', { preHandler: [app.authenticate] }, async (request, reply) => {
     if (request.user.role !== 'ADMIN') return reply.code(403).send({ error: 'Administrator access required' });
     const body = cosmeticSchema.parse(request.body);
-    return reply.code(201).send({ data: await prisma.studentCosmeticItem.create({ data: { kind: body.kind, name: body.name, imageUrl: body.imageUrl ?? null } }) });
+    return reply.code(201).send({ data: await prisma.studentCosmeticItem.create({ data: { kind: body.kind, name: body.name, imageUrl: body.imageUrl ?? null,colorHex:body.colorHex??null } }) });
   });
   app.patch<{ Params: { id: string } }>('/cosmetics/:id/approval', { preHandler: [app.authenticate] }, async (request, reply) => {
     if (request.user.role !== 'ADMIN') return reply.code(403).send({ error: 'Administrator access required' });

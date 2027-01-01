@@ -403,7 +403,7 @@ export async function petRoutes(app: FastifyInstance) {
       .object({
         studentId: id,
         definitionId: id,
-        reason: z.string().trim().min(1).max(250).optional(),
+        reason: z.string().trim().min(1).max(250),
       })
       .strict()
       .parse(request.body);

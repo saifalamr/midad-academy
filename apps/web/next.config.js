@@ -22,7 +22,14 @@ const nextConfig = {
   transpilePackages: ['@arabic-platform/ui', '@arabic-platform/shared-types'],
   async rewrites() {
     const api = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:4000';
-    return [{ source: '/api/:path*', destination: `${api.replace(/\/$/, '')}/api/:path*` }];
+    return [
+      {source:'/badges/first-lesson.svg',destination:'/game-art/v1/objects-book.webp'},
+      {source:'/badges/week-streak.svg',destination:'/game-art/v1/interface-flag.webp'},
+      {source:'/badges/month-streak.svg',destination:'/game-art/v1/travel-badge.webp'},
+      {source:'/badges/star.svg',destination:'/game-art/v1/interface-star.webp'},
+      {source:'/badges/alphabet.svg',destination:'/game-art/v1/travel-journal.webp'},
+      {source:'/badges/helpful.svg',destination:'/game-art/v1/wardrobe-compass.webp'},
+      { source: '/api/:path*', destination: `${api.replace(/\/$/, '')}/api/:path*` }];
   },
   async headers() {
     return [

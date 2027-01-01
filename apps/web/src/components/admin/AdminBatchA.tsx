@@ -1145,7 +1145,7 @@ export function AdminBatchA() {
                 await api(
                   '/admin/special/grants',
                   'POST',
-                  { studentId: id, definitionId },
+                  { studentId: id, definitionId,reason:String(new FormData(e.currentTarget).get('reason')) },
                   '/api/reward-inventory'
                 );
                 setGrantOpen(false);
@@ -1172,7 +1172,7 @@ export function AdminBatchA() {
                 ))}
               </select>
             </label>
-            {!specials.length && <p>{ui("لا توجد مكافآت منشورة قابلة للمنح.")}</p>}
+            <label>{language==='en'?'Grant reason':'سبب المنح'}<input className="w-full min-h-11 rounded-xl border" name="reason" required maxLength={500}/></label>{!specials.length && <p>{ui("لا توجد مكافآت منشورة قابلة للمنح.")}</p>}
             <button disabled={busy || !specials.length} className={button}>
               {ui("تأكيد المنح")}
             </button>
