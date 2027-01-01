@@ -18,6 +18,19 @@ export function ExplorerAssets({
   const [failed, error] = useState(false);
   const base = '/api/student-experience';
   const labels: Record<string, string> = {
+    'wardrobe-puff': en ? 'Hair 1' : 'تسريحات 1',
+    'wardrobe-curls': en ? 'Hair 2' : 'تسريحات 2',
+    'wardrobe-sunhat': en ? 'Headwear 1' : 'قبعات 1',
+    'wardrobe-shirt': en ? 'Shirts 1' : 'قمصان 1',
+    'wardrobe-jacket': en ? 'Jackets 1' : 'سترات 1',
+    'wardrobe-vest': en ? 'Jackets 2' : 'سترات 2',
+    'wardrobe-tunic': en ? 'Outfits 1' : 'أزياء 1',
+    'wardrobe-green': en ? 'Trousers 1' : 'سراويل 1',
+    'wardrobe-blue': en ? 'Trousers 2' : 'سراويل 2',
+    'wardrobe-boots': en ? 'Shoes 1' : 'أحذية 1',
+    'wardrobe-shoes': en ? 'Shoes 2' : 'أحذية 2',
+    'wardrobe-pack': en ? 'Backpacks 1' : 'حقائب 1',
+    'wardrobe-bag': en ? 'Satchels 1' : 'حقائب كتف 1',
     'wardrobe-teal': en ? 'Teal scarf' : 'وشاح فيروزي',
     'wardrobe-gold': en ? 'Gold scarf' : 'وشاح ذهبي',
     'travel-badge': en ? 'Explorer pin' : 'دبوس المغامر',

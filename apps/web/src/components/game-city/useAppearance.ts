@@ -5,7 +5,7 @@ import { useAuth } from '../AuthProvider';
 type Hero = 'boy' | 'girl';
 type Item = {
   id: string;
-  slot: 'scarf' | 'pin';
+  slot: 'scarf' | 'pin' | 'hair' | 'hat' | 'shirt' | 'jacket' | 'outfit' | 'trousers' | 'shoes' | 'pack' | 'accent';
   imageUrl: string;
   name: string;
   equipped: boolean;

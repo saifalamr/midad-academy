@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
+import {preload} from 'react-dom';
 import { useAuth } from '../AuthProvider';
 import { useLanguage } from '../shared/LanguageProvider';
 import { Actor } from '../game-city/AdventureArt';
@@ -24,7 +25,7 @@ type Room = {
     name: string;
     stage: number;
     imageUrl: string;
-    accessory: string | null;
+    layers: string[];
   };
 };
 const slots: Slot[] = ['desk', 'shelf', 'badge', 'card'];
@@ -49,6 +50,8 @@ function Piece({ entry }: { entry: Entry }) {
   );
 }
 export default function PrivateRoom() {
+  preload("/game-art/room/residence-720.webp",{as:"image",media:"(max-width:720px)"});
+  preload("/game-art/room/residence-1440.webp",{as:"image",media:"(width > 720px)"});
   const { user } = useAuth();
   return <Residence key={user?.id} account={user?.role === 'STUDENT' ? user.id : ''} />;
 }
@@ -129,7 +132,7 @@ function Residence({ account }: { account: string }) {
     badge: t('شارة الإنجاز', 'Earned badge'),
   };
   const routes = [
-    ['profile/customize', t('خزانتي', 'Wardrobe')],
+    ['avatar', t('خزانتي', 'Wardrobe')],
     ['pets', t('رفقائي', 'Pets')],
     ['achievements', t('إنجازاتي', 'Achievements')],
     ['cards', t('بطاقاتي', 'Cards')],
@@ -213,6 +216,8 @@ function Residence({ account }: { account: string }) {
                   <source media="(max-width:720px)" srcSet="/game-art/room/residence-720.webp" />
                   <Image
                     unoptimized
+                    loading="eager"
+                    fetchPriority="high"
                     src="/game-art/room/residence-1440.webp"
                     alt=""
                     width={1440}
@@ -222,7 +227,7 @@ function Residence({ account }: { account: string }) {
                 <Link
                   prefetch={false}
                   className="room-door"
-                  href="/student/profile/customize"
+                  href="/student/avatar"
                   aria-label={routes[0][1]}
                 />
                 <button
@@ -243,9 +248,9 @@ function Residence({ account }: { account: string }) {
                       key={petReaction}
                       size={180}
                       animated
-                      reaction={petReaction ? 'PLAY' : ''}
+                      reaction={pose === 'rest' ? 'rest' : petReaction ? 'PLAY' : ''}
                       src={pet.imageUrl}
-                      accessory={pet.accessory}
+                      layers={pet.layers}
                     />
                   </Link>
                 )}

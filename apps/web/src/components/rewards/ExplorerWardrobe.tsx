@@ -75,6 +75,15 @@ export function ExplorerWardrobe({ en }: { en: boolean }) {
         <div className="flex gap-2 flex-wrap">
           {Object.entries({
             all: label('مقتنياتي', 'Owned'),
+            hair: label('تسريحات', 'Hair'),
+            hat: label('قبعات', 'Headwear'),
+            shirt: label('قمصان', 'Shirts'),
+            jacket: label('سترات', 'Jackets'),
+            outfit: label('أزياء', 'Outfits'),
+            trousers: label('سراويل', 'Trousers'),
+            shoes: label('أحذية', 'Shoes'),
+            pack: label('حقائب', 'Backpacks'),
+            accent: label('حقائب كتف', 'Satchels'),
             scarf: label('الأوشحة', 'Scarves'),
             pin: label('الدبابيس', 'Pins'),
           }).map(([k, v]) => (
@@ -91,8 +100,8 @@ export function ExplorerWardrobe({ en }: { en: boolean }) {
         </div>
         <p className="text-sm">
           {label(
-            'وشاح ودبوس لكل مغامر. استبدال القطعة لا يزيلها من مقتنياتك.',
-            'One scarf and one pin fit either explorer. Replaced items stay yours.'
+            'الزي يحل محل القميص والسترة والسروال. تبقى القطع في مقتنياتك.',
+            'An outfit replaces shirt, jacket and trousers. Replaced items stay yours.'
           )}
         </p>
         <div aria-live="polite">

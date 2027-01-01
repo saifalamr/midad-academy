@@ -9,16 +9,16 @@
   "read": "actions-read1 actions-read2 actions-read3 actions-read4 actions-read3 actions-read2",
   "find": "actions-reach1 actions-reach2 actions-reach3 actions-reach4 actions-reach3 actions-reach2 actions-reach1",
   "think": "front angle think think angle",
-  "rest": "front angle sit sit",
+  "rest": "front angle think sit sit",
   "correct": "front wave @correct",
   "retry": "angle think @retry",
   "win": "front actions-hello wave jump win win",
-  "fly": "guide-up guide-glide guide-down guide-glide guide-land guide-idle",
+  "fly": "guide-up guide-glide guide-down guide-glide guide-up guide-glide guide-down guide-land guide-step guide-idle",
   "look": "guide-left guide-front guide-right guide-front guide-blink guide-front",
   "point": "guide-idle guide-angle guide-point guide-angle guide-point",
-  "cheer": "guide-up guide-glide guide-cheer",
+  "cheer": "guide-idle guide-up guide-glide guide-down guide-cheer",
   "hint": "guide-angle guide-think guide-blink guide-think guide-point",
   "sleep": "guide-idle guide-blink guide-rest",
   "hop": "guide-step guide-walk guide-step guide-idle",
-  "observe": "guide-angle guide-think guide-blink guide-think guide-angle"
+  "observe": "guide-front guide-angle guide-think guide-think guide-blink guide-think guide-angle guide-front"
 }
