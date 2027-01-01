@@ -4522,7 +4522,9 @@ test('Phase 6 Batch A enforces configured levels and revokes refunded cosmetics'
   const purchase = await call('POST', '/api/reward-store/purchases', 'student', { itemId: item.json().data.id, idempotencyKey: randomUUID() });
   assert.equal(purchase.statusCode, 201, purchase.body);
   assert.equal((await call('PATCH', '/api/student-experience/profile/cosmetics/AVATAR', 'student', { itemId: cosmeticId })).statusCode, 200);
+  await prisma.user.update({where:{id:actors.student.id},data:{avatarUrl:'/stitch/avatar_scientist_3d.png'}});
   assert.equal((await call('POST', `/api/reward-store/admin/purchases/${purchase.json().data.id}/refund`, 'admin',{reason:'Local verification'})).statusCode, 200);
+  assert.equal((await prisma.user.findUniqueOrThrow({where:{id:actors.student.id}})).avatarUrl,null);
   assert.equal(await prisma.studentCosmeticOwnership.count({ where: { studentId: student.id, itemId: cosmeticId } }), 0);
   assert.equal(await prisma.studentCosmeticSelection.count({ where: { studentId: student.id, itemId: cosmeticId } }), 0);
   assert.equal((await call('POST', `/api/student-experience/cosmetics/${cosmeticId}/grants`, 'admin', { reason:'Local verification', studentId: student.id })).statusCode, 200);
@@ -4591,7 +4593,7 @@ test('Phase 6 Batch C evolves an owned pet once from configured verified progres
   const definition = await call('POST', '/api/pets/admin/definitions', 'admin', { name: 'Fox', description: 'Learning fox', imageUrl: '/stitch/pet_fox_companion.png', starterEligible: true, published: true });
   assert.equal(definition.statusCode, 201, definition.body);
   const defId = definition.json().data.id;
-  const pet = await call('POST', '/api/pets/admin/grants', 'admin', { studentId: student.id, definitionId: defId });
+  const pet = await call('POST', '/api/pets/admin/grants', 'admin', { reason:'Local verification',studentId: student.id, definitionId: defId });
   assert.equal(pet.statusCode, 201, pet.body);
   const stage = { title: 'Wise fox', description: 'Learning stage', imageUrl: '/stitch/pet_fox_companion.png', minimumXp: student.totalPoints + 10, requiredBadgeIds: [], rewardCoins: 7, published: true };
   assert.equal((await call('PUT', `/api/reward-collection/admin/pets/${defId}/stages/2`, 'parent', stage)).statusCode, 403);
@@ -4677,7 +4679,7 @@ test('Phase 6 Batch D scopes unified inventory and calculates configured ranks',
   const student = await prisma.studentProfile.findUniqueOrThrow({ where: { userId: actors.student.id } });
   const petDefinition = await call('POST', '/api/pets/admin/definitions', 'admin', { name: 'Inventory pet', description: 'Owned companion', imageUrl: '/stitch/pet_rabbit_3d.png', starterEligible: false, published: true });
   assert.equal(petDefinition.statusCode, 201, petDefinition.body);
-  assert.equal((await call('POST', '/api/pets/admin/grants', 'admin', { studentId: student.id, definitionId: petDefinition.json().data.id })).statusCode, 201);
+  assert.equal((await call('POST', '/api/pets/admin/grants', 'admin', { reason:'Local verification',studentId: student.id, definitionId: petDefinition.json().data.id })).statusCode, 201);
   const cardDefinition = await call('POST', '/api/reward-collection/admin/cards', 'admin', { name: 'Inventory card', category: 'Letters', rarity: 'Common', description: 'Owned card', imageUrl: '/stitch/lesson_sun_3d.png', audioUrl: null, audioVerified: false, minimumXp: null, minimumLessons: null, minimumGames: null, requiredBadgeIds: [], published: true });
   assert.equal(cardDefinition.statusCode, 201, cardDefinition.body);
   assert.equal((await call('POST', '/api/reward-collection/admin/cards/grants', 'admin', { reason:'Local verification', studentId: student.id, cardId: cardDefinition.json().data.id })).statusCode, 201);
@@ -4717,7 +4719,7 @@ test('Phase 6 Batch D claims configured special rewards once under concurrency a
   const definitionId = definition.json().data.id;
   assert.equal((await call('POST', `/api/reward-inventory/special/${definitionId}/claim`, 'outsider')).statusCode, 403);
   assert.equal((await call('POST', '/api/reward-inventory/admin/special/grants', 'parent', { studentId: student.id, definitionId })).statusCode, 403);
-  const grants = await Promise.all([0, 1].map(() => call('POST', '/api/reward-inventory/admin/special/grants', 'admin', { studentId: student.id, definitionId })));
+  const grants = await Promise.all([0, 1].map(() => call('POST', '/api/reward-inventory/admin/special/grants', 'admin', { reason:'Local verification',studentId: student.id, definitionId })));
   assert.deepEqual(grants.map((row) => row.statusCode), [201, 201]);
   assert.equal(grants[0].json().data.id, grants[1].json().data.id);
   assert.equal((await call('PUT', `/api/reward-inventory/admin/special/${definitionId}`, 'admin', { name: 'Renamed gift', description: 'New catalog wording', imageUrl: null, xp: 99, coins: 99, minimumXp: null, minimumLessons: null, minimumGames: null, requiredBadgeIds: [], published: true })).statusCode, 200);
@@ -5863,6 +5865,10 @@ test('Phase 10 Batch C admin game, challenge and reward configuration require ve
   assert.equal(version.statusCode, 201, version.body);
   await reviewGame(gameId, 1, 'batchCAdmin');
   assert.equal((await call('POST', `/api/game-city/games/${gameId}/versions/1/publish`, 'batchCAdmin')).statusCode, 200);
+  const fallbackVersion = await call('POST', `/api/game-city/games/${gameId}/versions`, 'batchCAdmin', { content: { type: 'LETTER_RECOGNITION', items: [{ id: 'q1', prompt: 'Which letter?', points: 1, options: [{ id: 'a', label: 'أ' }, { id: 'b', label: 'ب' }], answerId: 'a' }] } });
+  assert.equal(fallbackVersion.statusCode,201,fallbackVersion.body);
+  const versions=await prisma.educationalGameVersion.findMany({where:{gameId},orderBy:{version:'asc'},select:{rewardXp:true,rewardCoins:true,rewardCoursePoints:true}});
+  assert.deepEqual(versions,[{rewardXp:0,rewardCoins:0,rewardCoursePoints:0},{rewardXp:null,rewardCoins:null,rewardCoursePoints:null}]);
   const rule = await call('PUT', '/api/student-experience/reward-rules/game_complete', 'batchCAdmin', { xp: 0, coins: 0, coursePoints: 0, enabled: false });
   assert.equal(rule.statusCode, 200, rule.body);
 
@@ -8004,7 +8010,7 @@ test('Pet layers require a live owned pet and a compatible owned product; evolut
     },
   });
   const definitionId = definition.id;
-  const grant = { studentId, definitionId };
+  const grant = { studentId, definitionId,reason:'Local verification' };
   assert.equal((await call('POST', '/api/pets/admin/grants', 'student', grant)).statusCode, 403);
   const petId = (await call('POST', '/api/pets/admin/grants', 'admin', grant)).json().data.id;
   const select = () => call('POST', '/api/pets/select', 'student', { definitionId });
@@ -8138,6 +8144,8 @@ test('Local pet repurchase retains earned stage and refund serializes against ac
   const refund = (id: string) =>
     call('POST', '/api/reward-store/admin/purchases/' + id + '/refund', 'admin',{reason:'Local verification'});
   const select = () => call('POST', '/api/pets/select', 'student', { definitionId });
+  const unavailable=await call('POST','/api/reward-store/purchases','student',{itemId:layer.id,idempotencyKey:randomUUID()});
+  assert.equal(unavailable.statusCode,409);
   const purchase = await buy(product.id);
   const pin = await buy(layer.id);
   const petId = (await select()).json().data.id;
@@ -8154,11 +8162,16 @@ test('Local pet repurchase retains earned stage and refund serializes against ac
   assert.equal((await call('GET', '/api/pets/companion', 'student')).json().data.accessory, null);
   assert.equal((await refund(purchase)).statusCode, 200);
   assert.equal((await select()).statusCode, 403);
-  await buy(product.id);
+  const secondPurchase=await buy(product.id);
   const restored = (await select()).json().data;
   assert.equal(restored.id, petId);
   assert.equal(restored.stage, 2);
   assert.equal((await grow()).json().data.id, event.id);
+  const [replay,revoked]=await Promise.all([grow(),refund(secondPurchase)]);
+  assert.ok([200,201,404].includes(replay.statusCode));
+  assert.equal(revoked.statusCode,200);
+  assert.equal((await select()).statusCode,403);
+  assert.equal(await prisma.studentPetEvolution.count({where:{petId}}),1);
   assert.equal(
     await prisma.studentRewardEvent.count({
       where: { sourceKey: 'pet_evolution:' + petId + ':2' },
@@ -8198,4 +8211,64 @@ test('E754 orphan deliveries and invalid cosmetics leave no receipts or debits',
  assert.deepEqual(refunds.map(x=>x.statusCode).sort(),[200,409]);
  assert.equal((await prisma.studentRewardEvent.findUniqueOrThrow({where:{id:refunds.find(x=>x.statusCode===200)!.json().data.refundEventId}})).coins,5);
  assert.equal(await prisma.auditEvent.count({where:{action:'VIRTUAL_REFUND',targetId:purchase.id,actorId:actors.admin.id}}),1);
+});
+
+test('E754 two PIN returns isolate delegated companions and appearance',async()=>{
+ await freshStudentExperienceActors();
+ const {id:parentId}=await prisma.parentProfile.findUniqueOrThrow({where:{userId:actors.parent.id}});
+ const password='Local!'+randomUUID()+'Aa9';
+ await prisma.user.update({where:{id:actors.parent.id},data:{passwordHash:await (await import('bcryptjs')).default.hash(password,4)}});
+ assert.equal((await call('PUT','/api/parent/pin','parent',{pin:'246813',password})).statusCode,200);
+ const origin='http://localhost:3000';
+ let headers:Record<string,string>={origin,authorization:'Bearer '+actors.parent.token};
+ const cookie=(cookies:string[],name:string)=>cookies.find(x=>x.startsWith(name+'='))!.split(';')[0];
+ for(const [key,hero,name] of [['student','girl','Rima'],['outsider','boy','Badr']] as const){
+ const userId=actors[key].id;
+ const {id:studentId}=await prisma.studentProfile.update({where:{userId},data:{parentId,adventurer:hero}});
+ const {id:definitionId}=await prisma.petDefinition.create({data:{name,description:'Local fixture',imageUrl:'/stitch/pet_rabbit_3d.png',published:true}});
+ await prisma.studentPet.create({data:{studentId,definitionId,name,selected:true,source:'GRANT',grantedById:actors.admin.id}});
+ const switched=await app.inject({method:'POST',url:'/api/parent/switch/'+studentId,headers});
+ assert.equal(switched.statusCode,200,switched.body);
+ const jar=switched.headers['set-cookie'] as string[];
+ const read=async(url:string)=>(await app.inject({method:'GET',url,headers:{origin,cookie:cookie(jar,'midad_session')}})).json().data;
+ assert.equal((await read('/api/pets/companion')).name,name);
+ assert.equal((await read('/api/student-experience/profile/adventurer')).hero,hero);
+ const back=await app.inject({method:'POST',url:'/api/parent/return',headers:{origin,cookie:cookie(jar,'midad_parent_delegation')},payload:{pin:'246813'}});
+ assert.equal(back.statusCode,200,back.body);
+ headers={origin,cookie:cookie(back.headers['set-cookie'] as string[],'midad_session')};
+ }
+});
+test('E754 academy wall time round trip preserves seconds, offsets and DST folds',async()=>{
+ const {challengeWall,challengeInstant}=await import('../apps/web/src/components/admin/challengeTime');
+ const iso='2026-12-31T22:05:17.567Z';
+ assert.equal(challengeWall(iso,'Asia/Riyadh'),'2027-01-01T01:05');
+ assert.equal(challengeInstant('2027-01-01T01:05','Asia/Riyadh',iso),iso);
+ assert.equal(challengeInstant('2027-01-01T01:06','Asia/Riyadh',iso),'2026-12-31T22:06:00.000Z');
+ assert.throws(()=>challengeInstant('2026-03-08T02:15','America/New_York'));
+ assert.throws(()=>challengeInstant('2026-11-01T01:30','America/New_York'));
+});
+test('E754 stale prices and concurrent identity changes cannot misdeliver or spend twice',async()=>{
+ await freshStudentExperienceActors();
+ const {id:studentId}=await prisma.studentProfile.findUniqueOrThrow({where:{userId:actors.student.id}});
+ await prisma.studentRewardEvent.create({data:{studentId,sourceKey:randomUUID(),event:'test_approved_activity',coins:15}});
+ const base={name:'Local',description:'Local preview',kind:'CELEBRATION' as const,published:true,priceCoins:10};
+ const item=await prisma.rewardStoreItem.create({data:base});
+ const path='/api/reward-store/admin/items/'+item.id;
+ const buy=()=>call('POST','/api/reward-store/purchases','student',{itemId:item.id,expectedVersion:item.updatedAt.toISOString(),idempotencyKey:randomUUID()});
+ const [sale,edit]=await Promise.all([buy(),call('PATCH',path,'admin',{...base,kind:'CARD',published:false})]);
+ assert.ok([200,409].includes(edit.statusCode),edit.body);
+ if(edit.statusCode===200){
+ assert.equal(sale.statusCode,404);
+ assert.equal(await prisma.studentStorePurchase.count({where:{studentId}}),0);
+ }else{
+ assert.equal(sale.statusCode,201,sale.body);
+ assert.equal((await prisma.rewardStoreItem.findUniqueOrThrow({where:{id:item.id}})).kind,'CELEBRATION');
+ }
+ const changed=await prisma.rewardStoreItem.create({data:base});
+ await prisma.rewardStoreItem.update({where:{id:changed.id},data:{priceCoins:2,updatedAt:new Date(changed.updatedAt.getTime()+5000)}});
+ const stale=await call('POST','/api/reward-store/purchases','student',{itemId:changed.id,expectedVersion:changed.updatedAt.toISOString(),idempotencyKey:randomUUID()});
+ assert.equal(stale.statusCode,409);
+ assert.equal(await prisma.studentStoreOwnership.count({where:{studentId,itemId:changed.id}}),0);
+ assert.equal((await call('GET','/api/reward-store/admin/history?studentId='+studentId,'admin')).statusCode,200);
+ assert.equal((await call('GET','/api/reward-store/admin/history?studentId='+studentId,'parent')).statusCode,403);
 });
