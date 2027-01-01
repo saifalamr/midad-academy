@@ -114,3 +114,7 @@ Three E7.4.2B WebP derivatives (wardrobe-teal, wardrobe-gold and wardrobe-compas
 ### E7.5.3 • Draft fox frames
 
 The prior 173 files remain in v1. Ten additional 240×240 transparent WebPs in game-art/pets total 181448 bytes. See scripts/game-art/pets.json for individual hashes, prompts, reference hashes, approval status and outstanding variations. Do not register a pet or item merely because its illustration ships with the web build. The six original Stitch companion and garden PNGs remain unchanged.
+
+## E7.5.5 • Private room
+
+scripts/game-art/room.json records the reference, generation prompt, master and runtime fingerprints. One residence has two responsive WebP encodings under apps/web/public/game-art/room, 720 × 480 and 1440 × 960. These add two runtime files to the 183 existing files. Existing objects-book, travel-journal, travel-lens, objects-key, travel-chest and travel-opened assets provide independent decoration layers. The review master stays outside the application bundle. Rights review is pending.

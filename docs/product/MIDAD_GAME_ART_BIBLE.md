@@ -104,3 +104,7 @@ Keep the approved base portraits and profile identities independent. In the squa
 ### E7.5.3 • Collectible companion study
 
 The hoopoe remains the instructional guide. Place an owned companion on a separate line outside the interactive scene and keep its orientation independent of text direction. The optional seated fox study uses cream and cinnamon fur, with a teal forehead star on the grown design. Both sets share a square 240 px canvas, paws at y=230, and a finite gesture followed by stillness. Prefer a still image when motion is reduced. Require owner approval, source review and commercial rights review before using the study in a published definition.
+
+## E7.5.5 • Explorer residence
+
+Keep the coastal window centered, wardrobe on the left and cushion and display shelving on the right in both languages. The unlettered architectural shell is built in. Draw the selected adventurer, companion, desk object and three shelf contents independently. Localize controls outside the art. The room uses the library environment as its lighting and palette reference. Visual and commercial rights review remain open.
