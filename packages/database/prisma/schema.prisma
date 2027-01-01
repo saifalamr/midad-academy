@@ -148,6 +148,7 @@ model TeacherProfile {
 
 model StudentProfile {
   adventurer String?
+  privateRoom StudentRoom?
   milestones AdventureMilestone[]
   academicPermissions AcademicPermission[]
   id                  String    @id @default(cuid())
@@ -2157,4 +2158,10 @@ model GameStudioDecision {
   feedback String
   createdAt DateTime @default(now())
   @@index([revisionId,createdAt])
+}
+
+model StudentRoom {
+  studentId String @id
+  student StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  layout Json
 }

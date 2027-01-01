@@ -1,3 +1,4 @@
+import {roomSlot} from './privateRoom';
 import {appearance,earnedArt,fits} from "./petAppearance";
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
@@ -45,7 +46,7 @@ export async function rewardInventoryRoutes(app: FastifyInstance) {
     const activePet=pets.find(p=>p.selected);
     const selectedStoreItems = new Set(storeSelections.map((row) => row.itemId));
     const items = [
-      ...cosmetics.map((row) => ({ id: row.itemId, kind: row.item.kind, name: row.item.name, imageUrl: row.item.imageUrl, source:store.some(o=>o.item.cosmeticItemId===row.itemId)?"PURCHASE":"GRANT",ownedAt: row.grantedAt, selected: selected.get(row.item.kind) === row.itemId, detailUrl: '/student/profile/customize', selectionId: row.itemId })),
+      ...cosmetics.map((row) => ({ roomSlot:row.item.kind==="BACKGROUND"?roomSlot(row.item.imageUrl):undefined, id: row.itemId, kind: row.item.kind, name: row.item.name, imageUrl: row.item.imageUrl, source:store.some(o=>o.item.cosmeticItemId===row.itemId)?"PURCHASE":"GRANT",ownedAt: row.grantedAt, selected: selected.get(row.item.kind) === row.itemId, detailUrl: '/student/profile/customize', selectionId: row.itemId })),
       ...pets.map((row) => ({ id: row.id, kind: 'PET', name: row.name, imageUrl: appearance(row), source:row.source,ownedAt: row.acquiredAt, selected: row.selected, detailUrl: '/student/pets/current', selectionId: row.definitionId })),
       ...cards.map((row) => ({ id: row.cardId, kind: 'CARD', name: row.card.name, imageUrl: row.card.imageUrl, source:row.source,ownedAt: row.acquiredAt, selected: false, detailUrl: `/student/cards/${row.cardId}`, selectionId: null })),
       ...store.filter(row=>!row.item.cosmeticItemId&&!['PET','CARD'].includes(row.item.kind)).map((row) => ({ id: row.itemId, kind: row.item.kind, name: row.item.name, imageUrl: row.item.imageUrl, source:"PURCHASE",ownedAt: row.acquiredAt, selected: selectedStoreItems.has(row.itemId) && (row.item.kind!=='PET_ACCESSORY'||!!activePet&&fits(appearance(activePet),row.item.imageUrl)), detailUrl: row.item.kind==="PET_ACCESSORY"?"/student/pets/current":row.item.published?`/student/store/items/${row.itemId}`:"/student/rewards", selectionId: row.item.kind === 'CELEBRATION' ? row.itemId : null })),

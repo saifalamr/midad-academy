@@ -1,3 +1,4 @@
+import { registerPrivateRoom } from './privateRoom';
 import { registerAdventurer } from './adventurer';
 import { entitled, accessState } from '../lib/entitlement';
 import type { FastifyInstance } from 'fastify';
@@ -14,6 +15,7 @@ const cosmeticSchema = z.object({ kind: cosmeticKind, name: z.string().trim().mi
 
 export async function studentExperienceRoutes(app: FastifyInstance) {
   registerAdventurer(app);
+  registerPrivateRoom(app);
   async function studentFor(userId: string) {
     return prisma.studentProfile.findUnique({ where: { userId }, select: { id: true, level: true, totalPoints: true, uiLanguage: true, uiTheme: true, autoSpeak: true, user: { select: { name: true, avatarUrl: true } } } });
   }

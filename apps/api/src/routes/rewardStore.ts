@@ -1,3 +1,4 @@
+import { clearDisplay, roomSlot } from './privateRoom';
 import type { Prisma } from '@prisma/client';
 import { ornaments, appearance, earnedArt, fits } from './petAppearance';
 import type { FastifyInstance } from 'fastify';
@@ -22,7 +23,7 @@ const mediaUrl = z
   .string()
   .max(2048)
   .refine(
-    (url) => url.startsWith('https://') || url.startsWith('/stitch/') || ornaments.includes(url)
+    (url) => url.startsWith('https://') || url.startsWith('/stitch/') || !!roomSlot(url) || ornaments.includes(url)
   );
 const itemInput = z
   .object({
@@ -126,6 +127,7 @@ function present(
     petDefinition: undefined,
     collectibleCard: undefined,
     cosmeticItem: undefined,
+    roomSlot:item.kind==='BACKGROUND'?roomSlot(item.cosmeticItem?.imageUrl??null):undefined,
     imageUrl:
       item.imageUrl ??
       item.petDefinition?.imageUrl ??
@@ -540,17 +542,15 @@ export async function rewardStoreRoutes(app: FastifyInstance) {
       return reply
         .code(400)
         .send({ error: 'Save draft and link compatible artwork or definition first' });
-    return reply
-      .code(201)
-      .send({
-        data: await prisma.rewardStoreItem.create({
-          data: {
-            ...body,
-            imageUrl: body.imageUrl ?? null,
-            cosmeticItemId: body.cosmeticItemId ?? null,
-          },
-        }),
-      });
+    return reply.code(201).send({
+      data: await prisma.rewardStoreItem.create({
+        data: {
+          ...body,
+          imageUrl: body.imageUrl ?? null,
+          cosmeticItemId: body.cosmeticItemId ?? null,
+        },
+      }),
+    });
   });
   app.patch<{ Params: { itemId: string } }>(
     '/admin/items/:itemId',
@@ -698,11 +698,17 @@ export async function rewardStoreRoutes(app: FastifyInstance) {
               where: { studentId: base.studentId, source: 'PURCHASE', purchaseId, revokedAt: null },
               data: { selected: false, revokedAt: new Date() },
             });
-          if (purchase.item.kind === 'CARD')
+          if (purchase.item.kind === 'CARD') {
+            const card = await tx.studentCollectibleCard.findFirst({
+              where: { studentId: base.studentId, source: 'PURCHASE', purchaseId, revokedAt: null },
+              select: { cardId: true },
+            });
+            if (card) await clearDisplay(tx, base.studentId, card.cardId, 'card');
             await tx.studentCollectibleCard.updateMany({
               where: { studentId: base.studentId, source: 'PURCHASE', purchaseId, revokedAt: null },
               data: { revokedAt: new Date() },
             });
+          }
           const itemId = purchase.item.cosmeticItemId;
           if (itemId) {
             const studentId = base.studentId;
@@ -733,6 +739,7 @@ export async function rewardStoreRoutes(app: FastifyInstance) {
                   });
               }
               await tx.studentCosmeticSelection.deleteMany({ where: { studentId, itemId } });
+              await clearDisplay(tx, studentId, itemId, 'decoration');
               await tx.studentCosmeticOwnership.deleteMany({ where: { studentId, itemId } });
             }
           }
