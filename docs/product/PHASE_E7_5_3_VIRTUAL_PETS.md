@@ -48,3 +48,5 @@ At 390 px without throttling, collection readiness measured 1208 ms (2198321 tra
 - One complete test:e2e invocation passed 155 executions across its configured groups, including local LiveKit, independent and assigned games, mobile navigation and the pet workflow. Chromium used software rendering. The pet evidence spans Arabic and English at 320, 390, 430, 768, 1024 and 1440 px. Existing switch and PIN tests are separate from the pet journey. A dedicated parent PIN switch with different live companions remains desirable.
 - Prisma generation and validation, ESLint, TypeScript and API and web production builds passed. No changes under design/stitch.
 - External evidence includes isolated application captures and frame-based MP4 demonstrations with long pauses shortened. The earlier entrance is a comparison capture. No release approval or commercial clearance is implied.
+
+See [E7.5.6 integration and remaining acceptance](PHASE_E7_5_6_FINAL_INTEGRATION.md) for subsequent coverage and the cumulative migration inventory.
