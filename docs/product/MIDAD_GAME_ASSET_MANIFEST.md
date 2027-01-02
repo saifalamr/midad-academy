@@ -118,3 +118,7 @@ The prior 173 files remain in v1. Ten additional 240×240 transparent WebPs in g
 ## E7.5.5 • Private room
 
 scripts/game-art/room.json records the reference, generation prompt, master and runtime fingerprints. One residence has two responsive WebP encodings under apps/web/public/game-art/room, 720 × 480 and 1440 × 960. These add two runtime files to the 183 existing files. Existing objects-book, travel-journal, travel-lens, objects-key, travel-chest and travel-opened assets provide independent decoration layers. The review master stays outside the application bundle. Rights review is pending.
+
+## E7.5.6 integrated inventory
+
+211 runtime files, 6,889,136 bytes. See scripts/game-art/runtime.json (187 including six cues), pets.json (22), room.json (2), integration.json (generation references and master digest). Run node scripts/game-art/check-layers.mjs to reconcile disk membership, sizes, SHA-256, WebP decode, dimensions and applicable alpha channels. The 26 additions comprise 14 wardrobe layers including backpack views and 12 fox frames. Recovered wardrobe studies and reference-guided OpenAI ImageGen assets require human alignment and commercial rights review. Review-only rabbit and turtle are outside runtime.

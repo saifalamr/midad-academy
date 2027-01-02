@@ -108,3 +108,7 @@ The hoopoe remains the instructional guide. Place an owned companion on a separa
 ## E7.5.5 • Explorer residence
 
 Keep the coastal window centered, wardrobe on the left and cushion and display shelving on the right in both languages. The unlettered architectural shell is built in. Draw the selected adventurer, companion, desk object and three shelf contents independently. Localize controls outside the art. The room uses the library environment as its lighting and palette reference. Visual and commercial rights review remain open.
+
+## E7.5.6 fitting and motion review
+
+Use the existing adventurer silhouette. Backpacks use separate front/side and rear presentation. Recovered wardrobe studies are overlays, with direction, pose and ground contact checked in the authenticated stack. Keep clothing behind carried items where appropriate. Review boot and hem alignment during stride and arm occlusion during gestures. The fox has two walking and curled-rest sets, one per stage. Keep the hoopoe independent. Rabbit and turtle remain external concept candidates. Neither technical validation nor a preview grants commercial clearance.

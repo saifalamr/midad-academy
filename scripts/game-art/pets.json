@@ -354,7 +354,8 @@
     }
   ],
   "missing": [
-    "Legacy species have no aligned reaction sets. No species-specific new art authorized.",
-    "Fox side and rear motion, airborne and walking cycles, fur masks, headwear and collars not delivered."
+    "Only the existing legacy fox badge alignment is supported for the legacy image.",
+    "Cub and star have a four-frame walk during play and two curled resting frames. Additional directional movement and headwear are pending. Collar and badge are occluded in curled rest.",
+    "Rabbit and turtle concepts have no runtime definitions, clips or acquisition rules."
   ]
 }
