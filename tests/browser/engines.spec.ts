@@ -98,6 +98,16 @@ for (const assigned of [false, true])
           const user = await previewLogin(request, email);
           await context.addInitScript((token) => localStorage.setItem('token', token), user.token);
           const page = await context.newPage();
+          let windowEnds = 0;
+          if (type === 'LETTER_RECOGNITION' && !assigned) {
+            page.on('response', response => {
+              if (!response.url().includes('/api/')) return;
+              const headers = response.headers();
+              if (Number(headers['x-ratelimit-remaining']) < 60 && headers['x-ratelimit-reset']) {
+                windowEnds = Date.now() + 1000 * Number(headers['x-ratelimit-reset']);
+              }
+            });
+          }
           const admin = await db.user.findUniqueOrThrow({
             where: { email: 'admin@preview.midad.test' },
           });
@@ -122,6 +132,7 @@ for (const assigned of [false, true])
               assignments: { create: { courseId, assignedById: admin.id } },
               versions: {
                 create: {
+                  ...(type==='LETTER_RECOGNITION'&&!assigned?{rewardXp:0,rewardCoins:5,rewardCoursePoints:0}:{}),
                   version: 1,
                   publishedAt: new Date(),
                   content: scene
@@ -532,6 +543,40 @@ for (const assigned of [false, true])
           expect(result.status).toBe('COMPLETE');
           expect(result.score).toBe(result.maxScore);
           expect(result.versionId).toBe(versionId);
+          if(type==='LETTER_RECOGNITION'&&!assigned){
+            expect(result.earnedCoins).toBe(5);
+            // This journey includes repeated recovery and optional measurements. Respect the API window.
+            if (windowEnds > Date.now()) await page.waitForTimeout(windowEnds - Date.now() + 100);
+            const endPurchase = await captureJourney(page,'earned-item');
+            const item=await db.studentCosmeticItem.create({data:{kind:'AVATAR',name:'Trail hat',approved:true,imageUrl:'/game-art/v1/wardrobe-sunhat.webp'}});
+            const product=await db.rewardStoreItem.create({data:{kind:'AVATAR',name:item.name,description:'Isolated reward journey',published:true,priceCoins:5,cosmeticItemId:item.id}});
+            const balance=async()=> (await db.studentRewardEvent.aggregate({where:{studentId:result.studentId},_sum:{coins:true}}))._sum.coins;
+            expect(await balance()).toBe(5);
+            await page.goto('/student/store');
+            await page.locator('a[href*="'+product.id+'"]').first().click();
+            page.once('dialog',d=>d.accept());
+            await page.getByTestId('buy-item').click();
+            await expect(page).toHaveURL(/store\/purchases/);
+            expect(await balance()).toBe(0);
+            await page.goto('/student/inventory');
+            await expect(page.getByText(item.name,{exact:true}).first()).toBeVisible();
+            await page.getByTestId('room-entry').click();
+            await page.locator('.room-door').click();
+            const equipResponse = page.waitForResponse(r=>r.url().endsWith('/profile/adventurer')&&r.request().method()==='PATCH');
+            await page.getByRole('button',{name:'Equip Trail hat',exact:true}).click();
+            expect((await equipResponse).status()).toBe(200);
+            await expect(page.locator('[data-slot=hat]').first()).toBeVisible();
+            await page.goto('/student/games');
+            await expect(page.locator('[data-slot=hat]').first()).toBeVisible();
+            await page.getByTestId('room-entry').click();
+            await expect(page.locator('.room-hero [data-slot=hat]')).toBeVisible();
+            await page.reload();
+            await expect(page.locator('.room-hero [data-slot=hat]')).toBeVisible();
+            await shot('earned-hat');
+            await endPurchase?.();
+            await page.goto(intro);
+            await expect(page.locator('[data-slot=hat]').first()).toBeVisible();
+          }
           expect(await db.educationalGameAttempt.count({ where: { versionId } })).toBe(1);
           if (assigned) {
             expect(result.classroomAssignmentId).toBe(assignmentId);

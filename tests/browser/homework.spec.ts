@@ -1,10 +1,12 @@
 import { previewLogin } from './fixtures/preview-auth';
-import { test, expect } from '@playwright/test';
+import { test } from './fixtures/role-cleanup';
+import { expect } from '@playwright/test';
 import { PrismaClient } from '@prisma/client';
 
 test('admin prepares homework, pupil recovers a draft and retries one submission, teacher approves privately for the family', async ({
   page,
   browser,
+  cleanup,
   request,
 }) => {
   const database = new URL(process.env.DATABASE_URL!);
@@ -66,7 +68,7 @@ test('admin prepares homework, pupil recovers a draft and retries one submission
       description: image.description,
     },
   });
-  const contexts = [];
+  const contexts: Awaited<ReturnType<typeof browser.newContext>>[] = [];
   const as = async (email: string) => {
     const user = await previewLogin(request, email);
     const context = await browser.newContext({
@@ -80,7 +82,14 @@ test('admin prepares homework, pupil recovers a draft and retries one submission
     );
     return context.newPage();
   };
-  try {
+  cleanup(async () => {
+    await Promise.all(contexts.map((context) => context.close()));
+    await prisma.classSession.deleteMany({ where: { courseId: course.id } });
+    await prisma.enrollment.deleteMany({ where: { courseId: course.id } });
+    await prisma.course.delete({ where: { id: course.id } });
+    await prisma.$disconnect();
+  });
+  {
     const login = await previewLogin(request, 'admin@preview.midad.test');
     await page.addInitScript(
       (token) => localStorage.setItem('token', token),
@@ -215,15 +224,20 @@ test('admin prepares homework, pupil recovers a draft and retries one submission
     await solver.getByRole('button', { name: 'تسليم الواجب', exact: true }).click();
     await expect(solver.getByRole('status')).toContainText('بانتظار');
     expect(await prisma.homeworkSubmission.count({ where: { sessionId: session.id } })).toBe(1);
-    await pupil.reload();
+    // Independent role contexts read the same confirmed submission before any grading action.
+    const [family, tutor] = await Promise.all([
+      as('parent@preview.midad.test'),
+      as('teacher@preview.midad.test'),
+    ]);
+    await Promise.all([
+      pupil.reload(),
+      family.goto('/parent/workspace/homework'),
+      tutor.goto(`/teacher/homework/${session.id}`),
+    ]);
     await expect(solver.getByRole('radio', { name: 'ألف', exact: true })).toBeDisabled();
-    const family = await as('parent@preview.midad.test');
-    await family.goto('/parent/workspace/homework');
     const familyCard = family.getByRole('article').filter({ hasText: 'واجب الحروف' });
     await expect(familyCard).toContainText('بانتظار مراجعة المعلم');
     await expect(familyCard).not.toContainText('الدرجة:');
-    const tutor = await as('teacher@preview.midad.test');
-    await tutor.goto(`/teacher/homework/${session.id}`);
     const grader = tutor.getByRole('article').filter({ hasText: 'بانتظار الاعتماد' });
     await grader.getByLabel('الدرجة — اقرأ الحروف').fill('1');
     await grader.getByRole('checkbox', { name: 'استمعت للتسجيل وراجعت درجته' }).check();
@@ -235,13 +249,11 @@ test('admin prepares homework, pupil recovers a draft and retries one submission
     tutor.once('dialog', (dialog) => dialog.accept());
     await grader.getByRole('button', { name: 'اعتماد النتيجة', exact: true }).click();
     await expect(tutor.getByRole('status')).toContainText('اعتمدت النتيجة');
-    await family.reload();
+    await Promise.all([family.reload(), pupil.reload(), tutor.reload()]);
     await expect(familyCard).toContainText('الدرجة: 4 / 4');
     await expect(familyCard).toContainText('أحسنت يا بطل');
-    await pupil.reload();
     await expect(solver.getByRole('status')).toContainText('4 / 4');
     // Teacher authorization is separate from changing the class limit.
-    await tutor.reload();
     const controls = tutor.locator('details').filter({hasText:'المواعيد والتقييم'});
     await controls.locator('summary').click();
     await controls.locator('[name=max]').fill('2');
@@ -263,11 +275,5 @@ test('admin prepares homework, pupil recovers a draft and retries one submission
     await expect(pupil.getByText(/معتمدة/).first()).toBeVisible();
     await pupil.screenshot({ path: 'test-results/homework-student-mobile.png', fullPage: true });
     await family.screenshot({ path: 'test-results/homework-parent-mobile.png', fullPage: true });
-  } finally {
-    await Promise.all(contexts.map((context) => context.close()));
-    await prisma.classSession.deleteMany({ where: { courseId: course.id } });
-    await prisma.enrollment.deleteMany({ where: { courseId: course.id } });
-    await prisma.course.delete({ where: { id: course.id } });
-    await prisma.$disconnect();
   }
 });

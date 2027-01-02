@@ -118,7 +118,11 @@ test('E7.4.3 exchange drafts and play the eight media-complete families locally'
         const btn = (name: string | RegExp) =>
           page.getByRole('button', { name, exact: typeof name === 'string' });
         if (!assigned) {
+          const catalog=page.waitForResponse(r=>r.url().endsWith('/api/game-city/catalog')&&r.request().method()==='GET');
           await page.goto('/student/games/worlds?path=' + world.id);
+          const ready=await catalog;
+          expect(ready.ok()).toBeTruthy();
+          await ready.finished();
           const marker = page.getByTestId('map-' + world.id).locator('.region-trail button');
           await expect(marker).toHaveCSS('grid-column-start', '2');
           await marker.press('Enter');

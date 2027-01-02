@@ -153,6 +153,18 @@ test('E755 private room connects owned displays, companions, two devices and ref
         progressSnapshot: {},
       },
     });
+    for(const name of ['gold','compass']){
+      const layer=await db.rewardStoreItem.create({data:{name,kind:'PET_ACCESSORY',description:'Local verification',imageUrl:'/game-art/v1/wardrobe-'+name+'.webp'}});
+      await db.studentStoreOwnership.create({data:{itemId:layer.id,studentId}});
+      const response=await request.patch(api+'/pets/'+pet.id+'/accessory',{headers,data:{itemId:layer.id}});
+      expect(response.ok(),await response.text()).toBeTruthy();
+    }
+    const pieces={hair:'curls',hat:'sunhat',shirt:'shirt',jacket:'jacket',shoes:'boots',pack:'pack',trousers:'blue',accent:'bag'};
+    for(const [slot,name] of Object.entries(pieces)){
+      const layer=await db.studentCosmeticItem.create({data:{name,kind:'AVATAR',approved:true,imageUrl:'/game-art/v1/wardrobe-'+name+'.webp',ownerships:{create:{studentId}}}});
+      const response=await request.patch(api+'/student-experience/profile/adventurer',{headers,data:{action:'equip',slot,itemId:layer.id}});
+      expect(response.ok(),await response.text()).toBeTruthy();
+    }
     const card = await db.collectibleCard.create({
       data: {
         name: 'الشمس',
@@ -213,6 +225,8 @@ test('E755 private room connects owned displays, companions, two devices and ref
     await expect(hero).toHaveAttribute('src', /girl-/, { timeout: 25000 });
     await expect(page.locator('.room-hero [data-slot=pin]')).toBeVisible();
     await expect(page.locator('.room-pet .pet-sprite')).toBeVisible();
+    await expect(page.locator('.room-pet [data-pet-layer]')).toHaveCount(2);
+    await expect(page.locator('.room-hero [data-slot]')).toHaveCount(9);
     await timings(page, 'repeat with pet');
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
     const stop = await captureJourney(page, 'room');
@@ -240,7 +254,20 @@ test('E755 private room connects owned displays, companions, two devices and ref
     await page.getByRole('button', { name: 'استعادة الترتيب الأصلي' }).tap();
     await expect(page.locator('[data-piece]')).toHaveCount(0);
     await snap(page, 'restore');
+    await page.getByRole('button',{name:'راحة',exact:true}).click();
+    await expect(page.locator('.room-pet [data-frame="10"]')).toBeVisible();
+    await snap(page,'rest');
     await stop?.();
+    await page.locator('.room-door').click();
+    const wardrobe=page.getByRole('region',{name:/خزانة المغامر|Explorer wardrobe/});
+    await expect(wardrobe).toBeVisible();
+    const finish=await captureJourney(page,'layers');
+    for(const pose of ['idle','up','down','walk','run','read']){
+      await wardrobe.getByRole('combobox').first().selectOption(pose);
+      await expect(wardrobe.locator('img[data-action='+pose+']')).toBeVisible();
+      if(dir){await page.waitForTimeout(680);await wardrobe.screenshot({path:dir+'/layers-'+pose+'.png'})}
+    }
+    await finish?.();
     const second = await previewLogin(request, email);
     await other.addInitScript((t) => localStorage.setItem('token', t), second.token);
     const device = await other.newPage();
@@ -293,3 +320,27 @@ test('E755 private room connects owned displays, companions, two devices and ref
     await Promise.all([ctx.close(), other.close(), admin.close(), db.$disconnect()]);
   }
 });
+
+if (process.env.MIDAD_ROOM_PERF) {
+ for(const paths of [['games','games','games/worlds'],['avatar','pets','store','inventory'],['room','room']]) test('mobile performance sample '+paths[0], async ({page:probe,request})=>{
+   const {token}=await previewLogin(request,'student@preview.midad.test');
+   await probe.addInitScript(t=>{if(location.protocol==='http:')localStorage.setItem('token',t)},token);
+      const session=await probe.context().newCDPSession(probe);
+      await session.send('Network.enable');
+      await session.send('Network.clearBrowserCache');
+      await session.send('Network.emulateNetworkConditions',{offline:false,latency:70,downloadThroughput:625000,uploadThroughput:312500});
+      await session.send('Emulation.setCPUThrottlingRate',{rate:3});
+      for(const path of paths){
+        await probe.goto('/student/'+path);
+        await probe.locator(path==='avatar'?'section[aria-label] img[data-action]':path==='room'?'.room-hero img':path==='games'?'[data-testid=room-entry]':'h1').first().waitFor();
+        await probe.evaluate(()=>Promise.all([...document.images].filter(i=>i.getBoundingClientRect().top<innerHeight&&i.width).map(i=>i.decode().catch(()=>{}))));
+        const sample=await probe.evaluate(()=>{
+          const assets=performance.getEntriesByType('resource') as PerformanceResourceTiming[];
+          return {ms:Math.round(performance.now()),api:assets.filter(i=>i.name.includes('/api/')).length,transfer:assets.reduce((v,i)=>v+i.transferSize,0),decodedPixels:[...document.images].reduce((v,i)=>v+i.naturalWidth*i.naturalHeight,0)}
+        });
+        const {usedSize}=await session.send('Runtime.getHeapUsage');
+        console.log('ROOMPERF',JSON.stringify({path,...sample,heap:usedSize}));
+      }
+
+ })
+}

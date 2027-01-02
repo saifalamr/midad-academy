@@ -29,12 +29,12 @@ test('admin dashboard and nested session actions stay in Stitch administration',
   await page.getByRole('button', { name: 'إدارة ارتباط الأسرة' }).click();
   await page.getByRole('dialog', { name: 'ارتباط الطالب بولي الأمر' }).getByRole('combobox').selectOption('p1');
   await page.getByRole('button', { name: 'حفظ الارتباط' }).click();
-  expect(linked).toBe('p1');
+  await expect.poll(() => linked).toBe('p1');
   await page.goto('/admin?screen=security');
   await page.getByRole('button', { name: 'إعدادات الحساب' }).click();
   await page.getByRole('dialog', { name: 'إعدادات حساب الإدارة' }).getByRole('textbox', { name: 'الاسم' }).fill('اسم جديد');
   await page.getByRole('button', { name: 'حفظ الاسم' }).click();
-  expect(savedAdminName).toBe('اسم جديد');
+  await expect.poll(() => savedAdminName).toBe('اسم جديد');
 });
 
 test('teacher More, course content, and nested material routes use Stitch screens', async ({ page }) => {
@@ -78,13 +78,13 @@ test('student course lessons and account control stay in Stitch student area', a
   await expect(page).toHaveURL(/\/student\/lessons\/l1$/);
   await expect(page.getByRole('link', { name: 'فتح مواد الدرس' })).toBeVisible();
   await page.getByRole('button', { name: 'إكمال الدرس' }).click();
-  expect(completionRequested).toBe(true);
+  await expect.poll(() => completionRequested).toBe(true);
   await page.goto('/student/profile');
   await page.getByRole('button', { name: 'إعدادات الحساب' }).click();
   await expect(page.getByRole('dialog', { name: 'إعدادات الحساب' })).toBeVisible();
   await page.getByRole('dialog', { name: 'إعدادات الحساب' }).getByRole('textbox', { name: 'الاسم' }).fill('زيد الجديد');
   await page.getByRole('button', { name: 'حفظ الاسم' }).click();
-  expect(savedStudentName).toBe('زيد الجديد');
+  await expect.poll(() => savedStudentName).toBe('زيد الجديد');
 });
 
 test('parent dashboard lesson details and monitoring stay in Stitch parent area', async ({ page }) => {

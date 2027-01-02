@@ -333,7 +333,12 @@ test('teacher and student exchange real media, synchronized ink, permissions and
   });
   await session(adminContext, adminToken);
   const administrator = await adminContext.newPage();
-  await administrator.goto(`/admin/sessions/${scheduled.data.id}/details`);
+  const detailsPath = `/admin/sessions/${scheduled.data.id}/details`;
+  const detailsLoaded = administrator.waitForResponse(r => r.request().method() === 'GET' && new URL(r.url()).pathname === '/api' + detailsPath);
+  await administrator.goto(detailsPath);
+  const loadedAttendance = await detailsLoaded;
+  expect(loadedAttendance.ok()).toBeTruthy();
+  await loadedAttendance.finished();
   await expect(administrator.getByRole('region', { name: 'حضور المعلم' })).toContainText(
     'داخل الحصة الآن'
   );
@@ -430,7 +435,17 @@ test('teacher and student exchange real media, synchronized ink, permissions and
   await teacher.getByRole('button', { name: 'إطلاق لعبة', exact: true }).click();
   await teacher.getByRole('article').filter({ hasText: visualGame.title }).getByRole('button', { name: 'إطلاق اللعبة للطلاب' }).click();
   await expect(student.getByRole('button', { name: 'ابدأ اللعبة' })).toBeVisible({ timeout: 10000 });
-  await student.getByRole('button', { name: 'ابدأ اللعبة' }).click();
+  // A student joins first. Both clients then fetch authoritative run state.
+  async function openClassGame(client: typeof student) {
+    const [run] = await Promise.all([
+      client.waitForResponse(r => r.request().method() === 'GET' &&
+        /\/sessions\/games\/run\/[^/]+$/.test(new URL(r.url()).pathname)),
+      client.getByRole('button', { name: client === student ? 'ابدأ اللعبة' : 'متابعة اللعبة' }).click(),
+    ]);
+    expect(run.ok()).toBeTruthy();
+    await run.finished();
+  }
+  await openClassGame(student);
   await expect(student.getByRole('region', { name: 'نشاط اللعبة الفردي للطالب' }).getByRole('heading', { name: 'اختر الحرف الناقص: _ـمَل' })).toBeVisible();
   await switchLanguage(student, 'student', 'en');
   await expect(student.getByRole('region', { name: 'Individual student game' })
@@ -442,7 +457,7 @@ test('teacher and student exchange real media, synchronized ink, permissions and
   }
   await student.setViewportSize({ width: 390, height: 844 });
   await student.getByRole('region', { name: 'نشاط اللعبة الفردي للطالب' }).getByRole('button', { name: 'جَـ' }).click();
-  await teacher.getByRole('button', { name: 'متابعة اللعبة' }).click();
+  await openClassGame(teacher);
   await expect(teacher.getByRole('region', { name: 'متابعة اللعبة الفردية' })).toBeVisible();
   for (const width of [390, 1024]) {
     await teacher.setViewportSize({ width, height: width === 390 ? 844 : 1024 });
@@ -463,10 +478,10 @@ test('teacher and student exchange real media, synchronized ink, permissions and
   await teacher.getByRole('button', { name: 'النشاط الجماعي المتزامن' }).click();
   await teacher.getByRole('article').filter({ hasText: visualGame.title }).getByRole('button', { name: 'إطلاق اللعبة للطلاب' }).click();
   await expect(student.getByRole('button', { name: 'ابدأ اللعبة' })).toBeVisible({ timeout: 10000 });
-  await student.getByRole('button', { name: 'ابدأ اللعبة' }).click();
+  await openClassGame(student);
   await expect(student.getByRole('region', { name: 'اللعبة الجماعية المتزامنة للطالب' })).toBeVisible();
   await student.getByRole('region', { name: 'اللعبة الجماعية المتزامنة للطالب' }).getByRole('button', { name: 'جَـ' }).click();
-  await teacher.getByRole('button', { name: 'متابعة اللعبة' }).click();
+  await openClassGame(teacher);
   await expect(teacher.getByRole('region', { name: 'اللعبة الجماعية المتزامنة للمعلم' })).toBeVisible();
   for (const width of [390, 1024]) {
     await teacher.setViewportSize({ width, height: width === 390 ? 844 : 1024 });
@@ -508,19 +523,17 @@ test('teacher and student exchange real media, synchronized ink, permissions and
     console.error('Writing frame:', await writing.locator('body').innerText());
     throw error;
   }
-  const writingBox = (await board.boundingBox())!;
-  await student.mouse.move(
-    writingBox.x + writingBox.width * 0.7,
-    writingBox.y + writingBox.height * 0.5
-  );
-  await student.mouse.down();
-  await student.mouse.move(
-    writingBox.x + writingBox.width * 0.3,
-    writingBox.y + writingBox.height * 0.55,
-    { steps: 12 }
-  );
-  await student.mouse.up();
-  await writing.getByRole('button', { name: 'إرسال كتابتي', exact: true }).click();
+  // The inner frame can scroll independently while the classroom panel settles.
+  // Resolve both endpoints on the actual canvas and wait for pointer hit testing.
+  const { width, height } = await board.evaluate(el => el.getBoundingClientRect().toJSON());
+  await board.dragTo(board, {
+    sourcePosition: { x: width * 0.7, y: height * 0.5 },
+    targetPosition: { x: width * 0.3, y: height * 0.55 },
+    steps: 12,
+  });
+  const submitWriting = writing.getByRole('button', { name: 'إرسال كتابتي', exact: true });
+  await expect(submitWriting).toBeEnabled();
+  await submitWriting.click();
   await expect(writing.getByRole('button', { name: 'تم تسليم كتابتي', exact: true })).toBeVisible();
   await expect.poll(async () => (await remoteMedia(teacher)).audio).toBeGreaterThan(0);
   await student.getByRole('button', { name: 'إغلاق والعودة للمكالمة', exact: true }).click();
@@ -797,7 +810,9 @@ test('teacher and student exchange real media, synchronized ink, permissions and
   await teacher.setViewportSize({ width: 1024, height: 1024 });
   await teacher.screenshot({ path: 'test-results/p10-06-1024-implementation.png', fullPage: true });
   await teacher.getByRole('button', { name: 'إنهاء الحصة للجميع', exact: true }).click();
+  const ending=teacher.waitForResponse(r=>r.request().method()==='POST'&&r.url().endsWith('/api/sessions/end'));
   await teacher.getByRole('dialog').getByRole('button', { name: 'إنهاء الحصة للجميع' }).click();
+  expect((await ending).ok()).toBeTruthy();
   await expect(student.getByRole('heading', { name: /أتممت حصة/ })).toBeVisible();
   await student.addScriptTag({ path: resolve('node_modules/livekit-client/dist/livekit-client.umd.js') });
   const staleConnection = await student.evaluate(async (token) => {

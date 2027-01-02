@@ -1,5 +1,6 @@
 import { previewLogin } from './fixtures/preview-auth';
-import { test, expect, type Page, type Locator } from '@playwright/test';
+import { test } from './fixtures/role-cleanup';
+import { expect, type Page, type Locator } from '@playwright/test';
 import { PrismaClient } from '@prisma/client';
 
 async function draw(
@@ -73,6 +74,7 @@ async function draw(
 test('teacher creates a custom guided word, pupil draws a recoverable draft, retries one submission and family receives teacher review', async ({
   page,
   browser,
+  cleanup,
   request,
 }) => {
   expect(['localhost', '127.0.0.1']).toContain(new URL(process.env.DATABASE_URL!).hostname);
@@ -112,7 +114,17 @@ test('teacher creates a custom guided word, pupil draws a recoverable draft, ret
   const contexts: Awaited<ReturnType<typeof browser.newContext>>[] = [];
   let templateId = '';
   const login = async (email: string) => (await previewLogin(request, email)).token;
-  try {
+  cleanup(async () => {
+    await Promise.all(contexts.map(context => context.close()));
+    await prisma.writingAttempt.deleteMany({ where: { task: { sessionId: session.id } } });
+    await prisma.writingTask.deleteMany({ where: { sessionId: session.id } });
+    if (templateId) await prisma.writingTemplate.delete({ where: { id: templateId } });
+    await prisma.classSession.delete({ where: { id: session.id } });
+    await prisma.enrollment.deleteMany({ where: { courseId: course.id } });
+    await prisma.course.delete({ where: { id: course.id } });
+    await prisma.$disconnect();
+  });
+  {
     await page.addInitScript(
       (token) => localStorage.setItem('token', token),
       await login('teacher@preview.midad.test')
@@ -311,14 +323,5 @@ test('teacher creates a custom guided word, pupil draws a recoverable draft, ret
     await embeddedLink.click();
     await expect(family.getByRole('heading', { name: 'أتقن التمرين', exact: true })).toBeVisible();
     await expect(family.getByRole('navigation', { name: 'تنقل مساحة العمل' })).toBeHidden();
-  } finally {
-    for (const c of contexts) await c.close();
-    await prisma.writingAttempt.deleteMany({ where: { task: { sessionId: session.id } } });
-    await prisma.writingTask.deleteMany({ where: { sessionId: session.id } });
-    if (templateId) await prisma.writingTemplate.delete({ where: { id: templateId } });
-    await prisma.classSession.delete({ where: { id: session.id } });
-    await prisma.enrollment.deleteMany({ where: { courseId: course.id } });
-    await prisma.course.delete({ where: { id: course.id } });
-    await prisma.$disconnect();
   }
 });

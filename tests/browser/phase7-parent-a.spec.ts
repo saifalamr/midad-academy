@@ -42,9 +42,10 @@ test('Phase 7 Batch A layouts support RTL, LTR, dark mode and five widths', asyn
     await page.setViewportSize({ width, height: 900 });
     await page.goto(`http://localhost:3000${path}`);
     await page.locator('.parent-stitch').waitFor();
+    if (path === '/parent/children') await expect(page.locator('a[href="/parent/children/zaid"]').first()).toBeVisible();
     if (path.endsWith('/edit')) await expect(page.getByRole('heading', { name: 'Basic and language information' })).toBeVisible();
     expect(await page.locator('.parent-stitch').getAttribute('dir')).toBe('ltr');
-    await page.waitForFunction(() => [...document.querySelectorAll('.parent-stitch img')].every((image) => (image as HTMLImageElement).complete));
+    await page.waitForFunction(() => [...document.querySelectorAll('.parent-stitch img')].every((image) => (image as HTMLImageElement).complete && (image as HTMLImageElement).naturalWidth > 0));
     const state = await page.evaluate(() => ({ overflow: document.documentElement.scrollWidth > innerWidth, background: getComputedStyle(document.querySelector('.parent-stitch')!).backgroundColor, broken: [...document.querySelectorAll('.parent-stitch img')].filter((image) => !(image as HTMLImageElement).naturalWidth).length }));
     expect(state.overflow, `${path} overflow at ${width}px`).toBe(false);
     expect(state.broken, `${path} broken images at ${width}px`).toBe(0);
